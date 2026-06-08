@@ -1,0 +1,9 @@
+# Pinned to the versions verified working in this project's venv (Python 3.13).
+# Direct dependencies only; transitive packages (numpy, pandas, httpx, ...) are
+# resolved by pip automatically.
+
+streamlit==1.58.0
+openai==2.41.0
+playwright==1.60.0
+pillow==12.2.0
+opencv-python-headless==4.13.0.92

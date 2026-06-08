@@ -1,0 +1,19 @@
+# Python virtual environment (already exists — never commit)
+venv/
+
+# Local SQLite database files (auto-created, may contain sensitive thesis data)
+data/*.db
+
+# Failure-capture screenshots from Midad automation
+screenshots/
+
+# Python bytecode / caches
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# OS / editor noise
+.DS_Store
+.vscode/
+.idea/

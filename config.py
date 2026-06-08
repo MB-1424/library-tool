@@ -1,0 +1,127 @@
+"""
+config.py — Central configuration for the University Library Cataloging Tool.
+
+This is the SINGLE SOURCE OF TRUTH for every configurable value in the project:
+the vision-model connection, file paths, the database location, Midad settings,
+and the location of the extraction prompt. No other module is allowed to
+hardcode these values — every module imports them from here.
+
+MIGRATION NOTE (important):
+    The prototype runs against a local Ollama instance today. When the vision
+    model later moves to a central university server, the ONLY change required
+    is the OLLAMA_BASE_URL value below (or the matching environment variable).
+    Nothing else in the codebase should need to change.
+"""
+
+import os
+from pathlib import Path
+
+# ---------------------------------------------------------------------------
+# Project root
+# ---------------------------------------------------------------------------
+# All paths are derived from the location of THIS file, so the tool behaves the
+# same no matter which working directory it is launched from.
+BASE_DIR = Path(__file__).resolve().parent
+
+
+# ---------------------------------------------------------------------------
+# Vision model connection (Ollama, via its OpenAI-compatible endpoint)
+# ---------------------------------------------------------------------------
+# This is the one line to change when migrating to a central server, e.g.:
+#   OLLAMA_BASE_URL = "http://192.168.1.50:11434/v1"
+# It can also be overridden at runtime with the OLLAMA_BASE_URL env var.
+OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434/v1")
+
+# The OpenAI SDK requires an api_key to be set, but Ollama ignores its value.
+OLLAMA_API_KEY = os.getenv("OLLAMA_API_KEY", "ollama")
+
+# The local vision model. Do NOT upgrade to a larger model — the M1 Air's
+# limited unified memory was the reason the 3B model was chosen.
+MODEL_NAME = os.getenv("MODEL_NAME", "qwen2.5vl:3b")
+
+
+# ---------------------------------------------------------------------------
+# Model request tuning
+# ---------------------------------------------------------------------------
+# Cap the longest edge of an image before sending it to the model. Phone photos
+# are huge; shrinking them keeps extraction latency reasonable on the M1.
+MAX_IMAGE_EDGE_PX = 1600
+
+# Temperature 0.0: we want faithful, deterministic extraction — not creativity.
+MODEL_TEMPERATURE = 0.0
+
+# Generous timeout: the small model can take several seconds per item on the M1.
+MODEL_TIMEOUT_SECONDS = 180
+
+
+# ---------------------------------------------------------------------------
+# Database (SQLite, local file)
+# ---------------------------------------------------------------------------
+DATA_DIR = BASE_DIR / "data"
+DB_PATH = DATA_DIR / "library.db"  # Auto-created by database.init_db().
+
+
+# ---------------------------------------------------------------------------
+# Prompts (kept in plain-text files so they can be tuned without code changes)
+# ---------------------------------------------------------------------------
+PROMPTS_DIR = BASE_DIR / "prompts"
+EXTRACTION_PROMPT_PATH = PROMPTS_DIR / "extraction_prompt.txt"
+
+
+# ---------------------------------------------------------------------------
+# Screenshots (failure captures from the Midad browser automation)
+# ---------------------------------------------------------------------------
+SCREENSHOTS_DIR = BASE_DIR / "screenshots"
+
+
+# ---------------------------------------------------------------------------
+# Midad (the browser-automation target)
+# ---------------------------------------------------------------------------
+# Placeholder URL until the real Midad address is confirmed; override via env.
+MIDAD_URL = os.getenv("MIDAD_URL", "http://localhost/midad")
+
+# Credentials are NEVER hardcoded — they are read from the environment only.
+# Set them before running, e.g.:  export MIDAD_USERNAME=... MIDAD_PASSWORD=...
+MIDAD_USERNAME = os.getenv("MIDAD_USERNAME")
+MIDAD_PASSWORD = os.getenv("MIDAD_PASSWORD")
+
+# Run the browser visibly (headless=False) during development so the operator
+# can watch the automation; flip to headless on the server later.
+MIDAD_HEADLESS = os.getenv("MIDAD_HEADLESS", "false").lower() == "true"
+
+
+# ---------------------------------------------------------------------------
+# Extraction schema (single source for validation across the codebase)
+# ---------------------------------------------------------------------------
+# The exact JSON keys the vision model must return (see CLAUDE.md §4). The
+# extraction module validates the model's output against this list and fills any
+# missing key with None rather than inventing data.
+EXPECTED_FIELDS = (
+    "title",
+    "author",
+    "supervisor",
+    "year",
+    "college",
+    "department",
+    "abstract",
+    "language",
+)
+
+# Allowed values for the helper "language" field (decides the Midad template).
+LANGUAGE_VALUES = ("arabic", "english", "mixed")
+
+
+# ---------------------------------------------------------------------------
+# Prompt loader
+# ---------------------------------------------------------------------------
+def load_extraction_prompt() -> str:
+    """Read the extraction prompt from disk.
+
+    Kept as a function (rather than a constant read at import time) so the
+    prompt text can be edited and reloaded without restarting on every change,
+    and so a missing file fails loudly only when extraction is actually used.
+
+    Returns:
+        The full extraction prompt text.
+    """
+    return EXTRACTION_PROMPT_PATH.read_text(encoding="utf-8")
