@@ -26,7 +26,7 @@ STATUS_FAILED = "failed"        # a Midad submission attempt failed
 _CREATE_TABLE_SQL = """
 CREATE TABLE IF NOT EXISTS records (
     id               INTEGER PRIMARY KEY AUTOINCREMENT,
-    created_at       TEXT    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created_at       TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
     extracted_json   TEXT    NOT NULL,
     final_json       TEXT    NOT NULL,
     midad_record_id  TEXT,
