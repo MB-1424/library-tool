@@ -1,0 +1,17 @@
+# Modelfile — derived build of qwen2.5vl:3b with a larger context window.
+#
+# WHY: Ollama's OpenAI-compatible (/v1) endpoint ignores a per-request num_ctx,
+# and the base model loads with only a 4096-token context. THREE images alone are
+# ~8k tokens, so 4096 is rejected outright and even 8192 leaves no room for the
+# model's JSON response (it truncates mid-output). 16384 fits 3 images (~8k) plus
+# a long bilingual-abstract response comfortably. Same 3B weights as the base
+# model — only the context size changes.
+#
+# BUILD (one-time; reuses the already-pulled weights, no re-download):
+#   ollama create qwen2.5vl-3b-ctx16k -f Modelfile
+#
+# config.py points MODEL_NAME at this derived model. Keep PARAMETER num_ctx in
+# sync with config.OLLAMA_NUM_CTX (16384).
+
+FROM qwen2.5vl:3b
+PARAMETER num_ctx 16384

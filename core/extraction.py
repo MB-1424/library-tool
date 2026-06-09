@@ -81,6 +81,12 @@ def extract_fields(images_b64: list[str]) -> dict:
             model=config.MODEL_NAME,
             messages=messages,
             temperature=config.MODEL_TEMPERATURE,
+            # Request a larger context window. IMPORTANT: Ollama's OpenAI-compatible
+            # endpoint currently IGNORES a per-request num_ctx — the authoritative
+            # context size is set on the MODEL (Modelfile `PARAMETER num_ctx`) or on
+            # the SERVER (OLLAMA_CONTEXT_LENGTH). This line is harmless and stays
+            # forward-compatible if/when the endpoint starts honoring it.
+            extra_body={"options": {"num_ctx": config.OLLAMA_NUM_CTX}},
         )
     except OpenAIError as exc:
         raise ExtractionError(

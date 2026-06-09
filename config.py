@@ -35,9 +35,12 @@ OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434/v1")
 # The OpenAI SDK requires an api_key to be set, but Ollama ignores its value.
 OLLAMA_API_KEY = os.getenv("OLLAMA_API_KEY", "ollama")
 
-# The local vision model. Do NOT upgrade to a larger model — the M1 Air's
-# limited unified memory was the reason the 3B model was chosen.
-MODEL_NAME = os.getenv("MODEL_NAME", "qwen2.5vl:3b")
+# The local vision model. This is a DERIVED build of qwen2.5vl:3b with a 16384
+# context window baked in (see ./Modelfile) — the SAME 3B weights, just a larger
+# context so 3 images (~8k tokens) plus the JSON response fit. Do NOT upgrade to a
+# heavier model; the M1 Air's limited memory is why the 3B model was chosen.
+# Build it once with:  ollama create qwen2.5vl-3b-ctx16k -f Modelfile
+MODEL_NAME = os.getenv("MODEL_NAME", "qwen2.5vl-3b-ctx16k")
 
 
 # ---------------------------------------------------------------------------
@@ -52,6 +55,13 @@ MODEL_TEMPERATURE = 0.0
 
 # Generous timeout: the small model can take several seconds per item on the M1.
 MODEL_TIMEOUT_SECONDS = 180
+
+# Desired Ollama context window (num_ctx). The model default (4096) is too small:
+# 3 images alone are ~8k tokens, and the model's JSON response needs room on top,
+# so we use 16384. NOTE: Ollama's OpenAI endpoint ignores a per-request num_ctx,
+# so this value is applied to the MODEL via ./Modelfile (`PARAMETER num_ctx`); it
+# could also be set on the server via OLLAMA_CONTEXT_LENGTH.
+OLLAMA_NUM_CTX = int(os.getenv("OLLAMA_NUM_CTX", "16384"))
 
 
 # ---------------------------------------------------------------------------

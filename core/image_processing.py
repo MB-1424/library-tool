@@ -34,6 +34,17 @@ from PIL import Image, ImageEnhance, ImageOps
 
 import config
 
+# Register HEIC/HEIF support so iPhone photos (the common .heic format) and other
+# HEIF files open through Pillow. This patches Pillow process-wide, so the app's
+# thumbnail previews benefit too. Optional: if the plugin is unavailable, every
+# other format (JPG/PNG/WEBP) still works — only HEIC opening is affected.
+try:
+    from pillow_heif import register_heif_opener
+
+    register_heif_opener()
+except Exception:  # pragma: no cover - the plugin is optional
+    pass
+
 # A processable input is either raw bytes or a file-like object (e.g. a
 # Streamlit UploadedFile, which behaves like BytesIO).
 ImageInput = Union[bytes, bytearray, BinaryIO]
