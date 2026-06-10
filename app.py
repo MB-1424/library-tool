@@ -29,15 +29,16 @@ import io
 import json
 import time
 
+import pyperclip
 import streamlit as st
-import streamlit.components.v1 as components
 from PIL import Image, ImageOps
 
 import config
 from core import database, extraction, image_processing
 
-# Rough wall-clock the on-device model needs per item; drives the progress bar.
-EXPECTED_SECONDS = 90.0
+# How long each status line is shown before advancing to the next; the last line
+# is held until the model finishes (the real duration is unknown, so we don't loop).
+STATUS_MSG_SECONDS = 22
 
 # Map the model's language codes to Arabic display labels (and back, for saving).
 LANG_DISPLAY = {"arabic": "عربي", "english": "إنجليزي", "mixed": "مختلط"}
@@ -50,14 +51,13 @@ SLOTS = [
     ("abstract", "صفحة الملخّص", "ملخّص الرسالة"),
 ]
 
-# Live status lines shown (rotating) during the ~90s extraction.
+# Status lines shown in sequence during extraction (the last one holds until done).
 EXTRACT_MESSAGES = [
     "جارٍ قراءة صورة الغلاف…",
     "تحليل الصفحة الداخلية الأولى…",
     "استخراج اسم المؤلف والمشرف…",
     "قراءة صفحة الملخّص…",
     "التحقق من البيانات الببليوغرافية…",
-    "اللمسات الأخيرة…",
 ]
 
 
@@ -182,6 +182,9 @@ html, body, [data-testid="stAppViewContainer"], .stApp{ background:var(--bg) !im
 }
 .stSelectbox div[data-baseweb="select"] > div{ background:var(--card) !important; border-radius:10px !important;
   border-color:var(--line-2) !important; direction:rtl; }
+/* Keep the selected value text visible regardless of the OS light/dark theme
+   (in dark mode the default value color is light and vanishes on our light card). */
+.stSelectbox div[data-baseweb="select"], .stSelectbox div[data-baseweb="select"] *{ color:var(--ink) !important; }
 
 /* ---- buttons ---------------------------------------------------------- */
 .stButton > button{
@@ -209,19 +212,27 @@ html, body, [data-testid="stAppViewContainer"], .stApp{ background:var(--bg) !im
 [data-testid="stFileUploaderDropzoneInstructions"] span{ font-size:12.5px; color:var(--ink-faint); }
 
 /* ---- extracting state ------------------------------------------------- */
-.lt-extract{ display:flex; flex-direction:column; align-items:center; text-align:center; padding:46px 20px; }
+/* Split into static top/bottom (rendered once → smooth animations) and a
+   dynamic middle (status line + elapsed time, refreshed each second). */
+.lt-extract-top{ display:flex; flex-direction:column; align-items:center; text-align:center; padding:46px 20px 0; }
+.lt-extract-mid{ text-align:center; min-height:56px; }
+.lt-extract-bot{ display:flex; flex-direction:column; align-items:center; text-align:center; padding:0 20px 46px; }
 .lt-spinner{ width:92px; height:92px; border-radius:50%; margin-bottom:26px;
   background:conic-gradient(var(--accent) 0deg, var(--accent) 110deg, var(--accent-soft) 110deg, var(--accent-soft) 360deg);
   -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - 11px), #000 calc(100% - 10px));
   mask:radial-gradient(farthest-side, transparent calc(100% - 11px), #000 calc(100% - 10px));
   animation:lt-spin .85s linear infinite; }
 @keyframes lt-spin{ to{ transform:rotate(360deg); } }
-.lt-extract-title{ font-size:18px; font-weight:700; color:var(--ink); margin-bottom:10px; }
-.lt-status{ font-size:14px; color:var(--accent-strong); font-weight:500; min-height:22px; margin-bottom:18px; }
-.lt-pbar{ width:340px; max-width:80vw; height:8px; border-radius:99px; background:var(--bg-2); overflow:hidden; }
-.lt-pbar > span{ display:block; height:100%; border-radius:99px;
-  background:linear-gradient(90deg, var(--accent), var(--gold)); transition:width .5s ease; }
-.lt-extract-note{ font-size:12px; color:var(--ink-faint); font-weight:300; margin-top:20px; max-width:430px; line-height:1.8; }
+.lt-extract-title{ font-size:18px; font-weight:700; color:var(--ink); }
+.lt-status{ font-size:14px; color:var(--accent-strong); font-weight:500; margin:18px 0 6px; }
+.lt-elapsed{ font-family:'IBM Plex Mono', monospace; direction:ltr; font-size:13px; color:var(--ink-soft); }
+/* Indeterminate bar: a chunk that sweeps across continuously (never freezes). */
+.lt-pbar-indet{ position:relative; width:340px; max-width:80vw; height:8px; border-radius:99px;
+  background:var(--bg-2); overflow:hidden; margin-top:20px; }
+.lt-pbar-indet::after{ content:""; position:absolute; inset-block:0; inline-size:38%; border-radius:99px;
+  background:linear-gradient(90deg, var(--accent), var(--gold)); animation:lt-indet 1.4s ease-in-out infinite; }
+@keyframes lt-indet{ 0%{ inset-inline-start:-42%; } 100%{ inset-inline-start:100%; } }
+.lt-extract-note{ font-size:12px; color:var(--ink-faint); font-weight:300; margin-top:22px; max-width:440px; line-height:1.8; }
 
 /* ---- success bar ------------------------------------------------------ */
 .lt-success{ display:flex; align-items:center; gap:14px; background:var(--accent-soft);
@@ -365,7 +376,7 @@ def _render_upload() -> None:
             disabled=not all_filled,
         )
         note = (
-            "تستغرق المعالجة على الجهاز نحو ٩٠ ثانية"
+            "تستغرق المعالجة على الجهاز نحو دقيقتين إلى ثلاث دقائق"
             if all_filled
             else "الرجاء إرفاق الصور الثلاث لتفعيل الاستخراج"
         )
@@ -394,43 +405,70 @@ def _do_extraction(photo_bytes_list: list[bytes]) -> dict:
     return extraction.extract_fields(images_b64)
 
 
-def _extracting_html(message: str, pct: int) -> str:
-    """Build the centered extracting panel (spinner + status + progress)."""
-    return f"""
-    <div class="lt-extract lt-anim">
-      <div class="lt-spinner"></div>
-      <div class="lt-extract-title">جارٍ استخراج البيانات الببليوغرافية</div>
-      <div class="lt-status">{message}</div>
-      <div class="lt-pbar"><span style="width:{pct}%"></span></div>
-      <div class="lt-extract-note">تتم المعالجة محليًا على هذا الجهاز للحفاظ على خصوصية البيانات — يُرجى عدم إغلاق النافذة.</div>
-    </div>
-    """
+def _fmt_elapsed(seconds: float) -> str:
+    """Format elapsed seconds as mm:ss for the live counter."""
+    minutes, secs = divmod(int(seconds), 60)
+    return f"{minutes:02d}:{secs:02d}"
+
+
+def _status_html(message: str, elapsed: str) -> str:
+    """The dynamic middle of the extracting panel: status line + elapsed time."""
+    return (
+        '<div class="lt-extract-mid">'
+        f'<div class="lt-status">{message}</div>'
+        f'<div class="lt-elapsed">⏱ {elapsed}</div>'
+        "</div>"
+    )
 
 
 def _run_extraction_flow() -> None:
     """Render the extracting panel, run the model, then advance to review.
 
-    The model call runs in a background thread while the main thread animates
-    the status line + progress bar so the UI never looks frozen.
+    The real duration is unknown and highly variable (~90s for one image, a few
+    minutes for three, plus occasional multi-minute cold starts) and Ollama
+    reports no progress, so a determinate bar paced to a fixed time inevitably
+    stalls. Instead we show an INDETERMINATE bar (always moving, never lying)
+    plus an honest elapsed-time counter. The spinner and bar are rendered ONCE so
+    their CSS animations stay smooth; only the status line + timer refresh each
+    second while the model runs in a background thread.
     """
     photos = st.session_state.photo_bytes
     ordered = [photos["cover"], photos["title"], photos["abstract"]]
-    placeholder = st.empty()
+
+    # Static top (spinner + title) — rendered once for a smooth, reset-free spin.
+    st.markdown(
+        '<div class="lt-extract-top lt-anim">'
+        '<div class="lt-spinner"></div>'
+        '<div class="lt-extract-title">جارٍ استخراج البيانات الببليوغرافية</div>'
+        "</div>",
+        unsafe_allow_html=True,
+    )
+    # Dynamic middle (status line + elapsed time) — the only part we refresh.
+    status_ph = st.empty()
+    # Static bottom (indeterminate bar + note) — rendered once so the bar sweeps
+    # continuously instead of resetting on every refresh.
+    st.markdown(
+        '<div class="lt-extract-bot">'
+        '<div class="lt-pbar-indet"></div>'
+        '<div class="lt-extract-note">تتم المعالجة محليًا على هذا الجهاز للحفاظ على '
+        "خصوصية البيانات — يُرجى عدم إغلاق النافذة. تستغرق العملية عادةً دقيقتين إلى ثلاث دقائق.</div>"
+        "</div>",
+        unsafe_allow_html=True,
+    )
 
     try:
         with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
             future = pool.submit(_do_extraction, ordered)
             start = time.time()
-            tick = 0
-            # Poll the worker; refresh the panel every ~0.85s until it's done.
+            # Refresh the status text + elapsed counter once a second until done.
             while not future.done():
                 elapsed = time.time() - start
-                pct = min(95, int(elapsed / EXPECTED_SECONDS * 100))
-                message = EXTRACT_MESSAGES[tick % len(EXTRACT_MESSAGES)]
-                placeholder.markdown(_extracting_html(message, pct), unsafe_allow_html=True)
-                tick += 1
-                time.sleep(0.85)
-            placeholder.markdown(_extracting_html("اللمسات الأخيرة…", 100), unsafe_allow_html=True)
+                idx = min(len(EXTRACT_MESSAGES) - 1, int(elapsed / STATUS_MSG_SECONDS))
+                status_ph.markdown(
+                    _status_html(EXTRACT_MESSAGES[idx], _fmt_elapsed(elapsed)),
+                    unsafe_allow_html=True,
+                )
+                time.sleep(1.0)
             result = future.result()  # re-raises any error from the worker
     except (extraction.ExtractionError, image_processing.ImageProcessingError) as exc:
         # Expected, user-facing failures: show the message on the upload screen.
@@ -443,7 +481,6 @@ def _run_extraction_flow() -> None:
         st.rerun()
     else:
         # Success: seed the review fields and switch to the review screen.
-        placeholder.empty()
         st.session_state.pending_extract = False
         _enter_review(result)
         st.rerun()
@@ -585,14 +622,15 @@ def _render_review(done: bool) -> None:
                 "إرسال إلى Midad",
                 use_container_width=True,
                 disabled=True,
-                help="يُفعّل تلقائيًا في الخطوة التالية",
+                help="الإرسال التلقائي معطّل مؤقتًا — بانتظار صلاحية الوصول إلى Midad وفحص محدِّداته",
             )
         with actions[2]:
             if st.button("تفريغ والبدء من جديد", use_container_width=True):
                 _reset()
                 st.rerun()
         st.markdown(
-            '<p class="lt-help">«حفظ السجل» يخزّن البيانات محليًا. الإرسال التلقائي إلى Midad سيُضاف لاحقًا.</p>',
+            '<p class="lt-help">«حفظ السجل» يخزّن البيانات محليًا. الإرسال التلقائي إلى Midad معطّل '
+            "حتى تتوفّر صلاحية الوصول إلى الموقع وفحص محدِّداته — استخدم أزرار «نسخ» لإدخال الحقول يدويًا.</p>",
             unsafe_allow_html=True,
         )
     else:
@@ -602,7 +640,7 @@ def _render_review(done: bool) -> None:
                 "إرسال إلى Midad",
                 use_container_width=True,
                 disabled=True,
-                help="يُفعّل تلقائيًا في الخطوة التالية",
+                help="الإرسال التلقائي معطّل مؤقتًا — بانتظار صلاحية الوصول إلى Midad وفحص محدِّداته",
             )
         with actions[1]:
             if st.button("تفريغ والبدء من جديد", use_container_width=True):
@@ -666,22 +704,25 @@ def _reset() -> None:
 
 
 def _handle_copy() -> None:
-    """If a copy button was clicked, push the field's live value to the clipboard."""
+    """If a copy button was clicked, copy that field's live value to the clipboard.
+
+    Uses pyperclip, which writes to the OS clipboard of the machine running the
+    app. That is correct for this LOCAL desktop tool — the Streamlit server and
+    the operator's browser are the same machine. (An earlier in-browser JS
+    approach failed silently because clipboard writes from Streamlit's sandboxed
+    component iframe are blocked without a user gesture.) The value is read from
+    session_state on the rerun the click triggered, so it reflects the latest
+    edits the operator made before copying.
+    """
     key = st.session_state.pop("_copy_key", None)
     if not key:
         return
     value = st.session_state.get(key, "") or ""
-    # Embed the value as a JSON string literal so any quotes/newlines are safe in JS.
-    payload = json.dumps(value)
-    js = (
-        "<script>const t=" + payload + ";"
-        "(async()=>{try{await navigator.clipboard.writeText(t);}catch(e){"
-        "const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);"
-        "ta.focus();ta.select();try{document.execCommand('copy');}catch(_){}"
-        "document.body.removeChild(ta);}})();</script>"
-    )
-    components.html(js, height=0)
-    st.toast("تم النسخ ✓", icon="✅")
+    try:
+        pyperclip.copy(value)
+        st.toast("تم النسخ ✓", icon="✅")
+    except Exception as exc:  # noqa: BLE001 — clipboard backend unavailable
+        st.toast(f"تعذّر النسخ: {exc}", icon="⚠️")
 
 
 # ===========================================================================
