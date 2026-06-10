@@ -1,0 +1,16 @@
+# Streamlit configuration for the library cataloging tool.
+
+[theme]
+# Force the LIGHT base theme regardless of the operator's OS setting. Without
+# this, a machine in dark mode renders default widget text in light colors,
+# which then becomes invisible on this app's light (alabaster/white) surfaces —
+# most visibly the language selectbox value. The colors below match the app's
+# own design system so the base theme and the injected CSS stay consistent.
+base = "light"
+primaryColor = "#0E7C66"
+backgroundColor = "#F6F4EE"
+secondaryBackgroundColor = "#FFFEFB"
+textColor = "#1E2A25"
+
+[browser]
+gatherUsageStats = false
