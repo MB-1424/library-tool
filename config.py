@@ -53,8 +53,11 @@ MAX_IMAGE_EDGE_PX = 1600
 # Temperature 0.0: we want faithful, deterministic extraction — not creativity.
 MODEL_TEMPERATURE = 0.0
 
-# Generous timeout: the small model can take several seconds per item on the M1.
-MODEL_TIMEOUT_SECONDS = 180
+# Generous timeout for a single model call. Extraction already takes 2–3 minutes
+# on the M1, so this sits comfortably above the communicated expectation. Combined
+# with max_retries=0 on the client (see extraction.py), one slow call fails once
+# and fast — it never silently retries into a multi-minute hang.
+MODEL_TIMEOUT_SECONDS = 360
 
 # Desired Ollama context window (num_ctx). The model default (4096) is too small:
 # 3 images alone are ~8k tokens, and the model's JSON response needs room on top,
