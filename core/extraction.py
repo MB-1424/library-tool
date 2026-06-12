@@ -118,10 +118,17 @@ def _build_client() -> OpenAI:
     """Create the OpenAI client pointed at the configured Ollama endpoint."""
     # base_url/api_key/timeout all come from config so migrating to a central
     # server is a one-line change there (see CLAUDE.md §6).
+    #
+    # max_retries=0 disables the OpenAI SDK's default silent retries (which is 2).
+    # A local Ollama call gains nothing from retrying: if a call times out or
+    # fails, retrying repeats the exact same work and only multiplies the wait —
+    # worst case ~3x the timeout while the operator stares at a frozen spinner.
+    # We want a single attempt that fails fast with a clear Arabic error instead.
     return OpenAI(
         base_url=config.OLLAMA_BASE_URL,
         api_key=config.OLLAMA_API_KEY,
         timeout=config.MODEL_TIMEOUT_SECONDS,
+        max_retries=0,
     )
 
 
