@@ -14,3 +14,10 @@ textColor = "#1E2A25"
 
 [browser]
 gatherUsageStats = false
+
+[server]
+# Serve files placed in ./static/ at the URL path "app/static/...". This is how
+# the app loads its self-hosted fonts (static/fonts/*.woff2) with NO call to the
+# Google Fonts CDN — required for the offline-first university deployment. See the
+# local @font-face block at the top of app.py's CSS.
+enableStaticServing = true

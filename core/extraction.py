@@ -81,12 +81,24 @@ def extract_fields(images_b64: list[str]) -> dict:
             model=config.MODEL_NAME,
             messages=messages,
             temperature=config.MODEL_TEMPERATURE,
-            # Request a larger context window. IMPORTANT: Ollama's OpenAI-compatible
-            # endpoint currently IGNORES a per-request num_ctx — the authoritative
-            # context size is set on the MODEL (Modelfile `PARAMETER num_ctx`) or on
-            # the SERVER (OLLAMA_CONTEXT_LENGTH). This line is harmless and stays
-            # forward-compatible if/when the endpoint starts honoring it.
-            extra_body={"options": {"num_ctx": config.OLLAMA_NUM_CTX}},
+            # extra_body carries Ollama-specific request fields the OpenAI schema
+            # has no slot for:
+            #   - keep_alive: how long Ollama keeps the model loaded AFTER this call
+            #     (a TOP-LEVEL Ollama field, sibling of "options"), so the next item
+            #     skips a multi-minute cold start. NOTE: verified on Ollama 0.30.0
+            #     the /v1 endpoint IGNORES this (same as num_ctx below); the working
+            #     path is the server-side OLLAMA_KEEP_ALIVE env var (see config.py).
+            #     Sent here for forward-compatibility if a future /v1 honors it.
+            #   - options.num_ctx: requests a larger context window. IMPORTANT:
+            #     Ollama's OpenAI-compatible endpoint currently IGNORES a per-request
+            #     num_ctx — the authoritative context size is set on the MODEL
+            #     (Modelfile `PARAMETER num_ctx`) or the SERVER (OLLAMA_CONTEXT_LENGTH).
+            #     This line is harmless and stays forward-compatible if/when the
+            #     endpoint starts honoring it.
+            extra_body={
+                "keep_alive": config.OLLAMA_KEEP_ALIVE,
+                "options": {"num_ctx": config.OLLAMA_NUM_CTX},
+            },
         )
     except OpenAIError as exc:
         raise ExtractionError(
@@ -118,10 +130,17 @@ def _build_client() -> OpenAI:
     """Create the OpenAI client pointed at the configured Ollama endpoint."""
     # base_url/api_key/timeout all come from config so migrating to a central
     # server is a one-line change there (see CLAUDE.md §6).
+    #
+    # max_retries=0 disables the OpenAI SDK's default silent retries (which is 2).
+    # A local Ollama call gains nothing from retrying: if a call times out or
+    # fails, retrying repeats the exact same work and only multiplies the wait —
+    # worst case ~3x the timeout while the operator stares at a frozen spinner.
+    # We want a single attempt that fails fast with a clear Arabic error instead.
     return OpenAI(
         base_url=config.OLLAMA_BASE_URL,
         api_key=config.OLLAMA_API_KEY,
         timeout=config.MODEL_TIMEOUT_SECONDS,
+        max_retries=0,
     )
 
 

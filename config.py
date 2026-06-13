@@ -53,8 +53,11 @@ MAX_IMAGE_EDGE_PX = 1600
 # Temperature 0.0: we want faithful, deterministic extraction — not creativity.
 MODEL_TEMPERATURE = 0.0
 
-# Generous timeout: the small model can take several seconds per item on the M1.
-MODEL_TIMEOUT_SECONDS = 180
+# Generous timeout for a single model call. Extraction already takes 2–3 minutes
+# on the M1, so this sits comfortably above the communicated expectation. Combined
+# with max_retries=0 on the client (see extraction.py), one slow call fails once
+# and fast — it never silently retries into a multi-minute hang.
+MODEL_TIMEOUT_SECONDS = 360
 
 # Desired Ollama context window (num_ctx). The model default (4096) is too small:
 # 3 images alone are ~8k tokens, and the model's JSON response needs room on top,
@@ -62,6 +65,54 @@ MODEL_TIMEOUT_SECONDS = 180
 # so this value is applied to the MODEL via ./Modelfile (`PARAMETER num_ctx`); it
 # could also be set on the server via OLLAMA_CONTEXT_LENGTH.
 OLLAMA_NUM_CTX = int(os.getenv("OLLAMA_NUM_CTX", "16384"))
+
+
+def _parse_keep_alive(value: str) -> "str | int":
+    """Normalize an OLLAMA_KEEP_ALIVE value for Ollama.
+
+    Ollama accepts either a duration STRING ("30m", "1h") or an INTEGER number of
+    seconds (where -1 means "keep the model loaded until the server stops"). A bare
+    numeric string like "-1" must be sent as a real int, otherwise Ollama tries to
+    parse it as a duration and fails. So: numeric strings → int; everything else is
+    passed through unchanged as a duration string.
+    """
+    try:
+        return int(value)
+    except ValueError:
+        return value
+
+
+# How long Ollama keeps the model resident in memory after a request finishes.
+# By default Ollama unloads an idle model after ~5 minutes — but the real workflow
+# (extract → review for several minutes → handle the physical book → next item)
+# would then hit a multi-minute COLD START on almost every item, roughly doubling
+# perceived latency. Keeping the model warm across a work session removes that.
+#
+# Accepted values: a duration string ("30m", "1h"), an integer of SECONDS, or -1
+# to never unload. Default "30m": long enough to bridge per-item review, short
+# enough that the M1's limited memory is released once the session is clearly over
+# (do NOT pin it to -1 by default — that strains memory on the M1).
+#
+# HOW THIS IS APPLIED (verified on Ollama 0.30.0): the OpenAI-compatible /v1
+# endpoint this tool uses IGNORES a per-request keep_alive — exactly like it
+# ignores a per-request num_ctx (see the note above). The native /api endpoint
+# honors it, but CLAUDE.md mandates the OpenAI SDK against /v1. So the
+# AUTHORITATIVE way to keep the model warm is to set this same env var on the
+# Ollama SERVER, e.g.:
+#   OLLAMA_KEEP_ALIVE=30m ollama serve
+# On a macOS menubar install (no terminal `ollama serve`), set it globally and
+# restart the Ollama app:
+#   launchctl setenv OLLAMA_KEEP_ALIVE 30m
+# The value is ALSO sent per-request (see core/extraction.py) for forward
+# compatibility: harmless today, and it will simply start working if a future
+# Ollama version honors keep_alive on the /v1 endpoint.
+#
+# PRODUCTION (future central server): keep_alive will be set via the server's own
+# OLLAMA_KEEP_ALIVE environment variable — e.g. `-1` (never unload) in the systemd
+# unit that runs Ollama — so the model stays resident for all staff. That makes the
+# /v1 per-request limitation above irrelevant in production: the server-side env var
+# is the real control, and this tool needs no change to benefit from it.
+OLLAMA_KEEP_ALIVE = _parse_keep_alive(os.getenv("OLLAMA_KEEP_ALIVE", "30m"))
 
 
 # ---------------------------------------------------------------------------
