@@ -155,15 +155,31 @@ def submit_to_midad(data: dict, language: str) -> dict:
     return result
 
 
-def health_check() -> bool:
-    """Verify the key selectors still resolve before a batch run.
+def health_check(language: str = "arabic") -> bool:
+    """Verify the key form selectors still resolve before a batch run.
 
-    Logs into Midad and confirms the critical field selectors are present,
-    guarding against silent breakage when the Midad UI changes.
+    Mirrors submit_to_midad's navigation UP TO the point where the new-record
+    form is open — login -> select template (the template click opens the blank
+    form) — and ONLY THEN checks that the critical selectors resolve.
+
+    This ordering is the whole point of the fix: SELECTOR_TITLE / SELECTOR_AUTHOR
+    / SELECTOR_SAVE_BUTTON do not exist on the page until the template form is
+    open. A naive version that checked them right after login would ALWAYS report
+    "unhealthy" even when Midad is perfectly fine — a false alarm that trains
+    operators to ignore the warning, so a real outage later goes unnoticed.
+
+    Strictly READ-ONLY: it logs in and opens a blank new-record form but never
+    fills or saves anything, so it cannot create a record.
+
+    Args:
+        language: Which template's form to verify — "arabic" (default) or
+            "english". Matches submit_to_midad's template choice so the check
+            exercises the same path a real submit will take.
 
     Returns:
-        True if the module is configured and the critical fields are present;
-        False otherwise (unconfigured, login failed, or a selector is missing).
+        True if the module is configured and the critical fields are present on
+        the open form; False otherwise (unconfigured, login failed, the template
+        form did not open, or a selector is missing).
     """
     if _configuration_error():
         return False
@@ -175,9 +191,13 @@ def health_check() -> bool:
             page = context.new_page()
             page.set_default_timeout(_NAV_TIMEOUT_MS)
             try:
+                # Same navigation as submit_to_midad, up to an OPEN new-record form
+                # (login -> select template). Do NOT fill or save — read-only.
                 page.goto(config.MIDAD_URL, timeout=_NAV_TIMEOUT_MS)
                 _login(page)
-                # Every critical selector must resolve to at least one element.
+                _select_template(page, language)  # opens the blank new-record form
+                # The form is open now, so its field selectors should resolve.
+                # locator().count() only READS the DOM — it changes nothing.
                 for selector in _REQUIRED_SELECTORS:
                     if page.locator(selector).count() == 0:
                         return False
