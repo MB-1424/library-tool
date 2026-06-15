@@ -42,12 +42,24 @@ For every step below you will find: the **goal**, the **why it matters**, a **ri
 - Step 8: Turn on structured JSON output (validate against the eval set)
 - Step 9: Add unit tests for the pure functions
 
+**Tier 3.5 — UI/UX honesty & flow polish (from the design review pass):**
+- Step 13: Kill the "ghost button" during the wait (`st.empty()` cleanup)
+- Step 14: Empty-state styling for un-extracted (`null`) fields
+- Step 15: Redesign copy buttons + persistent "نُسِخ ✓" memory
+- Step 16: Improve the bilingual abstract textarea
+- Step 17: Lock fields read-only on "done" + make "process next" the primary action
+
 **Tier 4 — Larger experiments, only attempt with the eval set in place:**
 - Step 10: Test the two-call split (metadata vs abstract)
 - Step 11: Add a records/history page (completes the "tracking" goal + duplicate detection)
 
 **Deferred — Do NOT build until Midad access exists:**
 - Step 12: Midad session reuse + dropdown handling (selector work)
+
+**Deferred to V2.2 (design/colors overhaul — separate future pass):**
+- De-decoration pass: diagonal-stripe dropzone, gradient/shadow CTAs, low-contrast secondary text (`#9AA098` on `#F6F4EE`), step/field numbering badges
+- `st.navigation` + thin sidebar (multipage restructure for "جديد"/"السجلات")
+- Design-tokens extraction from inline CSS to a separate theme file — **as the LAST step of V2.2**, once V2.2's colors/design stabilize (prep for an eventual PySide6 desktop port per `CLAUDE.md` §11, since library staff can't use a terminal)
 
 **Out of scope for V2 (flagged, not planned):**
 - The full batch/queue redesign (multiple items in flight). This is a large architectural change; we note it but do not build it in V2.
@@ -229,6 +241,107 @@ For every step below you will find: the **goal**, the **why it matters**, a **ri
 
 ---
 
+## TIER 3.5 — UI/UX Honesty & Flow Polish
+
+This tier comes from a follow-up design review pass (running V2 live and walking through the actual flow). Each item below was individually triaged and approved for the current V2 plan — items that needed bigger structural decisions (multipage navigation, color/decoration overhaul, design-token extraction) were deferred to a separate future **V2.2** pass instead (see "Deferred to V2.2" in the Priority Tiers summary above), and a couple of reviewed items were dropped entirely after discussion. The same one-step-at-a-time rule applies.
+
+---
+
+### Step 13 — Kill the "ghost button" during the wait
+**Goal:** Remove stale upload-screen elements that remain visible underneath the extracting spinner during the 2–6 minute wait.
+
+**Why it matters:** `_run_extraction_flow` holds the script run in a blocking polling loop while the model works. Streamlit doesn't clean up the previous run's elements (the disabled "استخراج البيانات" button, the upload helper text) until the current run ends — so they sit visible under the spinner for the entire wait, looking like a stale/broken UI.
+
+**Risk note (if skipped):** Cosmetic but persistent — every single extraction (the longest, most attention-grabbing part of the flow) shows a visually cluttered, "is this frozen?" screen. First impressions during a dean/IT demo are exactly when this is most visible.
+
+**Exact change (in `app.py`):**
+- Wrap the entire waiting area in a single `st.empty()` placeholder, written once at the start of extraction and cleared on completion — so stale upload-screen elements don't bleed through underneath it.
+- This is a cleanup fix only; it does not change the extraction logic, the elapsed timer, or the indeterminate bar from Step 6.
+
+**How to test before moving on:**
+- Run a real extraction and confirm the upload button/helper text are no longer visible under the spinner for the duration of the wait.
+- Confirm the transition into the review screen on completion is unaffected (no flicker, no missing elements).
+
+---
+
+### Step 14 — Empty-state styling for un-extracted (`null`) fields
+**Goal:** Let the reviewer visually distinguish "the AI found nothing here" from "this field is blank because I cleared it."
+
+**Why it matters:** Right now, a field the model returned as `null` looks identical to an empty field the operator cleared themselves. This quietly undermines the human-review gate — the reviewer can't tell "AI is unsure, double-check this" from "AI is confident it's blank."
+
+**Risk note (if skipped):** A field the model failed to read (e.g. a faint supervisor name) looks no different from a field that's genuinely empty on the document. The reviewer may skip checking it, assuming the AI already confirmed it's blank.
+
+**Exact change:**
+- In `core/extraction.py`: ensure the result already signals which of the 7 fields came back `null` from the model (this is the same pattern as the `year_converted` flag from Step 6 — pass an additional per-field signal through without changing the stored value rules).
+- In `app.py` (review screen): for any field that was `null` from extraction, show placeholder text (e.g. "لم يُستخرج — يُرجى الإدخال يدويًا") and a subtle amber/warning-toned border, distinct from a normal empty input.
+- The moment the reviewer types a value into such a field, it should look like a normal field again (the empty-state styling is about the *extraction result*, not a permanent field property).
+
+**How to test before moving on:**
+- Run an extraction on an item where at least one field comes back `null` (e.g. supervisor often does on a dense cover).
+- Confirm that field shows the placeholder text + amber border, while fields with real extracted values (even short ones) look normal.
+- Type into the empty-state field and confirm the styling reverts to normal once it has a value.
+
+---
+
+### Step 15 — Redesign copy buttons + persistent "نُسِخ ✓" memory
+**Goal:** Make the copy-to-clipboard buttons — the actual daily Midad integration path today — feel deliberate and trustworthy, not like a leftover fallback.
+
+**Why it matters:** With Midad submission still disabled, the per-field copy buttons are the real, everyday path into Midad. Right now they're plain buttons floating separate from their fields, with no memory of what's already been copied — easy to lose track of across 7 fields.
+
+**Risk note (if skipped):** Not a functional risk (copying still works), but a UX one: an operator working through 7 fields per item, dozens of times a day, has no way to see at a glance "did I already copy this one?" — leading to double-copies, skipped fields, or general friction in the one workflow that's used constantly right now.
+
+**Exact change (in `app.py`):**
+- Move the copy affordance to an icon inside each field's border/edge (e.g. appears or strengthens on hover), rather than a separate floating button.
+- Add a persistent "نُسِخ ✓" state per field for the duration of the session — once a field has been copied, it stays visibly marked as copied (until the value changes or the form resets).
+- Keep using `pyperclip` — this is a presentation change only, fully local, no new dependencies.
+- Optional/secondary, do not over-engineer: a "copy and advance to next field" affordance, only if it falls out naturally from the redesign — do not force it.
+
+**How to test before moving on:**
+- Run through the review screen and copy each of the 7 fields; confirm each shows a persistent "نُسِخ ✓" indicator after copying.
+- Confirm the copied state clears appropriately on reset (`تفريغ والبدء من جديد`) and doesn't linger into the next item.
+- Confirm clipboard contents are still correct (paste-check at least one field).
+
+---
+
+### Step 16 — Improve the bilingual abstract textarea
+**Goal:** Make the abstract field — which often contains both an Arabic and an English abstract per `CLAUDE.md` §4 — usable without scrolling to find the second language.
+
+**Why it matters:** The abstract textarea is currently ~180px tall. In testing, a bilingual abstract shows only the English half above the fold, with the Arabic half requiring a scroll — for the field that's already the hardest to verify.
+
+**Risk note (if skipped):** The reviewer may approve an abstract having only seen (or only scrolled to check) one of the two languages, silently weakening the review gate for the single most error-prone field in the schema.
+
+**Exact change (in `app.py`):**
+- Increase the height of the abstract textarea so significantly more content is visible without scrolling.
+- Add a light visual separation between the Arabic and English portions of the abstract where structurally identifiable (e.g. a subtle divider or spacing cue) — this is a presentation aid only and must not alter the stored value or how extraction captures both languages.
+
+**How to test before moving on:**
+- Run an extraction on an item with both an Arabic and English abstract; confirm both are visible (or much more visible) without scrolling in the default view.
+- Confirm editing/saving the abstract field still works exactly as before — only its presentation changed.
+
+---
+
+### Step 17 — Lock fields read-only on "done" + make "process next" the primary action
+**Goal:** Fix the silent-data-loss trap in the "done" state, and align the primary action with the real summer workflow (a stack of items, not a single one-off).
+
+**Why it matters:** Two related issues in the same screen:
+1. After saving a record, the review fields remain fully editable, but the "حفظ السجل" action that would persist any further edit is gone — any correction made here is silently lost.
+2. The only prominent action after saving is "تفريغ والبدء من جديد" (reset), which reads as destructive. The real next step in a batch workflow is almost always "handle the next item."
+
+**Risk note (if skipped):** (1) An operator who spots and "fixes" a typo post-save believes it's saved — it isn't, and the correction vanishes on reset or the next item. This is a genuine silent-data-loss bug, not just a polish issue. (2) Every item ends on an action that feels like it's throwing work away, which is a small but constant friction across dozens of items per day.
+
+**Exact change (in `app.py`):**
+- On reaching the "done" state, make all 7 review fields **read-only** (display-only, not editable inputs) — this closes the silent-edit trap directly.
+- Make "عالج التالي" (process next item) the **primary**, prominent action on the done screen — functionally it can reuse the existing reset/clear logic, but it must be framed and positioned as "move on to the next item," not as "discard."
+- Add a **secondary** "تعديل هذا السجل" (edit this record) action for the rare case where the operator does need to go back and correct a just-saved record — this should re-enable editing for that record (and, since it's editing an already-saved row, should update rather than duplicate the SQLite record).
+- The copy-to-clipboard buttons (Step 15) remain visible and usable in the read-only done state — read-only does not mean "can't copy."
+
+**How to test before moving on:**
+- Save a record, confirm all 7 fields become read-only/display-only and the copy buttons still work on them.
+- Confirm "عالج التالي" is the visually primary action and correctly starts the next item (equivalent to today's reset, but reframed).
+- Confirm "تعديل هذا السجل" re-enables editing for that record, and that saving again **updates** the existing SQLite row rather than creating a duplicate.
+
+---
+
 ## TIER 4 (only with the eval set in place)
 
 ### Step 10 — Test the two-call split (metadata vs abstract)
@@ -285,6 +398,18 @@ For every step below you will find: the **goal**, the **why it matters**, a **ri
 - Fill the 14 placeholder selectors and enable the disabled submit button.
 
 **How to test:** Only after Midad access — on a staging/test record, never against live production data first.
+
+---
+
+## DEFERRED TO V2.2 — Design & Color Overhaul (separate future pass)
+
+The following items came out of the same design review pass as Tier 3.5, but each needs a bigger, dedicated design/decision session of its own — they are **not** part of the current V2 plan. They're recorded here so they aren't lost, to be picked up as a self-contained **V2.2** effort once the current V2 (including Tier 3.5) is stable.
+
+- **De-decoration pass** — revisit the diagonal-stripe dropzone pattern, gradient/shadow CTAs, the numbered step/field badges, and specifically the low-contrast secondary text color (`#9AA098` on `#F6F4EE`, which is also an accessibility concern, not just a taste one). Decide what to flatten/remove vs. keep, with the contrast issue prioritized first.
+- **`st.navigation` + thin sidebar** — restructure into a multipage app ("جديد" for the current pipeline, "السجلات" for the future Step 11 history page, room for future settings/login). This is a moderate-to-large structural change that touches `session_state`, the current `upload`/`review`/`done` state machine, and the blocking extraction loop — it needs its own careful pass and should happen *after* the smaller Tier 3.5 polish lands, not before.
+- **Design-tokens extraction** — pull the `:root` CSS variables (colors, spacing, fonts) out of the inline `<style>` block in `app.py` into a separate theme module. Explicitly sequenced as the **last step of V2.2**, after the de-decoration/color decisions above have stabilized — extracting tokens before the colors are final would mean redoing it. This also preps for the eventual PySide6 desktop port (`CLAUDE.md` §11), which is a real near-future need since library staff can't be expected to run a terminal.
+
+A couple of other reviewed items (a duplicate file-chip cleanup, and a skeleton-vs-staged-progress redesign of the waiting screen) were discussed and **dropped entirely** — not part of V2 or V2.2.
 
 ---
 
