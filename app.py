@@ -52,12 +52,16 @@ SLOTS = [
 ]
 
 # Status lines shown in sequence during extraction (the last one holds until done).
+# These are deliberately VAGUE and honest: extraction is ONE opaque model call, not
+# a sequence of per-field stages, so the messages must not claim specific steps
+# ("reading the cover", "extracting the supervisor") that never actually happen.
+# They only reassure the operator that local processing is ongoing. The honest
+# elapsed timer and indeterminate bar (rendered elsewhere) carry the real progress.
 EXTRACT_MESSAGES = [
-    "جارٍ قراءة صورة الغلاف…",
-    "تحليل الصفحة الداخلية الأولى…",
-    "استخراج اسم المؤلف والمشرف…",
-    "قراءة صفحة الملخّص…",
-    "التحقق من البيانات الببليوغرافية…",
+    "جارٍ تحليل الصور…",
+    "تتم المعالجة محليًا على الجهاز…",
+    "دقائق بسيطة للإنتهاء…",
+    "يُرجى الانتظار…",
 ]
 
 
@@ -272,6 +276,9 @@ html, body, [data-testid="stAppViewContainer"], .stApp{ background:var(--bg) !im
 .lt-fnum.aux{ background:var(--gold-soft); color:#8a6a1e; border-color:var(--gold-line); }
 .lt-flabel{ font-size:13px; font-weight:600; color:var(--ink); }
 .lt-aux{ font-size:11px; font-weight:300; color:var(--ink-faint); }
+/* Inline honesty hint under a field (e.g. the year was converted from Gregorian). */
+.lt-fhint{ font-size:11.5px; font-weight:400; color:#8a6a1e; margin:5px 2px 0;
+  display:flex; align-items:center; gap:5px; direction:rtl; }
 
 /* ---- inputs ----------------------------------------------------------- */
 .stTextInput input, .stTextArea textarea{
@@ -381,6 +388,17 @@ def _render_header() -> None:
         '<path d="M12 6.5C10.5 5 8 4.5 5 5v13c3-.5 5.5 0 7 1.5"/>'
         '<path d="M12 6.5C13.5 5 16 4.5 19 5v13c-3-.5-5.5 0-7 1.5"/></svg>'
     )
+    # User chip is a PLACEHOLDER. The tool is single-user and local with no login or
+    # user accounts yet (CLAUDE.md §2), so there is no real identity to show. The
+    # earlier hardcoded "أمل · قسم الفهرسة" was wireframe fiction; we show a neutral
+    # "unregistered user" instead. When a real login/username feature is added later,
+    # this label (and the dot glyph) become the signed-in user. The chip element,
+    # position, and styling are unchanged — only its content differs.
+    user_svg = (
+        '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+        'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
+        '<circle cx="12" cy="8" r="3.4"/><path d="M5 19a7 7 0 0 1 14 0"/></svg>'
+    )
     st.markdown(
         f"""
         <div class="lt-head">
@@ -389,7 +407,7 @@ def _render_header() -> None:
             <h1>نظام فهرسة المكتبة</h1>
             <p>إدخال الكتب والرسائل العلمية بالذكاء الاصطناعي</p>
           </div>
-          <div class="lt-user"><span class="dot">أ</span> أمل · قسم الفهرسة</div>
+          <div class="lt-user"><span class="dot">{user_svg}</span> مستخدم غير مسجّل</div>
         </div>
         """,
         unsafe_allow_html=True,
@@ -603,6 +621,9 @@ def _enter_review(result: dict) -> None:
     st.session_state["f_supervisor"] = result.get("supervisor") or ""
     year = result.get("year")
     st.session_state["f_year"] = "" if year is None else str(year)
+    # Honest-UI signal: did extraction convert this year from Gregorian to Hijri?
+    # Drives a small "approximate / converted" hint beside the year field below.
+    st.session_state["year_converted"] = bool(result.get("year_converted"))
     st.session_state["f_college"] = result.get("college") or ""
     st.session_state["f_department"] = result.get("department") or ""
     st.session_state["f_abstract"] = result.get("abstract") or ""
@@ -702,6 +723,14 @@ def _render_review(done: bool) -> None:
     row = st.columns(2, gap="medium")
     with row[0]:
         _text_field("٤", "السنة (هجري)", "f_year")
+        # Honesty hint: when extraction converted a printed Gregorian year, the shown
+        # Hijri number is a ±1-year approximation that never appeared on the document.
+        # Flag it so the reviewer does not trust it as if it were printed.
+        if st.session_state.get("year_converted"):
+            st.markdown(
+                '<div class="lt-fhint">≈ محوّل من ميلادي تقريبًا</div>',
+                unsafe_allow_html=True,
+            )
     with row[1]:
         _text_field("٥", "الكلية", "f_college")
 
@@ -773,6 +802,10 @@ def _save_and_continue() -> None:
         "abstract": st.session_state.get("f_abstract") or None,
         "language": LANG_BACK.get(st.session_state.get("f_language", "عربي"), "arabic"),
     }
+    # The raw extraction is persisted as extracted_json. It intentionally includes
+    # the `year_converted` metadata flag (set in extraction.py) — kept as provenance
+    # so the future records/history page (V2 Step 11) can show that a year was an
+    # approximate Gregorian→Hijri conversion, not a value printed on the document.
     extracted = st.session_state.get("extracted", {})
 
     try:
@@ -799,6 +832,7 @@ def _reset() -> None:
             "record_id",
             "error",
             "_copy_key",
+            "year_converted",
         ):
             del st.session_state[key]
     st.session_state.screen = "upload"

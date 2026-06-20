@@ -208,8 +208,11 @@ def _parse_model_json(raw: str) -> dict:
 def _validate_and_fill(data: dict) -> dict:
     """Ensure all expected keys exist (missing → None) and coerce field types.
 
-    Returns a clean dict containing EXACTLY config.EXPECTED_FIELDS. Any extra
-    keys the model invented are dropped; any missing key becomes None.
+    Returns a clean dict containing every key in config.EXPECTED_FIELDS (any extra
+    keys the model invented are dropped; any missing key becomes None), PLUS one
+    non-bibliographic metadata key:
+      - `year_converted` (bool): a UI-only signal that the year was converted from
+        Gregorian to Hijri. It does NOT change any stored bibliographic value.
     """
     # The parsed value must be a JSON object, not a list/number/etc.
     if not isinstance(data, dict):
@@ -222,8 +225,10 @@ def _validate_and_fill(data: dict) -> dict:
     for key in _TEXT_FIELDS:
         result[key] = _clean_text(result[key])
 
-    # Year → integer (handles Arabic-Indic digits and strings like "2021م").
-    result["year"] = _coerce_year(result["year"])
+    # Year → integer (handles Arabic-Indic digits and strings like "2021م"). Also
+    # capture whether it was converted from Gregorian, so the review UI can flag the
+    # shown number as an approximation. The stored year value rule is unchanged.
+    result["year"], result["year_converted"] = _coerce_year(result["year"])
 
     # Language → one of the allowed values, else None (UI can default it).
     result["language"] = _normalize_language(result["language"])
@@ -241,18 +246,26 @@ def _clean_text(value: object) -> str | None:
     return text or None
 
 
-def _coerce_year(value: object) -> int | None:
-    """Convert a year value to a HIJRI integer, or None if no number is present.
+def _coerce_year(value: object) -> tuple[int | None, bool]:
+    """Convert a year value to a HIJRI integer AND report whether it was converted.
+
+    Returns a (year, converted_from_gregorian) pair:
+      - year: the Hijri integer, or None if no number is present.
+      - converted_from_gregorian: True ONLY when the printed value looked Gregorian
+        (>= _GREGORIAN_YEAR_MIN) and was therefore converted to its (approximate,
+        ±1-year) Hijri equivalent. False when the value was already Hijri or absent.
+
+    The flag exists so the review UI can mark the shown year as an approximation
+    that was never printed on the document — it does not change the year value.
 
     Accepts ints directly, and strings that may contain Arabic-Indic digits or
     trailing text (e.g. "٢٠١٥م", "١٤٣٦هـ", "1436/1437"). Extracts the first run
-    of digits. If that number looks Gregorian (>= _GREGORIAN_YEAR_MIN) it is
-    converted to its Hijri equivalent; a year that is already Hijri is kept.
+    of digits.
     """
     if value is None:
-        return None
+        return None, False
     if isinstance(value, bool):  # guard: bool is a subclass of int
-        return None
+        return None, False
 
     # Get a raw integer year, either directly or from digits inside a string.
     if isinstance(value, int):
@@ -262,16 +275,16 @@ def _coerce_year(value: object) -> int | None:
         text = str(value).translate(_DIGIT_TRANSLATION)
         match = re.search(r"\d+", text)
         if not match:
-            return None
+            return None, False
         try:
             year = int(match.group())
         except ValueError:
-            return None
+            return None, False
 
     # Normalize to Hijri: convert a Gregorian-range year, keep an already-Hijri one.
     if year >= _GREGORIAN_YEAR_MIN:
-        year = _gregorian_to_hijri(year)
-    return year
+        return _gregorian_to_hijri(year), True
+    return year, False
 
 
 def _gregorian_to_hijri(gregorian_year: int) -> int:
