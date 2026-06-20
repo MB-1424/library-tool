@@ -38,8 +38,9 @@ For every step below you will find: the **goal**, the **why it matters**, a **ri
 - Step 6: Honest UI — vaguer status messages + "converted from Gregorian" hint + remove the fake user chip
 
 **Tier 3 — Reliability improvements that need validation before trusting:**
-- Step 7: Build a small evaluation set (the measurement foundation)
+- Step 7: Build a small evaluation set (the measurement foundation) — ✅ DONE; baseline recorded
 - Step 8: Turn on structured JSON output (validate against the eval set)
+- Step 18: Extraction content rules (no translation + year as-printed) — prompt edit
 - Step 9: Add unit tests for the pure functions
 
 **Tier 3.5 — UI/UX honesty & flow polish (from the design review pass):**
@@ -50,7 +51,7 @@ For every step below you will find: the **goal**, the **why it matters**, a **ri
 - Step 17: Lock fields read-only on "done" + make "process next" the primary action
 
 **Tier 4 — Larger experiments, only attempt with the eval set in place:**
-- Step 10: Test the two-call split (metadata vs abstract)
+- Step 10: Test splitting the abstract into a separate call — VLM second call **or** a dedicated OCR model (abstract = full page transcribed)
 - Step 11: Add a records/history page (completes the "tracking" goal + duplicate detection)
 
 **Deferred — Do NOT build until Midad access exists:**
@@ -202,6 +203,18 @@ For every step below you will find: the **goal**, the **why it matters**, a **ri
 - Run `eval/run_eval.py` and confirm it produces a clear per-field accuracy report without crashing.
 - Confirm it does not touch or depend on the live app.
 
+**STATUS: ✅ COMPLETE (June 2026).** Built `eval/` tooling (`verify_images.py`, `generate_drafts.py`, `eval_common.py`, `run_eval.py`) + 15 real items (item01–15) with hand-corrected `expected.json` ground truth. No changes to `core/`, `config.py`, or `app.py`. Two ground-truth definitions were refined during correction (these drive Steps 8/18/10):
+- **year** is stored as the **literal string printed on the cover** (e.g. `"١٤٤٣ه - ٢٠٢٢م"`), no conversion.
+- **abstract** is the **full abstract page transcribed verbatim**, not just the summary paragraph.
+
+**Baseline (unmodified pipeline, 15 items):**
+- JSON parse success: **7/15 (~47%)** — all failures are long-abstract items → the dominant problem, fixed by Step 8.
+- Per-field (parsed-only): title 100%, supervisor/department ~71%, author/college ~57%, language ~86%, **year ~0% real** (format mismatch: `_coerce_year` converts to a Hijri int but ground truth is the literal printed string) → fixed by Step 18.
+- Abstract similarity: **~0.6% mean** — the model **translates + summarizes to English** instead of transcribing (e.g. item10: 2637 Arabic chars expected vs 950 English returned) → motivates Step 10.
+- Latency: ~238s/item warm.
+
+Baseline saved to project memory; re-run `eval/run_eval.py` after each later change to compare.
+
 ---
 
 ### Step 8 — Turn on structured JSON output (validated against the eval set)
@@ -221,12 +234,37 @@ For every step below you will find: the **goal**, the **why it matters**, a **ri
 - Run `eval/run_eval.py` with structured output ON vs OFF and compare per-field accuracy and valid-JSON rate.
 - Only keep it ON if the eval shows it is equal or better. Report the numbers to me before we decide.
 
+**Scope note:** Step 8 is about JSON **structure only** (making the decoder emit valid JSON). It does **not** touch extraction *content* — translation behavior and year handling are Step 18's job. Keep the two separate so each is independently revertible. The Step 7 baseline proved structured decoding yields 100% valid JSON on the same items that fail today, so this is the direct fix for the ~47% parse rate.
+
+---
+
+### Step 18 — Extraction content rules (no translation + year as-printed)
+**Goal:** Fix two systematic content errors the Step 7 baseline exposed: the model translating Arabic content into English, and the year being reshaped instead of captured as printed.
+
+**Why it matters:** The eval set proved two things with numbers, not vibes:
+1. **Translation:** on Arabic theses, the model frequently renders supervisor names, and especially the abstract, into English instead of keeping the document's own language. This is the main reason abstract similarity scored ~0.6% — the model rewrites rather than transcribes.
+2. **Year:** ground truth is now the literal printed string (e.g. `"١٤٤٣ه - ٢٠٢٢م"`), but `core/extraction.py._coerce_year` converts to a normalized Hijri integer. The two can never match → ~0% real year accuracy.
+
+**Risk note (if skipped/done wrong):** Leaving translation on keeps the abstract field effectively unusable for Aradbic theses. But this is a prompt + extraction-logic change that affects every extraction, so it must be measured on the eval set behind the same discipline as Steps 8/10 — a careless prompt edit can regress fields that currently work (title/college).
+
+**Exact change:**
+- In `prompts/extraction_prompt.txt`: add explicit, firm rules — (a) **never translate**: every field must be returned in the document's original language exactly as written, no transliteration; (b) **year**: capture exactly as printed on the cover (any script/format, e.g. `"١٤٤٣ه - ٢٠٢٢م"`), do not convert between Hijri and Gregorian.
+- In `core/extraction.py`: **remove / bypass the `_coerce_year` conversion** so the year is stored as the literal extracted string. This supersedes the conversion logic and the Step 6 "converted from Gregorian" hint — that hint becomes obsolete for the year field (confirm with me how to handle the Step 6 hint before deleting it).
+- Keep it measurable: compare against the Step 7 eval set before/after.
+
+**How to test before moving on:**
+- Re-run `eval/run_eval.py`; confirm year accuracy jumps from ~0% (string now matches printed form) and that previously-English abstracts/supervisors now come back in Arabic.
+- Confirm title/college/department did not regress.
+- Report the numbers before we keep it.
+
+**Ordering:** Do Step 18 **after** Step 8 — Step 8 makes the JSON parseable (so content can be measured at all), then Step 18 improves the content on top of that clean base.
+
 ---
 
 ### Step 9 — Add unit tests for the pure functions
 **Goal:** Lock in the behavior of the pure helper functions so future changes can't silently break them.
 
-**Why it matters:** `_parse_model_json`, `_coerce_year`, and `_normalize_language` are pure functions with tricky edge cases (fenced JSON, stray prose, "١٤٣٦هـ", "2015م", "1436/1437", booleans). They are exactly what unit tests are for.
+**Why it matters:** `_parse_model_json` and `_normalize_language` are pure functions with tricky edge cases (fenced JSON, stray prose, booleans). They are exactly what unit tests are for. **Note:** after Step 18 removes year conversion, `_coerce_year` is gone or reduced to a pass-through — tests should cover the *new* behavior (year kept as the literal printed string), not the old Hijri-conversion logic.
 
 **Risk note (if skipped):** Step 8 and future prompt tuning could change parsing behavior and break an edge case (e.g. Arabic-Indic digit years) without anyone noticing until a real record is wrong.
 
@@ -344,21 +382,27 @@ This tier comes from a follow-up design review pass (running V2 live and walking
 
 ## TIER 4 (only with the eval set in place)
 
-### Step 10 — Test the two-call split (metadata vs abstract)
-**Goal:** Evaluate whether splitting extraction into two calls (cover+title → 7 fields; abstract page → transcription only) improves reliability and reduces the context requirement.
+### Step 10 — Split the abstract into a separate call (VLM second call OR a dedicated OCR model)
+**Goal:** Get the abstract reliably transcribed (verbatim, full page, in its original language) by handling it with a separate, purpose-fit step instead of the one general VLM call.
 
-**Why it matters:** The abstract dominates the token budget (the reason the 16k Modelfile was needed) and is where the small VLM hallucinates most. Splitting isolates failures and simplifies each prompt.
+**Why it matters:** The Step 7 baseline proved the abstract is the worst field (~0.6% similarity) because the general VLM **understands and rewrites** (translating to English, summarizing) instead of **transcribing**. The abstract also dominates the token budget (the reason the 16k Modelfile was needed) and is where the small VLM breaks JSON. The abstract's real need is *faithful character-for-character transcription of a full page of printed Arabic* — which is an OCR task, not a layout-understanding task. (The 7 metadata fields ARE a layout/understanding task → keep the VLM for those.)
 
-**Risk note (this is an experiment):** This changes core extraction flow. It might be better, or it might add latency (two calls) without enough accuracy gain. It must be measured on the eval set, behind a config toggle, and only adopted if the data supports it. Do NOT replace the working one-call path until proven.
+**The two options to evaluate (behind a `config.py` toggle, both measured on the eval set):**
+- **Option A — second VLM call:** one call for the 7 metadata fields (cover + inner), one call to the same VLM for the abstract page transcription only.
+- **Option B — dedicated OCR model:** keep the VLM for the 7 fields, but transcribe the abstract page with a purpose-built OCR model (e.g. PaddleOCR-VL ~0.9B, which is *smaller* than the current 3B VLM yet scores higher on Arabic full-page text). This directly targets the "model rewrites instead of copies" failure.
+
+**Definition (confirmed):** `abstract` = the **full abstract page transcribed verbatim** (from the top of the page to the end — matching how library staff actually catalogue it), not just the summary paragraph.
+
+**Risk note (this is an experiment):** Option B adds a second model + library and more memory pressure on the 8GB M1 (3B + 0.9B resident together) — must be measured, not assumed. Either option adds latency (two passes). Do NOT replace the working single-call path until the eval proves an option is clearly better. Stay within `CLAUDE.md` constraints: local-only, no cloud APIs, 3B-class ceiling.
 
 **Exact change:**
-- Behind a `config.py` toggle (e.g. `EXTRACTION_MODE = "single" | "split"`), implement a split path: one call for the 7 metadata fields (cover + inner page, possibly smaller images), one call for the abstract transcription only.
-- Optionally test per-slot image sizing (smaller for the text-heavy cover, full resolution for the dense abstract).
-- Keep the single-call path as the default until the eval proves the split is better.
+- Add a `config.py` toggle (e.g. `ABSTRACT_MODE = "inline" | "vlm_split" | "ocr"`).
+- Implement Option A and/or Option B behind it; keep `"inline"` (current single call) as the default until proven.
+- For Option B: verify the OCR model runs locally via the existing stack and fits memory alongside the VLM on the M1.
 
 **How to test before moving on:**
-- Run `eval/run_eval.py` for single vs split; compare per-field accuracy, abstract quality, latency, and whether the 16k context is still needed.
-- Report numbers to me; adopt only if clearly better.
+- Run `eval/run_eval.py` for inline vs vlm_split vs ocr; compare abstract similarity (the key metric), the other fields' accuracy, latency, memory, and whether the 16k context is still needed.
+- Adopt an option only if the numbers clearly support it. Report to me first.
 
 ---
 
