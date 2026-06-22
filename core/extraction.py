@@ -74,6 +74,16 @@ def extract_fields(images_b64: list[str]) -> dict:
     client = _build_client()
     messages = _build_messages(images_b64, prompt)
 
+    # Structured JSON output (Step 8): when enabled, ask Ollama to constrain
+    # decoding to a valid JSON OBJECT. This guarantees parseable JSON STRUCTURE
+    # (fixing the small model's malformed-JSON failures on long abstracts)
+    # WITHOUT constraining field types or content — translation and year handling
+    # are unchanged (those are Step 18). The defensive _parse_model_json below is
+    # still always run, so it stays the parse path / fallback either way.
+    structured_kwargs: dict = {}
+    if config.USE_STRUCTURED_OUTPUT:
+        structured_kwargs["response_format"] = {"type": "json_object"}
+
     # Call the local vision model. Any connection/timeout/API problem is wrapped
     # in a clear ExtractionError so the UI never sees a raw OpenAI exception.
     try:
@@ -81,6 +91,7 @@ def extract_fields(images_b64: list[str]) -> dict:
             model=config.MODEL_NAME,
             messages=messages,
             temperature=config.MODEL_TEMPERATURE,
+            **structured_kwargs,
             # extra_body carries Ollama-specific request fields the OpenAI schema
             # has no slot for:
             #   - keep_alive: how long Ollama keeps the model loaded AFTER this call
