@@ -116,6 +116,32 @@ OLLAMA_KEEP_ALIVE = _parse_keep_alive(os.getenv("OLLAMA_KEEP_ALIVE", "30m"))
 
 
 # ---------------------------------------------------------------------------
+# Structured JSON output (V2 Step 8)
+# ---------------------------------------------------------------------------
+# When True, the extraction request asks Ollama to constrain decoding to a valid
+# JSON OBJECT (OpenAI `response_format={"type": "json_object"}`). This guarantees
+# structurally valid JSON and is meant to fix the small 3B model's malformed-JSON
+# failures on long abstracts (the Step 7 eval baseline: ~7/15 items failed to
+# parse with default decoding — see eval/).
+#
+# SCOPE — JSON STRUCTURE ONLY: json_object constrains the OUTPUT to be a valid
+# JSON object, but does NOT constrain field types or content. So translation
+# behavior and year handling are deliberately UNCHANGED (those are Step 18). We
+# intentionally do NOT use a typed json_schema here, because forcing e.g.
+# year:integer would alter year emission — out of scope for this step.
+#
+# The defensive parser (extraction._parse_model_json) remains the parse path and
+# fallback whether this is on or off, so setting this back to False restores the
+# exact previous behavior. Default ON: the Step 8 A/B eval (eval/run_eval.py)
+# confirmed it is equal-or-better — invalid-JSON failures dropped to zero (JSON
+# validity 7/11 -> 14/14 on completed items), per-field accuracy was equal-or-
+# better on every field, and mean latency dropped ~4x (~262s -> ~56s) because
+# constrained decoding stops the model rambling on long abstracts. Override per
+# run with the USE_STRUCTURED_OUTPUT env var (e.g. =false to A/B again).
+USE_STRUCTURED_OUTPUT = os.getenv("USE_STRUCTURED_OUTPUT", "true").lower() == "true"
+
+
+# ---------------------------------------------------------------------------
 # Database (SQLite, local file)
 # ---------------------------------------------------------------------------
 DATA_DIR = BASE_DIR / "data"
