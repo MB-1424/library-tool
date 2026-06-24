@@ -9,3 +9,6 @@ playwright==1.60.0
 pillow==12.2.0
 pillow-heif==1.3.0
 opencv-python-headless==4.13.0.92
+
+# Testing (V2 Step 9): unit tests for the pure extraction helpers.
+pytest==8.3.4
