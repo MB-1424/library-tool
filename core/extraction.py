@@ -15,8 +15,9 @@ Design choices:
   - We rely on the prompt + defensive parsing to get clean JSON, rather than the
     OpenAI `response_format` flag, which is not guaranteed across Ollama versions.
 
-Arabic text is preserved EXACTLY — never normalized or transliterated. Only the
-numeric `year` is converted (Arabic-Indic digits → integer), which is safe.
+All extracted text is preserved EXACTLY as written — never normalized, transliterated,
+or translated. The `year` is kept as the literal string printed on the document, with no
+Hijri/Gregorian conversion (Step 18).
 
 STATUS: Implemented (build Step 2).
 """
@@ -39,17 +40,10 @@ class ExtractionError(Exception):
     """
 
 
-# Translation table to convert Arabic-Indic and Persian digits to ASCII digits.
-# Used ONLY for the numeric `year` field — text fields are never altered.
-_DIGIT_TRANSLATION = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
-
-# String fields that must be cleaned (trimmed; empty → None). NOT `year`/`language`.
+# String fields that must be cleaned (trimmed; empty → None). NOT `language`.
+# `year` is cleaned the same way but handled separately (see Step 18 note in
+# _validate_and_fill): it is kept as the literal printed string, never converted.
 _TEXT_FIELDS = ("title", "author", "supervisor", "college", "department", "abstract")
-
-# Years at or above this are treated as Gregorian (CE) and converted to Hijri.
-# Modern Hijri (~1300–1500) and Gregorian (~1900–2100) ranges never overlap, so
-# this threshold reliably tells the two calendars apart for our purposes.
-_GREGORIAN_YEAR_MIN = 1700
 
 
 def extract_fields(images_b64: list[str]) -> dict:
@@ -217,13 +211,15 @@ def _parse_model_json(raw: str) -> dict:
 
 
 def _validate_and_fill(data: dict) -> dict:
-    """Ensure all expected keys exist (missing → None) and coerce field types.
+    """Ensure all expected keys exist (missing → None) and clean field values.
 
     Returns a clean dict containing every key in config.EXPECTED_FIELDS (any extra
     keys the model invented are dropped; any missing key becomes None), PLUS one
     non-bibliographic metadata key:
-      - `year_converted` (bool): a UI-only signal that the year was converted from
-        Gregorian to Hijri. It does NOT change any stored bibliographic value.
+      - `year_converted` (bool): VESTIGIAL since Step 18 — always False now that the
+        year is stored verbatim (no Gregorian→Hijri conversion). Kept only so the
+        Step 6 UI hint in app.py keeps working unchanged (it simply never fires);
+        its removal is a separate, pending decision.
     """
     # The parsed value must be a JSON object, not a list/number/etc.
     if not isinstance(data, dict):
@@ -236,10 +232,16 @@ def _validate_and_fill(data: dict) -> dict:
     for key in _TEXT_FIELDS:
         result[key] = _clean_text(result[key])
 
-    # Year → integer (handles Arabic-Indic digits and strings like "2021م"). Also
-    # capture whether it was converted from Gregorian, so the review UI can flag the
-    # shown number as an approximation. The stored year value rule is unchanged.
-    result["year"], result["year_converted"] = _coerce_year(result["year"])
+    # Year (Step 18): store the year EXACTLY as printed — a literal string with NO
+    # Hijri/Gregorian conversion (this supersedes the old _coerce_year). It is cleaned
+    # like the other text fields (trim; empty → None) but never reshaped or reformatted.
+    result["year"] = _clean_text(result["year"])
+
+    # year_converted is now ALWAYS False: with conversion removed there is nothing to
+    # flag. The key is kept ONLY so the Step 6 "converted from Gregorian" hint in app.py
+    # keeps working without change (it just never fires). That hint is obsolete now; its
+    # removal is a separate decision — do NOT delete it here (see Step 18).
+    result["year_converted"] = False
 
     # Language → one of the allowed values, else None (UI can default it).
     result["language"] = _normalize_language(result["language"])
@@ -255,57 +257,6 @@ def _clean_text(value: object) -> str | None:
     text = value if isinstance(value, str) else str(value)
     text = text.strip()
     return text or None
-
-
-def _coerce_year(value: object) -> tuple[int | None, bool]:
-    """Convert a year value to a HIJRI integer AND report whether it was converted.
-
-    Returns a (year, converted_from_gregorian) pair:
-      - year: the Hijri integer, or None if no number is present.
-      - converted_from_gregorian: True ONLY when the printed value looked Gregorian
-        (>= _GREGORIAN_YEAR_MIN) and was therefore converted to its (approximate,
-        ±1-year) Hijri equivalent. False when the value was already Hijri or absent.
-
-    The flag exists so the review UI can mark the shown year as an approximation
-    that was never printed on the document — it does not change the year value.
-
-    Accepts ints directly, and strings that may contain Arabic-Indic digits or
-    trailing text (e.g. "٢٠١٥م", "١٤٣٦هـ", "1436/1437"). Extracts the first run
-    of digits.
-    """
-    if value is None:
-        return None, False
-    if isinstance(value, bool):  # guard: bool is a subclass of int
-        return None, False
-
-    # Get a raw integer year, either directly or from digits inside a string.
-    if isinstance(value, int):
-        year = value
-    else:
-        # Normalize Arabic/Persian digits to ASCII, then find the first digit run.
-        text = str(value).translate(_DIGIT_TRANSLATION)
-        match = re.search(r"\d+", text)
-        if not match:
-            return None, False
-        try:
-            year = int(match.group())
-        except ValueError:
-            return None, False
-
-    # Normalize to Hijri: convert a Gregorian-range year, keep an already-Hijri one.
-    if year >= _GREGORIAN_YEAR_MIN:
-        return _gregorian_to_hijri(year), True
-    return year, False
-
-
-def _gregorian_to_hijri(gregorian_year: int) -> int:
-    """Approximate a Gregorian (CE) year as a Hijri (AH) year.
-
-    Uses the standard year-only formula  AH = (CE - 622) * 33 / 32. Because one
-    Gregorian year overlaps parts of two Hijri years, this is accurate to within
-    ±1 year — acceptable here because a human reviews the value before submission.
-    """
-    return int((gregorian_year - 622) * 33 / 32)
 
 
 def _normalize_language(value: object) -> str | None:
