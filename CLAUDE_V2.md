@@ -42,6 +42,7 @@ For every step below you will find: the **goal**, the **why it matters**, a **ri
 - Step 8: Turn on structured JSON output (validate against the eval set)
 - Step 18: Extraction content rules (no translation + year as-printed) — prompt edit
 - Step 9: Add unit tests for the pure functions
+- Step 19: Language field determination rule (title-based) — prompt edit
 
 **Tier 3.5 — UI/UX honesty & flow polish (from the design review pass):**
 - Step 13: Kill the "ghost button" during the wait (`st.empty()` cleanup)
@@ -276,6 +277,27 @@ Baseline saved to project memory; re-run `eval/run_eval.py` after each later cha
 **How to test before moving on:**
 - Run `pytest` and confirm all tests pass.
 - Confirm the renamed connectivity script still works from its new location.
+
+---
+
+### Step 19 — Language field determination rule (title-based)
+**Goal:** Make the `language` field deterministic by tying it to the language of the work's main title, instead of the current loose "main language of the document" judgment that lets the model decide inconsistently.
+
+**Why it matters:** The current prompt defines `language` as "the main language of the document" and says to use `"mixed"` when there is substantial text in both languages. Because Arabic theses carry a mandatory English abstract, that loose rule pushes the model toward `"mixed"` (or an arbitrary pick) on almost every Arabic thesis, producing inconsistent labels run-to-run (visible as language noise in the Step 7/18 eval). This matches standard library cataloging practice (MARC21): the language code is based on the predominant language of the main *text* of the work, explicitly excluding the abstract/summary and other supplementary matter. Library experience confirms the simplest reliable signal — the title's language is the work's language: an English title means an English work, and an Arabic title means an Arabic work.
+
+**Risk note (if skipped/done wrong):** `language` is a helper field whose only consumer is Midad template selection in Stage 5 — which is currently disabled — and the human review gate catches mislabels, so this is low-severity today. But left loose it produces noisy/incorrect template choices once Stage 5 is enabled, and it muddies the eval. Two cautions when doing it: (1) this is a prompt change that affects every extraction, so it must be measured on the eval set — and the eval ground-truth `language` labels must first be aligned to the new title-based rule (an Arabic thesis with an English abstract = `"arabic"`), or the comparison shows a false regression exactly like the Step 18 year mismatch did; (2) the exact convention is ultimately a cataloging-policy decision the library owns — adopt the title-based rule as the sensible default, but confirm it with the dean/cataloging staff in case Midad uses a different convention.
+
+**Exact change:**
+- In `prompts/extraction_prompt.txt`: replace the `language` instruction. Define `language` as the language of the work's **main title** (from the cover / title page): an Arabic title → `"arabic"`, an English title → `"english"`. The **abstract and other supplementary matter do NOT affect this decision** (an Arabic thesis with an English abstract is still `"arabic"`). Use `"mixed"` only in the rare case where the title itself is genuinely bilingual. Keep the valid values exactly `arabic | english | mixed` (and `null` per the strict-rules fallback if it truly cannot be determined).
+- Do **NOT** change `core/extraction.py` or `_normalize_language` — the code normalization and the set of valid values are unchanged; this is a prompt-only behavior change.
+- First align the eval ground truth: in each `eval/itemNN/expected.json`, make the `language` label follow the title-based rule, so the eval measures the rule rather than a definition mismatch.
+
+**How to test before moving on:**
+- `pytest` is unaffected (no code change) — run it and confirm it stays green.
+- Align the `expected.json` `language` labels to the title-based rule first.
+- Re-run `eval/run_eval.py`; confirm `language` accuracy rises and that no other field regressed. Report the numbers before keeping it.
+
+**Ordering:** Do Step 19 **after** Step 9 and **before** Step 10. It is independent of Step 10 (language vs abstract are separate fields) and actually complements it: treating the abstract as supplementary (excluded from the language decision) is consistent with Step 10 handling the abstract as a separate transcription step.
 
 ---
 
