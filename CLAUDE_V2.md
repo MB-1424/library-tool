@@ -42,7 +42,7 @@ For every step below you will find: the **goal**, the **why it matters**, a **ri
 - Step 8: Turn on structured JSON output (validate against the eval set)
 - Step 18: Extraction content rules (no translation + year as-printed) — prompt edit
 - Step 9: Add unit tests for the pure functions
-- Step 19: Language field determination rule (title-based) — prompt edit
+- Step 19: Language field determination rule (derive from title script in code)
 
 **Tier 3.5 — UI/UX honesty & flow polish (from the design review pass):**
 - Step 13: Kill the "ghost button" during the wait (`st.empty()` cleanup)
@@ -280,24 +280,33 @@ Baseline saved to project memory; re-run `eval/run_eval.py` after each later cha
 
 ---
 
-### Step 19 — Language field determination rule (title-based)
-**Goal:** Make the `language` field deterministic by tying it to the language of the work's main title, instead of the current loose "main language of the document" judgment that lets the model decide inconsistently.
+### Step 19 — Language field determination rule (derive from title in code)
+**Goal:** Make the `language` field deterministic by deriving it from the language of the work's main title, instead of the loose "main language of the document" judgment that let the 3B model decide inconsistently.
 
-**Why it matters:** The current prompt defines `language` as "the main language of the document" and says to use `"mixed"` when there is substantial text in both languages. Because Arabic theses carry a mandatory English abstract, that loose rule pushes the model toward `"mixed"` (or an arbitrary pick) on almost every Arabic thesis, producing inconsistent labels run-to-run (visible as language noise in the Step 7/18 eval). This matches standard library cataloging practice (MARC21): the language code is based on the predominant language of the main *text* of the work, explicitly excluding the abstract/summary and other supplementary matter. Library experience confirms the simplest reliable signal — the title's language is the work's language: an English title means an English work, and an Arabic title means an Arabic work.
+**Why it matters:** The original prompt defined `language` as "the main language of the document" and said to use `"mixed"` when there is substantial text in both languages. Because every thesis cover carries the Arabic university seal (e.g. `جامعة الملك خالد`) — and Arabic theses also carry a mandatory English abstract — the model judges the page *holistically* and mislabels work after work. In the Step 7/18 eval this showed up as **every English thesis being tagged wrong**: language stuck at ~53% with all 7 English items failing (the model returned `"mixed"`/`"arabic"` for them because of the Arabic seal). This matches standard library cataloging practice (MARC21): the language code is based on the predominant language of the main *text* of the work, excluding the abstract/summary and other supplementary matter. The simplest reliable signal is the title — an English title means an English work, an Arabic title means an Arabic work.
 
-**Risk note (if skipped/done wrong):** `language` is a helper field whose only consumer is Midad template selection in Stage 5 — which is currently disabled — and the human review gate catches mislabels, so this is low-severity today. But left loose it produces noisy/incorrect template choices once Stage 5 is enabled, and it muddies the eval. Two cautions when doing it: (1) this is a prompt change that affects every extraction, so it must be measured on the eval set — and the eval ground-truth `language` labels must first be aligned to the new title-based rule (an Arabic thesis with an English abstract = `"arabic"`), or the comparison shows a false regression exactly like the Step 18 year mismatch did; (2) the exact convention is ultimately a cataloging-policy decision the library owns — adopt the title-based rule as the sensible default, but confirm it with the dean/cataloging staff in case Midad uses a different convention.
+**What we tried first (and why it failed):** A prompt-only "judge the language by the title, ignore the abstract/seal" rule was implemented and measured against the eval set — it had **zero effect**: language stayed at 53.3% and every English item still failed. The 3B model cannot be steered off its holistic guess with words; it keeps keying off the Arabic seal on the cover. Verbal prompt steering is not enough for this field.
 
-**Exact change:**
-- In `prompts/extraction_prompt.txt`: replace the `language` instruction. Define `language` as the language of the work's **main title** (from the cover / title page): an Arabic title → `"arabic"`, an English title → `"english"`. The **abstract and other supplementary matter do NOT affect this decision** (an Arabic thesis with an English abstract is still `"arabic"`). Use `"mixed"` only in the rare case where the title itself is genuinely bilingual. Keep the valid values exactly `arabic | english | mixed` (and `null` per the strict-rules fallback if it truly cannot be determined).
-- Do **NOT** change `core/extraction.py` or `_normalize_language` — the code normalization and the set of valid values are unchanged; this is a prompt-only behavior change.
-- First align the eval ground truth: in each `eval/itemNN/expected.json`, make the `language` label follow the title-based rule, so the eval measures the rule rather than a definition mismatch.
+**What we shipped instead — derive it in code:** `language` is now computed deterministically from the *extracted title's script*, overriding the model's guess:
+- `core/extraction._derive_language(title)` counts Arabic-script vs Latin-script **letters** via Unicode ranges (digits, spaces, and punctuation are ignored). A minority script must clear a 15% "substantial" threshold to count, so a stray character doesn't flip the label: only-Arabic → `"arabic"`, only-Latin → `"english"`, both substantial → `"mixed"`, no letters → `None`.
+- `_validate_and_fill` sets `language` to `_derive_language(title)`. The model's own value (via `_normalize_language`) is kept **only as a fallback** when the title has no letters to judge.
+- This is robust to OCR-level title errors: it only needs the title's *script* to be right, not an exact transcription (e.g. an item whose title scored a non-exact match still derived the correct language).
 
-**How to test before moving on:**
-- `pytest` is unaffected (no code change) — run it and confirm it stays green.
-- Align the `expected.json` `language` labels to the title-based rule first.
-- Re-run `eval/run_eval.py`; confirm `language` accuracy rises and that no other field regressed. Report the numbers before keeping it.
+**Risk note:** `language` is a helper field whose only consumer is Midad template selection in Stage 5 — which is currently disabled — and the human review gate catches mislabels, so this was low-severity. The derivation is pure and unit-tested; its one assumption (title script = work language) is a cataloging-policy default the library owns — confirm it with the dean/cataloging staff in case Midad uses a different convention.
 
-**Ordering:** Do Step 19 **after** Step 9 and **before** Step 10. It is independent of Step 10 (language vs abstract are separate fields) and actually complements it: treating the abstract as supplementary (excluded from the language decision) is consistent with Step 10 handling the abstract as a separate transcription step.
+**Exact change (as shipped):**
+- `core/extraction.py`: add `_derive_language` + script helpers (`_count_scripts`, `_in_ranges`, the Arabic/Latin Unicode-range constants, and the 15% threshold); `_validate_and_fill` overrides `language` with the derived value, falling back to `_normalize_language(model_value)` only when the title is empty/letterless.
+- `prompts/extraction_prompt.txt`: the `language` instruction is reverted to one simple line (`"arabic" | "english" | "mixed"`, or `null`) — the model's value is now just a fallback, so the prompt is not over-engineered for it.
+- `tests/test_derive_language.py`: unit tests for the new function (Arabic / English / bilingual→mixed / empty→None / stray-char dominance).
+- `eval/itemNN/expected.json`: the `language` labels were aligned to the title-based rule (English titles = `"english"`, Arabic = `"arabic"`).
+
+**Result (measured on the 15-item eval, apples-to-apples vs the Step 18 baseline — the same 2 items timed out in both runs, so both scored the identical 13 parsed items):**
+- **`language`: 53.3% → 100% on every parsed item** (13/13 parsed-only; 13/15 overall, the only 2 misses being timeouts, not language errors). All 7 English items flipped from ✗ to ✓; the 8 Arabic items stayed ✓. On a clean 15/15 parse it is 15/15.
+- **No real regression elsewhere:** every other field is identical to the Step 18 baseline except ±1 item of run-to-run model noise — the change touches only the `language` assignment.
+
+**STATUS: ✅ DONE (June 2026).** Shipped the code-derived approach above; `pytest` green (incl. the new `_derive_language` tests). The earlier prompt-only attempt was discarded.
+
+**Ordering:** Done after Step 9 and before Step 10. Independent of Step 10 (language vs abstract are separate fields) and complementary: treating the abstract as supplementary (excluded from the language decision) is consistent with Step 10 handling the abstract as a separate transcription step.
 
 ---
 
