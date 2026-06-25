@@ -44,9 +44,8 @@ FIELDS (use exactly these keys):
 - "abstract": The abstract / summary text. Theses often contain BOTH an Arabic and an
   English abstract — if both are present, include BOTH of them in this field. The degree
   statement on the cover is NOT an abstract. Use null if no abstract is visible.
-- "language": The main language of the document. Must be exactly one of: "arabic",
-  "english", or "mixed" (use "mixed" when the item contains substantial text in both
-  languages).
+- "language": The main language of the work — exactly one of "arabic", "english", or
+  "mixed", or null if it cannot be determined.
 
 STRICT RULES:
 1. Output ONLY the JSON object. No explanations, no preamble, no markdown code fences,

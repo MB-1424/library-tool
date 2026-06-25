@@ -6,5 +6,5 @@
   "college": "Computer Science",
   "department": "Informatics and Computer Systems",
   "abstract": "ABSTRACT Ransomware attacks have emerged as a significant cybersecurity threat, posing substantial risks of data loss and financial harm to individuals and organizations. Traditional security measures have proven inadequate to address this evolving problem, and many ransomware variants continue to exploit gaps in conventional detection methods. This research introduces the ransomware detection using storage access pattern (RD-SAP) model, which employs advanced statistical techniques such as stop time analysis to detect anomalies in storage behaviors. Experimental results demonstrate a significant improvement in detection performance, with the proposed model achieving an F1 score of 0.79, reflecting a 12.9% increase in accuracy over the baseline k-nearest neighbors performance of 0.70. This validates the efficacy of stop time analysis and related statistical methods in detecting ransomware anomalies. The RD-SAP model offers adaptability across multiple ransomware types and can contribute to enhanced ransomware detection and data protection. 6",
-  "language": "English"
+  "language": "english"
 }

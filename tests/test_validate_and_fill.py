@@ -5,7 +5,8 @@ Tests the REAL behavior as currently implemented (post-Step-18):
     PLUS the vestigial `year_converted` flag,
   - missing keys default to None, extra keys are dropped, blank strings -> None,
   - `year` is kept as the LITERAL printed string (NOT converted to a Hijri int),
-  - `language` is normalised, and
+  - `language` is DERIVED from the title's script (Step 19), falling back to
+    normalising the model's own value only when the title has no letters, and
   - non-dict input raises the catchable ExtractionError.
 
 Pure-function tests — no model call, no network.
@@ -37,7 +38,10 @@ def test_missing_keys_become_none():
     assert result["college"] is None
     assert result["department"] is None
     assert result["abstract"] is None
-    assert result["language"] is None
+    # language is the one exception to "missing key -> None": Step 19 DERIVES it
+    # from the title's script (not from a model "language" key), so the English
+    # title "Some Title" yields "english" even though no language key was supplied.
+    assert result["language"] == "english"
 
 
 def test_extra_keys_are_dropped():
@@ -89,6 +93,8 @@ def test_year_converted_flag_is_always_false(year_value):
 
 
 def test_language_is_normalised():
+    # No title is supplied here, so derivation (Step 19) returns None and the code
+    # falls back to normalising the model's own "language" value — the path tested.
     assert _validate_and_fill({"language": "Arabic"})["language"] == "arabic"
     assert _validate_and_fill({"language": "English"})["language"] == "english"
 
