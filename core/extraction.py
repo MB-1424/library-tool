@@ -243,8 +243,17 @@ def _validate_and_fill(data: dict) -> dict:
     # removal is a separate decision — do NOT delete it here (see Step 18).
     result["year_converted"] = False
 
-    # Language → one of the allowed values, else None (UI can default it).
-    result["language"] = _normalize_language(result["language"])
+    # Language (Step 19): DERIVE it from the title's script rather than trusting the
+    # model's holistic guess. The 3B model mislabels English theses as "mixed"/"arabic"
+    # because every cover carries the Arabic university seal (e.g. جامعة الملك خالد);
+    # cataloguing practice keys the language off the main title instead. The model's own
+    # value is kept only as a fallback for the rare case where the title has no letters
+    # to judge (then it is normalised to one of the allowed values, else None).
+    derived_language = _derive_language(result["title"])
+    if derived_language is not None:
+        result["language"] = derived_language
+    else:
+        result["language"] = _normalize_language(result["language"])
 
     return result
 
@@ -281,3 +290,91 @@ def _normalize_language(value: object) -> str | None:
         "arabic and english": "mixed",
     }
     return synonyms.get(text)
+
+
+# Unicode blocks that hold Arabic-SCRIPT letters. Combined with str.isalpha()
+# below, this counts only real letters — Arabic-Indic DIGITS (U+0660–U+0669,
+# U+06F0–U+06F9) and Arabic punctuation are excluded from the language decision.
+_ARABIC_LETTER_RANGES = (
+    (0x0600, 0x06FF),  # Arabic
+    (0x0750, 0x077F),  # Arabic Supplement
+    (0x08A0, 0x08FF),  # Arabic Extended-A
+    (0xFB50, 0xFDFF),  # Arabic Presentation Forms-A
+    (0xFE70, 0xFEFF),  # Arabic Presentation Forms-B
+)
+
+# Latin letter blocks: basic ASCII A–Z/a–z plus the Latin-1/Extended ranges that
+# cover accented European letters. The same isalpha() gate excludes digits/symbols.
+_LATIN_LETTER_RANGES = (
+    (0x0041, 0x005A),  # A–Z
+    (0x0061, 0x007A),  # a–z
+    (0x00C0, 0x024F),  # Latin-1 Supplement + Latin Extended-A/B
+)
+
+# A minority script must make up at least this fraction of the title's letters to
+# count as "substantial". Below it, a few stray characters (e.g. an English acronym
+# inside an Arabic title, or one stray Arabic glyph in an English title) are ignored
+# so the title is labelled by its dominant script rather than called "mixed".
+_SUBSTANTIAL_SCRIPT_RATIO = 0.15
+
+
+def _in_ranges(code: int, ranges: tuple[tuple[int, int], ...]) -> bool:
+    """True if a codepoint falls inside any (low, high) range in `ranges`."""
+    return any(low <= code <= high for low, high in ranges)
+
+
+def _count_scripts(text: str) -> tuple[int, int]:
+    """Count Arabic-script and Latin-script LETTERS in `text` → (arabic, latin).
+
+    Only characters that are alphabetic AND fall in the Arabic/Latin blocks are
+    counted; digits (including Arabic-Indic), spaces, and punctuation are ignored,
+    so the language decision rests on letters alone.
+    """
+    arabic = latin = 0
+    for ch in text:
+        if not ch.isalpha():
+            continue
+        code = ord(ch)
+        if _in_ranges(code, _ARABIC_LETTER_RANGES):
+            arabic += 1
+        elif _in_ranges(code, _LATIN_LETTER_RANGES):
+            latin += 1
+    return arabic, latin
+
+
+def _derive_language(title: str | None) -> str | None:
+    """Derive the work's language from its TITLE's script (Step 19).
+
+    Standard cataloguing practice keys a work's language off its main title, and
+    that is the most reliable signal here: an Arabic title means an Arabic work, an
+    English title an English work. We decide deterministically from the title's
+    letters (digits/punctuation ignored):
+
+      - only Arabic (or Latin below the "substantial" threshold) → "arabic"
+      - only Latin  (or Arabic below the "substantial" threshold) → "english"
+      - both scripts present in substantial amounts               → "mixed"
+      - no letters at all (empty / digits-only / None)            → None
+
+    Returning None lets the caller fall back to the model's own language value.
+    """
+    # No title (or only whitespace) → nothing to judge; let the caller fall back.
+    if not title or not title.strip():
+        return None
+
+    # Count letters of each script; if there are none (e.g. a digits-only title),
+    # there is nothing to decide on.
+    arabic, latin = _count_scripts(title)
+    total = arabic + latin
+    if total == 0:
+        return None
+
+    # A script counts as "substantial" only if it clears the ratio threshold; this
+    # is what stops a single stray character from flipping the label to "mixed".
+    arabic_substantial = (arabic / total) >= _SUBSTANTIAL_SCRIPT_RATIO
+    latin_substantial = (latin / total) >= _SUBSTANTIAL_SCRIPT_RATIO
+
+    if arabic_substantial and latin_substantial:
+        return "mixed"
+    # Otherwise label by the dominant script (ties can only happen when both are
+    # substantial, which is handled above).
+    return "arabic" if arabic >= latin else "english"
