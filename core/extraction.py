@@ -8,12 +8,16 @@ markdown fences or adds stray text, so the output is cleaned defensively before
 parsing and then validated against the expected keys.
 
 Design choices:
-  - ONE model call per item. All available images (cover, inner page, abstract)
-    are sent together in a single request and the model returns one JSON object.
-    Fewer calls is better for the small model on the M1, and the abstract is
-    captured in the same pass.
-  - We rely on the prompt + defensive parsing to get clean JSON, rather than the
-    OpenAI `response_format` flag, which is not guaranteed across Ollama versions.
+  - The abstract is produced according to config.ABSTRACT_MODE (V2 Step 10):
+      * "inline" (default): ONE model call. All available images (cover, inner
+        page, abstract) are sent together and the model returns one JSON object,
+        abstract included. Fewer calls is better for the small model on the M1.
+      * "vlm_split": TWO calls to the SAME model — call 1 (cover + inner) for the 7
+        metadata fields, call 2 (abstract page only) for a focused plain-text
+        transcription that overrides the abstract. Same weights = no extra memory.
+      * "ocr": reserved for a dedicated OCR model (Step 10 Phase 2) — not built yet.
+  - Structured JSON output (response_format) is applied to the metadata call when
+    config.USE_STRUCTURED_OUTPUT is on; the defensive parser is always the fallback.
 
 All extracted text is preserved EXACTLY as written — never normalized, transliterated,
 or translated. The `year` is kept as the literal string printed on the document, with no
@@ -45,24 +49,73 @@ class ExtractionError(Exception):
 # _validate_and_fill): it is kept as the literal printed string, never converted.
 _TEXT_FIELDS = ("title", "author", "supervisor", "college", "department", "abstract")
 
+# How many leading images are the "metadata" images (cover + inner) in vlm_split
+# mode (Step 10). The whole codebase already orders images as
+# [cover, inner, abstract...] — app.py's upload slots and eval/gather_images both
+# produce that order — so the first two images drive the 7 metadata fields and any
+# image after them is an abstract page. Named here so that one rule lives in one
+# place. (Only consulted for ABSTRACT_MODE="vlm_split"; "inline" sends all images.)
+_METADATA_IMAGE_COUNT = 2
+
 
 def extract_fields(images_b64: list[str]) -> dict:
     """Extract the bibliographic fields from one item's image(s).
 
+    The abstract is handled per config.ABSTRACT_MODE (Step 10); the 7 metadata
+    fields and the language derivation are identical across modes.
+
     Args:
-        images_b64: One or more base64-encoded JPEGs (from image_processing).
+        images_b64: One or more base64-encoded JPEGs (from image_processing), in
+            the project-wide order [cover, inner, abstract...].
 
     Returns:
         A validated dict with every key from config.EXPECTED_FIELDS.
 
     Raises:
-        ExtractionError: If no images are given, the model is unreachable, or
-            the response cannot be parsed/validated.
+        ExtractionError: If no images are given, the selected ABSTRACT_MODE is not
+            implemented, the model is unreachable, or the response cannot be
+            parsed/validated.
     """
     # Guard: there must be at least one image to send.
     if not images_b64:
         raise ExtractionError("No images were provided for extraction.")
 
+    # Step 10: pick how the abstract is produced. "inline" is the default proven
+    # path; "vlm_split" adds a focused second call; "ocr" is reserved for Phase 2.
+    mode = config.ABSTRACT_MODE
+
+    # "ocr" is recognised but intentionally not built this phase — fail clearly
+    # rather than silently doing something else.
+    if mode == "ocr":
+        raise ExtractionError(
+            "ABSTRACT_MODE='ocr' is not implemented yet (Step 10 Phase 2). "
+            "Use 'inline' (default) or 'vlm_split'."
+        )
+
+    # "vlm_split": two focused calls to the same model (metadata, then abstract).
+    if mode == "vlm_split":
+        return _extract_vlm_split(images_b64)
+
+    # "inline" (default) and any unrecognised value fall back to the original,
+    # proven single-call path: all images in one request, abstract included.
+    return _extract_metadata_call(images_b64)
+
+
+def _extract_metadata_call(images_b64: list[str]) -> dict:
+    """Run ONE model call over the given image(s) → a validated schema dict.
+
+    This is the original inline extraction path, unchanged: it sends the images
+    with the full extraction prompt, optionally constrains the output to a JSON
+    object (Step 8), parses defensively, and validates against the schema — which
+    also runs the Step 19 language derivation on the extracted title.
+
+    It is reused for both modes:
+      - ABSTRACT_MODE="inline": called with ALL images (abstract included), so the
+        single returned JSON already carries the abstract — byte-for-byte the old
+        behavior.
+      - ABSTRACT_MODE="vlm_split": called with cover + inner ONLY (Call 1); the
+        abstract it returns is empty/ignored and replaced by Call 2.
+    """
     # Load the (file-based) extraction prompt and build the request payload.
     prompt = _load_prompt()
     client = _build_client()
@@ -121,6 +174,75 @@ def extract_fields(images_b64: list[str]) -> dict:
     return _validate_and_fill(data)
 
 
+def _extract_vlm_split(images_b64: list[str]) -> dict:
+    """ABSTRACT_MODE="vlm_split": two focused calls to the same qwen2.5vl:3b.
+
+    Call 1 (metadata): the full extraction prompt over ONLY the cover + inner
+    images → the 7 bibliographic fields, with the Step 19 language derivation run
+    on the extracted title. The abstract this call returns is expected to be empty
+    (no abstract image was sent) and is discarded.
+
+    Call 2 (abstract): the firm transcription prompt over ONLY the abstract page
+    image(s) → a plain-text verbatim transcription that OVERRIDES the abstract
+    field. Splitting the long abstract into its own call keeps each call's token
+    budget small (the inline call's bloat caused the JSON breakage and the
+    item06/item08 timeouts) and gives the abstract a focused "transcribe, don't
+    rewrite" instruction.
+    """
+    # Cover + inner drive the 7 metadata fields; anything after them is an abstract
+    # page (see _METADATA_IMAGE_COUNT for the ordering convention).
+    metadata_images = images_b64[:_METADATA_IMAGE_COUNT]
+    abstract_images = images_b64[_METADATA_IMAGE_COUNT:]
+
+    # Call 1: the 7 metadata fields (and language) from cover + inner only.
+    result = _extract_metadata_call(metadata_images)
+
+    # Call 2: override the abstract with a faithful transcription of its own
+    # page(s). If no abstract image was provided (e.g. a plain book with just
+    # cover + inner), keep Call 1's value (None) and skip the extra call.
+    if abstract_images:
+        result["abstract"] = _transcribe_abstract(abstract_images)
+
+    return result
+
+
+def _transcribe_abstract(abstract_images_b64: list[str]) -> str | None:
+    """Transcribe the abstract page(s) as plain text (Step 10, vlm_split Call 2).
+
+    Sends ONLY the abstract image(s) with the firm transcription prompt and returns
+    the model's raw text, trimmed (empty → None). Deliberately does NOT set the JSON
+    response_format: this call returns free-form transcribed text, not a JSON object.
+    Reuses the same client, timeout, keep_alive, and context as the metadata call.
+    """
+    prompt = _load_abstract_prompt()
+    client = _build_client()
+    messages = _build_messages(abstract_images_b64, prompt)
+
+    # Plain-text transcription call — same Ollama tuning as the metadata call, but
+    # WITHOUT response_format (the output is page text, not JSON).
+    try:
+        response = client.chat.completions.create(
+            model=config.MODEL_NAME,
+            messages=messages,
+            temperature=config.MODEL_TEMPERATURE,
+            extra_body={
+                "keep_alive": config.OLLAMA_KEEP_ALIVE,
+                "options": {"num_ctx": config.OLLAMA_NUM_CTX},
+            },
+        )
+    except OpenAIError as exc:
+        raise ExtractionError(
+            "Could not reach the vision model for the abstract transcription. "
+            f"Make sure Ollama is running and '{config.MODEL_NAME}' is installed. "
+            f"Details: {exc}"
+        ) from exc
+
+    # The abstract page should never be empty, but tolerate it: empty → None so the
+    # review screen shows "not extracted" rather than a blank that looks intentional.
+    raw = response.choices[0].message.content if response.choices else None
+    return _clean_text(raw)
+
+
 def _load_prompt() -> str:
     """Read the extraction prompt, wrapping any file error as ExtractionError."""
     try:
@@ -128,6 +250,16 @@ def _load_prompt() -> str:
     except OSError as exc:
         raise ExtractionError(
             f"Could not read the extraction prompt at {config.EXTRACTION_PROMPT_PATH}: {exc}"
+        ) from exc
+
+
+def _load_abstract_prompt() -> str:
+    """Read the abstract-transcription prompt (Step 10), wrapping file errors."""
+    try:
+        return config.load_abstract_prompt()
+    except OSError as exc:
+        raise ExtractionError(
+            f"Could not read the abstract prompt at {config.ABSTRACT_PROMPT_PATH}: {exc}"
         ) from exc
 
 

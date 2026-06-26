@@ -142,6 +142,28 @@ USE_STRUCTURED_OUTPUT = os.getenv("USE_STRUCTURED_OUTPUT", "true").lower() == "t
 
 
 # ---------------------------------------------------------------------------
+# Abstract extraction mode (V2 Step 10)
+# ---------------------------------------------------------------------------
+# The abstract is the worst field. In the single inline VLM call the model
+# UNDERSTANDS and REWRITES the page (translating to English, summarising) instead
+# of TRANSCRIBING it; its length also bloats the token budget (the reason the 16k
+# Modelfile exists) and is where the small 3B model breaks JSON or times out. This
+# toggle selects HOW the abstract is produced:
+#   - "inline"    : current behavior — ONE call over all images returns the 7
+#                   fields AND the abstract together. Default; fully proven.
+#   - "vlm_split" : TWO calls to the SAME qwen2.5vl:3b. Call 1 (cover + inner)
+#                   returns the 7 metadata fields; Call 2 (abstract page only) is a
+#                   focused PLAIN-TEXT transcription that OVERRIDES the abstract.
+#                   Same model = no extra memory; a focused prompt + smaller per-call
+#                   token budget targets the transcription, JSON, and timeout issues.
+#   - "ocr"       : RESERVED for Step 10 Phase 2 (a dedicated OCR model). Recognised
+#                   but NOT implemented yet — selecting it raises a clear error.
+# Override per run with the ABSTRACT_MODE env var (e.g. =vlm_split to A/B on the
+# eval set). Default "inline" keeps the proven path until vlm_split is measured.
+ABSTRACT_MODE = os.getenv("ABSTRACT_MODE", "inline")
+
+
+# ---------------------------------------------------------------------------
 # Database (SQLite, local file)
 # ---------------------------------------------------------------------------
 DATA_DIR = BASE_DIR / "data"
@@ -153,6 +175,10 @@ DB_PATH = DATA_DIR / "library.db"  # Auto-created by database.init_db().
 # ---------------------------------------------------------------------------
 PROMPTS_DIR = BASE_DIR / "prompts"
 EXTRACTION_PROMPT_PATH = PROMPTS_DIR / "extraction_prompt.txt"
+
+# Abstract-only transcription prompt (V2 Step 10, "vlm_split" mode). Used by the
+# SECOND model call, which transcribes the abstract page(s) verbatim as plain text.
+ABSTRACT_PROMPT_PATH = PROMPTS_DIR / "abstract_prompt.txt"
 
 
 # ---------------------------------------------------------------------------
@@ -212,3 +238,16 @@ def load_extraction_prompt() -> str:
         The full extraction prompt text.
     """
     return EXTRACTION_PROMPT_PATH.read_text(encoding="utf-8")
+
+
+def load_abstract_prompt() -> str:
+    """Read the abstract-transcription prompt (Step 10, "vlm_split" mode).
+
+    Kept separate from the main extraction prompt so the abstract's firm
+    "transcribe, never rewrite" instructions can be tuned without touching the
+    extraction logic or the metadata prompt.
+
+    Returns:
+        The full abstract-transcription prompt text.
+    """
+    return ABSTRACT_PROMPT_PATH.read_text(encoding="utf-8")
