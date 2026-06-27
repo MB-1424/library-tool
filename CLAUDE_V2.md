@@ -42,7 +42,6 @@ For every step below you will find: the **goal**, the **why it matters**, a **ri
 - Step 8: Turn on structured JSON output (validate against the eval set)
 - Step 18: Extraction content rules (no translation + year as-printed) — prompt edit
 - Step 9: Add unit tests for the pure functions
-- Step 19: Language field determination rule (derive from title script in code)
 
 **Tier 3.5 — UI/UX honesty & flow polish (from the design review pass):**
 - Step 13: Kill the "ghost button" during the wait (`st.empty()` cleanup)
@@ -53,6 +52,7 @@ For every step below you will find: the **goal**, the **why it matters**, a **ri
 
 **Tier 4 — Larger experiments, only attempt with the eval set in place:**
 - Step 10: Test splitting the abstract into a separate call — VLM second call **or** a dedicated OCR model (abstract = full page transcribed)
+- Step 20: Migrate inference to a GPU server (strong model) — Step 10's real resolution; same tier
 - Step 11: Add a records/history page (completes the "tracking" goal + duplicate detection)
 
 **Deferred — Do NOT build until Midad access exists:**
@@ -280,36 +280,6 @@ Baseline saved to project memory; re-run `eval/run_eval.py` after each later cha
 
 ---
 
-### Step 19 — Language field determination rule (derive from title in code)
-**Goal:** Make the `language` field deterministic by deriving it from the language of the work's main title, instead of the loose "main language of the document" judgment that let the 3B model decide inconsistently.
-
-**Why it matters:** The original prompt defined `language` as "the main language of the document" and said to use `"mixed"` when there is substantial text in both languages. Because every thesis cover carries the Arabic university seal (e.g. `جامعة الملك خالد`) — and Arabic theses also carry a mandatory English abstract — the model judges the page *holistically* and mislabels work after work. In the Step 7/18 eval this showed up as **every English thesis being tagged wrong**: language stuck at ~53% with all 7 English items failing (the model returned `"mixed"`/`"arabic"` for them because of the Arabic seal). This matches standard library cataloging practice (MARC21): the language code is based on the predominant language of the main *text* of the work, excluding the abstract/summary and other supplementary matter. The simplest reliable signal is the title — an English title means an English work, an Arabic title means an Arabic work.
-
-**What we tried first (and why it failed):** A prompt-only "judge the language by the title, ignore the abstract/seal" rule was implemented and measured against the eval set — it had **zero effect**: language stayed at 53.3% and every English item still failed. The 3B model cannot be steered off its holistic guess with words; it keeps keying off the Arabic seal on the cover. Verbal prompt steering is not enough for this field.
-
-**What we shipped instead — derive it in code:** `language` is now computed deterministically from the *extracted title's script*, overriding the model's guess:
-- `core/extraction._derive_language(title)` counts Arabic-script vs Latin-script **letters** via Unicode ranges (digits, spaces, and punctuation are ignored). A minority script must clear a 15% "substantial" threshold to count, so a stray character doesn't flip the label: only-Arabic → `"arabic"`, only-Latin → `"english"`, both substantial → `"mixed"`, no letters → `None`.
-- `_validate_and_fill` sets `language` to `_derive_language(title)`. The model's own value (via `_normalize_language`) is kept **only as a fallback** when the title has no letters to judge.
-- This is robust to OCR-level title errors: it only needs the title's *script* to be right, not an exact transcription (e.g. an item whose title scored a non-exact match still derived the correct language).
-
-**Risk note:** `language` is a helper field whose only consumer is Midad template selection in Stage 5 — which is currently disabled — and the human review gate catches mislabels, so this was low-severity. The derivation is pure and unit-tested; its one assumption (title script = work language) is a cataloging-policy default the library owns — confirm it with the dean/cataloging staff in case Midad uses a different convention.
-
-**Exact change (as shipped):**
-- `core/extraction.py`: add `_derive_language` + script helpers (`_count_scripts`, `_in_ranges`, the Arabic/Latin Unicode-range constants, and the 15% threshold); `_validate_and_fill` overrides `language` with the derived value, falling back to `_normalize_language(model_value)` only when the title is empty/letterless.
-- `prompts/extraction_prompt.txt`: the `language` instruction is reverted to one simple line (`"arabic" | "english" | "mixed"`, or `null`) — the model's value is now just a fallback, so the prompt is not over-engineered for it.
-- `tests/test_derive_language.py`: unit tests for the new function (Arabic / English / bilingual→mixed / empty→None / stray-char dominance).
-- `eval/itemNN/expected.json`: the `language` labels were aligned to the title-based rule (English titles = `"english"`, Arabic = `"arabic"`).
-
-**Result (measured on the 15-item eval, apples-to-apples vs the Step 18 baseline — the same 2 items timed out in both runs, so both scored the identical 13 parsed items):**
-- **`language`: 53.3% → 100% on every parsed item** (13/13 parsed-only; 13/15 overall, the only 2 misses being timeouts, not language errors). All 7 English items flipped from ✗ to ✓; the 8 Arabic items stayed ✓. On a clean 15/15 parse it is 15/15.
-- **No real regression elsewhere:** every other field is identical to the Step 18 baseline except ±1 item of run-to-run model noise — the change touches only the `language` assignment.
-
-**STATUS: ✅ DONE (June 2026).** Shipped the code-derived approach above; `pytest` green (incl. the new `_derive_language` tests). The earlier prompt-only attempt was discarded.
-
-**Ordering:** Done after Step 9 and before Step 10. Independent of Step 10 (language vs abstract are separate fields) and complementary: treating the abstract as supplementary (excluded from the language decision) is consistent with Step 10 handling the abstract as a separate transcription step.
-
----
-
 ## TIER 3.5 — UI/UX Honesty & Flow Polish
 
 This tier comes from a follow-up design review pass (running V2 live and walking through the actual flow). Each item below was individually triaged and approved for the current V2 plan — items that needed bigger structural decisions (multipage navigation, color/decoration overhaul, design-token extraction) were deferred to a separate future **V2.2** pass instead (see "Deferred to V2.2" in the Priority Tiers summary above), and a couple of reviewed items were dropped entirely after discussion. The same one-step-at-a-time rule applies.
@@ -434,6 +404,50 @@ This tier comes from a follow-up design review pass (running V2 live and walking
 **How to test before moving on:**
 - Run `eval/run_eval.py` for inline vs vlm_split vs ocr; compare abstract similarity (the key metric), the other fields' accuracy, latency, memory, and whether the 16k context is still needed.
 - Adopt an option only if the numbers clearly support it. Report to me first.
+
+**STATUS: ⚠️ PARTIALLY DONE / SUPERSEDED BY STEP 20 (June 2026).** Both local options were tried on the M1 and neither delivered a usable abstract. Findings:
+- **Option A — `vlm_split` (second VLM call, same `qwen2.5vl:3b`): IMPLEMENTED, kept as infrastructure, NOT adopted.** On item10 (long Arabic abstract, 2637-char ground truth) it scored **8.9% Arabic-only** (vs inline's ~0%). It transcribed only a short, badly **scrambled** Arabic header (~487 chars, e.g. title came back as `تصور "الملك خالد" لجامعة الطلائية إدارة` instead of `إدارة تمويل الأنشطة الطلابية بجامعة الملك خالد`) and **translated the entire long Arabic body into English**. The focused "transcribe, never translate" prompt could NOT steer the 3B model off translating. **What it DID fix (structural, worth keeping):** no JSON breakage, no pipeline timeout on long-abstract items (194s vs 281s), and clean separation of Call 1 (metadata, cover+inner) from Call 2 (abstract, plain text — no `response_format`). `extract_fields` signature unchanged → zero caller changes. The `vlm_split` code + `prompts/abstract_prompt.txt` + the `ABSTRACT_MODE` toggle (`"inline" | "vlm_split" | "ocr"`, default `"inline"`) were committed as the foundation Step 20 builds on. `"ocr"` raises "not implemented".
+- **Option B — dedicated local OCR model (PaddleOCR-VL 0.9B): NOT VIABLE on the M1.** It does NOT run via Ollama (unsupported architecture — no GGUF conversion exists), and via `transformers` it requires `trust_remote_code` and blows up memory without `torch.inference_mode()` (community report: 40GB → 3.3GB only after the fix); it officially recommends PaddlePaddle/vLLM, both forbidden by `CLAUDE.md`. On Apple Silicon only the PaddlePaddle engine / an MLX build is supported, and the MLX build is verified on M4 only — M1 compatibility unconfirmed.
+- **Root-cause conclusion:** the abstract is a dense-Arabic OCR task that the 3B VLM is **structurally** incapable of (it understands + rewrites instead of transcribing, and its raw Arabic OCR is character-level scrambled). A second call with the same weights inherits the same weakness. **The fix is not a better prompt or a second call — it is a stronger model on better hardware → Step 20.**
+
+---
+
+### Step 20 — Migrate inference to a GPU server (strong model)
+> **Sequencing:** This step follows Step 10 directly and stays in **Tier 4** — it is a continuation of the same back-end tuning work (getting extraction quality right), not a new phase. It is numbered 20 (like 18/19 were inserted out of raw sequence) only so the git branch name stays clean (`step-20-gpu-server`); read it as "Step 10's real resolution."
+
+**Goal:** Move model inference off the local MacBook Air M1 and onto a **GPU server**, and upgrade from `qwen2.5vl:3b` to a **much stronger, newer-generation vision model** (target: **Qwen3-VL 32B-class**). This is the real fix for the abstract — and, because the root cause was hardware + model size, it simultaneously fixes the cluster of problems the 3B model caused.
+
+**Why it matters:** Step 10 proved with numbers that the 3B model cannot transcribe dense Arabic — neither a stricter prompt (Step 18) nor a separate call (Step 10 Option A) fixed it, and a dedicated local OCR model (Option B) doesn't fit the M1. The ceiling is the hardware (8GB M1) and the model class (3B). A GPU server lifts both. A stronger model is expected to fix, in one move:
+1. **Abstract** — a 32B-class VLM transcribes dense Arabic far better than 3B (large Qwen-VL sizes rival GPT-4o on document/JSON extraction).
+2. **Translation drift** — stronger models follow "keep original language / transcribe verbatim" instructions reliably (the Step 18 problem).
+3. **JSON breakage** — far less frequent on a larger model (Step 8 was a 3B crutch; structured output stays on as a safety net).
+4. **Timeouts** — GPU inference is seconds, not minutes (item06/item08 no longer time out).
+5. **16k Modelfile struggle** — a GPU has the VRAM for a comfortable context window; the hand-tuned 16k workaround is no longer fragile.
+
+**Architecture (unchanged by design — this is exactly what the project was built for):**
+- The code already talks to the model via an **OpenAI-compatible endpoint** through a single `OLLAMA_BASE_URL` in `config.py`. Moving to a server is a **one-line URL change** + a model-name change. No business logic changes.
+- Serving stays **Ollama** on the server (OpenAI-compatible, ready templates on RunPod). Critical server env: `OLLAMA_HOST=0.0.0.0` (so it listens on all interfaces — the #1 reason a cloud endpoint is unreachable) and open port `11434`.
+
+**Dev vs Prod (the migration story):**
+- **Dev (now):** a **rented** GPU server. Hosting decided as: try GitHub Student Pack → free AWS credit ($150) first; if activation is troublesome, fall back to **RunPod** (per-second billing, ready Ollama template, ~$0.34–0.77/hr). GPU for dev: a 48GB card (A6000-class) comfortably runs the 32B model. Real cover/abstract images are sent to this rented server during dev — acceptable for non-sensitive cover/abstract pages, and a **temporary development phase only**.
+- **Prod (library deployment):** the **same setup** moved onto the **university's own server**, fully internal — restoring `CLAUDE.md`'s local-only/privacy guarantee (nothing leaves the university network). Again a one-line URL change.
+
+**Model-size flexibility (important):** the university server's specs are **not yet known** (does it have a GPU? how much VRAM?). The largest model we can run in production depends on that. So everything stays **flexible on model size** — the model is a single `config.py` value. We develop on the strong 32B-class model now and pick the final production size once the server is known. (VRAM rule of thumb: 24GB → 32B-class, 48GB+ → up to 72B.)
+
+**Exact change:**
+- `config.py`: set `OLLAMA_BASE_URL` to the server's endpoint (e.g. `https://<pod-id>-11434.proxy.runpod.net/v1` for RunPod, or the AWS instance URL); set `MODEL_NAME` to the new model (e.g. `qwen3-vl:32b`). These are the only required code changes.
+- Rebuild the Modelfile for the new model on GPU (larger, comfortable context window instead of the fragile hand-tuned 16k).
+- Make `"inline"` the natural default again: with a strong model, the single call should handle metadata **and** abstract well. Keep `vlm_split` available as infrastructure (it may still help latency/structure), but re-evaluate whether it's even needed once the strong model is in place.
+- Do NOT delete the Step 10 infrastructure — it's the fallback/secondary path.
+
+**How to test before moving on:**
+- Once the server + model are up, run `eval/run_eval.py` against the new model and compare to the Step 18/19 baselines: (a) does **abstract similarity** rise substantially (the whole point)? (b) did the **timeouts** (item06/item08) disappear? (c) is **language/year/metadata** still correct or better? (d) is the 16k context still needed?
+- Report the numbers before adopting. Same discipline as every Tier 3+ step: numbers, not vibes.
+
+**Open questions to confirm with the dean / university IT (post-meeting):**
+- University server specs: is there a GPU? How much VRAM? (Determines the production model size.)
+- Is the university willing/able to host Ollama on an internal server, and will IT help set it up?
+- (Carried from Step 19) the `language` cataloging convention Midad expects.
 
 ---
 
