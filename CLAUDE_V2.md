@@ -42,6 +42,7 @@ For every step below you will find: the **goal**, the **why it matters**, a **ri
 - Step 8: Turn on structured JSON output (validate against the eval set)
 - Step 18: Extraction content rules (no translation + year as-printed) — prompt edit
 - Step 9: Add unit tests for the pure functions
+- Step 19: Language field determination rule (derive from title script in code)
 
 **Tier 3.5 — UI/UX honesty & flow polish (from the design review pass):**
 - Step 13: Kill the "ghost button" during the wait (`st.empty()` cleanup)
@@ -53,6 +54,7 @@ For every step below you will find: the **goal**, the **why it matters**, a **ri
 **Tier 4 — Larger experiments, only attempt with the eval set in place:**
 - Step 10: Test splitting the abstract into a separate call — VLM second call **or** a dedicated OCR model (abstract = full page transcribed)
 - Step 20: Migrate inference to a GPU server (strong model) — Step 10's real resolution; same tier
+- Step 21: Implement PP-OCRv5 (traditional Arabic OCR, not a VLM) for abstract transcription (ABSTRACT_MODE="ocr") — Call 2 engine swap; same tier
 - Step 11: Add a records/history page (completes the "tracking" goal + duplicate detection)
 
 **Deferred — Do NOT build until Midad access exists:**
@@ -280,6 +282,36 @@ Baseline saved to project memory; re-run `eval/run_eval.py` after each later cha
 
 ---
 
+### Step 19 — Language field determination rule (derive from title in code)
+**Goal:** Make the `language` field deterministic by deriving it from the language of the work's main title, instead of the loose "main language of the document" judgment that let the 3B model decide inconsistently.
+
+**Why it matters:** The original prompt defined `language` as "the main language of the document" and said to use `"mixed"` when there is substantial text in both languages. Because every thesis cover carries the Arabic university seal (e.g. `جامعة الملك خالد`) — and Arabic theses also carry a mandatory English abstract — the model judges the page *holistically* and mislabels work after work. In the Step 7/18 eval this showed up as **every English thesis being tagged wrong**: language stuck at ~53% with all 7 English items failing (the model returned `"mixed"`/`"arabic"` for them because of the Arabic seal). This matches standard library cataloging practice (MARC21): the language code is based on the predominant language of the main *text* of the work, excluding the abstract/summary and other supplementary matter. The simplest reliable signal is the title — an English title means an English work, an Arabic title means an Arabic work.
+
+**What we tried first (and why it failed):** A prompt-only "judge the language by the title, ignore the abstract/seal" rule was implemented and measured against the eval set — it had **zero effect**: language stayed at 53.3% and every English item still failed. The 3B model cannot be steered off its holistic guess with words; it keeps keying off the Arabic seal on the cover. Verbal prompt steering is not enough for this field.
+
+**What we shipped instead — derive it in code:** `language` is now computed deterministically from the *extracted title's script*, overriding the model's guess:
+- `core/extraction._derive_language(title)` counts Arabic-script vs Latin-script **letters** via Unicode ranges (digits, spaces, and punctuation are ignored). A minority script must clear a 15% "substantial" threshold to count, so a stray character doesn't flip the label: only-Arabic → `"arabic"`, only-Latin → `"english"`, both substantial → `"mixed"`, no letters → `None`.
+- `_validate_and_fill` sets `language` to `_derive_language(title)`. The model's own value (via `_normalize_language`) is kept **only as a fallback** when the title has no letters to judge.
+- This is robust to OCR-level title errors: it only needs the title's *script* to be right, not an exact transcription (e.g. an item whose title scored a non-exact match still derived the correct language).
+
+**Risk note:** `language` is a helper field whose only consumer is Midad template selection in Stage 5 — which is currently disabled — and the human review gate catches mislabels, so this was low-severity. The derivation is pure and unit-tested; its one assumption (title script = work language) is a cataloging-policy default the library owns — confirm it with the dean/cataloging staff in case Midad uses a different convention.
+
+**Exact change (as shipped):**
+- `core/extraction.py`: add `_derive_language` + script helpers (`_count_scripts`, `_in_ranges`, the Arabic/Latin Unicode-range constants, and the 15% threshold); `_validate_and_fill` overrides `language` with the derived value, falling back to `_normalize_language(model_value)` only when the title is empty/letterless.
+- `prompts/extraction_prompt.txt`: the `language` instruction is reverted to one simple line (`"arabic" | "english" | "mixed"`, or `null`) — the model's value is now just a fallback, so the prompt is not over-engineered for it.
+- `tests/test_derive_language.py`: unit tests for the new function (Arabic / English / bilingual→mixed / empty→None / stray-char dominance).
+- `eval/itemNN/expected.json`: the `language` labels were aligned to the title-based rule (English titles = `"english"`, Arabic = `"arabic"`).
+
+**Result (measured on the 15-item eval, apples-to-apples vs the Step 18 baseline — the same 2 items timed out in both runs, so both scored the identical 13 parsed items):**
+- **`language`: 53.3% → 100% on every parsed item** (13/13 parsed-only; 13/15 overall, the only 2 misses being timeouts, not language errors). All 7 English items flipped from ✗ to ✓; the 8 Arabic items stayed ✓. On a clean 15/15 parse it is 15/15.
+- **No real regression elsewhere:** every other field is identical to the Step 18 baseline except ±1 item of run-to-run model noise — the change touches only the `language` assignment.
+
+**STATUS: ✅ DONE (June 2026).** Shipped the code-derived approach above; `pytest` green (incl. the new `_derive_language` tests). The earlier prompt-only attempt was discarded.
+
+**Ordering:** Done after Step 9 and before Step 10. Independent of Step 10 (language vs abstract are separate fields) and complementary: treating the abstract as supplementary (excluded from the language decision) is consistent with Step 10 handling the abstract as a separate transcription step.
+
+---
+
 ## TIER 3.5 — UI/UX Honesty & Flow Polish
 
 This tier comes from a follow-up design review pass (running V2 live and walking through the actual flow). Each item below was individually triaged and approved for the current V2 plan — items that needed bigger structural decisions (multipage navigation, color/decoration overhaul, design-token extraction) were deferred to a separate future **V2.2** pass instead (see "Deferred to V2.2" in the Priority Tiers summary above), and a couple of reviewed items were dropped entirely after discussion. The same one-step-at-a-time rule applies.
@@ -448,6 +480,21 @@ This tier comes from a follow-up design review pass (running V2 live and walking
 - University server specs: is there a GPU? How much VRAM? (Determines the production model size.)
 - Is the university willing/able to host Ollama on an internal server, and will IT help set it up?
 - (Carried from Step 19) the `language` cataloging convention Midad expects.
+
+**STATUS: ⚠️ IN PROGRESS — Call 1 resolved, Call 2 (abstract) requires dedicated OCR (June 2026).** Infrastructure is up (RunPod RTX A6000 48GB, `qwen3-vl:32b` served via Ollama, `OLLAMA_BASE_URL` updated in `config.py`, streaming added to both calls, warm-up added to `app.py`). Findings from real spot-checks:
+
+- **Call 1 (metadata, cover+inner → 7 fields): WORKS WELL. ✅** With streaming + structured output + thinking disabled at prompt level: 14.6s TTFB, 41.1s total, 4681 prompt tokens (fits 8192 with headroom), all 7 fields correct in Arabic, `response_format` + `stream=True` compatible on this Ollama version. **Call 1 is stable and done — keep `qwen3-vl:32b` for metadata.**
+
+- **Call 2 (abstract transcription): STILL FAILING — VLM approach abandoned for abstract. ❌** Three blockers confirmed:
+  1. **Context overflow at `num_ctx=8192`:** 3 images inline = 8178/8192 tokens → only 14 tokens for output → JSON truncated. **vlm_split fixes this** (Call 1 ~5.6k, Call 2 ~1.8k — both fit with headroom).
+  2. **Thinking mode not truly disabled on `/v1`:** Ollama's `/v1` endpoint silently ignores `think: false` (same behavior as `keep_alive` and `num_ctx` — documented in config). `/no_think` alone is insufficient. The `qwen3-vl:32b` thinking runs (~2200–4170 chars on the reasoning channel), eating into the 8192 budget and destabilizing the abstract call (same prompt: 70% similarity one run, 16% the next due to variable thinking length filling context and triggering repetition loops). A Modelfile-level fix (thinking off by default) would require rebuilding the model on the pod — added complexity with uncertain outcome.
+  3. **VLM is wrong tool for verbatim transcription:** even when thinking was incidentally short and the abstract returned at 70% (one spot-check run), the gap is OCR-level errors (`تمويل↔تطوير`, mangled names), not translation. A 32B VLM still "understands and rewrites" rather than copying character-by-character — the same structural failure as the 3B, just less severe. The iPhone's built-in OCR (Apple Vision) achieves ~99% on the same pages because it is a dedicated character-recognition engine.
+
+- **Decision: use `ABSTRACT_MODE="ocr"` with a dedicated OCR model for Call 2.** Keep `qwen3-vl:32b` for Call 1 only. The `"ocr"` toggle value is already reserved in `config.py` and raises "not implemented" — this is what Step 21 implements. The vlm_split architecture (Call 1 metadata + Call 2 abstract) stays as the plumbing; only Call 2's engine changes from VLM to OCR.
+
+- **Chosen OCR model: PP-OCRv5 (traditional detection+recognition OCR — NOT a VLM, ~millions of params).** This is a deliberate architecture split by TOOL TYPE, not just a smaller model: Call 1 (metadata) needs LAYOUT UNDERSTANDING (which text is the title vs. the supervisor) — a VLM is the right tool, keep `qwen3-vl:32b`. Call 2 (abstract) needs VERBATIM TRANSCRIPTION ONLY — a traditional OCR engine (detection+recognition, no "understanding") is structurally incapable of translating or rewriting, unlike any VLM. Two VLM-based alternatives were considered and rejected: **Surya OCR** — rejected outright; an academic benchmark (QARI-OCR paper, arXiv:2506.02295) shows modern VLMs beat traditional engines including Surya by ~60% CER on Arabic, i.e. Surya is a poor Arabic performer despite its 91-language claim. **QARI-OCR v0.2** (CER 0.061 on Arabic, SOTA among open models) was a strong candidate but is itself a 2B VLM (fine-tuned Qwen2-VL-2B) — same "understands and can rewrite" risk class as `qwen3-vl:32b`, just Arabic-specialized; kept as the fallback if PP-OCRv5's real-page accuracy disappoints. **PP-OCRv5** has official Arabic-language support (dedicated Arabic dataset, +30% multilingual accuracy over PP-OCRv3), is tiny and fast (runs even on CPU), and — critically — cannot rewrite/translate by construction. Deployment: entirely server-side (RunPod pod, alongside `qwen3-vl:32b`), nothing runs on the library PC. Adoption is conditional on a real spot-check on an actual Arabic abstract page (numbers, not vendor claims — same discipline as every Tier 3+ step) before Step 21 is implemented in the project code. → **Step 21 implements PP-OCRv5 for the abstract call, with QARI-OCR v0.2 as the fallback if PP-OCRv5 underperforms on real pages.**
+
+- **Server setup (for Claude Code context):** RunPod pod `liable_maroon_wallaby`, EU-SE-1, RTX A6000 48GB. `OLLAMA_BASE_URL = "https://3x0no0zpq09xu1-11434.proxy.runpod.net/v1"`, `MODEL_NAME = "qwen3-vl:32b"`, `OLLAMA_NUM_CTX = 8192` (server cap — do NOT exceed in code; raise from pod settings if needed). `ABSTRACT_MODE = "vlm_split"` currently default (infrastructure in place). `DISABLE_THINKING = True` in config but `/v1` ignores `think: false` silently — thinking still runs on the reasoning channel but does NOT leak into `message.content` (streaming code discards `delta.reasoning_content`). Pod is STOPPED when not in use ($0.011/hr volume storage only); start from console.runpod.io before any work session.
 
 ---
 

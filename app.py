@@ -873,6 +873,28 @@ def _ensure_state() -> None:
     st.session_state.setdefault("error", None)
 
 
+def _ensure_warm() -> None:
+    """Warm the GPU model once per session so the first extraction isn't a cold start.
+
+    Step 20: on the GPU server it is the COLD START (loading the 32B model), not
+    generation, that risks the proxy's 120s timeout. We pay it ONCE here, at startup,
+    with a cheap text-only ping. Guarded by `warm_done` so it does not re-fire on
+    every Streamlit rerun. On failure (e.g. the pod is stopped) it records a flag so
+    main() can show a clear Arabic message instead of failing mid-extraction.
+    """
+    if st.session_state.get("warm_done"):
+        return
+    with st.spinner("جارٍ تجهيز النموذج على الخادم… قد يستغرق هذا دقيقة عند أول تشغيل"):
+        try:
+            extraction.warm_up_model()
+            st.session_state.warm_error = None
+        except extraction.ExtractionError as exc:
+            st.session_state.warm_error = str(exc)
+        except Exception as exc:  # noqa: BLE001 — never let warm-up crash the UI
+            st.session_state.warm_error = f"خطأ غير متوقع: {exc}"
+    st.session_state.warm_done = True
+
+
 def main() -> None:
     """Render the app for the current state."""
     st.set_page_config(
@@ -890,6 +912,17 @@ def main() -> None:
         st.error(f"تعذّر تهيئة قاعدة البيانات: {exc}")
 
     _render_header()
+
+    # Step 20: warm the GPU model once at startup so the operator's first real
+    # extraction is not a multi-minute cold start. If the server is unreachable
+    # (e.g. the pod is stopped), tell the operator plainly in Arabic.
+    _ensure_warm()
+    if st.session_state.get("warm_error"):
+        st.markdown(
+            '<div class="lt-alert lt-alert-err">⚠️ السيرفر غير متاح — يرجى تشغيل الـ pod أولاً.</div>',
+            unsafe_allow_html=True,
+        )
+
     active_step = 2 if st.session_state.screen in ("review", "done") else 1
     _render_steps(active_step)
 

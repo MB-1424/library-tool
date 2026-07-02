@@ -30,7 +30,11 @@ BASE_DIR = Path(__file__).resolve().parent
 # This is the one line to change when migrating to a central server, e.g.:
 #   OLLAMA_BASE_URL = "http://192.168.1.50:11434/v1"
 # It can also be overridden at runtime with the OLLAMA_BASE_URL env var.
-OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434/v1")
+#
+# V2 Step 20 (GPU server migration): point inference at the rented RunPod GPU
+# server instead of the local M1 Ollama. Old local value kept commented above:
+# OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434/v1")
+OLLAMA_BASE_URL = "https://3x0no0zpq09xu1-11434.proxy.runpod.net/v1"
 
 # The OpenAI SDK requires an api_key to be set, but Ollama ignores its value.
 OLLAMA_API_KEY = os.getenv("OLLAMA_API_KEY", "ollama")
@@ -40,7 +44,11 @@ OLLAMA_API_KEY = os.getenv("OLLAMA_API_KEY", "ollama")
 # context so 3 images (~8k tokens) plus the JSON response fit. Do NOT upgrade to a
 # heavier model; the M1 Air's limited memory is why the 3B model was chosen.
 # Build it once with:  ollama create qwen2.5vl-3b-ctx16k -f Modelfile
-MODEL_NAME = os.getenv("MODEL_NAME", "qwen2.5vl-3b-ctx16k")
+#
+# V2 Step 20 (GPU server migration): the GPU server lifts the 3B/8GB ceiling, so
+# upgrade to the much stronger Qwen3-VL 32B. Old local 3B build kept commented:
+# MODEL_NAME = os.getenv("MODEL_NAME", "qwen2.5vl-3b-ctx16k")
+MODEL_NAME = "qwen3-vl:32b"
 
 
 # ---------------------------------------------------------------------------
@@ -59,12 +67,22 @@ MODEL_TEMPERATURE = 0.0
 # and fast — it never silently retries into a multi-minute hang.
 MODEL_TIMEOUT_SECONDS = 360
 
-# Desired Ollama context window (num_ctx). The model default (4096) is too small:
-# 3 images alone are ~8k tokens, and the model's JSON response needs room on top,
-# so we use 16384. NOTE: Ollama's OpenAI endpoint ignores a per-request num_ctx,
-# so this value is applied to the MODEL via ./Modelfile (`PARAMETER num_ctx`); it
-# could also be set on the server via OLLAMA_CONTEXT_LENGTH.
-OLLAMA_NUM_CTX = int(os.getenv("OLLAMA_NUM_CTX", "16384"))
+# Ollama context window (num_ctx) sent with each request.
+#
+# V2 Step 20 (GPU server): the pod serves qwen3-vl:32b with its context CAPPED at
+# 8192, configured in the POD settings — NOT here. HARD CONSTRAINT: never send a
+# num_ctx LARGER than the server cap. Exceeding 8192 spills the model to CPU and
+# becomes very slow. If more context is ever needed, it is raised on the POD
+# first, then this default is bumped to match. The value is clamped to 8192 below
+# so an env override can never push a request past the server cap by accident.
+#
+# OLD (local M1, 3B build): 16384, applied to the MODEL via ./Modelfile
+# (`PARAMETER num_ctx`) because 3 images (~8k tokens) plus the JSON response
+# needed the room. That 16k value was for the M1 and must NOT be sent to the GPU
+# server. (The /v1 endpoint historically ignores a per-request num_ctx, but we
+# still keep what we send within the cap as a belt-and-braces guarantee.)
+# OLLAMA_NUM_CTX = int(os.getenv("OLLAMA_NUM_CTX", "16384"))
+OLLAMA_NUM_CTX = min(int(os.getenv("OLLAMA_NUM_CTX", "8192")), 8192)
 
 
 def _parse_keep_alive(value: str) -> "str | int":
@@ -158,9 +176,64 @@ USE_STRUCTURED_OUTPUT = os.getenv("USE_STRUCTURED_OUTPUT", "true").lower() == "t
 #                   token budget targets the transcription, JSON, and timeout issues.
 #   - "ocr"       : RESERVED for Step 10 Phase 2 (a dedicated OCR model). Recognised
 #                   but NOT implemented yet — selecting it raises a clear error.
-# Override per run with the ABSTRACT_MODE env var (e.g. =vlm_split to A/B on the
-# eval set). Default "inline" keeps the proven path until vlm_split is measured.
-ABSTRACT_MODE = os.getenv("ABSTRACT_MODE", "inline")
+# Override per run with the ABSTRACT_MODE env var.
+#
+# V2 Step 20 — TEMPORARY default "vlm_split": abstract via VLM is unreliable
+# (~16–70% similarity, run-to-run — the 32B sometimes transcribes the abstract
+# faithfully and sometimes collapses into a repetition loop that fills the 8192
+# context). The REAL abstract fix is Step 21 (a dedicated PP-OCRv5 OCR model).
+# Call 1 metadata is SOLID; Call 2 abstract is a KNOWN WEAK POINT until Step 21.
+#
+# Why vlm_split is nonetheless the default now (not "inline"): on the GPU server's
+# 8192-token context a single inline call over 3 images OVERFLOWS the window (~8178
+# prompt tokens on item10 → the JSON is truncated to nothing, finish_reason
+# "length"). Splitting keeps each prompt well under 8192 with output headroom:
+# Call 1 (cover + inner) ≈ 5–6k tokens for the metadata; Call 2 (abstract page
+# alone) transcribes into the remaining budget. "inline" stays available via the
+# env var. (See [[step20-gpu-server-findings]].)
+ABSTRACT_MODE = os.getenv("ABSTRACT_MODE", "vlm_split")
+
+
+# ---------------------------------------------------------------------------
+# Thinking / reasoning mode (V2 Step 20)
+# ---------------------------------------------------------------------------
+# qwen3-vl:32b is a "thinking" model: by default it emits a long chain-of-thought
+# on a SEPARATE reasoning channel BEFORE the answer. For structured field
+# extraction we want the JSON, not the deliberation — and the verbose thinking is
+# actively harmful here: in NON-streaming mode (the path the app uses) the server
+# must finish ALL of that thinking before returning a single byte, which on a cold
+# or heavy item can blow the GPU proxy's 120s read window (a Cloudflare 524). The
+# connectivity probe confirmed the content channel is already clean JSON (thinking
+# never leaks into it), so turning thinking OFF only removes wasted latency.
+#
+# When True, core/extraction.py applies TWO belt-and-braces guards on EVERY model
+# call:
+#   1. sends "think": false in the request (Ollama's native thinking switch), and
+#   2. appends "/no_think" to the prompt text (Qwen's soft-switch counterpart).
+# Both guards are gated on this flag, so setting it False restores the model's
+# default thinking behavior (e.g. to A/B compare). Override per run with the
+# DISABLE_THINKING env var.
+DISABLE_THINKING = os.getenv("DISABLE_THINKING", "true").lower() == "true"
+
+
+# ---------------------------------------------------------------------------
+# Streaming responses (V2 Step 20)
+# ---------------------------------------------------------------------------
+# REQUIRED on the GPU server, not a nicety. The RunPod proxy enforces a ~120s read
+# timeout, and a NON-streaming request makes the proxy wait for the ENTIRE response
+# before a single byte returns — a long abstract transcription (the library's
+# abstracts run 1–2 pages, Arabic + English) can exceed that and fail with a
+# Cloudflare 524 (observed on item10's abstract call). With streaming the first
+# token arrives in seconds (~2.6s measured) and the chunked connection stays alive
+# for the whole generation.
+#
+# core/extraction.py assembles the streamed delta.content chunks into ONE complete
+# string and then runs the SAME defensive parser on it (no partial-chunk parsing),
+# so the schema, parser, and validation are unchanged. The model's separate
+# reasoning channel (delta.reasoning_content) is explicitly discarded while
+# assembling, so no thinking text can leak into the JSON. Set False to restore the
+# original single non-streaming call (fully revertible). Override with USE_STREAMING.
+USE_STREAMING = os.getenv("USE_STREAMING", "true").lower() == "true"
 
 
 # ---------------------------------------------------------------------------
