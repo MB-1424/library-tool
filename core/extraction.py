@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 
 from openai import OpenAI, OpenAIError
 
@@ -101,6 +102,60 @@ def extract_fields(images_b64: list[str]) -> dict:
     return _extract_metadata_call(images_b64)
 
 
+def warm_up_model(max_attempts: int = 3, per_attempt_timeout: int = 115) -> None:
+    """Load the model into VRAM with a cheap, image-free request (V2 Step 20).
+
+    On the GPU server it is the COLD START (loading the ~20GB 32B model), not
+    generation, that risks the proxy's 120s read window. Firing one tiny text-only
+    request at app startup pays that cold start ONCE, up front, so the operator's
+    first real extraction runs warm.
+
+    Because a cold load can itself exceed the 120s proxy window, this retries a few
+    times with a sub-120s per-attempt timeout: the model keeps loading server-side
+    between attempts, so a later attempt succeeds once it is resident. A genuinely
+    unreachable server (e.g. the pod is stopped) fails every attempt and raises.
+
+    Args:
+        max_attempts: how many times to try before giving up.
+        per_attempt_timeout: per-request timeout (seconds), kept below the proxy's
+            120s cap so a stalled cold-load attempt fails fast and we retry.
+
+    Raises:
+        ExtractionError: if the model could not be reached after all attempts.
+    """
+    # Dedicated client with a SHORT timeout so each attempt fails within the proxy
+    # window and we can retry, rather than burning a long wait on a single attempt.
+    client = OpenAI(
+        base_url=config.OLLAMA_BASE_URL,
+        api_key=config.OLLAMA_API_KEY,
+        timeout=per_attempt_timeout,
+        max_retries=0,
+    )
+    last_error: Exception | None = None
+    for attempt in range(1, max_attempts + 1):
+        try:
+            client.chat.completions.create(
+                model=config.MODEL_NAME,
+                messages=[{"role": "user", "content": "ping"}],
+                max_tokens=1,
+                temperature=config.MODEL_TEMPERATURE,
+                # keep_alive keeps the freshly loaded model resident; think:false is
+                # harmless on a one-token ping and keeps the warm-up consistent.
+                extra_body=_build_extra_body(),
+            )
+            return  # model is resident and responding — warm-up done.
+        except Exception as exc:  # noqa: BLE001 - any failure → retry, then raise
+            last_error = exc
+            # Brief back-off to let a cold load finish loading server-side.
+            if attempt < max_attempts:
+                time.sleep(5)
+
+    raise ExtractionError(
+        "Could not reach the vision model server. The GPU pod may be stopped. "
+        f"Details: {last_error}"
+    )
+
+
 def _extract_metadata_call(images_b64: list[str]) -> dict:
     """Run ONE model call over the given image(s) → a validated schema dict.
 
@@ -131,41 +186,19 @@ def _extract_metadata_call(images_b64: list[str]) -> dict:
     if config.USE_STRUCTURED_OUTPUT:
         structured_kwargs["response_format"] = {"type": "json_object"}
 
-    # Call the local vision model. Any connection/timeout/API problem is wrapped
-    # in a clear ExtractionError so the UI never sees a raw OpenAI exception.
+    # Call the local vision model (streaming when USE_STREAMING — Step 20). Any
+    # connection/timeout/API/stream problem is wrapped in a clear ExtractionError so
+    # the UI never sees a raw OpenAI exception. _run_completion reassembles the FULL
+    # text from the stream BEFORE parsing and discards any reasoning channel.
     try:
-        response = client.chat.completions.create(
-            model=config.MODEL_NAME,
-            messages=messages,
-            temperature=config.MODEL_TEMPERATURE,
-            **structured_kwargs,
-            # extra_body carries Ollama-specific request fields the OpenAI schema
-            # has no slot for:
-            #   - keep_alive: how long Ollama keeps the model loaded AFTER this call
-            #     (a TOP-LEVEL Ollama field, sibling of "options"), so the next item
-            #     skips a multi-minute cold start. NOTE: verified on Ollama 0.30.0
-            #     the /v1 endpoint IGNORES this (same as num_ctx below); the working
-            #     path is the server-side OLLAMA_KEEP_ALIVE env var (see config.py).
-            #     Sent here for forward-compatibility if a future /v1 honors it.
-            #   - options.num_ctx: requests a larger context window. IMPORTANT:
-            #     Ollama's OpenAI-compatible endpoint currently IGNORES a per-request
-            #     num_ctx — the authoritative context size is set on the MODEL
-            #     (Modelfile `PARAMETER num_ctx`) or the SERVER (OLLAMA_CONTEXT_LENGTH).
-            #     This line is harmless and stays forward-compatible if/when the
-            #     endpoint starts honoring it.
-            extra_body={
-                "keep_alive": config.OLLAMA_KEEP_ALIVE,
-                "options": {"num_ctx": config.OLLAMA_NUM_CTX},
-            },
-        )
+        raw = _run_completion(client, messages, structured_kwargs)
     except OpenAIError as exc:
         raise ExtractionError(
             "Could not reach the vision model. Make sure Ollama is running and "
             f"the model '{config.MODEL_NAME}' is installed. Details: {exc}"
         ) from exc
 
-    # Pull the text content out of the response and make sure it is non-empty.
-    raw = response.choices[0].message.content if response.choices else None
+    # An empty/broken stream (or empty response) leaves no usable text.
     if not raw or not raw.strip():
         raise ExtractionError("The model returned an empty response.")
 
@@ -218,18 +251,11 @@ def _transcribe_abstract(abstract_images_b64: list[str]) -> str | None:
     client = _build_client()
     messages = _build_messages(abstract_images_b64, prompt)
 
-    # Plain-text transcription call — same Ollama tuning as the metadata call, but
-    # WITHOUT response_format (the output is page text, not JSON).
+    # Plain-text transcription call (streaming when USE_STREAMING — Step 20), WITHOUT
+    # response_format (the output is page text, not JSON). Streaming is what lets a
+    # long 1–2 page abstract finish without tripping the proxy's ~120s read window.
     try:
-        response = client.chat.completions.create(
-            model=config.MODEL_NAME,
-            messages=messages,
-            temperature=config.MODEL_TEMPERATURE,
-            extra_body={
-                "keep_alive": config.OLLAMA_KEEP_ALIVE,
-                "options": {"num_ctx": config.OLLAMA_NUM_CTX},
-            },
-        )
+        raw = _run_completion(client, messages)
     except OpenAIError as exc:
         raise ExtractionError(
             "Could not reach the vision model for the abstract transcription. "
@@ -239,14 +265,32 @@ def _transcribe_abstract(abstract_images_b64: list[str]) -> str | None:
 
     # The abstract page should never be empty, but tolerate it: empty → None so the
     # review screen shows "not extracted" rather than a blank that looks intentional.
-    raw = response.choices[0].message.content if response.choices else None
     return _clean_text(raw)
+
+
+# Qwen "soft-switch" appended to a prompt when thinking is disabled (Step 20).
+# This is the text-level counterpart to the "think": false request flag set in
+# _build_extra_body — belt and braces so the model does not spend a long reasoning
+# pass on what is a pure structured-extraction task.
+_NO_THINK_MARKER = "/no_think"
+
+
+def _apply_no_think(prompt: str) -> str:
+    """Append the /no_think soft-switch to a prompt when thinking is disabled.
+
+    Gated on config.DISABLE_THINKING so the prompt files stay clean and the guard
+    stays fully toggleable. (Hardcoding the marker in the .txt files would make it
+    always-on and silently break the DISABLE_THINKING switch.)
+    """
+    if config.DISABLE_THINKING:
+        return f"{prompt.rstrip()}\n\n{_NO_THINK_MARKER}"
+    return prompt
 
 
 def _load_prompt() -> str:
     """Read the extraction prompt, wrapping any file error as ExtractionError."""
     try:
-        return config.load_extraction_prompt()
+        return _apply_no_think(config.load_extraction_prompt())
     except OSError as exc:
         raise ExtractionError(
             f"Could not read the extraction prompt at {config.EXTRACTION_PROMPT_PATH}: {exc}"
@@ -256,7 +300,7 @@ def _load_prompt() -> str:
 def _load_abstract_prompt() -> str:
     """Read the abstract-transcription prompt (Step 10), wrapping file errors."""
     try:
-        return config.load_abstract_prompt()
+        return _apply_no_think(config.load_abstract_prompt())
     except OSError as exc:
         raise ExtractionError(
             f"Could not read the abstract prompt at {config.ABSTRACT_PROMPT_PATH}: {exc}"
@@ -281,6 +325,33 @@ def _build_client() -> OpenAI:
     )
 
 
+def _build_extra_body() -> dict:
+    """Assemble Ollama-specific request fields not covered by the OpenAI schema.
+
+    Always carries:
+      - keep_alive: how long Ollama keeps the model resident AFTER the call, so the
+        next item skips a cold start. (The /v1 endpoint historically IGNORES a
+        per-request keep_alive — the authoritative control is the server-side
+        OLLAMA_KEEP_ALIVE env var; sent here for forward-compatibility.)
+      - options.num_ctx: the requested context window. On the Step 20 GPU server the
+        context is fixed in the pod settings and capped at 8192 (config clamps it);
+        sending more would spill the model to CPU. (/v1 also historically ignores a
+        per-request num_ctx — kept within the cap as a belt-and-braces guard.)
+
+    Step 20 thinking guard: when config.DISABLE_THINKING is set, also send
+    "think": false — Ollama's native switch to turn OFF qwen3-vl's reasoning
+    channel. This is structured extraction, not reasoning; the verbose thinking only
+    adds latency and, in non-streaming mode, risks the proxy's 120s timeout.
+    """
+    extra_body: dict = {
+        "keep_alive": config.OLLAMA_KEEP_ALIVE,
+        "options": {"num_ctx": config.OLLAMA_NUM_CTX},
+    }
+    if config.DISABLE_THINKING:
+        extra_body["think"] = False
+    return extra_body
+
+
 def _build_messages(images_b64: list[str], prompt: str) -> list[dict]:
     """Assemble the chat 'messages' payload: the images first, then the prompt.
 
@@ -302,6 +373,66 @@ def _build_messages(images_b64: list[str], prompt: str) -> list[dict]:
     content.append({"type": "text", "text": prompt})
 
     return [{"role": "user", "content": content}]
+
+
+def _run_completion(
+    client: OpenAI, messages: list[dict], structured_kwargs: dict | None = None
+) -> str | None:
+    """Run ONE chat completion and return its assembled text content.
+
+    Streams when config.USE_STREAMING (V2 Step 20 — REQUIRED on the GPU server: a
+    NON-streaming request makes the proxy wait for the ENTIRE generation before any
+    byte returns, which a long abstract exceeds → a Cloudflare 524. Streaming sends
+    the first token in seconds and keeps the chunked connection alive). When
+    USE_STREAMING is False it makes the original single non-streaming call, so that
+    path stays byte-for-byte revertible.
+
+    In BOTH paths only the model's CONTENT channel is collected. In streaming mode
+    the delta.content chunks are concatenated into ONE complete string BEFORE any
+    parsing (we never parse partial chunks), and qwen3-vl's SEPARATE reasoning
+    channel (delta.reasoning_content) is explicitly DISCARDED so no thinking text
+    can ever leak into the JSON the caller parses.
+
+    Returns the raw text (or None if nothing was produced — e.g. an empty/broken
+    stream). Raises OpenAIError on a connection/API/stream failure; callers wrap it
+    as a clear ExtractionError.
+    """
+    structured_kwargs = structured_kwargs or {}
+
+    # Non-streaming path (USE_STREAMING=False): the original single call, unchanged.
+    if not config.USE_STREAMING:
+        response = client.chat.completions.create(
+            model=config.MODEL_NAME,
+            messages=messages,
+            temperature=config.MODEL_TEMPERATURE,
+            **structured_kwargs,
+            extra_body=_build_extra_body(),
+        )
+        return response.choices[0].message.content if response.choices else None
+
+    # Streaming path: the identical request plus stream=True. Bytes flow
+    # continuously, so the proxy's ~120s read window is never tripped on a long
+    # generation. We reassemble the FULL content here and return it for parsing.
+    stream = client.chat.completions.create(
+        model=config.MODEL_NAME,
+        messages=messages,
+        temperature=config.MODEL_TEMPERATURE,
+        stream=True,
+        **structured_kwargs,
+        extra_body=_build_extra_body(),
+    )
+    parts: list[str] = []
+    for chunk in stream:
+        # A trailing usage/marker chunk can carry no choices — skip it safely.
+        if not chunk.choices:
+            continue
+        delta = chunk.choices[0].delta
+        # Collect ONLY the content channel. Explicitly IGNORE the reasoning channel
+        # (delta.reasoning_content) so thinking text can never enter the JSON string.
+        piece = getattr(delta, "content", None)
+        if piece:
+            parts.append(piece)
+    return "".join(parts) if parts else None
 
 
 def _parse_model_json(raw: str) -> dict:
