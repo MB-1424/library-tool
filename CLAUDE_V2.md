@@ -498,6 +498,77 @@ This tier comes from a follow-up design review pass (running V2 live and walking
 
 ---
 
+### Step 21 — Implement PP-OCRv5 for the abstract (Call 2 engine swap, `ABSTRACT_MODE="ocr"`)
+> **Sequencing:** Follows Step 20 directly and stays in **Tier 4** — it finishes what Step 20 left open. Step 20 fixed the infrastructure and Call 1 (metadata); Step 21 fixes Call 2 (abstract) by swapping its **engine**, not its plumbing. The vlm_split architecture from Step 10 stays exactly as-is; only what answers Call 2 changes. Branch: `step-21-ocr-abstract`.
+
+**Goal:** Replace the VLM behind Call 2 with a dedicated OCR engine (**PP-OCRv5**), served from the same GPU pod over HTTP, so the `abstract` field becomes a **verbatim transcription of the page** instead of a model's rewrite of it. `ABSTRACT_MODE="ocr"` becomes the default; `"vlm_split"` and `"inline"` stay selectable and revertible.
+
+**Why it matters — the split is by TOOL TYPE, not by model size:**
+- **Call 1 (metadata) is a LAYOUT-UNDERSTANDING task.** Deciding which text on a cover is the title and which is the supervisor requires understanding the page. A VLM is the correct tool → keep `qwen3-vl:32b`, unchanged.
+- **Call 2 (abstract) is a VERBATIM-TRANSCRIPTION task.** It requires no understanding at all — only "what characters are printed here, in what order". A traditional detection+recognition OCR engine has no language model to understand *with*, so it is **structurally incapable** of translating, summarizing or paraphrasing. That inability is not a limitation here; it is the entire point.
+- **Step 20 proved model size was never the bottleneck.** Going 3B → 32B fixed metadata completely and did **not** fix the abstract: the same prompt on the same image scored 70.0% one run and 16.4% the next, and even at its best the residual gap was OCR-level character errors (`تمويل↔تطوير`, mangled names) — not translation, not truncation. A bigger VLM rewrites more fluently; it does not copy.
+- **Independent evidence for the same conclusion:** an iPhone's built-in OCR (Apple Vision) reaches ~99% on the same abstract pages, on a phone, because it is a dedicated character-recognition engine. Tool type beats model size on this task by a wide margin.
+- This is the same lesson as Step 19, applied to a different field: **when the task is mechanical, use a mechanism — do not ask a model to promise it will behave.**
+
+**Alternatives considered:**
+- **Surya OCR — REJECTED. Do not re-propose it.** It was recommended too hastily in an earlier session and caught on review. An academic benchmark (the QARI-OCR paper, arXiv:2506.02295) shows modern VLMs beat traditional engines **including Surya** by roughly 60% CER on Arabic — i.e. Surya is a weak Arabic performer, and its "91 languages" headline does not translate into Arabic quality.
+- **QARI-OCR v0.2 — SHELVED, not rejected.** Published CER 0.061 on Arabic (SOTA among open models), but three problems stopped it: **(a)** it is not turnkey — it is a **LoRA adapter on Qwen2-VL-2B**, and loading it hit wrong repo names in the official docs, a missing bitsandbytes CUDA library, and a transformers version mismatch that meant the adapter never actually applied ("missing adapter keys") — we would have been benchmarking base Qwen2-VL and calling it QARI; **(b)** it is trained on 14–40pt standard fonts while our inputs are 8064px phone photos, so the lab CER may not transfer; **(c)** it is itself a VLM — the same "understands and can rewrite" risk class we are deliberately escaping, just Arabic-specialised. **Revisit only in a dedicated clean session** with pinned versions, on the **same image**, for a fair number-vs-number comparison against PP-OCRv5. It is *not* a drop-in fallback.
+
+**Real measured result (a live Arabic abstract page on the pod — numbers, not vendor claims):** PP-OCRv5 returned the **full Arabic text, in correct line-by-line reading order, not translated and not summarised**. qwen's core failure mode is gone. The remaining gap is scattered character-level errors (dropped letters م/ا/ي/ة/ر, خ↔ح swaps). Latency ~3s/page server-side.
+- **This is accepted as a "good draft", NOT as final quality.** It is below a strict 90% bar. It is acceptable *only* because Stage 4 (human review) is a mandatory gate and the employee corrects before saving — an OCR draft with typos is a fundamentally different failure from a fluent translation of the wrong content, because the employee can *see* the typos.
+- **It is explicitly not "done" in quality terms.** The project's target is 10 → 20–30 theses/day; that fails if the employee has to repair the abstract word-by-word. If the full eval shows the noise is too high in practice, revisit (the QARI comparison above, image pre-processing before OCR, or a different recognition model).
+
+**Deployment (everything server-side, nothing on the library PC):** PP-OCRv5 runs on the **same RunPod pod** as Ollama, wrapped in a small FastAPI server (`/workspace/ocr_server.py`) that loads the model **once** at startup as a module-level singleton. VRAM is a non-issue (millions of params next to a 32B model on a 48GB A6000). The library PC stays a pure UI — it only makes HTTP calls, which is what old Windows office machines can actually do.
+
+**VALIDATED PP-OCRv5 config (do NOT change any of these without re-testing on a real page):**
+- `text_recognition_model_name='arabic_PP-OCRv5_mobile_rec'` — the dedicated Arabic recognition model, not the generic one.
+- **Detection model: leave at the paddleocr DEFAULT.** Explicitly do **NOT** set `PP-OCRv5_server_det` — it was tried and it **broke reading order** into scattered, disconnected words. (In the installed version the resolved defaults are `PP-OCRv6_medium_det` for detection and `PP-LCNet_x1_0_textline_ori` for orientation. "Default" is version-dependent, so if paddleocr is ever upgraded, re-verify against these exact names rather than trusting the word "default".)
+- Do **NOT** try to override `max_side_limit` (4000) — it is hardcoded in this paddleocr/paddlex version. The automatic resize handles the 8064px phone photos correctly.
+
+**The endpoints (shape — the live values belong in `config.py`, not here):**
+- **Ollama (Call 1, metadata):** `https://<pod-id>-11434.proxy.runpod.net/v1` · model `qwen3-vl:32b` · context **8192**, baked into a Modelfile. Never send `num_ctx > 8192` — it spills to CPU and becomes very slow. Raise context from the pod settings, never from code.
+- **PP-OCRv5 (Call 2, abstract):** `https://<pod-id>-8000.proxy.runpod.net`
+  - `GET /health` → `{"status": "ok"}`
+  - `POST /ocr` → body `{"image_base64": "<base64 image>"}` → response `{"text": "<full Arabic text>", "latency_seconds": <float>}`
+- **`<pod-id>` changes on every redeploy — there is no fixed IP.** RunPod On-Demand releases the physical GPU the moment a pod stops (documented behaviour, not a fault), so a fresh Deploy with a brand-new pod id is routine. **Always read the current URLs from RunPod's Connect tab before trusting any value.** They live in `config.py` (the single source of truth) and nowhere else. **Do not treat any URL written into this document as live** — the one recorded in Step 20's STATUS is already dead.
+- **Latency budget:** ~3s/page server-side; ~15–20s real round-trip from Saudi Arabia to the EU-SE pod (network + base64 payload, not a code problem). RunPod's proxy cuts long-idle requests at ~100s per its official docs — comfortable headroom, but keep any client timeout under that and never design toward it.
+
+**⚠️ MANDATORY HEADER — without it you get a SILENT 403 (this will cost hours if forgotten):**
+The request path is **Client → Cloudflare → RunPod LB → Pod**. Cloudflare's bot/WAF layer **blocks POST requests whose `User-Agent` looks like a script default** (e.g. `Python-urllib/3.13`, `python-requests`) and returns **403 before the request ever reaches the pod** — so it **never appears in the FastAPI log**, and it looks exactly like a dead server while the server is perfectly healthy. `GET /health` is unaffected; only POST with a body triggers it. Every `/ocr` request MUST send:
+```python
+headers = {
+    "Content-Type": "application/json",
+    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36",
+}
+```
+(Harmless — and defensively worthwhile — on the Ollama calls too, though they did not show the problem in testing.)
+
+**Pod operations — only `/workspace` survives:**
+- **Persists** (Network Volume): the qwen models, the `paddle-env` venv with PaddlePaddle/PaddleOCR, `ocr_server.py`, `start_services.sh`. You never reinstall PaddleOCR and never re-download models.
+- **Wiped** on any container rebuild: everything from `apt install` (`python3`, `pip`, `venv`, `libgl1`, `libglib2.0-0`). The container can be rebuilt **silently even when the pod looks like it never stopped** — this was observed after merely editing "Expose HTTP Ports".
+- `bash /workspace/start_services.sh` restores both services in one command (checks python3, activates `paddle-env`, starts uvicorn on `:8000`, verifies Ollama). It lives **on the pod only** and is deliberately **not** committed to this repo.
+- Ports `11434,8000` are already in the pod template's "Expose HTTP Ports".
+- Cost: ~$0.49–0.50/hr while running, ~$0.011/hr for volume storage when stopped. Stop the pod whenever not actively working; start it before any test.
+
+**Exact change (project code only — the pod side is already done):**
+- `config.py`: add `OCR_BASE_URL`, the OCR request headers (the `User-Agent` above), and an OCR timeout; **re-verify `OLLAMA_BASE_URL`** (it changes on redeploy); switch the `ABSTRACT_MODE` default to `"ocr"` **only after the numbers justify it**. Keep previous values as comments, exactly as Step 20 did.
+- `core/extraction.py`: implement the `"ocr"` branch inside the **existing** vlm_split plumbing. Call 1 is untouched (qwen, metadata, structured output + streaming). Call 2 becomes `POST /ocr` per abstract image (`images[METADATA_IMAGE_COUNT:]`, so 1–2 abstract pages both work), joined in upload order into the single `abstract` field. `extract_fields`'s signature stays unchanged → **zero caller changes** (the property Step 10 was kept for). `"inline"` and `"vlm_split"` remain revertible.
+- Do **NOT** touch the 7-field schema, `_parse_model_json`, `_validate_and_fill`, or `_derive_language`.
+- **Error handling:** a failed or 403'd OCR call must surface a clear Arabic error and leave `abstract` as `None`. Never write a partial abstract — Stage 4 showing an honest empty field beats the employee trusting half a page (this is the Step 6 "honest UI" principle).
+
+**How to test before moving on:**
+1. Start the pod; verify **both** URLs from the Connect tab; `GET /health` → ok. (`bash /workspace/start_services.sh` if the container was rebuilt.)
+2. **Spot-check item10 FIRST** — the hardest case (2637-char Arabic abstract). Does the abstract come back **full-length, in Arabic, readable, in correct reading order**? Compare similarity against the Step 20 numbers on the same item (32B vlm_split: 70.0% best run / 16.4% worst; Arabic-only 48.6% / 14.0%). Report that number before anything else happens.
+3. **Only if the spot-check is clearly better:** run the full 15-item eval and compare per-field against the Step 19/20 baselines. Confirm (a) abstract similarity rises substantially and consistently — consistency matters as much as the mean, since instability was Step 20's failure; (b) **no regression in the 7 metadata fields** (they must be identical — Call 1 is untouched); (c) item06/item08 no longer time out.
+4. `pytest` green (64 tests — the pure functions are unchanged).
+5. Report numbers, commit nothing before approval, and **stop the pod** when done.
+
+**STATUS: ⚠️ INFRASTRUCTURE DONE / PROJECT CODE NOT STARTED (July 2026).** PP-OCRv5 is installed on the pod, wrapped in FastAPI, exposed through the RunPod proxy, and verified end-to-end from the Mac against a real Arabic abstract page — the Cloudflare 403 / User-Agent trap was discovered and solved during that verification. Branch `step-21-ocr-abstract` is created from an updated `v2` and is **empty**. Next: the `config.py` + `core/extraction.py` wiring above → item10 spot-check → full eval → PR into `v2`.
+
+**Ordering:** After Step 20, before Step 11. Once Step 21 ships, the tool is functionally complete for the first time (metadata + abstract both working end-to-end) — which is the natural moment to return to the skipped **Tier 3.5** (Steps 13–17), since the employee lives in that UI all day, and to close out the documentation debt this step exposed (see Step 20's stale "Exact change" bullets and its dead server URL).
+
+---
+
 ### Step 11 — Add a records/history page (tracking + duplicate detection)
 **Goal:** Surface the data that `get_all_records()` already stores, completing the "tracking and analysis" goal from CLAUDE.md and enabling duplicate detection.
 
