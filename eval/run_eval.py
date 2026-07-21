@@ -52,7 +52,7 @@ from abstract_metric import (  # noqa: E402  (PRIMARY abstract metric + shared n
     normalize_basic as _norm,
 )
 from core.extraction import ExtractionError, extract_fields  # noqa: E402  (REAL pipeline)
-from core.image_processing import preprocess_image  # noqa: E402
+from core.image_processing import preprocess_for_extraction  # noqa: E402
 from eval_common import gather_images, iter_item_dirs, warm_up_model  # noqa: E402
 
 EXPECTED_FILENAME = "expected.json"
@@ -117,7 +117,7 @@ def _load_expected(item_dir: Path) -> dict:
 
 
 def _run_pipeline(item_dir: Path) -> tuple[dict | None, str | None, list[Path], float, float]:
-    """Run the UNMODIFIED real pipeline on one item, timed, catching failures.
+    """Run the REAL production pipeline on one item, timed, catching failures.
 
     Returns (result | None, error | None, image_paths, preprocess_s, model_s).
     On an ExtractionError (e.g. the model's invalid JSON), result is None and the
@@ -126,9 +126,16 @@ def _run_pipeline(item_dir: Path) -> tuple[dict | None, str | None, list[Path], 
     """
     image_paths = gather_images(item_dir)
 
-    # Stage 2: preprocess (timed).
+    # Stage 2: preprocess (timed) via preprocess_for_extraction — the SAME path app.py
+    # ships (V2 Step 21), so eval numbers reflect exactly what production sends. The
+    # first two images ([cover, inner]) are the metadata images; the rest are the
+    # abstract page(s) — the [cover, inner, abstract...] convention that
+    # extraction._METADATA_IMAGE_COUNT (=2) also uses. In ocr mode this gives the
+    # abstract 3200px with no CLAHE/sharpen; the metadata images (Call 1) stay
+    # byte-identical.
     t0 = time.perf_counter()
-    images_b64 = [preprocess_image(path.read_bytes()) for path in image_paths]
+    raw_images = [path.read_bytes() for path in image_paths]
+    images_b64 = preprocess_for_extraction(raw_images[:2], raw_images[2:])
     t1 = time.perf_counter()
 
     # Stage 3: the real extraction call (timed). Catch its clean failure.

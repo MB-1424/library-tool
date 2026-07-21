@@ -520,9 +520,17 @@ def _do_extraction(photo_bytes_list: list[bytes]) -> dict:
     """Background work: preprocess each image, then one extraction call.
 
     Runs in a worker thread — must NOT call Streamlit. Image order matches the
-    prompt's expectation: cover, inner title page, abstract.
+    prompt's expectation: cover, inner title page, abstract — so the first two are
+    the metadata images and the rest are the abstract page(s).
+
+    preprocess_for_extraction gives the abstract a higher resolution ONLY in
+    ABSTRACT_MODE="ocr" (PP-OCRv5 is starved at 1600px — V2 Step 21), while keeping the
+    metadata images at MAX_IMAGE_EDGE_PX so the VLM's Call 1 is byte-identical. Under
+    the current default (vlm_split) this is byte-for-byte the previous behavior.
     """
-    images_b64 = [image_processing.preprocess_image(b) for b in photo_bytes_list]
+    metadata_images = photo_bytes_list[:2]   # [cover, inner title page]
+    abstract_images = photo_bytes_list[2:]   # abstract page(s)
+    images_b64 = image_processing.preprocess_for_extraction(metadata_images, abstract_images)
     return extraction.extract_fields(images_b64)
 
 
