@@ -15,7 +15,11 @@ Design choices:
       * "vlm_split": TWO calls to the SAME model — call 1 (cover + inner) for the 7
         metadata fields, call 2 (abstract page only) for a focused plain-text
         transcription that overrides the abstract. Same weights = no extra memory.
-      * "ocr": reserved for a dedicated OCR model (Step 10 Phase 2) — not built yet.
+      * "ocr" (V2 Step 21): SAME two-call split as "vlm_split", but call 2's ENGINE
+        is swapped from the VLM to a dedicated PP-OCRv5 OCR server (POST /ocr per
+        abstract page over HTTP). A detection+recognition OCR engine has no language
+        model to "understand" with, so it is structurally incapable of translating
+        or summarising — exactly the VLM failure it replaces. Call 1 is untouched.
   - Structured JSON output (response_format) is applied to the metadata call when
     config.USE_STRUCTURED_OUTPUT is on; the defensive parser is always the fallback.
 
@@ -31,7 +35,9 @@ from __future__ import annotations
 import json
 import re
 import time
+from collections.abc import Callable
 
+import requests
 from openai import OpenAI, OpenAIError
 
 import config
@@ -81,21 +87,20 @@ def extract_fields(images_b64: list[str]) -> dict:
     if not images_b64:
         raise ExtractionError("No images were provided for extraction.")
 
-    # Step 10: pick how the abstract is produced. "inline" is the default proven
-    # path; "vlm_split" adds a focused second call; "ocr" is reserved for Phase 2.
+    # Step 10/21: pick how the abstract is produced. "inline" is the original proven
+    # single-call path; "vlm_split" and "ocr" share the SAME two-call split plumbing
+    # (Call 1 = metadata, identical; Call 2 = abstract) and differ ONLY in Call 2's
+    # engine — the same VLM ("vlm_split") vs. the dedicated PP-OCRv5 OCR server ("ocr").
     mode = config.ABSTRACT_MODE
 
-    # "ocr" is recognised but intentionally not built this phase — fail clearly
-    # rather than silently doing something else.
-    if mode == "ocr":
-        raise ExtractionError(
-            "ABSTRACT_MODE='ocr' is not implemented yet (Step 10 Phase 2). "
-            "Use 'inline' (default) or 'vlm_split'."
-        )
-
-    # "vlm_split": two focused calls to the same model (metadata, then abstract).
+    # "vlm_split" (Step 10): Call 2 is a focused plain-text transcription by the VLM.
     if mode == "vlm_split":
-        return _extract_vlm_split(images_b64)
+        return _extract_split(images_b64, _transcribe_abstract)
+
+    # "ocr" (Step 21): Call 2 is the dedicated PP-OCRv5 OCR server over HTTP. A
+    # traditional OCR engine cannot translate/summarise, which is the point.
+    if mode == "ocr":
+        return _extract_split(images_b64, _ocr_transcribe_abstract)
 
     # "inline" (default) and any unrecognised value fall back to the original,
     # proven single-call path: all images in one request, abstract included.
@@ -207,20 +212,28 @@ def _extract_metadata_call(images_b64: list[str]) -> dict:
     return _validate_and_fill(data)
 
 
-def _extract_vlm_split(images_b64: list[str]) -> dict:
-    """ABSTRACT_MODE="vlm_split": two focused calls to the same qwen2.5vl:3b.
+def _extract_split(
+    images_b64: list[str],
+    transcribe_abstract: Callable[[list[str]], str | None],
+) -> dict:
+    """Shared two-call split plumbing for "vlm_split" (Step 10) and "ocr" (Step 21).
+
+    The ARCHITECTURE is identical for both modes — only Call 2's engine differs,
+    which is passed in as `transcribe_abstract`:
+      - "vlm_split" → _transcribe_abstract (same VLM, focused plain-text call).
+      - "ocr"       → _ocr_transcribe_abstract (dedicated PP-OCRv5 OCR server).
 
     Call 1 (metadata): the full extraction prompt over ONLY the cover + inner
     images → the 7 bibliographic fields, with the Step 19 language derivation run
-    on the extracted title. The abstract this call returns is expected to be empty
-    (no abstract image was sent) and is discarded.
+    on the extracted title. This is IDENTICAL across modes (the property Step 21
+    depends on — the metadata fields must not change when the abstract engine does).
+    The abstract this call returns is expected to be empty (no abstract image was
+    sent) and is discarded.
 
-    Call 2 (abstract): the firm transcription prompt over ONLY the abstract page
-    image(s) → a plain-text verbatim transcription that OVERRIDES the abstract
-    field. Splitting the long abstract into its own call keeps each call's token
-    budget small (the inline call's bloat caused the JSON breakage and the
-    item06/item08 timeouts) and gives the abstract a focused "transcribe, don't
-    rewrite" instruction.
+    Call 2 (abstract): `transcribe_abstract` over ONLY the abstract page image(s) →
+    a verbatim transcription that OVERRIDES the abstract field. Splitting the long
+    abstract into its own call keeps each call's token budget small (the inline
+    call's bloat caused the JSON breakage and the item06/item08 timeouts).
     """
     # Cover + inner drive the 7 metadata fields; anything after them is an abstract
     # page (see _METADATA_IMAGE_COUNT for the ordering convention).
@@ -234,7 +247,7 @@ def _extract_vlm_split(images_b64: list[str]) -> dict:
     # page(s). If no abstract image was provided (e.g. a plain book with just
     # cover + inner), keep Call 1's value (None) and skip the extra call.
     if abstract_images:
-        result["abstract"] = _transcribe_abstract(abstract_images)
+        result["abstract"] = transcribe_abstract(abstract_images)
 
     return result
 
@@ -266,6 +279,84 @@ def _transcribe_abstract(abstract_images_b64: list[str]) -> str | None:
     # The abstract page should never be empty, but tolerate it: empty → None so the
     # review screen shows "not extracted" rather than a blank that looks intentional.
     return _clean_text(raw)
+
+
+def _ocr_transcribe_abstract(abstract_images_b64: list[str]) -> str | None:
+    """Transcribe the abstract page(s) with the PP-OCRv5 OCR server (Step 21, "ocr").
+
+    ABSTRACT_MODE="ocr" Call 2. Each abstract image is sent to the OCR server's
+    POST /ocr endpoint ONE AT A TIME (the endpoint takes a single image), and the
+    per-page texts are joined in UPLOAD ORDER into the single abstract field — so a
+    1-page or 2-page abstract both work, and a bilingual thesis whose Arabic and
+    English abstracts sit on separate images keeps both in reading order.
+
+    Unlike the VLM, a detection+recognition OCR engine has no language model to
+    "understand" with, so it is structurally incapable of translating, summarising,
+    or paraphrasing — it can only report the characters it sees.
+
+    Error policy (Step 6 "honest UI"): if ANY page's OCR call fails or is rejected,
+    _ocr_one_page raises ExtractionError, which propagates out of here so the abstract
+    stays None and a clear Arabic error is shown. We NEVER return a partial join of
+    only the pages that happened to succeed — an honest empty field beats the employee
+    trusting half a page.
+    """
+    # Transcribe each page in order. A failed page raises (see _ocr_one_page), so we
+    # only ever reach the join with a COMPLETE set of successfully transcribed pages.
+    pages = [
+        _ocr_one_page(img_b64, page_number)
+        for page_number, img_b64 in enumerate(abstract_images_b64, start=1)
+    ]
+
+    # Join the pages (blank line between them) and clean: empty → None so an all-blank
+    # result reads as "not extracted" rather than an intentional empty abstract.
+    return _clean_text("\n\n".join(pages))
+
+
+def _ocr_one_page(image_b64: str, page_number: int) -> str:
+    """POST one abstract image to the OCR server and return its transcribed text.
+
+    Sends the MANDATORY browser-like User-Agent (config.OCR_REQUEST_HEADERS): without
+    it Cloudflare silently 403s a script-default User-Agent BEFORE the request reaches
+    the pod, which looks exactly like a dead server. Any network, HTTP-status, or
+    response-shape problem is raised as a clear Arabic ExtractionError so the caller
+    keeps the abstract None rather than writing a partial page (Step 6 honest UI).
+
+    Returns the page's text (possibly ""); the caller joins the pages together.
+    """
+    url = f"{config.OCR_BASE_URL}/ocr"
+
+    # Send the image as raw base64 (the same string embedded as a data URL for the
+    # VLM), which is exactly what the /ocr endpoint expects in "image_base64".
+    try:
+        response = requests.post(
+            url,
+            json={"image_base64": image_b64},
+            headers=config.OCR_REQUEST_HEADERS,
+            timeout=config.OCR_TIMEOUT_SECONDS,
+        )
+    except requests.RequestException as exc:
+        raise ExtractionError(
+            "تعذّر الوصول إلى خادم التعرّف الضوئي على الحروف (OCR) لاستخراج الملخّص. "
+            "تأكّد من تشغيل الخادم وأعد المحاولة."
+        ) from exc
+
+    # Any non-200 (including the Cloudflare 403 above) → fail loudly, never partial.
+    if response.status_code != 200:
+        raise ExtractionError(
+            "فشل خادم التعرّف الضوئي على الحروف (OCR) في معالجة صفحة الملخّص "
+            f"(الرمز {response.status_code}). لم يُحفَظ ملخّص جزئي."
+        )
+
+    # The server returns JSON {"text": ..., "latency_seconds": ...}.
+    try:
+        payload = response.json()
+    except ValueError as exc:
+        raise ExtractionError(
+            "استجابة خادم التعرّف الضوئي على الحروف (OCR) غير صالحة أثناء استخراج الملخّص."
+        ) from exc
+
+    # Trim the page text; a page with no text becomes "" (the caller handles empty).
+    return _clean_text(payload.get("text")) or ""
 
 
 # Qwen "soft-switch" appended to a prompt when thinking is disabled (Step 20).
