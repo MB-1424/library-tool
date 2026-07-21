@@ -1,0 +1,18 @@
+{
+  "item": "item11",
+  "abstract_mode": "ocr",
+  "model_name": "qwen3-vl:32b",
+  "saved_at": "2026-07-20T09:28:21+00:00",
+  "error": null,
+  "result": {
+    "title": "The most Influencing risk factors affecting construction projects in Asir region of the Kingdom of Saudi Arabia",
+    "author": "Abdullah M. Alqarni",
+    "supervisor": "Dr. Abdullah Asiri",
+    "year": "May, 2025",
+    "college": null,
+    "department": null,
+    "abstract": "ABSTRACT\nRisk management is a fundamental pillar and essential to the successful implementation\nof construction projects, particularly in areas with unique geographical, regulatory, and\nenvironmental challenges. The investigation and examination of the most influencing risk\nfactors affecting the construction projects in Asir region of Saudi Arabia are the essential\naim of this thesis and additionally explore best practices and effective strategies\nimplemented to mitigate these risks.\nThe mixed-methods way was used, which combined both qualitative and quantitative\ntechniques. A questionnaire was distributed to construction professionals, engineers, and\nproject managers, and 94 responses were analyzed using SPSS and MS Excel. Descriptive\nstatistics were used to analyze the collected data, in addition to Cronbach's alpha coefficient\nand Pearson's correlation to test reliability and consistency. Analyses were used to categorize\nrisk factors based on mean scores, standard deviations, and concordance scores.\nAdditionally, interviews were conducted with stakeholders, including a government agency\nand two semi-government companies, to gain deeper insights into risk perceptions and\nmanagement practices. To identify interview responses, thematic analysis was employed.\nThe results reveal that defective design, shortage of materials and unavailability of work\nmaterials and equipment, poor production (shortage of skilled personnel/shortage of\nmanpower/shortage of equipment), poor quality of work/rework due to poor workmanship\nand poor site management and supervision by the contractors are among the most impactful\nrisks to project success. The study also highlights that risk management frameworks,\nmonitoring tools, planning, and risk classification methods .\nDespite current risk management practices, challenges remain in risk management. The\nthesis recommends to implementing technologies, requiring consultant accountability, and\ninvolving interdisciplinary teams in early design reviews, Strong procurement strategies\nshould be developed by construction stakeholders, funding for workforce development\ninitiatives and vocational training and adoption of advanced project management tools and\nscheduling software.\nThis thesis will contribute to expanding the body of knowledge regarding construction risk\nmanagement in Saudi Arabia by providing practical insights and data-driven\nrecommendations to improve risk preparedness and resilience in construction projects in\nAsir region.\nV",
+    "language": "english",
+    "year_converted": false
+  }
+}
