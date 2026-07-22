@@ -44,12 +44,13 @@ For every step below you will find: the **goal**, the **why it matters**, a **ri
 - Step 9: Add unit tests for the pure functions
 - Step 19: Language field determination rule (derive from title script in code)
 
-**Tier 3.5 — UI/UX honesty & flow polish (from the design review pass):**
-- Step 13: Kill the "ghost button" during the wait (`st.empty()` cleanup)
-- Step 14: Empty-state styling for un-extracted (`null`) fields
-- Step 15: Redesign copy buttons + persistent "نُسِخ ✓" memory
-- Step 16: Improve the bilingual abstract textarea
-- Step 17: Lock fields read-only on "done" + make "process next" the primary action
+**Tier 3.5 — UI/UX honesty & flow polish → ABSORBED INTO Step 22:**
+These five were written as small patches to the V1 UI. They are now delivered inside **Step 22** (the "Huna Aseer" design overhaul), which rebuilds the UI wholesale: 15 is fully covered by the new design; 13, 14, 16, 17 have a logic/behaviour part implemented on top of it. See Step 22 for detail. Kept listed here for traceability:
+- Step 13: Kill the "ghost button" during the wait (`st.empty()` cleanup) — logic, on top of new design
+- Step 14: Empty-state styling for un-extracted (`null`) fields — added in new design's tokens
+- Step 15: Redesign copy buttons + persistent "نُسِخ ✓" memory — ✅ covered by the design bundle
+- Step 16: Improve the bilingual abstract textarea — AR/EN handling, on top of new design
+- Step 17: Lock fields read-only on "done" + make "process next" the primary action — the silent-data-loss fix, behaviour
 
 **Tier 4 — Larger experiments, only attempt with the eval set in place:**
 - Step 10: Test splitting the abstract into a separate call — VLM second call **or** a dedicated OCR model (abstract = full page transcribed)
@@ -558,26 +559,61 @@ headers = {
 
 **How to test before moving on:**
 1. Start the pod; verify **both** URLs from the Connect tab; `GET /health` → ok. (`bash /workspace/start_services.sh` if the container was rebuilt.)
-2. **Spot-check item10 FIRST** — the hardest case (2637-char Arabic abstract). Does the abstract come back **full-length, in Arabic, readable, in correct reading order**? Score it with **CER** (the primary metric — `eval/abstract_metric.py`), not difflib. ⚠️ **The Step 20 numbers on this item (32B vlm_split: 70.0% best run / 16.4% worst; Arabic-only 48.6% / 14.0%) are not comparable — legacy difflib metric.** That ruler was measured to under-report (`autojunk` purges ~85% of a long Arabic abstract's characters) and to reward contiguity, so it ranks a *truncated* abstract above a *complete-but-noisy* one — biased toward the VLM's failure mode over the OCR's, i.e. exactly this comparison (see the Step 21 metric rebuild). **Before any adopt decision, establish a fresh vlm_split CER baseline on item10** so OCR-CER is judged against VLM-CER like-for-like. Report that CER number before anything else happens.
+2. **Spot-check item10 FIRST** — the hardest case (2637-char Arabic abstract). Does the abstract come back **full-length, in Arabic, readable, in correct reading order**? Compare similarity against the Step 20 numbers on the same item (32B vlm_split: 70.0% best run / 16.4% worst; Arabic-only 48.6% / 14.0%). Report that number before anything else happens.
 3. **Only if the spot-check is clearly better:** run the full 15-item eval and compare per-field against the Step 19/20 baselines. Confirm (a) abstract similarity rises substantially and consistently — consistency matters as much as the mean, since instability was Step 20's failure; (b) **no regression in the 7 metadata fields** (they must be identical — Call 1 is untouched); (c) item06/item08 no longer time out.
 4. `pytest` green (64 tests — the pure functions are unchanged).
 5. Report numbers, commit nothing before approval, and **stop the pod** when done.
 
-**STATUS: ✅ SHIPPED & ADOPTED (July 2026).** OCR mode is implemented end-to-end and `ABSTRACT_MODE`'s default is now `"ocr"`. (Infrastructure history, unchanged: PP-OCRv5 is installed on the pod, wrapped in FastAPI, exposed through the RunPod proxy; the Cloudflare 403 / User-Agent trap was found and solved during bring-up.) Shipped across `config.py` / `core/extraction.py` / `core/image_processing.py` / `app.py` / `eval/run_eval.py` — **Call 1 (metadata) is byte-identical**: `extraction.py`'s VLM path and the metadata images are untouched.
-
-- **Engine swap (Call 2):** `ABSTRACT_MODE="ocr"` sends each abstract page to `POST /ocr` (browser User-Agent mandatory), joined in upload order; `"inline"`/`"vlm_split"` stay revertible; a failed/403'd OCR call → `abstract=None` + a clear Arabic error, never a partial page.
-- **Two quality fixes, both scoped to the OCR abstract path only (VLM path unaffected):** `OCR_IMAGE_EDGE_PX=3200` — the abstract goes to PP-OCRv5, not the VLM, so the 1600px cap that starved it is lifted (measured ~35% → ~92% Arabic-letter accuracy on item10); and the CLAHE/sharpen enhancement is **skipped** for OCR (it is tuned for the VLM reading dim covers and cost the OCR ~3.2 CER points on item10: 89.0% → 92.2%). `MAX_IMAGE_EDGE_PX` stays 1600 and the metadata images stay enhanced.
-- **Full 15-item eval (`ABSTRACT_MODE=ocr`, through `run_eval.py`):** on the **7 clean single-language items** the abstract scores **mean CER 94.2%, median 95.1% (6/7 ≥ 90%)** — the real transcription quality. **item06/item08's historical VLM timeouts are resolved** (181s / 79s, well under the 360s limit — the split path removes the inline context overflow). Raw per-item outputs persisted to `eval/itemNN/actual/ocr.json`.
-
-**Known follow-ups (neither blocks adoption):**
-- **Bilingual ground-truth gap:** item01/06/08/09 each carry BOTH an Arabic and an English abstract page. OCR correctly transcribes both (per CLAUDE.md §4 "capture both") and does so well (e.g. item01's Arabic scores 92.5%), but their `expected.json` `abstract` holds only ONE language, so the output is ~2× the reference and CER collapses (0–16%) — a **scoring gap, not an OCR failure**. Fix = extend those four `expected.json` to include both languages (manual, matching how the eval set was originally hand-corrected). Separate from this adoption.
-- **Call-1 (VLM) thinking-mode instability** (documented in Step 20) surfaced this run: item07 empty response, item03/item12 all-null metadata. `extraction.py` is untouched by Step 21, so this is **pre-existing, NOT a Step-21 regression** — flag for separate investigation.
-
-**Metric note:** `difflib-Arabic` is **retired/unreliable** (it scores 100% on any English-only item via an empty-vs-empty match) — **CER (`eval/abstract_metric.py`) is now the sole trusted abstract metric.**
-
-**Documentation-debt (later pass, not now):** the metadata-image split constant `2` is duplicated in three places (`app.py`, `eval/run_eval.py`, `core/extraction._METADATA_IMAGE_COUNT`); and `eval_common.warm_up_model`'s timeout doesn't match `extraction.warm_up_model`'s retry logic (it printed a spurious "warm-up skipped/failed" in the full eval).
+**STATUS: ⚠️ INFRASTRUCTURE DONE / PROJECT CODE NOT STARTED (July 2026).** PP-OCRv5 is installed on the pod, wrapped in FastAPI, exposed through the RunPod proxy, and verified end-to-end from the Mac against a real Arabic abstract page — the Cloudflare 403 / User-Agent trap was discovered and solved during that verification. Branch `step-21-ocr-abstract` is created from an updated `v2` and is **empty**. Next: the `config.py` + `core/extraction.py` wiring above → item10 spot-check → full eval → PR into `v2`.
 
 **Ordering:** After Step 20, before Step 11. Once Step 21 ships, the tool is functionally complete for the first time (metadata + abstract both working end-to-end) — which is the natural moment to return to the skipped **Tier 3.5** (Steps 13–17), since the employee lives in that UI all day, and to close out the documentation debt this step exposed (see Step 20's stale "Exact change" bullets and its dead server URL).
+
+---
+
+### Step 22 — Adopt the "Huna Aseer" visual identity (design overhaul + Tier 3.5 absorption)
+> **Sequencing:** Follows Step 21. Step 21 made the tool functionally complete (metadata + abstract both working); Step 22 is the first **presentation-layer** step — it replaces the ad-hoc V1 UI with a complete, purpose-built visual identity. Branch: `step-22-design-huna-aseer`. Numbered 22 (out of raw sequence, like 18/19/20/21 were) so the branch name stays clean; read it as "the UI overhaul Tier 3.5 was always pointing at."
+
+**Goal:** Replace the current Streamlit UI with the **"Huna Aseer"** design — a hi-fi, RTL, Saudi-heritage identity (warm paper surfaces, bronze/gold chrome, Najdi *sadu* weave accents, IBM Plex Arabic, **light + dark themes**) delivered as a design-reference bundle (`README.md` + `Library Tool - Refined.html` + `brand-refined.css` + `brand-refined.js` + `image-slot.js`) produced in a separate Claude Design session. The bundle is HTML/CSS/vanilla-JS **reference only** — it is re-implemented faithfully in the project's existing Streamlit structure, not copied verbatim.
+
+**Why it matters:** The V1 UI was scaffolding. The real deployment target is library staff on old desktop PCs who catalogue all day — the interface *is* the product for them. A coherent, calm, professional identity (and a working dark theme) is what makes the "reviewer, not data-enterer" shift feel real. This is also the step that presents to the dean.
+
+**This step ABSORBS Tier 3.5 — it does not run alongside it.** Tier 3.5 (Steps 13–17) was written as five small "patch the existing UI" fixes during the design-review pass. The Huna Aseer redesign supersedes that framing: rebuilding the UI wholesale resolves the *visual* half of Tier 3.5, but four of the five items have a **logic/behaviour** component that a visual redesign alone does NOT deliver, and those must be implemented **on top of** the new design in this same step:
+- **Step 13 (kill the ghost button):** a Python/`st.empty()` lifecycle bug, not CSS — the redesign gives the right surface, but the empty-container cleanup still has to be done in code.
+- **Step 14 (empty-state for un-extracted `null` fields):** the new design's form assumes populated fields (its `FIELDS` array is all mock values); a real "لم يُستخرج" empty-field state must be added in the new design's tokens.
+- **Step 15 (copy buttons + "نُسِخ ✓" memory):** ✅ **fully covered** by the design — `copy-btn` + the "تم النسخ ✓" toast are already in `brand-refined.js`. This is the one Tier 3.5 item the redesign closes outright.
+- **Step 16 (bilingual abstract textarea):** the design ships a single Arabic `abstract` field; if a thesis has both an Arabic and English abstract, the AR/EN split still needs handling.
+- **Step 17 (lock fields on "done" + "process next" as primary):** 🚨 the real silent-data-loss bug — the design's `done` state still shows an editable form with no read-only lock and no "عالج التالي". This is behaviour, not paint, and must be wired in.
+
+**Scope discipline — PRESENTATION LAYER ONLY. No back-end wiring in this step.** The design bundle ships mock data everywhere by design (`FIELDS`, the `RECORDS` array with fake `MIDAD-2026-…` ids, the `setTimeout` fakes). In Step 22 that mock data **stays mock**, clearly marked `TODO: wire in Step 11`. The records **page** is built visually here; connecting it to `get_all_records()`, wiring retry/submit to real endpoints, and driving the duplicate check from a real `title+author` query are all **Step 11** (its own branch, `step-11-records-page`), which also depends on `get_all_records()` being verified. The *only* logic that belongs in Step 22 is pure-UI behaviour: the field-lock (Step 17), the empty-field state (Step 14), the ghost-button cleanup (Step 13), and the AR/EN abstract handling (Step 16) — none of which touch the DB or API.
+
+**What the design bundle already contains (verified against the files):**
+- Two views via `data-view` (`catalog` / `records`) + a `subnav` to switch — this is the `st.navigation`/multipage restructure that was previously parked in V2.2 (see below); it has now been designed and moves into this step.
+- The full records page: table (newest-first), `rec-summary` strip, `data-search`, status filter chips (all/today/extracted/submitted/failed), `data-export` CSV button, and a genuine `rec-empty` empty state.
+- A `rec-modal` record-detail dialog (opens on row click; shows the failed-row error) — an addition beyond the original spec, kept.
+- The duplicate-caution `dup-banner` on the **review** screen (not the records page), in the **amber/gold** caution tone (`role="status"`, not `alert`) — correct: it's a caution, not an error.
+- The real DB fields exactly (`created_at`, `title`, `author`, `midad_record_id` nullable, `status` ∈ {extracted, submitted, failed}, `error` nullable) — no invented columns.
+- Both light and dark themes; `data-theme` + `data-view` persisted to `localStorage`, applied pre-paint to avoid flash.
+
+**Exact change:**
+- Re-implement the Huna Aseer design in the existing Streamlit UI layer — components/styles/templates only. Do NOT touch the backend, DB schema, OCR/upload/submit logic, or auth/routing.
+- Do NOT rewrite whole files or copy the reference verbatim; adapt it into the project's conventions. Preserve the `data-state` workflow machine and the `data-theme`/`data-view` localStorage behaviour described in the bundle's README.
+- Implement the four Tier 3.5 behaviours above (13, 14, 16, 17) on top of the new design. 15 is already covered.
+- Keep all mock data as mock, marked for Step 11 — no hardcoded records/ids as constants.
+- Do not remove any currently-working feature; this is an upgrade, not a replacement.
+
+**How to test before moving on:**
+- Both themes render correctly; toggle persists across reload with no flash.
+- Nav switches between "فهرسة جديدة" and "السجلّات"; the existing upload→extract→review→done workflow is unchanged inside "فهرسة جديدة".
+- Records page renders the empty state when there are no records, and the table (with mock data) otherwise — newest first, correct status pills.
+- **Step 17 specifically:** after "done", fields are read-only and "عالج التالي" is the primary action (the silent-data-loss path is closed).
+- **Step 14:** a `null`/un-extracted field shows the "لم يُستخرج" state, not a blank box.
+- RTL is intact throughout (logical properties, not hardcoded left/right).
+
+**STATUS: ⏳ NOT STARTED.** Design bundle is finalized and reviewed (Claude Design session, "Huna Aseer" identity). Branch `step-22-design-huna-aseer` to be created from an updated `v2`. Documentation-first, same as Step 21: this section is committed before any code.
+
+**Ordering:** After Step 21, before Step 11. Step 22 makes the tool look finished; Step 11 then makes the records page actually work (real data + duplicate detection). Splitting them keeps design and back-end wiring independently revertible.
+
+**Relationship to the old V2.2 note:** the `st.navigation` + thin-sidebar item that was parked under "Deferred to V2.2" is now **partly consumed** by Step 22 (the two-view nav is designed and built here). The remaining V2.2 items (the broader de-decoration pass, and design-token extraction to a separate theme file as prep for a PySide6 port) are themselves largely satisfied or reframed by adopting a full token system in `brand-refined.css` — revisit the V2.2 section after Step 22 lands to prune what's now done.
 
 ---
 
