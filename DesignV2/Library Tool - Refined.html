@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>أداة فهرسة المكتبة — هوية هنا عسير</title>
+<link rel="stylesheet" href="brand-refined.css">
+<script>
+  /* set theme + view before paint to avoid flash */
+  (function () {
+    var el = document.documentElement;
+    try {
+      if (localStorage.getItem("libtool-theme") === "dark") el.setAttribute("data-theme", "dark");
+      el.setAttribute("data-view", localStorage.getItem("libtool-view") === "records" ? "records" : "catalog");
+    } catch (e) { el.setAttribute("data-view", "catalog"); }
+  })();
+</script>
+</head>
+<body>
+
+<!-- ===== top bar (brand chrome) ===== -->
+<header class="topbar">
+  <div class="brand">
+    <div class="glyph"></div>
+    <div class="wordmark">
+      <span class="ar">مكتبة الجامعة</span>
+      <span class="en">UNIVERSITY LIBRARY</span>
+    </div>
+  </div>
+  <div class="tool-name">نظام فهرسة الكتب والرسائل العلمية</div>
+  <div class="spacer"></div>
+  <button class="tb-icon theme-toggle" data-theme-toggle type="button" aria-label="تبديل الوضع الليلي" title="تبديل الوضع الليلي">
+    <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7a5 5 0 100 10 5 5 0 000-10zm0-5a1 1 0 011 1v2a1 1 0 01-2 0V3a1 1 0 011-1zm0 17a1 1 0 011 1v2a1 1 0 01-2 0v-2a1 1 0 011-1zM3 11h2a1 1 0 010 2H3a1 1 0 010-2zm16 0h2a1 1 0 010 2h-2a1 1 0 010-2zM5.6 4.2l1.4 1.4A1 1 0 015.6 7L4.2 5.6A1 1 0 015.6 4.2zm11.4 11.4l1.4 1.4a1 1 0 01-1.4 1.4L15.6 17a1 1 0 011.4-1.4zM18.4 4.2A1 1 0 0119.8 5.6L18.4 7A1 1 0 0117 5.6zM7 17a1 1 0 01-1.4 1.4L4.2 18.4A1 1 0 015.6 17z"/></svg>
+    <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 109.8 9.8z"/></svg>
+  </button>
+  <div class="user">
+    <div class="meta" style="text-align:start">
+      <b>أمل القحطاني</b>
+      <span>قسم الفهرسة</span>
+    </div>
+    <div class="av">أ</div>
+  </div>
+</header>
+
+<!-- ===== secondary navigation ===== -->
+<nav class="subnav" aria-label="أقسام الأداة">
+  <div class="subnav-inner">
+    <button class="navtab active" data-view-btn="catalog" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 12v5M9.5 14.5h5"/></svg>
+      فهرسة جديدة
+    </button>
+    <button class="navtab" data-view-btn="records" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12M8 12h12M8 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg>
+      السجلّات
+      <span class="nav-count" data-nav-count>٠</span>
+    </button>
+  </div>
+</nav>
+
+<main class="stage">
+  <!-- ===== VIEW: catalog (existing workflow) ===== -->
+  <section class="view view--catalog" data-view="catalog">
+  <div class="card" data-state="upload">
+    <div class="sadu"></div>
+
+    <!-- step tabs -->
+    <div class="steps">
+      <div class="step-tab active" data-stp="1"><span class="n">١</span> رفع صور المرجع</div>
+      <div class="step-tab" data-stp="2"><span class="n">٢</span> مراجعة البيانات</div>
+    </div>
+
+    <div class="card-body">
+
+      <!-- ============ STEP 1 — UPLOAD ============ -->
+      <div class="panel panel--upload">
+        <h2 class="sec-head">صوّر المرجع لاستخراج بياناته</h2>
+        <p class="sec-sub">أضِف الصور الثلاث المطلوبة، ثم ابدأ الاستخراج الآلي للبيانات الببليوغرافية.</p>
+        <p class="drop-hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13v5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-5M12 3v12m0 0 4-4m-4 4-4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>اسحب الصور وأفلِتها هنا، أو انقر لاختيارها — صيغ JPG وPNG حتى ١٠ ميغابايت.</p>
+        <div class="slots" data-slots></div>
+        <div class="cta-row">
+          <button class="btn btn--primary btn--lg" data-extract>
+            <svg viewBox="0 0 24 24"><path d="M4 7V5a1 1 0 0 1 1-1h2M4 17v2a1 1 0 0 0 1 1h2m10-16h2a1 1 0 0 1 1 1v2m-3 13h2a1 1 0 0 0 1-1v-2" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><rect x="3" y="11" width="18" height="2" rx="1"/></svg>
+            استخراج البيانات
+          </button>
+          <div class="cta-note">تتم المعالجة محليًا على الجهاز وتستغرق <b>نحو ٩٠ ثانية</b></div>
+        </div>
+      </div>
+
+      <!-- ============ EXTRACTING ============ -->
+      <div class="panel panel--extract">
+        <div class="extract-wrap">
+          <div class="spinner-ring">
+            <svg viewBox="0 0 50 50">
+              <circle cx="25" cy="25" r="21" fill="none" stroke="#ece4d2" stroke-width="4"/>
+              <circle cx="25" cy="25" r="21" fill="none" stroke="rgb(193,136,53)" stroke-width="4"
+                stroke-linecap="round" stroke-dasharray="132" stroke-dashoffset="92"/>
+            </svg>
+          </div>
+          <div class="e-title">جارٍ استخراج البيانات الببليوغرافية</div>
+          <div class="e-status" data-status>جارٍ قراءة صورة الغلاف…</div>
+          <div class="prog"><i></i></div>
+          <div class="e-sub">تتم المعالجة محليًا على هذا الجهاز للحفاظ على خصوصية البيانات — يُرجى عدم إغلاق النافذة.</div>
+        </div>
+      </div>
+
+      <!-- ============ ERROR ============ -->
+      <div class="panel panel--error">
+        <div class="error-wrap">
+          <div class="err-ic">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 1 21h22L12 2zm0 6a1 1 0 0 1 1 1v5a1 1 0 0 1-2 0V9a1 1 0 0 1 1-1zm0 9.5a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5z"/></svg>
+          </div>
+          <div class="e-title">تعذّر استخراج البيانات</div>
+          <div class="err-msg">لم نتمكّن من قراءة إحدى الصور بوضوح كافٍ. تأكّد من جودة الإضاءة ووضوح النص، ثم أعِد المحاولة. يمكنك أيضًا إدخال البيانات يدويًا.</div>
+          <div class="err-actions">
+            <button class="btn btn--primary" data-retry type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V2L7 7l5 5V8a4 4 0 1 1-4 4H6a6 6 0 1 0 6-7z"/></svg>
+              إعادة المحاولة
+            </button>
+            <button class="btn btn--ghost" data-manual type="button">إدخال البيانات يدويًا</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ STEP 2 — REVIEW / DONE ============ -->
+      <div class="panel panel--review">
+        <div class="done-bar">
+          <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg></span>
+          <span class="txt">تم الإرسال إلى <b>Midad</b> بنجاح وحُفظ السجل في النظام.</span>
+          <span class="rid">MIDAD-2026-04417</span>
+        </div>
+
+        <h2 class="sec-head">مراجعة البيانات المستخرجة</h2>
+        <p class="sec-sub">راجِع الحقول وعدّلها عند الحاجة. كل حقل يحتوي زر نسخ سريع للّصق اليدوي في Midad عند تعذّر الإرسال الآلي.</p>
+
+        <!-- duplicate caution (shown only when a match on title+author exists) -->
+        <div class="dup-banner" role="status">
+          <span class="dup-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 1 21h22L12 2zm0 6a1 1 0 0 1 1 1v5a1 1 0 0 1-2 0V9a1 1 0 0 1 1-1zm0 9.5a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5z"/></svg></span>
+          <div class="dup-txt">
+            <b>عنصر مشابه موجود مسبقًا في السجل</b>
+            <span>يوجد عنصر بالعنوان واسم المؤلف نفسه. تحقّق من السجل قبل الإرسال لتفادي التكرار.</span>
+          </div>
+          <button class="dup-link" type="button" data-view-dup>عرض في السجل</button>
+        </div>
+
+        <div class="thumb-rail">
+          <div class="rail-title">صور المرجع</div>
+          <div class="thumb-strip">
+            <div class="tcell"><div class="tt"></div><span>الغلاف</span></div>
+            <div class="tcell"><div class="tt"></div><span>صفحة العنوان</span></div>
+            <div class="tcell"><div class="tt"></div><span>صفحة الملخّص</span></div>
+          </div>
+        </div>
+
+        <div data-form></div>
+
+        <div class="form-foot">
+          <button class="btn btn--primary" data-submit>
+            <svg viewBox="0 0 24 24"><path d="M2 21l21-9L2 3v7l15 2-15 2v7z"/></svg>
+            إرسال إلى Midad
+          </button>
+          <button class="btn btn--ghost" data-reset>تفريغ والبدء من جديد</button>
+          <span class="spacer"></span>
+        </div>
+      </div>
+
+    </div><!-- /card-body -->
+    <div class="sadu sadu--thin"></div>
+  </div>
+  </section>
+
+  <!-- ===== VIEW: records / history ===== -->
+  <section class="view view--records" data-view="records">
+  <div class="card card--records" data-records>
+    <div class="sadu"></div>
+    <div class="card-body">
+      <h2 class="sec-head">سجلّ العناصر المُفهرَسة</h2>
+      <p class="sec-sub">جميع الكتب والرسائل التي فُهرِست عبر الأداة. تابِع حالة كل عنصر، وأعِد محاولة ما فشل، وصدّر السجل عند الحاجة.</p>
+
+      <div class="rec-summary" data-summary></div>
+
+      <div class="rec-toolbar">
+        <div class="rec-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="text" data-search placeholder="ابحث بعنوان الرسالة أو اسم المؤلف…" aria-label="بحث">
+        </div>
+        <div class="rec-filters" data-filters>
+          <button class="chip active" data-filter="all" type="button">الكل</button>
+          <button class="chip" data-filter="today" type="button">اليوم</button>
+          <button class="chip chip--gold" data-filter="extracted" type="button">بانتظار الإرسال</button>
+          <button class="chip chip--green" data-filter="submitted" type="button">مُرسَل</button>
+          <button class="chip chip--red" data-filter="failed" type="button">فشل</button>
+        </div>
+        <span class="rec-spacer"></span>
+        <button class="btn btn--ghost btn--sm" data-export type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10"/><path d="m8 11 4 4 4-4"/><path d="M5 19h14"/></svg>
+          تصدير CSV
+        </button>
+      </div>
+
+      <div class="rec-table-wrap" data-table></div>
+
+      <div class="rec-empty" data-empty>
+        <div class="empty-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13h4l2 3h4l2-3h4"/><path d="M5 5h14l2 8v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4z"/></svg></div>
+        <div class="empty-title" data-empty-title>لا توجد عناصر مُفهرَسة بعد</div>
+        <div class="empty-sub" data-empty-sub>ابدأ بفهرسة أول مرجع من صفحة «فهرسة جديدة»، وستظهر جميع العناصر هنا.</div>
+        <button class="btn btn--primary btn--sm" data-goto-catalog type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+          فهرسة جديدة
+        </button>
+      </div>
+    </div>
+    <div class="sadu sadu--thin"></div>
+  </div>
+  </section>
+
+</main>
+
+<!-- ===== footer ===== -->
+<footer class="sitefoot">
+  <div class="sadu sadu--thin"></div>
+  <div class="foot-main">
+
+    <!-- owner / brand -->
+    <div class="foot-col foot-brand">
+      <image-slot id="owner-logo" class="logo-slot logo-slot--owner"
+        shape="rounded" radius="12" placeholder="شعارك"></image-slot>
+      <div class="foot-brand-txt">
+        <b>أداة فهرسة المكتبة</b>
+        <span>تصميم وتطوير — <span class="owner-name" contenteditable="true" spellcheck="false">اسمك هنا</span></span>
+      </div>
+    </div>
+
+    <!-- partnership -->
+    <div class="foot-col foot-partner">
+      <span class="partner-label">بالشراكة مع</span>
+      <image-slot id="univ-logo" class="logo-slot logo-slot--univ"
+        shape="rounded" radius="12" placeholder="شعار الجامعة"></image-slot>
+    </div>
+
+    <!-- links -->
+    <nav class="foot-col foot-links" aria-label="روابط التذييل">
+      <a href="#">دليل الاستخدام</a>
+      <a href="#">الدعم الفني</a>
+      <a href="#">سياسة الخصوصية</a>
+    </nav>
+
+    <!-- contact -->
+    <div class="foot-col foot-contact">
+      <span class="contact-label">للتواصل والاستفسارات</span>
+      <a class="contact-mail" href="mailto:MyEmail@gmail.com">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm0 2v.5l8 5 8-5V6H4zm16 2.8-7.46 4.66a1 1 0 0 1-1.08 0L4 8.8V18h16V8.8z"/></svg>
+        MyEmail@gmail.com
+      </a>
+    </div>
+
+  </div>
+
+  <div class="foot-bar">
+    <span class="copy">© ٢٠٢٦ جميع الحقوق محفوظة — <span class="owner-name" contenteditable="true" spellcheck="false">اسمك هنا</span></span>
+    <span class="foot-dot">·</span>
+    <span class="ver">الإصدار ١٫٢٫٠</span>
+  </div>
+</footer>
+
+<!-- ===== record detail modal ===== -->
+<div class="rec-modal" data-modal hidden>
+  <div class="rec-modal__overlay" data-modal-close></div>
+  <div class="rec-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="recModalTitle">
+    <div class="sadu"></div>
+    <div class="rec-modal__head">
+      <div class="rm-head-txt">
+        <span class="rm-status badge" data-rm-status></span>
+        <h3 id="recModalTitle">تفاصيل العملية</h3>
+      </div>
+      <button class="rm-close" data-modal-close type="button" aria-label="إغلاق">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="rec-modal__body" data-rm-body></div>
+    <div class="rec-modal__foot" data-rm-foot></div>
+  </div>
+</div>
+
+<script src="image-slot.js"></script>
+<script src="brand-refined.js"></script>
+</body>
+</html>
