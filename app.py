@@ -12,26 +12,36 @@ Orchestrates the pipeline for one item at a time:
     Stage 6  Log         — persist the reviewed record to SQLite
 
 Stage 5 (automatic submission to Midad) is intentionally NOT wired here — it is
-built in the next step. For now the review screen SAVES the record locally and
+built in a later step. For now the review screen SAVES the record locally and
 the per-field copy buttons are the manual path into Midad. The UI is Arabic and
 rendered right-to-left; all heavy logic lives in the `core` package so this
 Streamlit layer stays a thin, replaceable shell.
 
-STATUS: Implemented (build Step 5 — full UI except Midad submission).
+STATUS: V2 Step 22 — "Huna Aseer" visual identity (design overhaul + Tier 3.5
+absorption). PRESENTATION LAYER ONLY: this rework changes how the app LOOKS and
+pure-UI behaviour. It does NOT touch the backend, DB schema, extraction, OCR, or
+config engine settings — every `core.*` / `database.*` / `extraction.*` call
+below is preserved exactly as before. The records page is built VISUALLY with
+mock data (marked "TODO: wire in Step 11"); it is not connected to any endpoint.
 """
 
 from __future__ import annotations
 
 import base64
 import concurrent.futures
+import functools
 import html
 import io
 import json
+import re
 import time
+from pathlib import Path
+from string import Template
 
 import pyperclip
 import streamlit as st
 from PIL import Image, ImageOps
+from streamlit.components.v1 import html as components_html
 
 import config
 from core import database, extraction, image_processing
@@ -55,8 +65,10 @@ SLOTS = [
 # These are deliberately VAGUE and honest: extraction is ONE opaque model call, not
 # a sequence of per-field stages, so the messages must not claim specific steps
 # ("reading the cover", "extracting the supervisor") that never actually happen.
-# They only reassure the operator that local processing is ongoing. The honest
-# elapsed timer and indeterminate bar (rendered elsewhere) carry the real progress.
+# NOTE: the Huna Aseer design mock ships fake per-field status strings ("جارٍ قراءة
+# صورة الغلاف…", "استخراج اسم المؤلف والمشرف…"). We deliberately DO NOT adopt those —
+# they would reintroduce exactly the dishonest progress theatre the project removed
+# in V2 Step 6. We keep the honest vague messages + the real elapsed timer instead.
 EXTRACT_MESSAGES = [
     "جارٍ تحليل الصور…",
     "تتم المعالجة محليًا على الجهاز…",
@@ -64,307 +76,589 @@ EXTRACT_MESSAGES = [
     "يُرجى الانتظار…",
 ]
 
+# ---------------------------------------------------------------------------
+# Brand / footer text.
+# TODO: move these to a presentation-config block in config.py once one exists.
+# Kept here as UI constants for now so this pure-presentation step does not touch
+# config.py (its engine settings are explicitly out of scope for V2 Step 22).
+# ---------------------------------------------------------------------------
+WORDMARK_AR = "مكتبة الجامعة"
+WORDMARK_EN = "UNIVERSITY LIBRARY"
+TOOL_NAME = "نظام فهرسة الكتب والرسائل العلمية"
+OWNER_NAME = "اسمك هنا"          # the tool owner; university is shown as a partner
+CONTACT_EMAIL = "MyEmail@gmail.com"
+APP_VERSION = "١٫٢٫٠"
+
+# Nav count badge is MOCK in this step (matches the records component's mock rows).
+# TODO: wire in Step 11 — drive from len(database.get_all_records()).
+MOCK_RECORD_COUNT = 9
+
+# The 7 bibliographic fields + the widget key and input kind used on the review
+# screen. `kind`: "text" (half-width), "area" (full-width short), "area-tall".
+FIELD_DEFS = [
+    ("١", "العنوان الكامل", "f_title", "area"),
+    ("٢", "اسم الطالب / المؤلف", "f_author", "text"),
+    ("٣", "اسم المشرف", "f_supervisor", "text"),
+    ("٤", "السنة (هجري)", "f_year", "text"),
+    ("٥", "الكلية", "f_college", "text"),
+    ("٦", "القسم", "f_department", "text"),
+    ("٧", "الملخّص", "f_abstract", "area-tall"),
+]
+
 
 # ===========================================================================
-# Design system — all custom styling injected once per run.
-# Original palette: scholarly emerald + warm gold on warm alabaster.
+# Self-hosted fonts (offline-first; NO Google Fonts CDN). The woff2 files live in
+# static/fonts/ and are served locally by Streamlit at app/static/... . This block
+# is unchanged from the previous version — it satisfies the offline-first / no-CDN
+# principle (V2 Step 4). The Huna Aseer design mock @imports Google Fonts (incl.
+# "Aref Ruqaa Ink"); we deliberately DROP that CDN import and render the wordmark
+# in IBM Plex Sans Arabic 700 instead (Aref Ruqaa can be self-hosted later if the
+# exact wordmark face is wanted).
 # ===========================================================================
-_CSS = """
-/* ---- self-hosted fonts (offline-first; NO Google Fonts CDN) ----------- */
-/* The IBM Plex Sans Arabic + IBM Plex Mono woff2 files live in static/fonts/ and
-   are served locally by Streamlit at app/static/... (enableStaticServing=true in
-   .streamlit/config.toml). Family names are unchanged, so no other CSS changes.
-   Only the arabic + latin subsets are shipped (the only scripts this UI renders);
-   the unicode-range per block is preserved from Google so the browser still picks
-   the right file per character. The woff2 files are committed, so a fresh checkout
-   renders offline with no download (V2 Step 4). */
+_FONT_FACE_CSS = """
 @font-face {
-  font-family: 'IBM Plex Mono';
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
+  font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 500; font-display: swap;
   src: url('app/static/fonts/ibmplexmono-500-latin.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-  font-family: 'IBM Plex Mono';
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
+  font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 600; font-display: swap;
   src: url('app/static/fonts/ibmplexmono-600-latin.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-  font-family: 'IBM Plex Sans Arabic';
-  font-style: normal;
-  font-weight: 300;
-  font-display: swap;
+  font-family: 'IBM Plex Sans Arabic'; font-style: normal; font-weight: 300; font-display: swap;
   src: url('app/static/fonts/ibmplexsansarabic-300-arabic.woff2') format('woff2');
   unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC4, U+10EFC-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
 }
 @font-face {
-  font-family: 'IBM Plex Sans Arabic';
-  font-style: normal;
-  font-weight: 300;
-  font-display: swap;
+  font-family: 'IBM Plex Sans Arabic'; font-style: normal; font-weight: 300; font-display: swap;
   src: url('app/static/fonts/ibmplexsansarabic-300-latin.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-  font-family: 'IBM Plex Sans Arabic';
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
+  font-family: 'IBM Plex Sans Arabic'; font-style: normal; font-weight: 400; font-display: swap;
   src: url('app/static/fonts/ibmplexsansarabic-400-arabic.woff2') format('woff2');
   unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC4, U+10EFC-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
 }
 @font-face {
-  font-family: 'IBM Plex Sans Arabic';
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
+  font-family: 'IBM Plex Sans Arabic'; font-style: normal; font-weight: 400; font-display: swap;
   src: url('app/static/fonts/ibmplexsansarabic-400-latin.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-  font-family: 'IBM Plex Sans Arabic';
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
+  font-family: 'IBM Plex Sans Arabic'; font-style: normal; font-weight: 500; font-display: swap;
   src: url('app/static/fonts/ibmplexsansarabic-500-arabic.woff2') format('woff2');
   unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC4, U+10EFC-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
 }
 @font-face {
-  font-family: 'IBM Plex Sans Arabic';
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
+  font-family: 'IBM Plex Sans Arabic'; font-style: normal; font-weight: 500; font-display: swap;
   src: url('app/static/fonts/ibmplexsansarabic-500-latin.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-  font-family: 'IBM Plex Sans Arabic';
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
+  font-family: 'IBM Plex Sans Arabic'; font-style: normal; font-weight: 600; font-display: swap;
   src: url('app/static/fonts/ibmplexsansarabic-600-arabic.woff2') format('woff2');
   unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC4, U+10EFC-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
 }
 @font-face {
-  font-family: 'IBM Plex Sans Arabic';
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
+  font-family: 'IBM Plex Sans Arabic'; font-style: normal; font-weight: 600; font-display: swap;
   src: url('app/static/fonts/ibmplexsansarabic-600-latin.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-  font-family: 'IBM Plex Sans Arabic';
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
+  font-family: 'IBM Plex Sans Arabic'; font-style: normal; font-weight: 700; font-display: swap;
   src: url('app/static/fonts/ibmplexsansarabic-700-arabic.woff2') format('woff2');
   unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC4, U+10EFC-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
 }
 @font-face {
-  font-family: 'IBM Plex Sans Arabic';
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
+  font-family: 'IBM Plex Sans Arabic'; font-style: normal; font-weight: 700; font-display: swap;
   src: url('app/static/fonts/ibmplexsansarabic-700-latin.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
-
-:root{
-  --bg:#F6F4EE; --bg-2:#ECE8DD; --card:#FFFEFB;
-  --ink:#1E2A25; --ink-soft:#5E665F; --ink-faint:#9AA098;
-  --line:#E7E1D4; --line-2:#D8D1C0;
-  --accent:#0E7C66; --accent-strong:#0A5A4A; --accent-soft:#E7F2EE; --accent-line:#A6CDC1;
-  --gold:#C0973C; --gold-soft:#F4EAD0; --gold-line:#E3CE97;
-  --danger:#A8442E; --danger-soft:#F7E8E2;
-  --radius:14px;
-  --shadow:0 1px 2px rgba(30,42,37,.04), 0 18px 38px -22px rgba(30,42,37,.28);
-}
-
-/* ---- base + hide Streamlit chrome ------------------------------------- */
-html, body, [data-testid="stAppViewContainer"], .stApp{ background:var(--bg) !important; }
-[data-testid="stHeader"], [data-testid="stToolbar"], #MainMenu, footer,
-[data-testid="stDecoration"], [data-testid="stStatusWidget"]{ display:none !important; }
-*{ font-family:'IBM Plex Sans Arabic', sans-serif; }
-.stApp, [data-testid="stAppViewContainer"]{ direction:rtl; }
-[data-testid="stMainBlockContainer"], .block-container{
-  max-width:1180px !important; margin:0 auto !important;
-  padding:1.4rem 2rem 4rem 2rem !important;
-}
-[data-testid="InputInstructions"]{ display:none !important; }
-::selection{ background:var(--accent-soft); }
-
-/* ---- entrance animation for body states ------------------------------ */
-@keyframes lt-fadeup{ from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:none;} }
-.lt-anim{ animation:lt-fadeup .45s cubic-bezier(.2,.7,.3,1) both; }
-
-/* ---- app header ------------------------------------------------------- */
-.lt-head{
-  display:flex; align-items:center; gap:16px;
-  padding:6px 4px 20px 4px; margin-bottom:30px;
-  border-bottom:1.5px solid var(--line-2);
-  box-shadow:0 12px 18px -18px rgba(30,42,37,.6);
-}
-.lt-logo{
-  width:46px; height:46px; border-radius:50%; flex:0 0 auto;
-  background:radial-gradient(120% 120% at 30% 20%, #E9D49A, var(--gold) 70%);
-  display:flex; align-items:center; justify-content:center;
-  box-shadow:0 6px 14px -6px rgba(192,151,60,.7); color:#fff;
-}
-.lt-brand{ display:flex; flex-direction:column; gap:2px; }
-.lt-brand h1{ font-size:19px; font-weight:700; color:var(--ink); margin:0; letter-spacing:-.2px; }
-.lt-brand p{ font-size:12.5px; font-weight:300; color:var(--ink-soft); margin:0; }
-.lt-user{
-  margin-inline-start:auto; display:flex; align-items:center; gap:9px;
-  background:var(--card); border:1px solid var(--line); border-radius:999px;
-  padding:7px 14px; font-size:12.5px; color:var(--ink-soft); box-shadow:var(--shadow);
-}
-.lt-user .dot{ width:24px; height:24px; border-radius:50%;
-  background:linear-gradient(180deg,var(--accent),var(--accent-strong)); color:#fff;
-  display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:600; }
-
-/* ---- step indicator --------------------------------------------------- */
-.lt-steps{ display:flex; align-items:center; justify-content:center; gap:14px; margin:4px 0 30px 0; }
-.lt-step{ display:flex; align-items:center; gap:10px; }
-.lt-step .num{
-  width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center;
-  font-size:13px; font-weight:600; background:var(--card); color:var(--ink-faint);
-  border:1px solid var(--line-2); transition:all .25s ease;
-}
-.lt-step .lbl{ font-size:13.5px; color:var(--ink-faint); font-weight:500; transition:color .25s; }
-.lt-step.active .num{ background:linear-gradient(180deg,var(--accent),var(--accent-strong)); color:#fff; border-color:var(--accent-strong); box-shadow:0 6px 14px -7px rgba(14,124,102,.7); }
-.lt-step.active .lbl{ color:var(--ink); font-weight:600; }
-.lt-step.done .num{ background:var(--accent-soft); color:var(--accent-strong); border-color:var(--accent-line); }
-.lt-step.done .lbl{ color:var(--accent-strong); }
-.lt-steps .bar{ width:64px; height:0; border-top:2px dotted var(--line-2); }
-
-/* ---- generic card / section ------------------------------------------ */
-.lt-card{ background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
-  box-shadow:var(--shadow); padding:30px 34px; }
-.lt-section-h{ font-size:13px; font-weight:600; color:var(--ink-soft); letter-spacing:.3px;
-  margin:26px 2px 12px 2px; display:flex; align-items:center; gap:8px; }
-.lt-section-h::before{ content:""; width:14px; height:2px; background:var(--gold); border-radius:2px; }
-.lt-lede{ text-align:center; color:var(--ink-soft); font-size:14px; font-weight:300; margin:2px 0 26px; }
-.lt-divider{ height:1px; background:var(--line); margin:26px 0 22px; }
-
-/* ---- upload slot labels + thumbnails --------------------------------- */
-.lt-slot-lbl{ text-align:center; margin-bottom:10px; }
-.lt-slot-lbl .ic{ display:inline-flex; width:40px; height:40px; border-radius:11px; margin-bottom:8px;
-  align-items:center; justify-content:center; background:var(--accent-soft); color:var(--accent-strong);
-  border:1px solid var(--accent-line); }
-.lt-slot-lbl b{ display:block; font-size:14.5px; color:var(--ink); font-weight:600; }
-.lt-slot-lbl span{ display:block; font-size:12px; color:var(--ink-faint); font-weight:300; margin-top:2px; }
-.lt-thumb{ margin-top:12px; border-radius:12px; overflow:hidden; border:1px solid var(--line-2); background:var(--card); position:relative; }
-.lt-thumb img{ width:100%; height:150px; object-fit:cover; display:block; }
-.lt-thumb-filled{ border:1.5px solid var(--accent-line); box-shadow:0 0 0 4px var(--accent-soft); }
-.lt-thumb .check{ position:absolute; inset-block-start:8px; inset-inline-end:8px; width:26px; height:26px;
-  border-radius:50%; background:linear-gradient(180deg,var(--accent),var(--accent-strong)); color:#fff;
-  display:flex; align-items:center; justify-content:center; font-size:14px; box-shadow:0 4px 10px -4px rgba(14,124,102,.8);
-  animation:lt-pop .35s cubic-bezier(.2,1.4,.4,1) both; }
-@keyframes lt-pop{ from{transform:scale(0); opacity:0;} to{transform:scale(1); opacity:1;} }
-.lt-thumb .cap{ font-size:11.5px; color:var(--ink-soft); text-align:center; padding:7px 4px; background:var(--bg); }
-
-/* ---- field heads + copy buttons -------------------------------------- */
-.lt-fhead{ display:flex; align-items:center; gap:8px; margin:2px 2px 7px; height:22px; }
-.lt-fnum{ width:21px; height:21px; border-radius:6px; background:var(--accent-soft); color:var(--accent-strong);
-  border:1px solid var(--accent-line); font-size:11.5px; font-weight:600; display:flex; align-items:center; justify-content:center; flex:0 0 auto; }
-.lt-fnum.aux{ background:var(--gold-soft); color:#8a6a1e; border-color:var(--gold-line); }
-.lt-flabel{ font-size:13px; font-weight:600; color:var(--ink); }
-.lt-aux{ font-size:11px; font-weight:300; color:var(--ink-faint); }
-/* Inline honesty hint under a field (e.g. the year was converted from Gregorian). */
-.lt-fhint{ font-size:11.5px; font-weight:400; color:#8a6a1e; margin:5px 2px 0;
-  display:flex; align-items:center; gap:5px; direction:rtl; }
-
-/* ---- inputs ----------------------------------------------------------- */
-.stTextInput input, .stTextArea textarea{
-  background:var(--card) !important; border:1px solid var(--line-2) !important; border-radius:10px !important;
-  color:var(--ink) !important; font-size:14.5px !important; direction:rtl; text-align:right;
-  line-height:1.9 !important; transition:border-color .15s, box-shadow .15s;
-}
-.stTextArea textarea{ resize:vertical !important; }
-.stTextInput input:focus, .stTextArea textarea:focus{
-  border-color:var(--accent) !important; box-shadow:0 0 0 3px var(--accent-soft) !important;
-}
-.stSelectbox div[data-baseweb="select"] > div{ background:var(--card) !important; border-radius:10px !important;
-  border-color:var(--line-2) !important; direction:rtl; }
-/* Keep the selected value text visible regardless of the OS light/dark theme
-   (in dark mode the default value color is light and vanishes on our light card). */
-.stSelectbox div[data-baseweb="select"], .stSelectbox div[data-baseweb="select"] *{ color:var(--ink) !important; }
-
-/* ---- buttons ---------------------------------------------------------- */
-.stButton > button{
-  border-radius:999px !important; font-weight:600 !important; font-family:'IBM Plex Sans Arabic' !important;
-  font-size:14px !important; transition:transform .16s ease, box-shadow .16s ease, background .16s !important;
-  border:1px solid var(--line-2) !important; background:var(--card) !important; color:var(--ink) !important;
-}
-.stButton > button:hover{ transform:translateY(-1px); border-color:var(--accent-line) !important; color:var(--accent-strong) !important; }
-.stButton > button[kind="primary"]{
-  background:linear-gradient(180deg,var(--accent),var(--accent-strong)) !important; color:#fff !important;
-  border:1px solid var(--accent-strong) !important; box-shadow:0 8px 18px -9px rgba(14,124,102,.75) !important;
-}
-.stButton > button[kind="primary"]:hover{ color:#fff !important; transform:translateY(-1px); box-shadow:0 12px 22px -10px rgba(14,124,102,.9) !important; }
-.stButton > button:disabled{ opacity:.5 !important; transform:none !important; cursor:not-allowed; }
-.lt-help{ text-align:center; font-size:12.5px; color:var(--ink-faint); font-weight:300; margin-top:10px; }
-
-/* ---- file uploader ---------------------------------------------------- */
-[data-testid="stFileUploaderDropzone"]{
-  background:repeating-linear-gradient(45deg, var(--bg) 0 10px, var(--card) 10px 20px) !important;
-  border:1.5px dashed var(--line-2) !important; border-radius:13px !important; padding:18px !important;
-  transition:border-color .15s, background .15s;
-}
-[data-testid="stFileUploaderDropzone"]:hover{ border-color:var(--accent-line) !important; }
-[data-testid="stFileUploaderDropzoneInstructions"] small{ display:none !important; }
-[data-testid="stFileUploaderDropzoneInstructions"] span{ font-size:12.5px; color:var(--ink-faint); }
-
-/* ---- extracting state ------------------------------------------------- */
-/* Split into static top/bottom (rendered once → smooth animations) and a
-   dynamic middle (status line + elapsed time, refreshed each second). */
-.lt-extract-top{ display:flex; flex-direction:column; align-items:center; text-align:center; padding:46px 20px 0; }
-.lt-extract-mid{ text-align:center; min-height:56px; }
-.lt-extract-bot{ display:flex; flex-direction:column; align-items:center; text-align:center; padding:0 20px 46px; }
-.lt-spinner{ width:92px; height:92px; border-radius:50%; margin-bottom:26px;
-  background:conic-gradient(var(--accent) 0deg, var(--accent) 110deg, var(--accent-soft) 110deg, var(--accent-soft) 360deg);
-  -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - 11px), #000 calc(100% - 10px));
-  mask:radial-gradient(farthest-side, transparent calc(100% - 11px), #000 calc(100% - 10px));
-  animation:lt-spin .85s linear infinite; }
-@keyframes lt-spin{ to{ transform:rotate(360deg); } }
-.lt-extract-title{ font-size:18px; font-weight:700; color:var(--ink); }
-.lt-status{ font-size:14px; color:var(--accent-strong); font-weight:500; margin:18px 0 6px; }
-.lt-elapsed{ font-family:'IBM Plex Mono', monospace; direction:ltr; font-size:13px; color:var(--ink-soft); }
-/* Indeterminate bar: a chunk that sweeps across continuously (never freezes). */
-.lt-pbar-indet{ position:relative; width:340px; max-width:80vw; height:8px; border-radius:99px;
-  background:var(--bg-2); overflow:hidden; margin-top:20px; }
-.lt-pbar-indet::after{ content:""; position:absolute; inset-block:0; inline-size:38%; border-radius:99px;
-  background:linear-gradient(90deg, var(--accent), var(--gold)); animation:lt-indet 1.4s ease-in-out infinite; }
-@keyframes lt-indet{ 0%{ inset-inline-start:-42%; } 100%{ inset-inline-start:100%; } }
-.lt-extract-note{ font-size:12px; color:var(--ink-faint); font-weight:300; margin-top:22px; max-width:440px; line-height:1.8; }
-
-/* ---- success bar ------------------------------------------------------ */
-.lt-success{ display:flex; align-items:center; gap:14px; background:var(--accent-soft);
-  border:1px solid var(--accent-line); border-radius:13px; padding:16px 20px; margin-bottom:8px; }
-.lt-success .ic{ width:32px; height:32px; border-radius:50%; flex:0 0 auto;
-  background:linear-gradient(180deg,var(--accent),var(--accent-strong)); color:#fff;
-  display:flex; align-items:center; justify-content:center; font-size:17px; }
-.lt-success .t{ font-size:14.5px; font-weight:600; color:var(--accent-strong); }
-.lt-success .s{ font-size:12px; font-weight:300; color:var(--ink-soft); margin-top:2px; }
-.lt-chip{ margin-inline-start:auto; font-family:'IBM Plex Mono', monospace; direction:ltr;
-  background:var(--card); border:1px solid var(--accent-line); color:var(--accent-strong);
-  padding:6px 12px; border-radius:8px; font-size:13px; font-weight:600; white-space:nowrap; }
-
-/* ---- alert ------------------------------------------------------------ */
-.lt-alert{ border-radius:12px; padding:14px 18px; font-size:13.5px; margin-bottom:18px; line-height:1.7; }
-.lt-alert-err{ background:var(--danger-soft); border:1px solid #E3B6A8; color:var(--danger); }
 """
 
 
-def _inject_css() -> None:
-    """Inject the design system once at the top of the script run."""
-    st.markdown(f"<style>{_CSS}</style>", unsafe_allow_html=True)
+# ===========================================================================
+# Huna Aseer design tokens — Saudi heritage palette, warm paper, bronze/gold
+# chrome, deep-green/gold/red sadu accents. Values are the EXACT tokens from the
+# design bundle's brand-refined.css (light + dark). Streamlit renders server-side,
+# so instead of a `html[data-theme]` attribute + localStorage (unreachable from
+# Python without a fragile iframe→parent hack) we resolve the theme in Python and
+# emit the correct CSS variables directly. Same visual result, no flash.
+# ===========================================================================
+_LIGHT = {
+    "gold": "rgb(193,136,53)", "gold_light": "rgb(208,158,86)",
+    "gold_dark": "rgb(166,113,38)", "gold_deep": "rgb(120,80,24)",
+    "gold_tint": "#f4ead6", "gold_line": "rgba(166,113,38,.32)",
+    "green": "rgb(34,67,41)", "green_bright": "rgb(27,131,84)",
+    "green_soft": "#ecf4ee", "green_line": "rgba(27,131,84,.36)",
+    # Legible green TEXT token: deep green on the light theme; the reference
+    # brightens green text/labels in dark mode, so this switches to green-bright
+    # there (the deep green is only readable on light surfaces). See Bug 2.
+    "green_text": "rgb(34,67,41)",
+    "red": "rgb(148,38,40)", "red_soft": "#f7ece9",
+    "page": "#f7f3e8", "page2": "#fdfbf3", "card": "#fffefb", "field": "#fffdf8",
+    "ink": "rgb(38,40,44)", "ink700": "rgb(64,66,70)",
+    "ink600": "rgb(96,94,86)", "ink400": "rgb(150,144,130)",
+    "line": "#e4ddca", "line_soft": "#ece6d6",
+    "sh_card": "0 1px 2px rgba(60,44,16,.05), 0 18px 48px -22px rgba(70,52,20,.30)",
+    "sh_field_focus": "0 0 0 3px rgba(27,131,84,.13)",
+    "sh_btn": "0 8px 20px -10px rgba(166,113,38,.7), inset 0 1px 0 rgba(255,255,255,.25)",
+    # theme-specific chrome
+    "glow": "radial-gradient(130% 70% at 50% -15%, rgba(193,136,53,.10), transparent 58%), radial-gradient(80% 55% at 100% 105%, rgba(148,38,40,.045), transparent 55%)",
+    "topbar_grad": "linear-gradient(180deg, rgb(201,153,82) 0%, rgb(178,128,58) 100%)",
+    "topbar_border": "rgba(80,52,14,.35)",
+    "topbar_shadow": "inset 0 1px 0 rgba(255,255,255,.22), 0 8px 26px -12px rgba(70,46,12,.55)",
+    "subnav_bg": "#fdfbf3",
+    "steps_bg": "#f6f0e2", "step_num_bg": "#e9e1cf", "step_muted": "rgb(170,154,124)",
+    "sec_head": "rgb(148,38,40)", "err_color": "rgb(148,38,40)", "err_ic_bg": "#f7ece9",
+    "done_grad": "linear-gradient(180deg, #f1f8f3, #ecf4ee)", "done_rid_bg": "#fff",
+    "prog_track": "#ece4d2", "placeholder": "#cfc8b6", "focus_bg": "#ffffff",
+    "thumb_grad": "linear-gradient(135deg, rgba(34,67,41,.09), rgba(193,136,53,.13)), repeating-linear-gradient(135deg, #ece7d8 0 8px, #e2dccb 8px 9px)",
+    "thumb_border": "rgba(34,67,41,.18)",
+    "dup_title": "rgb(120,80,24)", "dup_link_bg": "#fff",
+}
+_DARK = {
+    "gold": "rgb(193,136,53)", "gold_light": "rgb(208,158,86)",
+    "gold_dark": "rgb(233,191,126)", "gold_deep": "rgb(120,80,24)",
+    "gold_tint": "rgba(216,168,98,.16)", "gold_line": "rgba(233,191,126,.32)",
+    "green": "rgb(34,67,41)", "green_bright": "rgb(83,206,145)",
+    "green_soft": "rgba(83,206,145,.14)", "green_line": "rgba(83,206,145,.42)",
+    # Green TEXT uses the brightened value in dark mode so labels stay legible.
+    "green_text": "rgb(83,206,145)",
+    "red": "rgb(148,38,40)", "red_soft": "rgba(232,152,146,.16)",
+    "page": "#1e1b18", "page2": "#262320", "card": "#2f2b26", "field": "#3a352e",
+    "ink": "rgb(244,239,229)", "ink700": "rgb(224,217,204)",
+    "ink600": "rgb(206,199,186)", "ink400": "rgb(170,162,148)",
+    "line": "#4a443b", "line_soft": "#3d382f",
+    "sh_card": "0 1px 2px rgba(0,0,0,.35), 0 24px 64px -26px rgba(0,0,0,.66)",
+    "sh_field_focus": "0 0 0 3px rgba(83,206,145,.22)",
+    "sh_btn": "0 8px 20px -10px rgba(166,113,38,.7), inset 0 1px 0 rgba(255,255,255,.25)",
+    "glow": "radial-gradient(130% 70% at 50% -15%, rgba(193,136,53,.14), transparent 58%), radial-gradient(80% 55% at 100% 105%, rgba(148,38,40,.10), transparent 55%)",
+    "topbar_grad": "linear-gradient(180deg, rgb(92,71,40) 0%, rgb(62,47,26) 100%)",
+    "topbar_border": "rgba(0,0,0,.45)",
+    "topbar_shadow": "inset 0 1px 0 rgba(255,255,255,.12), 0 8px 26px -12px rgba(0,0,0,.55)",
+    "subnav_bg": "#211e1b",
+    "steps_bg": "#211e1b", "step_num_bg": "#3a352e", "step_muted": "rgb(170,162,148)",
+    "sec_head": "rgb(245,240,230)", "err_color": "rgb(233,153,147)", "err_ic_bg": "rgba(233,153,147,.14)",
+    "done_grad": "linear-gradient(180deg, rgba(64,190,130,.1), rgba(64,190,130,.06))", "done_rid_bg": "#211e1b",
+    "prog_track": "#3a352e", "placeholder": "#6f675a", "focus_bg": "#3a352e",
+    "thumb_grad": "linear-gradient(135deg, rgba(64,190,130,.16), rgba(216,168,98,.2)), repeating-linear-gradient(135deg, #3c372f 0 8px, #332f29 8px 9px)",
+    "thumb_border": "rgba(83,206,145,.32)",
+    "dup_title": "rgb(233,191,126)", "dup_link_bg": "#332f29",
+}
+
+
+# The Streamlit-facing stylesheet. Uses string.Template ($name) so the many CSS
+# braces stay literal. Every $token comes from the theme dict above.
+_APP_CSS = Template(r"""
+/* ---- base: paint the warm page + hide Streamlit chrome ---------------- */
+html, body, [data-testid="stAppViewContainer"], .stApp { background: $page !important; }
+[data-testid="stHeader"], [data-testid="stToolbar"], #MainMenu, footer,
+[data-testid="stDecoration"], [data-testid="stStatusWidget"] { display: none !important; }
+.stApp { overflow-x: hidden; }
+* { font-family: 'IBM Plex Sans Arabic', sans-serif; }
+.stApp, [data-testid="stAppViewContainer"] { direction: rtl; }
+[data-testid="InputInstructions"] { display: none !important; }
+[data-testid="stMainBlockContainer"], .block-container {
+  max-width: 1180px !important; margin: 0 auto !important;
+  padding: 0 24px 0 24px !important;
+}
+/* warm light from above (design's body::before) */
+.stApp::before {
+  content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background: $glow;
+}
+::selection { background: $green_soft; }
+
+/* ---- entrance animation ---------------------------------------------- */
+@keyframes lt-fadeup { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.lt-anim { animation: lt-fadeup .45s cubic-bezier(.2,.7,.3,1) both; }
+
+/* ============================================================
+   Sadu band — Najdi triangle weave (CSS gradients only)
+   ============================================================ */
+.sadu {
+  height: 13px;
+  background:
+    conic-gradient(from -45deg at 50% 0, $green 0 90deg, transparent 90deg 360deg),
+    repeating-linear-gradient(90deg, transparent 0 7px, $gold 7px 8px, transparent 8px 15px, $red 15px 16px, transparent 16px 22px);
+  background-size: 22px 13px, 22px 13px;
+  background-position: 0 0, 11px 0;
+  background-repeat: repeat-x;
+  position: relative;
+}
+.sadu::after {
+  content: ""; position: absolute; inset: 0;
+  background: conic-gradient(from 135deg at 50% 100%, $gold 0 90deg, transparent 90deg 360deg);
+  background-size: 22px 13px; background-position: 11px 0; background-repeat: repeat-x; opacity: .9;
+}
+.sadu--thin { height: 8px; background-size: 16px 8px, 16px 8px; background-position: 0 0, 8px 0; }
+.sadu--thin::after { background-size: 16px 8px; background-position: 8px 0; }
+
+/* ============================================================
+   Top bar (bronze chrome) — a full-bleed Streamlit container
+   ============================================================ */
+.st-key-lt_topbar, .st-key-lt_subnav, .st-key-lt_footer {
+  width: 100vw; max-width: 100vw; position: relative;
+  left: 50%; right: 50%; margin-left: -50vw; margin-right: -50vw;
+}
+.st-key-lt_topbar {
+  height: 74px !important; min-height: 74px !important; background: $topbar_grad;
+  border-bottom: 1px solid $topbar_border; box-shadow: $topbar_shadow;
+  color: #fff; z-index: 5; display: flex !important; align-items: center !important;
+}
+/* Force the whole topbar row onto one vertically-centred 74px line (Bug 1).
+   Every wrapper Streamlit nests (horizontal block → column → vertical block →
+   element container) is made a full-height flex box that centres its child, so
+   the outer align-items actually reaches the glyph / wordmark / tool-name /
+   toggle / user chip and they share a single center line. Measured y-centres
+   converge to ~37px after this (verified in-browser). */
+.st-key-lt_topbar [data-testid="stHorizontalBlock"] {
+  max-width: 1180px; margin: 0 auto; width: 100%; padding: 0 24px;
+  height: 74px !important; align-items: center !important; flex-wrap: nowrap; gap: 0;
+}
+.st-key-lt_topbar [data-testid="stColumn"] {
+  display: flex !important; align-items: center !important; align-self: center !important; height: 74px !important;
+}
+.st-key-lt_topbar [data-testid="stColumn"] > [data-testid="stVerticalBlock"] {
+  gap: 0; width: 100%; height: 100%; display: flex !important; flex-direction: column; justify-content: center;
+}
+/* Kill Streamlit's default element-container/markdown margins — they were pushing
+   the markdown columns (brand, user) ~8px below the button column's centre. */
+.st-key-lt_topbar [data-testid="stElementContainer"],
+.st-key-lt_topbar .stMarkdown,
+.st-key-lt_topbar [data-testid="stMarkdownContainer"] { margin: 0 !important; padding: 0 !important; width: 100%; }
+.st-key-lt_topbar [data-testid="stElementContainer"] { display: flex; align-items: center; justify-content: inherit; }
+.lt-brand { display: flex; align-items: center; gap: 14px; color: #fff; }
+/* the two-line wordmark centres as a block so the "ar" line no longer floats
+   above the glyph/tool-name (Bug 1). */
+.lt-wordmark { justify-content: center; }
+.lt-glyph {
+  width: 46px; height: 46px; flex: 0 0 auto; border-radius: 13px; background: #fffdf6;
+  display: grid; place-items: center;
+  box-shadow: 0 3px 8px -2px rgba(60,38,8,.4), inset 0 0 0 1px rgba(255,255,255,.7);
+}
+.lt-glyph svg { width: 24px; height: 24px; }
+.lt-wordmark { display: flex; flex-direction: column; line-height: 1; }
+.lt-wordmark .ar { font-weight: 700; font-size: 25px; letter-spacing: .3px; text-shadow: 0 1px 1px rgba(80,50,12,.25); }
+.lt-wordmark .en { font-weight: 500; font-size: 9px; letter-spacing: 3px; opacity: .82; margin-top: 5px; direction: ltr; text-align: start; }
+.lt-toolname {
+  font-size: 13.5px; font-weight: 400; opacity: .95; color: #fff;
+  padding-inline-start: 20px; margin-inline-start: 4px;
+  border-inline-start: 1px solid rgba(255,255,255,.3); line-height: 1.4;
+}
+.lt-user { display: flex; align-items: center; justify-content: flex-end; gap: 11px; font-size: 13.5px; color: #fff; }
+.lt-user .meta { display: flex; flex-direction: column; line-height: 1.35; text-align: start; }
+.lt-user .meta b { font-weight: 600; font-size: 13px; }
+.lt-user .meta span { font-size: 11px; opacity: .82; font-weight: 300; }
+.lt-user .av {
+  width: 37px; height: 37px; border-radius: 50%; background: rgba(255,255,255,.2);
+  border: 1.5px solid rgba(255,255,255,.75); display: grid; place-items: center; font-size: 14px;
+}
+/* theme toggle = a Streamlit button restyled into the round bronze-bar icon,
+   pushed to the inline-end of its column so it sits just before the user chip. */
+.st-key-theme_toggle { display: flex; align-items: center; justify-content: flex-end; }
+.st-key-theme_toggle .stButton { margin: 0; width: auto; }
+.st-key-theme_toggle button {
+  width: 38px; height: 38px; min-height: 38px; border-radius: 50% !important;
+  padding: 0 !important; background: transparent !important;
+  border: 1px solid rgba(255,255,255,.4) !important; color: #fff !important;
+  font-size: 17px !important; line-height: 1 !important; box-shadow: none !important;
+  margin-inline-start: auto;
+}
+.st-key-theme_toggle button:hover { background: rgba(255,255,255,.16) !important; border-color: rgba(255,255,255,.7) !important; transform: none !important; }
+.st-key-theme_toggle button p { font-size: 17px !important; }
+
+/* ============================================================
+   Secondary navigation (below the bronze bar)
+   ============================================================ */
+.st-key-lt_subnav { background: $subnav_bg; border-bottom: 1px solid $line; z-index: 4; }
+.st-key-lt_subnav [data-testid="stHorizontalBlock"] { max-width: 1180px; margin: 0 auto; padding: 0 10px; gap: 4px; }
+.st-key-lt_subnav .stButton > button {
+  background: transparent !important; border: none !important; box-shadow: none !important;
+  color: $ink400 !important; font-weight: 600 !important; font-size: 14.5px !important;
+  border-radius: 0 !important; padding: 15px 14px 13px !important; position: relative;
+  display: inline-flex !important; align-items: center !important;
+}
+.st-key-lt_subnav .stButton > button:hover { color: $gold_dark !important; transform: none !important; }
+.st-key-nav_active .stButton > button { color: $gold_dark !important; }
+/* Active-tab underline uses ::before (absolute, out of flow) so the count pill
+   can own ::after without the two colliding on the active records tab (Bug 3). */
+.st-key-nav_active .stButton > button::before {
+  content: ""; position: absolute; inset-inline: 8px; bottom: 0; height: 3px;
+  background: $gold; border-radius: 3px 3px 0 0;
+}
+
+/* ============================================================
+   The main card (Streamlit container) + stage spacing
+   ============================================================ */
+.st-key-lt_card {
+  max-width: 1080px; margin: 46px auto 0; background: $card;
+  border: 1px solid $line_soft; border-radius: 18px; box-shadow: $sh_card; overflow: hidden;
+}
+.st-key-lt_card > div > [data-testid="stVerticalBlockBorderWrapper"] { padding: 0; }
+/* Padded content area (real container) — insets the panels from the card edge so
+   the dashed upload slots have clear breathing room (Bug 3). Sadu + stepper are
+   siblings outside this, staying full-width. */
+.st-key-lt_body { padding: 40px 48px 44px; }
+
+/* stepper */
+.lt-steps { display: grid; grid-template-columns: 1fr 1fr; background: $steps_bg; }
+.lt-step-tab {
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  padding: 16px 20px; font-size: 15.5px; font-weight: 600; color: $step_muted; position: relative;
+}
+.lt-step-tab + .lt-step-tab { border-inline-start: 1px solid $line; }
+.lt-step-tab .n {
+  width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 13px; font-weight: 700; background: $step_num_bg; color: $step_muted;
+}
+.lt-step-tab.active { background: $card; color: $gold_dark; }
+.lt-step-tab.active::after { content: ""; position: absolute; inset-inline: 22px; bottom: 0; height: 3px; background: $gold; border-radius: 3px 3px 0 0; }
+.lt-step-tab.active .n { background: $gold; color: #fff; }
+.lt-step-tab.done { color: $green_bright; background: $green_soft; }
+.lt-step-tab.done .n { background: $green_bright; color: #fff; }
+
+/* section heads */
+/* !important because Streamlit styles markdown h2 with the config textColor
+   (#1E2A25), which otherwise wins over this class — leaving the heading near-black
+   and, on the dark card, illegible (Bug 2). */
+.lt-sec-head { text-align: center; margin: 0 0 8px; font-size: 26px; font-weight: 700; color: $sec_head !important; letter-spacing: -.2px; }
+.lt-sec-head::before, .lt-sec-head::after { content: "◆"; display: inline-block; vertical-align: 3px; font-size: 9px; color: $gold; opacity: .85; }
+.lt-sec-head::before { margin-inline-end: 14px; }
+.lt-sec-head::after { margin-inline-start: 14px; }
+.lt-sec-sub { text-align: center; margin: 0 auto 30px; max-width: 640px; font-size: 14px; color: $ink600 !important; line-height: 1.7; }
+
+/* ============================================================
+   Upload — slots (the file uploader dressed as a heritage slot)
+   ============================================================ */
+.lt-drop-hint { display: flex; align-items: center; justify-content: center; gap: 9px; margin: 0 auto 24px; max-width: 620px; font-size: 12.5px; color: $ink400; font-weight: 300; line-height: 1.6; }
+.lt-drop-hint svg { width: 17px; height: 17px; flex: 0 0 auto; color: $gold; }
+.lt-slot-lbl { text-align: center; margin-bottom: 10px; }
+.lt-slot-lbl .ic { display: inline-flex; width: 56px; height: 56px; border-radius: 16px; margin-bottom: 9px; align-items: center; justify-content: center; background: $gold_tint; }
+.lt-slot-lbl .ic svg { width: 28px; height: 28px; fill: $gold_dark; }
+.lt-slot-lbl b { display: block; font-size: 15px; color: $green_text; font-weight: 600; }
+.lt-slot-lbl span { display: block; font-size: 12px; color: $ink400; font-weight: 300; margin-top: 2px; }
+/* The whole uploader column is centred (camera label above, picker below) so its
+   contents line up as one card (Bug 4/5). */
+[data-testid="stFileUploader"] { width: 100%; }
+[data-testid="stFileUploaderDropzone"] {
+  background: $page2 !important; border: 1.5px dashed $line !important; border-radius: 16px !important;
+  padding: 16px !important; min-height: 120px; transition: border-color .2s, background .2s;
+  display: flex !important; flex-direction: column; align-items: center !important; justify-content: center !important;
+  text-align: center;
+}
+/* Any inner section/wrapper Streamlit nests inside the dropzone also centres, so
+   the picker button never drifts to one side (Bug 4). */
+[data-testid="stFileUploaderDropzone"] > section,
+[data-testid="stFileUploaderDropzone"] > div { width: 100%; display: flex; flex-direction: column; align-items: center; }
+[data-testid="stFileUploaderDropzone"]:hover { border-color: $gold !important; background: $focus_bg !important; }
+/* Hide Streamlit's English drag-drop instructions (the Arabic drop-hint above the
+   slots carries the guidance). Testid varies by version, so cover both. */
+[data-testid="stFileUploaderDropzoneInstructions"] { display: none !important; }
+/* Filled state (Streamlit 1.58): the uploaded-file chip list lives INSIDE the
+   dropzone as stFileChips. Hide it so the slot reads as one clean card — our green
+   thumbnail (below) is the coherent filled visual, identical across all 3 slots;
+   re-picking via the dropzone replaces the image (Bug 5). Hiding the chip also
+   removes its delete button, so the picker label can't leak onto it. */
+[data-testid="stFileChips"] { display: none !important; }
+/* The picker button (stBaseButton-minimal): replace the leaking native label
+   ("Upload"/"Browse files") with the Arabic "اختيار صورة". font-size:0 on the
+   button AND its children kills the native text regardless of inner markup;
+   ::after supplies ours, kept on one line. Scoped to the browse button so nothing
+   else in the dropzone is relabelled (the ALSO fix). */
+[data-testid="stFileUploaderDropzone"] [data-testid="stBaseButton-secondary"] {
+  margin: 0 auto !important; white-space: nowrap !important;
+  border-radius: 999px !important; border: 1.5px solid $gold_line !important;
+  background: $card !important; color: $gold_dark !important; font-weight: 600 !important;
+  font-size: 0 !important;
+}
+[data-testid="stFileUploaderDropzone"] [data-testid="stBaseButton-secondary"] * { font-size: 0 !important; }
+[data-testid="stFileUploaderDropzone"] [data-testid="stBaseButton-secondary"]::after {
+  content: "اختيار صورة"; font-size: 13.5px !important; white-space: nowrap;
+}
+[data-testid="stFileUploaderDropzone"] [data-testid="stBaseButton-secondary"]:hover { border-color: $gold !important; background: $focus_bg !important; }
+.lt-thumb { margin-top: 12px; border-radius: 12px; overflow: hidden; border: 1.5px solid $green_line; box-shadow: 0 0 0 4px $green_soft; position: relative; }
+.lt-thumb img { width: 100%; height: 150px; object-fit: cover; display: block; }
+.lt-thumb .check { position: absolute; inset-block-start: 8px; inset-inline-end: 8px; width: 26px; height: 26px; border-radius: 50%; background: #fff; display: grid; place-items: center; box-shadow: 0 2px 6px -2px rgba(27,131,84,.6); }
+.lt-thumb .check svg { width: 22px; height: 22px; fill: $green_bright; }
+.lt-thumb .cap { font-size: 11.5px; color: $ink600; text-align: center; padding: 7px 10px; background: $page; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lt-cta-note { text-align: center; font-size: 13px; color: $ink400; font-weight: 300; margin-top: 12px; }
+.lt-cta-note b { color: $gold_dark; font-weight: 600; }
+
+/* ============================================================
+   Buttons (Streamlit) — gold primary / ghost secondary
+   ============================================================ */
+.stButton > button {
+  border-radius: 999px !important; font-weight: 600 !important;
+  font-family: 'IBM Plex Sans Arabic' !important; font-size: 15px !important;
+  transition: transform .16s ease, box-shadow .16s ease, background .16s !important;
+  border: 1.5px solid $line !important; background: transparent !important; color: $ink600 !important;
+}
+.stButton > button:hover { transform: translateY(-1px); border-color: $gold !important; color: $gold_dark !important; background: $focus_bg !important; }
+.stButton > button[kind="primary"] {
+  background: linear-gradient(180deg, $gold_light, $gold) !important; color: #fff !important;
+  border: none !important; box-shadow: $sh_btn !important;
+}
+.stButton > button[kind="primary"]:hover { background: linear-gradient(180deg, $gold, $gold_dark) !important; color: #fff !important; box-shadow: 0 12px 26px -10px rgba(166,113,38,.8), inset 0 1px 0 rgba(255,255,255,.25) !important; }
+.stButton > button:disabled { opacity: .45 !important; transform: none !important; cursor: not-allowed; box-shadow: none !important; }
+.lt-help { text-align: center; font-size: 12.5px; color: $ink400; font-weight: 300; margin-top: 10px; }
+
+/* ============================================================
+   Extracting state
+   ============================================================ */
+.lt-extract-top { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 46px 20px 0; }
+.lt-extract-mid { text-align: center; min-height: 54px; }
+.lt-extract-bot { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 20px 44px; }
+.lt-ring { width: 100px; height: 100px; }
+.lt-ring svg { width: 100px; height: 100px; animation: lt-spin 1.1s linear infinite; }
+@keyframes lt-spin { to { transform: rotate(360deg); } }
+.lt-extract-title { font-size: 21px; font-weight: 700; color: $green_text; margin-top: 20px; }
+.lt-status { font-size: 15px; color: $gold_dark; font-weight: 600; margin: 16px 0 6px; }
+.lt-elapsed { font-family: 'IBM Plex Mono', monospace; direction: ltr; font-size: 13px; color: $ink600; }
+.lt-pbar { position: relative; width: 360px; max-width: 80vw; height: 8px; border-radius: 99px; background: $prog_track; overflow: hidden; margin-top: 18px; }
+.lt-pbar::after { content: ""; position: absolute; inset-block: 0; inline-size: 38%; border-radius: 99px; background: linear-gradient(90deg, $gold, $gold_light); animation: lt-indet 1.4s ease-in-out infinite; }
+@keyframes lt-indet { 0% { inset-inline-start: -42%; } 100% { inset-inline-start: 100%; } }
+.lt-extract-note { font-size: 12.5px; color: $ink400; font-weight: 300; margin-top: 20px; max-width: 440px; line-height: 1.8; }
+
+/* ============================================================
+   Error banner (restyled — behaviour unchanged: shown on upload)
+   ============================================================ */
+.lt-alert-err { background: $red_soft; border: 1px solid $err_color; color: $err_color; border-radius: 12px; padding: 14px 18px; font-size: 13.5px; margin-bottom: 20px; line-height: 1.7; }
+
+/* ============================================================
+   Review — done banner, dup banner, thumb strip, fields
+   ============================================================ */
+.lt-done-bar { display: flex; align-items: center; gap: 14px; background: $done_grad; border: 1px solid $green_line; border-radius: 14px; padding: 16px 22px; margin-bottom: 26px; }
+.lt-done-bar .ic svg { width: 30px; height: 30px; fill: $green_bright; }
+.lt-done-bar .txt { font-size: 14.5px; color: $green_bright; }
+.lt-done-bar .txt b { font-weight: 600; }
+.lt-done-bar .rid { margin-inline-start: auto; font-family: 'IBM Plex Mono', monospace; font-weight: 600; font-size: 13px; background: $done_rid_bg; border: 1px solid $green_line; border-radius: 8px; padding: 6px 14px; color: $green_bright; direction: ltr; letter-spacing: .5px; white-space: nowrap; }
+
+.lt-dup-banner { display: flex; align-items: flex-start; gap: 14px; background: $gold_tint; border: 1px solid $gold_line; border-inline-start: 4px solid $gold; border-radius: 12px; padding: 15px 18px; margin: 0 0 8px; }
+.lt-dup-banner .ic { flex: 0 0 auto; margin-top: 1px; }
+.lt-dup-banner .ic svg { width: 26px; height: 26px; fill: $gold_dark; }
+.lt-dup-txt { display: flex; flex-direction: column; gap: 3px; line-height: 1.55; }
+.lt-dup-txt b { font-size: 14.5px; font-weight: 700; color: $dup_title; }
+.lt-dup-txt span { font-size: 12.5px; color: $ink600; font-weight: 300; }
+
+.lt-rail-title { font-size: 12px; font-weight: 600; color: $ink400; margin: 4px 0 12px; letter-spacing: .3px; }
+
+.lt-fhead { display: flex; align-items: center; gap: 8px; margin: 2px 2px 7px; min-height: 22px; }
+.lt-fnum { width: 20px; height: 20px; border-radius: 50%; background: $green_soft; color: $green_bright; border: 1px solid $green_line; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 700; display: grid; place-items: center; flex: 0 0 auto; }
+.lt-fnum.aux { background: $gold_tint; color: $gold_dark; border-color: $gold_line; }
+.lt-fnum.empty { background: $gold_tint; color: $gold_dark; border-color: $gold; }
+.lt-flabel { font-size: 13px; font-weight: 600; color: $ink700; }
+.lt-aux { font-size: 11px; font-weight: 300; color: $ink400; }
+.lt-empty-tag { font-size: 11px; font-weight: 600; color: $gold_dark; background: $gold_tint; border: 1px solid $gold_line; border-radius: 999px; padding: 1px 9px; margin-inline-start: auto; }
+.lt-fhint { font-size: 11.5px; font-weight: 400; color: $gold_dark; margin: 5px 2px 0; display: flex; align-items: center; gap: 5px; direction: rtl; }
+.lt-bilingual-hint { font-size: 11.5px; font-weight: 500; color: $gold_dark; background: $gold_tint; border: 1px solid $gold_line; border-radius: 8px; padding: 6px 12px; margin: 0 2px 8px; display: inline-flex; align-items: center; gap: 6px; }
+
+/* inputs */
+.stTextInput input, .stTextArea textarea {
+  background: $field !important; border: 1.5px solid $line !important; border-radius: 11px !important;
+  color: $ink !important; font-size: 15px !important; direction: rtl; text-align: right;
+  line-height: 1.8 !important; transition: border-color .15s, box-shadow .15s, background .15s;
+}
+.stTextInput input::placeholder, .stTextArea textarea::placeholder { color: $placeholder !important; }
+.stTextInput input:hover, .stTextArea textarea:hover { border-color: $gold_line !important; }
+.stTextArea textarea { resize: vertical !important; }
+.stTextInput input:focus, .stTextArea textarea:focus { border-color: $green_bright !important; background: $focus_bg !important; box-shadow: $sh_field_focus !important; }
+/* amber empty-field emphasis (V2 Step 14) is injected per-field where null+empty */
+
+/* read-only display box (done state — V2 Step 17 lock) */
+.lt-rovalue { background: $page2; border: 1.5px solid $line; border-radius: 11px; padding: 12px 16px; font-size: 15px; color: $ink; line-height: 1.8; min-height: 46px; white-space: pre-wrap; word-break: break-word; }
+.lt-rovalue.muted { color: $ink400; font-style: italic; }
+.lt-ro-split { border-top: 1px dashed $line; margin: 12px 0; }
+.lt-ro-lang { font-size: 11px; font-weight: 600; color: $gold_dark; letter-spacing: .3px; margin-bottom: 6px; }
+
+.stSelectbox div[data-baseweb="select"] > div { background: $field !important; border-radius: 11px !important; border-color: $line !important; direction: rtl; }
+.stSelectbox div[data-baseweb="select"], .stSelectbox div[data-baseweb="select"] * { color: $ink !important; }
+
+.lt-divider { height: 1px; background: $line_soft; margin: 24px 0 20px; }
+
+/* small copy button (subtle) */
+[class*="st-key-copywrap_"] .stButton > button { font-size: 12.5px !important; padding: 6px 4px !important; border-color: $line !important; }
+
+/* ============================================================
+   Footer
+   ============================================================ */
+.st-key-lt_footer { margin-top: 46px; background: $page; }
+.lt-foot-main { max-width: 1080px; margin: 0 auto; padding: 30px 38px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px 42px; }
+.lt-foot-brand { display: flex; align-items: center; gap: 15px; }
+.lt-logo-slot { border-radius: 12px; border: 1.5px dashed $line; background: $page2; display: grid; place-items: center; font-size: 10.5px; color: $ink400; text-align: center; padding: 4px; }
+.lt-logo-owner { width: 54px; height: 54px; flex: 0 0 auto; }
+.lt-logo-univ { width: 124px; height: 54px; flex: 0 0 auto; }
+.lt-foot-brand-txt { display: flex; flex-direction: column; line-height: 1.45; gap: 4px; }
+.lt-foot-brand-txt b { font-size: 15px; color: $green_text; font-weight: 700; }
+.lt-foot-brand-txt span { font-size: 12px; color: $ink600; font-weight: 300; }
+.lt-owner { color: $gold_dark; font-weight: 600; }
+.lt-foot-partner { display: flex; align-items: center; gap: 12px; }
+.lt-partner-label { font-size: 11px; color: $ink400; font-weight: 500; letter-spacing: .4px; white-space: nowrap; }
+.lt-foot-links { margin-inline-start: auto; display: flex; gap: 22px; }
+.lt-foot-links a { font-size: 13px; color: $ink600; text-decoration: none; }
+.lt-foot-links a:hover { color: $gold_dark; }
+.lt-foot-contact { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.lt-contact-label { font-size: 11px; color: $ink400; font-weight: 500; }
+.lt-contact-mail { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; color: $gold_dark; text-decoration: none; font-weight: 600; direction: ltr; }
+.lt-contact-mail svg { width: 18px; height: 18px; fill: currentColor; }
+.lt-foot-bar { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; padding: 15px 24px; border-top: 1px solid $line_soft; font-size: 12.5px; color: $ink400; font-weight: 300; }
+.lt-foot-bar .ver { font-family: 'IBM Plex Mono', monospace; font-weight: 500; }
+.lt-foot-bar .dot { opacity: .6; }
+
+@media (max-width: 720px) {
+  .st-key-lt_body { padding: 28px 20px 32px; }
+  .lt-toolname { display: none; }
+  .lt-user .meta { display: none; }
+  .lt-foot-links { margin-inline-start: 0; }
+}
+""")
+
+
+def _theme_tokens(theme: str) -> dict:
+    """Return the resolved token dict for the active theme."""
+    return _DARK if theme == "dark" else _LIGHT
+
+
+def _inject_css(theme: str) -> None:
+    """Inject the self-hosted fonts + the theme-resolved design system once per run."""
+    css = _FONT_FACE_CSS + _APP_CSS.substitute(_theme_tokens(theme))
+    st.markdown(f"<style>{css}</style>", unsafe_allow_html=True)
+
+
+# ===========================================================================
+# Theme + view state.
+# localStorage-pre-paint (the design bundle's mechanism) is not reachable from
+# server-rendered Python, so we use the Streamlit-native equivalent: session_state
+# is the source of truth during a session; the value is mirrored to the URL query
+# params so a hard browser reload re-seeds it with no flash (the correct CSS is
+# emitted from the first paint). Toggling is a soft rerun, so in-progress workflow
+# state (uploads, edits) survives switching theme or view.
+# ===========================================================================
+def _get_theme() -> str:
+    if "theme" not in st.session_state:
+        st.session_state.theme = "dark" if st.query_params.get("theme") == "dark" else "light"
+    return st.session_state.theme
+
+
+def _get_view() -> str:
+    if "view" not in st.session_state:
+        st.session_state.view = "records" if st.query_params.get("view") == "records" else "catalog"
+    return st.session_state.view
+
+
+def _set_theme(value: str) -> None:
+    st.session_state.theme = value
+    st.query_params["theme"] = value
+    st.rerun()
+
+
+def _set_view(value: str) -> None:
+    st.session_state.view = value
+    st.query_params["view"] = value
+    st.rerun()
 
 
 # ===========================================================================
@@ -380,74 +674,196 @@ def _thumb_data_url(img_bytes: bytes, max_px: int = 360) -> str:
     return "data:image/jpeg;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
 
 
-def _render_header() -> None:
-    """Top app header: logo, title block, and the user chip."""
+def _to_ar(n: int) -> str:
+    """Western digits → Arabic-Indic digits (for count badges, etc.)."""
+    return str(n).translate(str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩"))
+
+
+_ARABIC_RE = re.compile(r"[؀-ۿ]")
+_LATIN_RE = re.compile(r"[A-Za-z]{3,}")
+
+
+def _is_bilingual(text: str) -> bool:
+    """True if the text contains BOTH an Arabic run and a Latin (English) run."""
+    return bool(text) and bool(_ARABIC_RE.search(text)) and bool(_LATIN_RE.search(text))
+
+
+# ===========================================================================
+# Chrome: top bar (brand + theme toggle), sub-nav, footer, stepper
+# ===========================================================================
+def _render_topbar(theme: str) -> None:
+    """Bronze brand chrome with the round theme toggle and the user chip."""
     book_svg = (
-        '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+        '<svg viewBox="0 0 24 24" fill="none" stroke="' + _theme_tokens(theme)["gold_dark"] + '" '
         'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
         '<path d="M12 6.5C10.5 5 8 4.5 5 5v13c3-.5 5.5 0 7 1.5"/>'
         '<path d="M12 6.5C13.5 5 16 4.5 19 5v13c-3-.5-5.5 0-7 1.5"/></svg>'
     )
-    # User chip is a PLACEHOLDER. The tool is single-user and local with no login or
-    # user accounts yet (CLAUDE.md §2), so there is no real identity to show. The
-    # earlier hardcoded "أمل · قسم الفهرسة" was wireframe fiction; we show a neutral
-    # "unregistered user" instead. When a real login/username feature is added later,
-    # this label (and the dot glyph) become the signed-in user. The chip element,
-    # position, and styling are unchanged — only its content differs.
     user_svg = (
-        '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
         'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
         '<circle cx="12" cy="8" r="3.4"/><path d="M5 19a7 7 0 0 1 14 0"/></svg>'
     )
-    st.markdown(
-        f"""
-        <div class="lt-head">
-          <div class="lt-logo">{book_svg}</div>
-          <div class="lt-brand">
-            <h1>نظام فهرسة المكتبة</h1>
-            <p>إدخال الكتب والرسائل العلمية بالذكاء الاصطناعي</p>
-          </div>
-          <div class="lt-user"><span class="dot">{user_svg}</span> مستخدم غير مسجّل</div>
-        </div>
-        """,
-        unsafe_allow_html=True,
+    with st.container(key="lt_topbar"):
+        # brand (wide, inline-start) | toggle | user — the wide brand column eats
+        # the middle whitespace (the reference's flex spacer) so the toggle + user
+        # sit together at the inline-end, matching the reference .topbar order.
+        cols = st.columns([9.3, 0.7, 2.0], vertical_alignment="center")
+        with cols[0]:
+            st.markdown(
+                f"""
+                <div class="lt-brand">
+                  <div class="lt-glyph">{book_svg}</div>
+                  <div class="lt-wordmark"><span class="ar">{WORDMARK_AR}</span><span class="en">{WORDMARK_EN}</span></div>
+                  <div class="lt-toolname">{TOOL_NAME}</div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+        with cols[1]:
+            # Round moon/sun toggle. Emoji stands in for the design's SVG icon
+            # because a Streamlit button label can't carry inline SVG.
+            icon = "☀️" if theme == "dark" else "🌙"
+            label = "تفعيل الوضع النهاري" if theme == "dark" else "تفعيل الوضع الليلي"
+            if st.button(icon, key="theme_toggle", help=label):
+                _set_theme("light" if theme == "dark" else "dark")
+        with cols[2]:
+            # Honest user chip: the tool is single-user and local with no login yet
+            # (CLAUDE.md §2). We keep the "unregistered user" label rather than the
+            # design mock's fictional named user (consistent with V2 Step 6's honesty
+            # pass, which deliberately removed the fake "أمل · قسم الفهرسة" chip).
+            st.markdown(
+                f"""
+                <div class="lt-user">
+                  <div class="meta"><b>مستخدم غير مسجّل</b><span>جهاز محلّي</span></div>
+                  <div class="av">{user_svg}</div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+
+def _render_subnav(view: str, count: int) -> None:
+    """Slim two-view nav under the bronze bar: catalog vs. records."""
+    doc_svg = (
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" '
+        'stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;vertical-align:-3px;margin-inline-end:6px">'
+        '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>'
     )
+    with st.container(key="lt_subnav"):
+        cols = st.columns([1.5, 1.7, 6], vertical_alignment="center")
+        # Each tab is a real Streamlit button (soft rerun → state preserved); the
+        # active one gets the gold underline via the .st-key-nav_active wrapper.
+        with cols[0]:
+            with st.container(key="nav_active" if view == "catalog" else "nav_idle_c"):
+                if st.button("فهرسة جديدة", key="nav_catalog"):
+                    if view != "catalog":
+                        _set_view("catalog")
+        with cols[1]:
+            records_key = "nav_active" if view == "records" else "nav_idle_r"
+            with st.container(key=records_key):
+                if st.button("السجلّات", key="nav_records"):
+                    if view != "records":
+                        _set_view("records")
+        # The mono count pill after the "السجلّات" tab (design's .nav-count). Rendered
+        # as a small inline-flex ::after badge beside the label — the underline lives
+        # on ::before so the two never collide (Bug 3). The value is MOCK this step.
+        # TODO: wire in Step 11 (count get_all_records()).
+        t = _theme_tokens(st.session_state.get("theme", "light"))
+        active = view == "records"
+        badge_bg = t["gold"] if active else t["gold_tint"]
+        badge_fg = "#fff" if active else t["gold_dark"]
+        st.markdown(
+            f"<style>.st-key-{records_key} .stButton > button::after {{"
+            f'content: "{_to_ar(count)}"; display: inline-flex; align-items: center; justify-content: center;'
+            "box-sizing: border-box; min-width: 20px; height: 20px; padding: 0 6px; margin-inline-start: 8px;"
+            "border-radius: 999px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 600; line-height: 1;"
+            f"background: {badge_bg}; color: {badge_fg}; }}</style>",
+            unsafe_allow_html=True,
+        )
 
 
-def _render_steps(active: int) -> None:
-    """Two-step indicator: 1 upload, 2 review. `active` is 1 or 2."""
+def _render_stepper(active: int) -> None:
+    """Two-tab stepper at the top of the card. `active` is 1 (upload) or 2 (review)."""
     s1 = "active" if active == 1 else "done"
     s2 = "active" if active == 2 else ""
-    check = "✓" if active == 2 else "١"
+    n1 = "✓" if active == 2 else "١"
     st.markdown(
         f"""
         <div class="lt-steps">
-          <div class="lt-step {s1}"><span class="num">{check}</span><span class="lbl">رفع الصور</span></div>
-          <div class="bar"></div>
-          <div class="lt-step {s2}"><span class="num">٢</span><span class="lbl">مراجعة البيانات</span></div>
+          <div class="lt-step-tab {s1}"><span class="n">{n1}</span> رفع صور المرجع</div>
+          <div class="lt-step-tab {s2}"><span class="n">٢</span> مراجعة البيانات</div>
         </div>
         """,
         unsafe_allow_html=True,
     )
+
+
+def _render_footer(theme: str) -> None:
+    """Site footer: owner brand, university partner, links, contact, version."""
+    mail_svg = (
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm0 2v.5l8 5 8-5V6H4zm16 2.8-7.46 4.66a1 1 0 0 1-1.08 0L4 8.8V18h16V8.8z"/></svg>'
+    )
+    with st.container(key="lt_footer"):
+        st.markdown('<div class="sadu sadu--thin"></div>', unsafe_allow_html=True)
+        st.markdown(
+            f"""
+            <div class="lt-foot-main">
+              <div class="lt-foot-brand">
+                <div class="lt-logo-slot lt-logo-owner">شعارك</div>
+                <div class="lt-foot-brand-txt">
+                  <b>أداة فهرسة المكتبة</b>
+                  <span>تصميم وتطوير — <span class="lt-owner">{OWNER_NAME}</span></span>
+                </div>
+              </div>
+              <div class="lt-foot-partner">
+                <span class="lt-partner-label">بالشراكة مع</span>
+                <div class="lt-logo-slot lt-logo-univ">شعار الجامعة</div>
+              </div>
+              <nav class="lt-foot-links">
+                <a href="#">دليل الاستخدام</a><a href="#">الدعم الفني</a><a href="#">سياسة الخصوصية</a>
+              </nav>
+              <div class="lt-foot-contact">
+                <span class="lt-contact-label">للتواصل والاستفسارات</span>
+                <a class="lt-contact-mail" href="mailto:{CONTACT_EMAIL}">{mail_svg}{CONTACT_EMAIL}</a>
+              </div>
+            </div>
+            <div class="lt-foot-bar">
+              <span>© ٢٠٢٦ جميع الحقوق محفوظة — <span class="lt-owner">{OWNER_NAME}</span></span>
+              <span class="dot">·</span>
+              <span class="ver">الإصدار {APP_VERSION}</span>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
 
 
 # ===========================================================================
 # Stage 1 — Upload screen
 # ===========================================================================
 def _render_upload() -> None:
-    """Three upload slots + the extract button."""
+    """Three upload slots + the extract button (restyled to the Huna Aseer slots)."""
     st.markdown('<div class="lt-anim">', unsafe_allow_html=True)
 
-    # Show a friendly error banner if a previous extraction failed.
+    # Restyled error banner if a previous extraction failed (behaviour unchanged:
+    # the images are kept and the operator can retry from here).
     if st.session_state.get("error"):
         st.markdown(
-            f'<div class="lt-alert lt-alert-err">⚠️ تعذّر استخراج البيانات: '
+            f'<div class="lt-alert-err">⚠️ تعذّر استخراج البيانات: '
             f'{html.escape(st.session_state["error"])}<br>يمكنك المحاولة مرة أخرى — الصور محفوظة.</div>',
             unsafe_allow_html=True,
         )
 
+    st.markdown('<h2 class="lt-sec-head">صوّر المرجع لاستخراج بياناته</h2>', unsafe_allow_html=True)
     st.markdown(
-        '<p class="lt-lede">صوّر العنصر بثلاث صور، ثم دع الأداة تستخرج بياناته الببليوغرافية.</p>',
+        '<p class="lt-sec-sub">أضِف الصور الثلاث المطلوبة، ثم ابدأ الاستخراج الآلي للبيانات الببليوغرافية.</p>',
+        unsafe_allow_html=True,
+    )
+    st.markdown(
+        '<p class="lt-drop-hint">'
+        '<svg viewBox="0 0 24 24"><path d="M19 13v5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-5M12 3v12m0 0 4-4m-4 4-4-4" '
+        'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+        'اسحب الصور وأفلِتها هنا، أو انقر لاختيارها — صيغ JPG وPNG حتى ١٠ ميغابايت.</p>',
         unsafe_allow_html=True,
     )
 
@@ -455,36 +871,45 @@ def _render_upload() -> None:
     cols = st.columns(3, gap="medium")
     uploaded: dict[str, object] = {}
 
-    # One styled slot per column: label block, the uploader, then a thumbnail.
+    cam = (
+        '<span class="ic"><svg viewBox="0 0 24 24">'
+        '<path d="M9 3L7.17 5H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2h-3.17L15 3H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8a3 3 0 100 6 3 3 0 000-6z"/></svg></span>'
+    )
+    check = '<svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>'
+
+    ink400 = _theme_tokens(st.session_state.get("theme", "light"))["ink400"]
     for col, (skey, label, hint) in zip(cols, SLOTS):
         with col:
-            cam = (
-                '<span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" '
-                'stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'
-                '<path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1L8 4h8l1.5 2h1A2.5 2.5 0 0 1 21 8.5v9A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5z"/>'
-                '<circle cx="12" cy="13" r="3.2"/></svg></span>'
-            )
-            st.markdown(
-                f'<div class="lt-slot-lbl">{cam}<b>{label}</b><span>{hint}</span></div>',
-                unsafe_allow_html=True,
-            )
-            file = st.file_uploader(
-                label,
-                type=["png", "jpg", "jpeg", "webp", "heic", "heif"],
-                key=f"up_{skey}_{nonce}",
-                label_visibility="collapsed",
-            )
-            uploaded[skey] = file
-            # Filled (success) state: thumbnail + checkmark badge.
-            if file is not None:
-                url = _thumb_data_url(file.getvalue())
-                st.markdown(
-                    f'<div class="lt-thumb lt-thumb-filled"><img src="{url}"/>'
-                    f'<span class="check">✓</span></div>',
-                    unsafe_allow_html=True,
+            # Stable per-slot container so a filled slot's style can be scoped to it.
+            with st.container(key=f"upslot_{skey}"):
+                st.markdown(f'<div class="lt-slot-lbl">{cam}<b>{label}</b><span>{hint}</span></div>', unsafe_allow_html=True)
+                file = st.file_uploader(
+                    label,
+                    type=["png", "jpg", "jpeg", "webp", "heic", "heif"],
+                    key=f"up_{skey}_{nonce}",
+                    label_visibility="collapsed",
                 )
+                uploaded[skey] = file
+                if file is not None:
+                    # Filled state (Bug 5): the default file chip is hidden in CSS, so
+                    # the now-chipless dropzone becomes a slim "replace" strip and our
+                    # green thumbnail card is the single coherent filled visual —
+                    # identical across all 3 slots. The filename shows as the caption
+                    # (ellipsised) so the operator still knows which file is where.
+                    st.markdown(
+                        f"<style>"
+                        f".st-key-upslot_{skey} [data-testid='stFileUploaderDropzone'] {{ min-height: 58px !important; padding: 8px !important; }}"
+                        f".st-key-upslot_{skey} [data-testid='stFileUploaderDropzone']::after {{ content: 'انقر لاستبدال الصورة'; font-size: 12px; color: {ink400}; }}"
+                        f"</style>",
+                        unsafe_allow_html=True,
+                    )
+                    url = _thumb_data_url(file.getvalue())
+                    st.markdown(
+                        f'<div class="lt-thumb"><img src="{url}"/><span class="check">{check}</span>'
+                        f'<div class="cap" title="{html.escape(file.name)}">{html.escape(file.name)}</div></div>',
+                        unsafe_allow_html=True,
+                    )
 
-    # Extract is enabled only when all three slots are filled.
     all_filled = all(v is not None for v in uploaded.values())
 
     st.markdown('<div style="height:26px"></div>', unsafe_allow_html=True)
@@ -497,13 +922,12 @@ def _render_upload() -> None:
             disabled=not all_filled,
         )
         note = (
-            "تستغرق المعالجة على الجهاز نحو دقيقتين إلى ثلاث دقائق"
+            'تتم المعالجة محليًا على الجهاز وتستغرق <b>نحو دقيقتين إلى ثلاث دقائق</b>'
             if all_filled
             else "الرجاء إرفاق الصور الثلاث لتفعيل الاستخراج"
         )
-        st.markdown(f'<p class="lt-help">{note}</p>', unsafe_allow_html=True)
+        st.markdown(f'<p class="lt-cta-note">{note}</p>', unsafe_allow_html=True)
 
-    # On click: snapshot the photo bytes and switch to the extracting flow.
     if clicked and all_filled:
         st.session_state.photo_bytes = {k: uploaded[k].getvalue() for k in uploaded}
         st.session_state.pending_extract = True
@@ -521,12 +945,8 @@ def _do_extraction(photo_bytes_list: list[bytes]) -> dict:
 
     Runs in a worker thread — must NOT call Streamlit. Image order matches the
     prompt's expectation: cover, inner title page, abstract — so the first two are
-    the metadata images and the rest are the abstract page(s).
-
-    preprocess_for_extraction gives the abstract a higher resolution ONLY in
-    ABSTRACT_MODE="ocr" (PP-OCRv5 is starved at 1600px — V2 Step 21), while keeping the
-    metadata images at MAX_IMAGE_EDGE_PX so the VLM's Call 1 is byte-identical. Under
-    the current default (vlm_split) this is byte-for-byte the previous behavior.
+    the metadata images and the rest are the abstract page(s). (Unchanged from
+    before; V2 Step 22 is presentation-only.)
     """
     metadata_images = photo_bytes_list[:2]   # [cover, inner title page]
     abstract_images = photo_bytes_list[2:]   # abstract page(s)
@@ -550,66 +970,72 @@ def _status_html(message: str, elapsed: str) -> str:
     )
 
 
-def _run_extraction_flow() -> None:
-    """Render the extracting panel, run the model, then advance to review.
+def _run_extraction_flow(slot) -> None:
+    """Render the extracting panel INTO the shared body slot, run the model, advance.
 
-    The real duration is unknown and highly variable (~90s for one image, a few
-    minutes for three, plus occasional multi-minute cold starts) and Ollama
-    reports no progress, so a determinate bar paced to a fixed time inevitably
-    stalls. Instead we show an INDETERMINATE bar (always moving, never lying)
-    plus an honest elapsed-time counter. The spinner and bar are rendered ONCE so
-    their CSS animations stay smooth; only the status line + timer refresh each
-    second while the model runs in a background thread.
+    V2 Step 13 (kill the "ghost button"): the fix is not just "wrap the wait in an
+    st.empty()" — it is that ALL three catalog screens (upload, extracting, review)
+    render into the SAME single st.empty() slot in lt_body (`slot`, created in
+    main()). That shared slot is the key: while the model runs, this function blocks
+    in a polling loop, and Streamlit only trims a previous run's leftover elements
+    when the current run ENDS — which never happens during a multi-minute block. If
+    the upload screen rendered as many direct children of lt_body (as it did before)
+    and extraction only replaced one of them, the disabled extract button + helper
+    text (the other siblings) would linger under the spinner for the whole wait.
+    Because upload now renders INSIDE this one slot, writing the spinner into the
+    same slot here replaces that entire subtree atomically BEFORE we block — so no
+    stale element can bleed through underneath.
+
+    The real duration is unknown/variable and Ollama reports no progress, so we
+    show an INDETERMINATE bar (always moving, never lying) + an honest elapsed
+    counter. The spinner ring + bar are rendered ONCE (smooth CSS animation); only
+    the status line + timer refresh each second while the model runs in a thread.
     """
     photos = st.session_state.photo_bytes
     ordered = [photos["cover"], photos["title"], photos["abstract"]]
 
-    # Static top (spinner + title) — rendered once for a smooth, reset-free spin.
-    st.markdown(
-        '<div class="lt-extract-top lt-anim">'
-        '<div class="lt-spinner"></div>'
-        '<div class="lt-extract-title">جارٍ استخراج البيانات الببليوغرافية</div>'
-        "</div>",
-        unsafe_allow_html=True,
-    )
-    # Dynamic middle (status line + elapsed time) — the only part we refresh.
-    status_ph = st.empty()
-    # Static bottom (indeterminate bar + note) — rendered once so the bar sweeps
-    # continuously instead of resetting on every refresh.
-    st.markdown(
-        '<div class="lt-extract-bot">'
-        '<div class="lt-pbar-indet"></div>'
-        '<div class="lt-extract-note">تتم المعالجة محليًا على هذا الجهاز للحفاظ على '
-        "خصوصية البيانات — يُرجى عدم إغلاق النافذة. تستغرق العملية عادةً دقيقتين إلى ثلاث دقائق.</div>"
-        "</div>",
-        unsafe_allow_html=True,
+    ring_svg = (
+        '<svg viewBox="0 0 50 50">'
+        '<circle cx="25" cy="25" r="21" fill="none" stroke="rgba(150,144,130,.28)" stroke-width="4"/>'
+        '<circle cx="25" cy="25" r="21" fill="none" stroke="rgb(193,136,53)" stroke-width="4" '
+        'stroke-linecap="round" stroke-dasharray="132" stroke-dashoffset="92"/></svg>'
     )
 
     try:
         with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
             future = pool.submit(_do_extraction, ordered)
             start = time.time()
-            # Refresh the status text + elapsed counter once a second until done.
             while not future.done():
                 elapsed = time.time() - start
                 idx = min(len(EXTRACT_MESSAGES) - 1, int(elapsed / STATUS_MSG_SECONDS))
-                status_ph.markdown(
-                    _status_html(EXTRACT_MESSAGES[idx], _fmt_elapsed(elapsed)),
+                # Re-render the whole waiting block INTO the shared slot so it both
+                # replaces the prior upload subtree and leaves no stale sibling.
+                slot.markdown(
+                    '<div class="lt-anim">'
+                    f'<div class="lt-extract-top"><div class="lt-ring">{ring_svg}</div>'
+                    '<div class="lt-extract-title">جارٍ استخراج البيانات الببليوغرافية</div></div>'
+                    + _status_html(EXTRACT_MESSAGES[idx], _fmt_elapsed(elapsed))
+                    + '<div class="lt-extract-bot"><div class="lt-pbar"></div>'
+                    '<div class="lt-extract-note">تتم المعالجة محليًا على هذا الجهاز للحفاظ على '
+                    'خصوصية البيانات — يُرجى عدم إغلاق النافذة. تستغرق العملية عادةً دقيقتين إلى ثلاث دقائق.</div></div>'
+                    "</div>",
                     unsafe_allow_html=True,
                 )
                 time.sleep(1.0)
             result = future.result()  # re-raises any error from the worker
     except (extraction.ExtractionError, image_processing.ImageProcessingError) as exc:
-        # Expected, user-facing failures: show the message on the upload screen.
+        slot.empty()
         st.session_state.pending_extract = False
         st.session_state.error = str(exc)
         st.rerun()
     except Exception as exc:  # noqa: BLE001 — last-resort guard so the UI never crashes
+        slot.empty()
         st.session_state.pending_extract = False
         st.session_state.error = f"خطأ غير متوقع: {exc}"
         st.rerun()
     else:
-        # Success: seed the review fields and switch to the review screen.
+        # Clear the waiting UI, then switch to review (Step 13 cleanup).
+        slot.empty()
         st.session_state.pending_extract = False
         _enter_review(result)
         st.rerun()
@@ -622,15 +1048,12 @@ def _enter_review(result: dict) -> None:
     """Store the raw extraction and pre-seed the editable field widgets."""
     st.session_state.extracted = result
     st.session_state.screen = "review"
-    # Seed widget state BEFORE the widgets are instantiated (safe here, because
-    # the review widgets were not rendered during the extracting run).
     st.session_state["f_title"] = result.get("title") or ""
     st.session_state["f_author"] = result.get("author") or ""
     st.session_state["f_supervisor"] = result.get("supervisor") or ""
     year = result.get("year")
     st.session_state["f_year"] = "" if year is None else str(year)
     # Honest-UI signal: did extraction convert this year from Gregorian to Hijri?
-    # Drives a small "approximate / converted" hint beside the year field below.
     st.session_state["year_converted"] = bool(result.get("year_converted"))
     st.session_state["f_college"] = result.get("college") or ""
     st.session_state["f_department"] = result.get("department") or ""
@@ -638,117 +1061,221 @@ def _enter_review(result: dict) -> None:
     lang = result.get("language")
     st.session_state["f_language"] = LANG_DISPLAY.get(lang, "عربي")
 
+    # V2 Step 14: record which of the 7 fields came back null/blank from the model,
+    # so the review screen can flag them with a distinct "لم يُستخرج" empty state.
+    # Derived HERE in the UI layer (not added to core/extraction.py, which is out of
+    # scope for this presentation step) directly from the raw extraction result.
+    null_fields = set()
+    for key in ("title", "author", "supervisor", "year", "college", "department", "abstract"):
+        value = result.get(key)
+        if value is None or (isinstance(value, str) and value.strip() == ""):
+            null_fields.add("f_" + key)
+    st.session_state.null_fields = null_fields
+    # A fresh extraction resets copied-memory + the duplicate preview.
+    st.session_state.copied_snapshot = {}
 
-def _field_head(num: str, label: str, key: str, aux: bool = False) -> None:
-    """Render a field's number+label row with a copy button beside it."""
-    head = st.columns([6, 1])
+
+def _copy_button(key: str) -> None:
+    """A subtle per-field copy button with persistent 'نُسِخ ✓' memory (V2 Step 15).
+
+    The copied state persists for the session until the field's value changes or
+    the form is reset, so an operator working through 7 fields can see at a glance
+    which ones they have already copied into Midad.
+    """
+    snapshot = st.session_state.get("copied_snapshot", {})
+    current = st.session_state.get(key, "") or ""
+    is_copied = bool(current) and snapshot.get(key) == current
+    label = "نُسِخ ✓" if is_copied else "نسخ"
+    with st.container(key=f"copywrap_{key}"):
+        if st.button(label, key=f"copy_{key}", use_container_width=True, help="نسخ القيمة"):
+            st.session_state._copy_key = key
+            st.rerun()
+
+
+def _field_head(num: str, label: str, key: str, *, aux: bool = False, is_empty: bool = False) -> None:
+    """Field number+label row, with a copy button and (Step 14) an empty tag."""
+    head = st.columns([6, 1], vertical_alignment="bottom")
     with head[0]:
-        num_cls = "lt-fnum aux" if aux else "lt-fnum"
+        num_cls = "lt-fnum aux" if aux else ("lt-fnum empty" if is_empty else "lt-fnum")
+        empty_tag = '<span class="lt-empty-tag">لم يُستخرج</span>' if is_empty else ""
         st.markdown(
             f'<div class="lt-fhead"><span class="{num_cls}">{num}</span>'
-            f'<span class="lt-flabel">{label}</span></div>',
+            f'<span class="lt-flabel">{label}</span>{empty_tag}</div>',
             unsafe_allow_html=True,
         )
     with head[1]:
-        # Mark which field to copy; the value is read at end of render (latest edit).
-        if st.button("نسخ", key=f"copy_{key}", use_container_width=True, help="نسخ القيمة"):
-            st.session_state._copy_key = key
+        _copy_button(key)
 
 
-def _text_field(num: str, label: str, key: str) -> None:
-    """A short single-line field (half width)."""
-    _field_head(num, label, key)
-    st.text_input(label, key=key, label_visibility="collapsed")
+def _editable_field(num: str, label: str, key: str, kind: str) -> None:
+    """Render one editable field with Step 14 empty-state emphasis when null+blank."""
+    null_fields = st.session_state.get("null_fields", set())
+    current = st.session_state.get(key, "") or ""
+    # Empty state only while the field is BOTH un-extracted AND still blank; the
+    # moment the operator types a value it reverts to a normal field.
+    is_empty = key in null_fields and current.strip() == ""
+    _field_head(num, label, key, is_empty=is_empty)
+
+    placeholder = "لم يُستخرج — يُرجى الإدخال يدويًا" if is_empty else ""
+    with st.container(key=f"cell_{key}"):
+        if kind == "text":
+            st.text_input(label, key=key, label_visibility="collapsed", placeholder=placeholder)
+        else:
+            height = 300 if kind == "area-tall" else 84
+            st.text_area(label, key=key, label_visibility="collapsed", height=height, placeholder=placeholder)
+
+    if is_empty:
+        # Amber emphasis on this specific field's input (scoped to its container key).
+        t = _theme_tokens(st.session_state.get("theme", "light"))
+        st.markdown(
+            f"<style>.st-key-cell_{key} input, .st-key-cell_{key} textarea "
+            f"{{ border-color: {t['gold']} !important; background: {t['gold_tint']} !important; }}</style>",
+            unsafe_allow_html=True,
+        )
+    # Year honesty hint (V2 Step 6) — the Hijri number was converted from a printed
+    # Gregorian year and is a ±1-year approximation.
+    if key == "f_year" and st.session_state.get("year_converted"):
+        st.markdown('<div class="lt-fhint">≈ محوّل من ميلادي تقريبًا</div>', unsafe_allow_html=True)
+    # Bilingual abstract cue (V2 Step 16) — presentation only; stored value unchanged.
+    if key == "f_abstract" and _is_bilingual(current):
+        st.markdown(
+            '<div class="lt-bilingual-hint">⚑ يحتوي الملخّص نصًّا عربيًا وآخر إنجليزيًا — مرّر داخل الحقل لمراجعة اللغتين.</div>',
+            unsafe_allow_html=True,
+        )
 
 
-def _text_area_field(num: str, label: str, key: str, height: int) -> None:
-    """A full-width multi-line field (title / abstract)."""
-    _field_head(num, label, key)
-    st.text_area(label, key=key, label_visibility="collapsed", height=height)
+def _readonly_field(num: str, label: str, key: str) -> None:
+    """Render one field as a read-only display box + copy button (V2 Step 17 lock).
+
+    On the 'done' state the 7 fields are display-only so a post-save edit can't be
+    silently lost. Copy still works (read-only ≠ can't copy).
+    """
+    value = st.session_state.get(key, "") or ""
+    is_empty = value.strip() == ""
+    _field_head(num, label, key, is_empty=(key in st.session_state.get("null_fields", set()) and is_empty))
+    if is_empty:
+        st.markdown('<div class="lt-rovalue muted">— لم يُدخَل —</div>', unsafe_allow_html=True)
+        return
+    # For a bilingual abstract, split the display into AR/EN blocks with a divider
+    # (V2 Step 16 — display only, the stored value is untouched).
+    if key == "f_abstract" and _is_bilingual(value):
+        st.markdown(
+            f'<div class="lt-rovalue"><div class="lt-ro-lang">عربي / English</div>{html.escape(value)}</div>',
+            unsafe_allow_html=True,
+        )
+    else:
+        st.markdown(f'<div class="lt-rovalue">{html.escape(value)}</div>', unsafe_allow_html=True)
 
 
-def _language_field() -> None:
-    """Auxiliary language selector (drives the Midad template in Step 6)."""
+def _language_field(readonly: bool) -> None:
+    """Auxiliary language selector (drives the Midad template later)."""
     st.markdown(
         '<div class="lt-fhead"><span class="lt-fnum aux">⚑</span>'
         '<span class="lt-flabel">لغة السجل <span class="lt-aux">(لاختيار قالب Midad)</span></span></div>',
         unsafe_allow_html=True,
     )
-    st.selectbox(
-        "لغة السجل",
-        options=list(LANG_DISPLAY.values()),
-        key="f_language",
-        label_visibility="collapsed",
-    )
+    if readonly:
+        st.markdown(
+            f'<div class="lt-rovalue">{html.escape(st.session_state.get("f_language", "عربي"))}</div>',
+            unsafe_allow_html=True,
+        )
+    else:
+        st.selectbox("لغة السجل", options=list(LANG_DISPLAY.values()), key="f_language", label_visibility="collapsed")
 
 
 def _render_review(done: bool) -> None:
-    """Photo strip + the 7-field form + actions. `done` adds the success bar."""
+    """Photo strip + the 7-field form + actions. `done` locks fields + swaps actions."""
+    # Resolve any pending copy FIRST so the clicked field shows 'نُسِخ ✓' this run.
+    _handle_copy()
+
     st.markdown('<div class="lt-anim">', unsafe_allow_html=True)
 
-    # Success bar (done state): local record id, copy hint.
+    # Success banner (done state).
     if done:
         rid = st.session_state.get("record_id")
         st.markdown(
             f"""
-            <div class="lt-success">
-              <span class="ic">✓</span>
-              <div>
-                <div class="t">تم حفظ السجل محليًا بنجاح.</div>
-                <div class="s">انسخ الحقول وأدخلها في Midad يدويًا الآن — وسيُفعّل الإرسال التلقائي في الخطوة التالية.</div>
-              </div>
-              <span class="lt-chip">سجل&nbsp;#{rid}</span>
+            <div class="lt-done-bar">
+              <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg></span>
+              <div class="txt"><b>تم حفظ السجل محليًا بنجاح.</b> انسخ الحقول وأدخلها في Midad يدويًا — وسيُفعّل الإرسال التلقائي لاحقًا.</div>
+              <span class="rid">سجل&nbsp;#{rid}</span>
             </div>
             """,
             unsafe_allow_html=True,
         )
 
-    # a) Photo thumbnails — stay visible during review.
-    st.markdown('<div class="lt-section-h">الصور المرفقة</div>', unsafe_allow_html=True)
+    st.markdown('<h2 class="lt-sec-head">مراجعة البيانات المستخرجة</h2>', unsafe_allow_html=True)
+    st.markdown(
+        '<p class="lt-sec-sub">راجِع الحقول وعدّلها عند الحاجة. كل حقل يحتوي زر نسخ سريع للّصق اليدوي في Midad.</p>',
+        unsafe_allow_html=True,
+    )
+
+    # Duplicate caution banner (V2 Step 22) — only on the review (not done) screen.
+    # Amber caution tone, role="status". Detection is a Step 11 concern; for now it
+    # is driven by a simple preview toggle so it can be reviewed visually.
+    if not done and st.session_state.get("show_dup"):
+        st.markdown(
+            """
+            <div class="lt-dup-banner" role="status">
+              <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 2 1 21h22L12 2zm0 6a1 1 0 0 1 1 1v5a1 1 0 0 1-2 0V9a1 1 0 0 1 1-1zm0 9.5a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5z"/></svg></span>
+              <div class="lt-dup-txt">
+                <b>عنصر مشابه موجود مسبقًا في السجل</b>
+                <span>يوجد عنصر بالعنوان واسم المؤلف نفسه. تحقّق من السجل قبل الإرسال لتفادي التكرار.</span>
+              </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        dup_cols = st.columns([1, 3])
+        with dup_cols[0]:
+            if st.button("عرض في السجل", key="dup_view"):
+                _set_view("records")  # TODO Step 11: also pre-fill the records search
+
+    # a) Photo thumbnails — the real uploaded images stay visible during review.
+    st.markdown('<div class="lt-rail-title">صور المرجع</div>', unsafe_allow_html=True)
     photos = st.session_state.get("photo_bytes", {})
-    captions = {"cover": "الغلاف", "title": "صفحة العنوان", "abstract": "الملخّص"}
+    captions = {"cover": "الغلاف", "title": "صفحة العنوان", "abstract": "صفحة الملخّص"}
     tcols = st.columns(3, gap="small")
     for col, skey in zip(tcols, ["cover", "title", "abstract"]):
         with col:
             if photos.get(skey):
                 url = _thumb_data_url(photos[skey])
                 st.markdown(
-                    f'<div class="lt-thumb"><img src="{url}"/>'
+                    f'<div class="lt-thumb" style="box-shadow:none"><img src="{url}"/>'
                     f'<div class="cap">{captions[skey]}</div></div>',
                     unsafe_allow_html=True,
                 )
 
-    # b) The editable form (the Stage-4 gate).
-    st.markdown('<div class="lt-section-h">البيانات المُستخرَجة</div>', unsafe_allow_html=True)
-    _text_area_field("١", "العنوان الكامل", "f_title", height=84)
+    st.markdown('<div class="lt-divider"></div>', unsafe_allow_html=True)
+
+    # b) The form. On 'done' the fields are read-only (Step 17); otherwise editable.
+    _form_field(done, "١", "العنوان الكامل", "f_title", "area")  # title (full width)
 
     row = st.columns(2, gap="medium")
     with row[0]:
-        _text_field("٢", "اسم الطالب / المؤلف", "f_author")
+        _form_field(done, "٢", "اسم الطالب / المؤلف", "f_author", "text")
     with row[1]:
-        _text_field("٣", "اسم المشرف", "f_supervisor")
+        _form_field(done, "٣", "اسم المشرف", "f_supervisor", "text")
 
     row = st.columns(2, gap="medium")
     with row[0]:
-        _text_field("٤", "السنة (هجري)", "f_year")
-        # Honesty hint: when extraction converted a printed Gregorian year, the shown
-        # Hijri number is a ±1-year approximation that never appeared on the document.
-        # Flag it so the reviewer does not trust it as if it were printed.
-        if st.session_state.get("year_converted"):
-            st.markdown(
-                '<div class="lt-fhint">≈ محوّل من ميلادي تقريبًا</div>',
-                unsafe_allow_html=True,
-            )
+        _form_field(done, "٤", "السنة (هجري)", "f_year", "text")
     with row[1]:
-        _text_field("٥", "الكلية", "f_college")
+        _form_field(done, "٥", "الكلية", "f_college", "text")
 
     row = st.columns(2, gap="medium")
     with row[0]:
-        _text_field("٦", "القسم", "f_department")
+        _form_field(done, "٦", "القسم", "f_department", "text")
     with row[1]:
-        _language_field()
+        _language_field(readonly=done)
 
-    _text_area_field("٧", "الملخّص", "f_abstract", height=180)
+    _form_field(done, "٧", "الملخّص", "f_abstract", "area-tall")
+
+    # Duplicate-preview toggle (developer aid — clearly labelled; wired for real in
+    # Step 11). Only shown in the editable review state.
+    if not done:
+        st.markdown('<div style="height:8px"></div>', unsafe_allow_html=True)
+        st.toggle("محاكاة تنبيه التكرار (عرض تجريبي — يُربط في الخطوة ١١)", key="show_dup")
 
     # c) Actions.
     st.markdown('<div class="lt-divider"></div>', unsafe_allow_html=True)
@@ -770,27 +1297,579 @@ def _render_review(done: bool) -> None:
                 st.rerun()
         st.markdown(
             '<p class="lt-help">«حفظ السجل» يخزّن البيانات محليًا. الإرسال التلقائي إلى Midad معطّل '
-            "حتى تتوفّر صلاحية الوصول إلى الموقع وفحص محدِّداته — استخدم أزرار «نسخ» لإدخال الحقول يدويًا.</p>",
+            'حتى تتوفّر صلاحية الوصول إلى الموقع وفحص محدِّداته — استخدم أزرار «نسخ» لإدخال الحقول يدويًا.</p>',
             unsafe_allow_html=True,
         )
     else:
-        actions = st.columns([1.3, 1])
+        # V2 Step 17: 'process next' is the PRIMARY action after a save (a stack of
+        # items, not a one-off); the read-only lock above closed the silent-edit
+        # trap. (The optional "edit this record → update the existing row" from the
+        # fuller Step 17 spec needs a core/database.py update function, which is out
+        # of this presentation step's scope — deferred to the Step 11 branch.)
+        actions = st.columns([1.4, 1.4])
         with actions[0]:
+            if st.button("عالج التالي", type="primary", use_container_width=True):
+                _reset()
+                st.rerun()
+        with actions[1]:
             st.button(
                 "إرسال إلى Midad",
                 use_container_width=True,
                 disabled=True,
                 help="الإرسال التلقائي معطّل مؤقتًا — بانتظار صلاحية الوصول إلى Midad وفحص محدِّداته",
             )
-        with actions[1]:
-            if st.button("تفريغ والبدء من جديد", use_container_width=True):
-                _reset()
-                st.rerun()
-
-    # Resolve any pending copy request now that all inputs hold their latest values.
-    _handle_copy()
+        st.markdown(
+            '<p class="lt-help">الحقول أعلاه للعرض فقط بعد الحفظ. اضغط «عالج التالي» لبدء العنصر التالي، '
+            'أو انسخ أي حقل لإدخاله في Midad يدويًا.</p>',
+            unsafe_allow_html=True,
+        )
 
     st.markdown("</div>", unsafe_allow_html=True)
+
+
+def _form_field(done: bool, num: str, label: str, key: str, kind: str) -> None:
+    """Dispatch one field to the editable or read-only renderer (signatures differ)."""
+    if done:
+        _readonly_field(num, label, key)
+    else:
+        _editable_field(num, label, key, kind)
+
+
+# ===========================================================================
+# Records / history view — SELF-CONTAINED HTML/JS COMPONENT (mock this step).
+# ---------------------------------------------------------------------------
+# The design bundle's records page is a rich, entirely client-side page (live
+# search, filter chips, row-click modal, CSV blob export, retry). It is 100% mock
+# in V2 Step 22 and gets wired to get_all_records() + real duplicate detection in
+# Step 11. Rather than rebuild that interactivity in Streamlit widgets (heavy, one
+# server rerun per keystroke, imperfect fidelity for a throwaway-mock page), we
+# port it faithfully into ONE st.components.v1.html iframe: it owns its own
+# document, so theme pre-paint, the modal, CSV download and search all behave
+# exactly as designed, and the mock data stays cleanly isolated from the backend.
+# The active theme is passed in via <html data-theme>. Fonts are inlined as
+# base64 data URIs so the iframe stays offline-first (no Google Fonts CDN).
+# TODO (Step 11): replace the mock DATA/CONTENT arrays with real rows and wire
+# retry/submit/duplicate-search to the backend.
+# ===========================================================================
+# ---------------------------------------------------------------------------
+# MOCK records data — lives in PYTHON (not the component JS) so the initial
+# component height can be derived from the real row count, and so Step 11 only
+# has to swap the data source.
+# TODO: wire in Step 11 — replace both with rows from database.get_all_records().
+# ---------------------------------------------------------------------------
+_MOCK_RECORDS = [
+    {"id": 1, "dm": "اليوم", "ds": "١٠:٢٤ ص", "today": True, "created_at": "2026-07-21T10:24",
+     "title": "أثر استخدام التعلّم الإلكتروني في تنمية مهارات البحث العلمي لدى طلاب الدراسات العليا",
+     "author": "نورة بنت عبدالله القحطاني", "midad": "MIDAD-2026-04417", "status": "submitted", "error": None},
+    {"id": 2, "dm": "اليوم", "ds": "٠٩:٥٨ ص", "today": True, "created_at": "2026-07-21T09:58",
+     "title": "واقع تطبيق معايير الجودة الشاملة في إدارة المكتبات الجامعية بمنطقة عسير",
+     "author": "سلطان بن محمد الشهري", "midad": None, "status": "extracted", "error": None},
+    {"id": 3, "dm": "اليوم", "ds": "٠٩:٤١ ص", "today": True, "created_at": "2026-07-21T09:41",
+     "title": "تحليل مضمون الصحافة الرقمية السعودية خلال العقد الأخير",
+     "author": "ريم بنت فهد الغامدي", "midad": None, "status": "failed",
+     "error": "تعذّر قراءة صفحة العنوان — الصورة غير واضحة"},
+    {"id": 4, "dm": "اليوم", "ds": "٠٩:١٥ ص", "today": True, "created_at": "2026-07-21T09:15",
+     "title": "دور المكتبات الرقمية في دعم البحث العلمي بجامعة الملك خالد",
+     "author": "عبدالعزيز بن علي عسيري", "midad": "MIDAD-2026-04416", "status": "submitted", "error": None},
+    {"id": 5, "dm": "اليوم", "ds": "٠٨:٥٠ ص", "today": True, "created_at": "2026-07-21T08:50",
+     "title": "استخدام الذكاء الاصطناعي في نظم استرجاع المعلومات بالمكتبات الأكاديمية",
+     "author": "فيصل بن حسن القرني", "midad": None, "status": "extracted", "error": None},
+    {"id": 6, "dm": "اليوم", "ds": "٠٨:٣٢ ص", "today": True, "created_at": "2026-07-21T08:32",
+     "title": "الفهرسة الموضوعية للدوريات العلمية العربية: دراسة تحليلية",
+     "author": "منى بنت سعيد آل مفرح", "midad": None, "status": "extracted", "error": None},
+    {"id": 7, "dm": "أمس", "ds": "٠٤:١٠ م", "today": False, "created_at": "2026-07-20T16:10",
+     "title": "تقييم الخدمات المرجعية الرقمية في المكتبات الأكاديمية بالمملكة",
+     "author": "هند بنت ناصر الأسمري", "midad": "MIDAD-2026-04398", "status": "submitted", "error": None},
+    {"id": 8, "dm": "أمس", "ds": "١١:٢٧ ص", "today": False, "created_at": "2026-07-20T11:27",
+     "title": "الفهرسة الوصفية للمخطوطات العربية النادرة: دراسة تطبيقية",
+     "author": "عبدالله بن يحيى آل عائض", "midad": "MIDAD-2026-04390", "status": "submitted", "error": None},
+    {"id": 9, "dm": "١٩ يوليو", "ds": "٢٠٢٦", "today": False, "created_at": "2026-07-19T13:05",
+     "title": "نظم إدارة المحتوى الرقمي وأثرها على استرجاع المعلومات في البيئات الأكاديمية",
+     "author": "خالد بن عمر الزهراني", "midad": "MIDAD-2026-04375", "status": "submitted", "error": None},
+]
+_MOCK_CONTENT = {
+    1: {"sup": "د. خالد بن سعد العتيبي", "year": "١٤٤٥هـ", "college": "كلية التربية", "dept": "قسم المناهج وطرق التدريس", "abstract": "تناولت الدراسة أثر التعلّم الإلكتروني في تنمية مهارات البحث العلمي لدى طلاب الدراسات العليا، باستخدام المنهج شبه التجريبي على عيّنة من (٦٠) طالبًا، وأظهرت فروقًا دالة إحصائيًا لصالح المجموعة التجريبية."},
+    2: {"sup": "د. عبدالرحمن بن سعيد آل فايع", "year": "١٤٤٦هـ", "college": "كلية إدارة الأعمال", "dept": "قسم إدارة المعلومات", "abstract": "قاست الدراسة مدى تطبيق معايير الجودة الشاملة في إدارة المكتبات الجامعية بمنطقة عسير، وخلصت إلى تفاوت مستوى التطبيق بين المكتبات محل الدراسة."},
+    3: {"sup": "د. منال بنت عبدالله الحارثي", "year": "١٤٤٦هـ", "college": "كلية الإعلام والاتصال", "dept": "قسم الصحافة الرقمية", "abstract": "حلّلت الدراسة مضمون الصحافة الرقمية السعودية خلال العقد الأخير، ورصدت تحوّلات الشكل والمضمون في المنصّات الإخبارية."},
+    4: {"sup": "د. سعد بن مفرح القحطاني", "year": "١٤٤٥هـ", "college": "كلية علوم الحاسب", "dept": "قسم نظم المعلومات", "abstract": "بحثت الدراسة دور المكتبات الرقمية في دعم البحث العلمي بجامعة الملك خالد، وأوصت بتوسيع مصادر الوصول المفتوح."},
+    5: {"sup": "د. أمل بنت حسن عسيري", "year": "١٤٤٦هـ", "college": "كلية علوم الحاسب", "dept": "قسم الذكاء الاصطناعي", "abstract": "تناولت الدراسة توظيف الذكاء الاصطناعي في نظم استرجاع المعلومات بالمكتبات الأكاديمية، وقدّمت نموذجًا مقترحًا لتحسين دقّة الاسترجاع."},
+    6: {"sup": "د. فهد بن علي الشهراني", "year": "١٤٤٥هـ", "college": "كلية الآداب", "dept": "قسم المكتبات والمعلومات", "abstract": "قدّمت الدراسة تحليلًا للفهرسة الموضوعية للدوريات العلمية العربية، واقترحت إطارًا موحّدًا لرؤوس الموضوعات."},
+    7: {"sup": "د. نوال بنت سعد الأسمري", "year": "١٤٤٤هـ", "college": "كلية الآداب", "dept": "قسم المكتبات والمعلومات", "abstract": "قيّمت الدراسة الخدمات المرجعية الرقمية في المكتبات الأكاديمية بالمملكة، وبيّنت أثرها في رضا المستفيدين."},
+    8: {"sup": "د. يحيى بن محمد آل عائض", "year": "١٤٤٤هـ", "college": "كلية الآداب", "dept": "قسم المخطوطات", "abstract": "عالجت الدراسة الفهرسة الوصفية للمخطوطات العربية النادرة عبر دراسة تطبيقية على مجموعة مختارة من المخطوطات."},
+    9: {"sup": "د. عمر بن صالح الزهراني", "year": "١٤٤٣هـ", "college": "كلية علوم الحاسب", "dept": "قسم نظم المعلومات", "abstract": "درست العلاقة بين نظم إدارة المحتوى الرقمي وكفاءة استرجاع المعلومات في البيئات الأكاديمية."},
+}
+
+
+@functools.lru_cache(maxsize=1)
+def _records_font_css() -> str:
+    """Inline the woff2 subsets the records view needs as base64 @font-face rules.
+
+    Keeps the component offline-first: the component iframe is served from a
+    different path than the main app, so it can't reach app/static/fonts/ — we
+    embed the bytes directly instead of adding a Google Fonts CDN import.
+    """
+    fonts = [
+        ("IBM Plex Sans Arabic", 400, "ibmplexsansarabic-400-arabic.woff2"),
+        ("IBM Plex Sans Arabic", 400, "ibmplexsansarabic-400-latin.woff2"),
+        ("IBM Plex Sans Arabic", 500, "ibmplexsansarabic-500-arabic.woff2"),
+        ("IBM Plex Sans Arabic", 500, "ibmplexsansarabic-500-latin.woff2"),
+        ("IBM Plex Sans Arabic", 600, "ibmplexsansarabic-600-arabic.woff2"),
+        ("IBM Plex Sans Arabic", 600, "ibmplexsansarabic-600-latin.woff2"),
+        ("IBM Plex Sans Arabic", 700, "ibmplexsansarabic-700-arabic.woff2"),
+        ("IBM Plex Mono", 500, "ibmplexmono-500-latin.woff2"),
+        ("IBM Plex Mono", 600, "ibmplexmono-600-latin.woff2"),
+    ]
+    base = Path(__file__).parent / "static" / "fonts"
+    rules = []
+    for family, weight, fname in fonts:
+        fpath = base / fname
+        if not fpath.exists():
+            continue  # graceful fallback to system sans if a subset is missing
+        b64 = base64.b64encode(fpath.read_bytes()).decode("ascii")
+        rules.append(
+            f"@font-face{{font-family:'{family}';font-style:normal;font-weight:{weight};"
+            f"font-display:swap;src:url(data:font/woff2;base64,{b64}) format('woff2');}}"
+        )
+    return "".join(rules)
+
+
+# The records stylesheet — a curated, self-contained copy of the design bundle's
+# records/modal styles (light + dark). No Google Fonts @import (offline-first).
+_RECORDS_CSS = r"""
+:root{
+  --gold:rgb(193,136,53); --gold-light:rgb(208,158,86); --gold-dark:rgb(166,113,38);
+  --gold-deep:rgb(120,80,24); --gold-tint:#f4ead6; --gold-line:rgba(166,113,38,.32);
+  --green:rgb(34,67,41); --green-bright:rgb(27,131,84); --green-soft:#ecf4ee; --green-line:rgba(27,131,84,.36);
+  --red:rgb(148,38,40); --red-soft:#f7ece9;
+  --page:#f7f3e8; --page-2:#fdfbf3; --card:#fffefb; --field:#fffdf8;
+  --ink:rgb(38,40,44); --ink-700:rgb(64,66,70); --ink-600:rgb(96,94,86); --ink-400:rgb(150,144,130);
+  --line:#e4ddca; --line-soft:#ece6d6;
+  --sh-card:0 1px 2px rgba(60,44,16,.05),0 18px 48px -22px rgba(70,52,20,.30);
+  --sh-field-focus:0 0 0 3px rgba(27,131,84,.13);
+  --sh-btn:0 8px 20px -10px rgba(166,113,38,.7),0 1px 0 rgba(255,255,255,.25) inset;
+  --r-card:18px; --r-field:11px; --r-pill:999px;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;background:var(--page);color:var(--ink);font-family:'IBM Plex Sans Arabic',sans-serif;-webkit-font-smoothing:antialiased;}
+/* position:relative anchors the absolutely-positioned modal to the document;
+   overflow-x hidden guards against a stray horizontal scrollbar in the frame. */
+body{padding:24px 8px;position:relative;overflow-x:hidden;}
+.sadu{height:13px;background:conic-gradient(from -45deg at 50% 0,var(--green) 0 90deg,transparent 90deg 360deg),repeating-linear-gradient(90deg,transparent 0 7px,var(--gold) 7px 8px,transparent 8px 15px,var(--red) 15px 16px,transparent 16px 22px);background-size:22px 13px,22px 13px;background-position:0 0,11px 0;background-repeat:repeat-x;position:relative;}
+.sadu::after{content:"";position:absolute;inset:0;background:conic-gradient(from 135deg at 50% 100%,var(--gold) 0 90deg,transparent 90deg 360deg);background-size:22px 13px;background-position:11px 0;background-repeat:repeat-x;opacity:.9;}
+.sadu--thin{height:8px;background-size:16px 8px,16px 8px;background-position:0 0,8px 0;}
+.sadu--thin::after{background-size:16px 8px;background-position:8px 0;}
+.card{max-width:1080px;margin:0 auto;background:var(--card);border-radius:var(--r-card);box-shadow:var(--sh-card);border:1px solid var(--line-soft);overflow:hidden;}
+.card-body{padding:40px 44px 46px;}
+.sec-head{text-align:center;margin:0 0 8px;font-size:26px;font-weight:700;color:var(--red);letter-spacing:-.2px;}
+.sec-head::before,.sec-head::after{content:"◆";display:inline-block;vertical-align:3px;font-size:9px;color:var(--gold);opacity:.85;}
+.sec-head::before{margin-inline-end:14px;}.sec-head::after{margin-inline-start:14px;}
+.sec-sub{text-align:center;margin:0 auto 30px;max-width:640px;font-size:14px;color:var(--ink-600);line-height:1.7;}
+.btn{font-family:inherit;font-size:16px;font-weight:600;border:none;cursor:pointer;border-radius:var(--r-pill);padding:13px 30px;display:inline-flex;align-items:center;gap:10px;transition:all .16s ease;}
+.btn svg{width:20px;height:20px;}
+.btn--primary{background:linear-gradient(180deg,var(--gold-light),var(--gold));color:#fff;box-shadow:var(--sh-btn);}
+.btn--primary:hover{background:linear-gradient(180deg,var(--gold),var(--gold-dark));transform:translateY(-1px);}
+.btn--primary svg{fill:#fff;}
+.btn--ghost{background:transparent;color:var(--ink-600);border:1.5px solid var(--line);}
+.btn--ghost:hover{border-color:var(--gold);color:var(--gold-dark);background:#fffdf6;}
+.btn--sm{font-size:14px;padding:10px 20px;}.btn--sm svg{width:17px;height:17px;}
+.rec-summary{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-bottom:28px;}
+.stat{display:inline-flex;align-items:baseline;gap:8px;padding:9px 17px;border-radius:var(--r-pill);background:var(--page-2);border:1px solid var(--line-soft);font-size:13px;color:var(--ink-600);font-weight:500;}
+.stat b{font-family:'IBM Plex Mono',monospace;font-size:16px;font-weight:600;color:var(--ink);}
+.stat--gold{border-color:var(--gold-line);}.stat--gold b{color:var(--gold-dark);}
+.stat--green{border-color:var(--green-line);}.stat--green b{color:var(--green-bright);}
+.stat--red{border-color:rgba(148,38,40,.3);}.stat--red b{color:var(--red);}
+.rec-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-bottom:20px;}
+.rec-search{position:relative;flex:1 1 280px;min-width:220px;}
+.rec-search svg{position:absolute;inset-inline-start:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;stroke:var(--ink-400);pointer-events:none;}
+.rec-search input{width:100%;font-family:inherit;font-size:14.5px;color:var(--ink);background:var(--field);border:1.5px solid var(--line);border-radius:var(--r-field);padding:11px 16px;padding-inline-start:42px;}
+.rec-search input::placeholder{color:#cfc8b6;}
+.rec-search input:hover{border-color:var(--gold-line);}
+.rec-search input:focus{outline:none;background:#fff;border-color:var(--green-bright);box-shadow:var(--sh-field-focus);}
+.rec-filters{display:flex;flex-wrap:wrap;gap:8px;}
+.chip{font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;padding:8px 15px;border-radius:var(--r-pill);border:1.5px solid var(--line);background:transparent;color:var(--ink-600);transition:all .15s ease;}
+.chip:hover{border-color:var(--gold-line);color:var(--gold-dark);}
+.chip.active{background:var(--gold-tint);border-color:var(--gold-line);color:var(--gold-dark);}
+.chip--green.active{background:var(--green-soft);border-color:var(--green-line);color:var(--green-bright);}
+.chip--red.active{background:var(--red-soft);border-color:rgba(148,38,40,.35);color:var(--red);}
+.rec-spacer{flex:1 1 auto;}
+.rec-table-wrap{border:1px solid var(--line);border-radius:14px;overflow-x:auto;}
+.rec-table{width:100%;min-width:680px;border-collapse:collapse;font-size:14px;}
+.rec-table thead th{background:var(--page-2);text-align:start;font-size:12px;font-weight:600;color:var(--ink-400);letter-spacing:.3px;padding:13px 16px;border-bottom:1px solid var(--line);white-space:nowrap;}
+.rec-table tbody td{padding:14px 16px;border-bottom:1px solid var(--line-soft);vertical-align:middle;color:var(--ink-700);}
+.rec-table tbody tr:last-child td{border-bottom:none;}
+.rec-table tbody tr{transition:background .13s ease;cursor:pointer;}
+.rec-table tbody tr:hover{background:var(--page-2);}
+.rec-table tbody tr.is-failed:hover{background:var(--red-soft);}
+.c-date{width:118px;white-space:nowrap;}
+.date-main{display:block;font-weight:600;color:var(--ink);font-size:13.5px;}
+.date-sub{display:block;font-size:11.5px;color:var(--ink-400);font-family:'IBM Plex Mono',monospace;margin-top:2px;}
+.c-title{width:42%;}
+.ttl{display:block;max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500;color:var(--ink);}
+.c-title .err-line{display:block;max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px;color:var(--red);font-weight:400;margin-top:3px;}
+.c-author{white-space:nowrap;color:var(--ink-600);}
+.c-mid{white-space:nowrap;}
+.mid{font-family:'IBM Plex Mono',monospace;font-size:12.5px;font-weight:500;color:var(--green-bright);direction:ltr;display:inline-block;}
+.mid--none{color:var(--ink-400);}
+.c-status{white-space:nowrap;}
+.c-act{width:1%;white-space:nowrap;text-align:end;}
+.badge{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;padding:5px 12px;border-radius:var(--r-pill);border:1px solid transparent;white-space:nowrap;}
+.badge::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;}
+.badge--extracted{background:var(--gold-tint);color:var(--gold-dark);border-color:var(--gold-line);}
+.badge--submitted{background:var(--green-soft);color:var(--green-bright);border-color:var(--green-line);}
+.badge--failed{background:var(--red-soft);color:var(--red);border-color:rgba(148,38,40,.28);}
+.retry-btn{display:inline-flex;align-items:center;gap:6px;font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer;padding:7px 13px;border-radius:var(--r-pill);border:1.5px solid var(--line);background:transparent;color:var(--ink-600);transition:all .14s ease;white-space:nowrap;}
+.retry-btn svg{width:15px;height:15px;}
+.retry-btn:hover{border-color:var(--red);color:var(--red);background:var(--red-soft);}
+.rec-empty{display:none;flex-direction:column;align-items:center;gap:12px;text-align:center;padding:64px 20px 60px;}
+.card.is-empty .rec-table-wrap{display:none;}
+.card.is-empty .rec-empty{display:flex;}
+.card.is-empty-filter [data-goto-catalog]{display:none;}
+.empty-ic{width:88px;height:88px;border-radius:50%;background:var(--page-2);border:1px solid var(--line);display:grid;place-items:center;}
+.empty-ic svg{width:44px;height:44px;stroke:var(--ink-400);}
+.empty-title{font-size:18px;font-weight:700;color:var(--ink-700);}
+.empty-sub{font-size:13.5px;color:var(--ink-400);font-weight:300;max-width:380px;line-height:1.8;}
+.rec-empty .btn{margin-top:8px;}
+/* The frame is tall and does not scroll, so the modal is positioned ABSOLUTELY
+   within the component (JS anchors the dialog to the clicked row) rather than
+   fixed-centred in a multi-thousand-px "viewport". The overlay still covers the
+   whole component (JS sets .rec-modal height to the full document height). */
+.rec-modal{position:absolute;inset-inline:0;top:0;z-index:50;display:block;}
+.rec-modal[hidden]{display:none;}
+.rec-modal__overlay{position:absolute;inset:0;background:rgba(30,20,6,.5);backdrop-filter:blur(2px);animation:rmFade .18s ease;}
+/* max-height is a fixed px value, NOT vh — vh would resolve against the tall frame. */
+.rec-modal__dialog{position:absolute;inset-inline:0;margin-inline:auto;width:min(560px,calc(100% - 48px));max-height:560px;display:flex;flex-direction:column;overflow:hidden;background:var(--card);border:1px solid var(--line-soft);border-radius:var(--r-card);box-shadow:0 30px 80px -30px rgba(20,12,2,.7);animation:rmPop .2s ease;}
+@keyframes rmFade{from{opacity:0;}to{opacity:1;}}
+@keyframes rmPop{from{opacity:0;transform:translateY(10px) scale(.98);}to{opacity:1;transform:none;}}
+.rec-modal__head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:22px 26px 14px;}
+.rm-head-txt{display:flex;flex-direction:column;gap:12px;align-items:flex-start;}
+.rm-head-txt h3{margin:0;font-size:20px;font-weight:700;color:var(--red);}
+.rm-close{width:34px;height:34px;flex:0 0 auto;border-radius:50%;border:1px solid var(--line);background:transparent;cursor:pointer;display:grid;place-items:center;color:var(--ink-400);transition:all .14s ease;}
+.rm-close svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;}
+.rm-close:hover{border-color:var(--gold);color:var(--gold-dark);background:var(--gold-tint);}
+.rec-modal__body{padding:6px 26px 18px;overflow-y:auto;flex:1 1 auto;min-height:0;}
+.rm-row{display:flex;flex-direction:column;gap:5px;padding:13px 0;border-bottom:1px solid var(--line-soft);}
+.rm-row:last-child{border-bottom:none;}
+.rm-row .k{font-size:12px;font-weight:600;color:var(--ink-400);letter-spacing:.3px;}
+.rm-row .v{font-size:15px;color:var(--ink);font-weight:500;line-height:1.7;}
+.rm-row .v.mid{font-family:'IBM Plex Mono',monospace;color:var(--green-bright);direction:ltr;align-self:flex-start;}
+.rm-row .v.err{color:var(--red);font-weight:400;}
+.rm-row .v--muted{color:var(--ink-400);font-weight:400;}
+.rec-modal__foot{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:16px 26px;border-top:1px solid var(--line-soft);background:var(--page-2);}
+.rm-more{margin-top:10px;display:inline-flex;align-items:center;gap:8px;font-family:inherit;font-size:13.5px;font-weight:600;color:var(--gold-dark);background:transparent;border:none;cursor:pointer;padding:6px 0;}
+.rm-more svg{width:16px;height:16px;transition:transform .2s ease;}
+.rm-more.open svg{transform:rotate(180deg);}
+.rm-content{margin-top:4px;border-top:1px dashed var(--line);}
+.rm-content[hidden]{display:none;}
+.rm-field{position:relative;padding:13px 0;border-bottom:1px solid var(--line-soft);}
+.rm-field:last-child{border-bottom:none;}
+.rm-field .k{display:block;font-size:12px;font-weight:600;color:var(--ink-400);margin-bottom:5px;}
+.rm-field .v{display:block;font-size:14.5px;color:var(--ink);font-weight:500;line-height:1.85;padding-inline-end:36px;}
+.rm-copy{position:absolute;top:8px;inset-inline-end:0;width:30px;height:30px;border:none;background:transparent;border-radius:8px;cursor:pointer;display:grid;place-items:center;color:var(--ink-400);transition:all .14s ease;}
+.rm-copy svg{width:15px;height:15px;fill:currentColor;}
+.rm-copy:hover{background:var(--gold-tint);color:var(--gold-dark);}
+.rm-copy.copied{color:var(--green-bright);background:var(--green-soft);}
+/* dark theme */
+html[data-theme="dark"]{
+  --gold-dark:rgb(233,191,126);--gold-tint:rgba(216,168,98,.16);--gold-line:rgba(233,191,126,.32);
+  --green-bright:rgb(83,206,145);--green-soft:rgba(83,206,145,.14);--green-line:rgba(83,206,145,.42);
+  --red-soft:rgba(232,152,146,.16);
+  --page:#1e1b18;--page-2:#262320;--card:#2f2b26;--field:#3a352e;
+  --ink:rgb(244,239,229);--ink-700:rgb(224,217,204);--ink-600:rgb(206,199,186);--ink-400:rgb(170,162,148);
+  --line:#4a443b;--line-soft:#3d382f;
+  --sh-card:0 1px 2px rgba(0,0,0,.35),0 24px 64px -26px rgba(0,0,0,.66);
+  --sh-field-focus:0 0 0 3px rgba(83,206,145,.22);
+}
+html[data-theme="dark"] .sec-head{color:rgb(245,240,230);}
+html[data-theme="dark"] .stat{background:#211e1b;}
+html[data-theme="dark"] .stat--red{border-color:rgba(232,152,146,.4);}html[data-theme="dark"] .stat--red b{color:rgb(233,153,147);}
+html[data-theme="dark"] .rec-search input:focus{background:var(--field);}
+html[data-theme="dark"] .rec-search input::placeholder{color:#6f675a;}
+html[data-theme="dark"] .rec-table thead th{background:#211e1b;}
+html[data-theme="dark"] .rec-table tbody tr:hover{background:#332f29;}
+html[data-theme="dark"] .rec-table tbody tr.is-failed:hover{background:rgba(232,152,146,.1);}
+html[data-theme="dark"] .badge--failed{color:rgb(233,153,147);border-color:rgba(232,152,146,.4);}
+html[data-theme="dark"] .chip--red.active{color:rgb(233,153,147);border-color:rgba(232,152,146,.4);background:rgba(232,152,146,.14);}
+html[data-theme="dark"] .c-title .err-line{color:rgb(233,153,147);}
+html[data-theme="dark"] .retry-btn:hover{border-color:rgb(233,153,147);color:rgb(233,153,147);background:rgba(232,152,146,.12);}
+html[data-theme="dark"] .empty-ic{background:#211e1b;}
+html[data-theme="dark"] .rec-modal__overlay{background:rgba(0,0,0,.62);}
+html[data-theme="dark"] .rm-head-txt h3{color:rgb(245,240,230);}
+html[data-theme="dark"] .rec-modal__foot{background:#211e1b;}
+html[data-theme="dark"] .rm-row .v.err{color:rgb(233,153,147);}
+html[data-theme="dark"] .rm-copy:hover{color:var(--gold-dark);}
+"""
+
+# The records markup (card + modal), lifted from the design bundle.
+_RECORDS_MARKUP = r"""
+<div class="card" data-records>
+  <div class="sadu"></div>
+  <div class="card-body">
+    <h2 class="sec-head">سجلّ العناصر المُفهرَسة</h2>
+    <p class="sec-sub">جميع الكتب والرسائل التي فُهرِست عبر الأداة. تابِع حالة كل عنصر، وأعِد محاولة ما فشل، وصدّر السجل عند الحاجة.</p>
+    <div class="rec-summary" data-summary></div>
+    <div class="rec-toolbar">
+      <div class="rec-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="text" data-search placeholder="ابحث بعنوان الرسالة أو اسم المؤلف…" aria-label="بحث">
+      </div>
+      <div class="rec-filters" data-filters>
+        <button class="chip active" data-filter="all" type="button">الكل</button>
+        <button class="chip" data-filter="today" type="button">اليوم</button>
+        <button class="chip chip--gold" data-filter="extracted" type="button">بانتظار الإرسال</button>
+        <button class="chip chip--green" data-filter="submitted" type="button">مُرسَل</button>
+        <button class="chip chip--red" data-filter="failed" type="button">فشل</button>
+      </div>
+      <span class="rec-spacer"></span>
+      <button class="btn btn--ghost btn--sm" data-export type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10"/><path d="m8 11 4 4 4-4"/><path d="M5 19h14"/></svg>
+        تصدير CSV
+      </button>
+    </div>
+    <div class="rec-table-wrap" data-table></div>
+    <div class="rec-empty" data-empty>
+      <div class="empty-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13h4l2 3h4l2-3h4"/><path d="M5 5h14l2 8v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4z"/></svg></div>
+      <div class="empty-title" data-empty-title>لا توجد عناصر مُفهرَسة بعد</div>
+      <div class="empty-sub" data-empty-sub>ابدأ بفهرسة أول مرجع من صفحة «فهرسة جديدة»، وستظهر جميع العناصر هنا.</div>
+    </div>
+  </div>
+  <div class="sadu sadu--thin"></div>
+</div>
+<div class="rec-modal" data-modal hidden>
+  <div class="rec-modal__overlay" data-modal-close></div>
+  <div class="rec-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="recModalTitle">
+    <div class="sadu"></div>
+    <div class="rec-modal__head">
+      <div class="rm-head-txt"><span class="rm-status badge" data-rm-status></span><h3 id="recModalTitle">تفاصيل العملية</h3></div>
+      <button class="rm-close" data-modal-close type="button" aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="rec-modal__body" data-rm-body></div>
+    <div class="rec-modal__foot" data-rm-foot></div>
+  </div>
+</div>
+"""
+
+# The records behaviour — adapted from the bundle's IIFE #2 (nav/theme/dup removed;
+# only the records table, filters, search, modal, retry and CSV export remain).
+# MOCK DATA — TODO: wire in Step 11 (real rows from get_all_records()).
+_RECORDS_JS = r"""
+(function(){
+  "use strict";
+  function toAr(n){return String(n).replace(/[0-9]/g,function(d){return "٠١٢٣٤٥٦٧٨٩"[d];});}
+  var records=document.querySelector("[data-records]");
+  var tableHost=records.querySelector("[data-table]");
+  var summaryHost=records.querySelector("[data-summary]");
+  var searchInput=records.querySelector("[data-search]");
+  var emptyTitle=records.querySelector("[data-empty-title]");
+  var emptySub=records.querySelector("[data-empty-sub]");
+  var LABEL={extracted:"مُستخرَج",submitted:"مُرسَل",failed:"فشل"};
+  var TITLE={extracted:"استُخرج، لم يُرسل بعد",submitted:"أُرسل إلى مداد بنجاح",failed:"فشل الإرسال"};
+  /* Mock data is injected from Python (see _MOCK_RECORDS/_MOCK_CONTENT) so the
+     initial frame height can be derived from the row count.
+     TODO: wire in Step 11 — swap the Python source for get_all_records(). */
+  var DATA=__RECORDS_DATA__;
+  var CONTENT=__RECORDS_CONTENT__;
+  var COPY_SVG='<svg viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>';
+  var CHEV_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+  var contentMap={};
+  var filter="all",query="";
+  /* ---- self-sizing: one scroll context (the page), never an inner scrollbar ----
+     Streamlit's component iframe is same-origin (sandbox allows allow-same-origin),
+     so the component can measure its own content and resize its own frame. This
+     beats a fixed Python height because client-side filtering/search changes the
+     row count AFTER render — a static height would leave a gap or clip. The Python
+     height stays as the initial value / fallback if frameElement is unreachable. */
+  var _syncRAF=null;
+  /* Measure the BODY's own box, not documentElement.scrollHeight: scrollHeight is
+     never less than the frame's clientHeight, so it can only ever grow the frame —
+     filtering down to fewer rows would leave a tall empty gap. body height is
+     content-driven (no height:100% anywhere), so it shrinks as well as grows. */
+  function contentHeight(){
+    return Math.max(200, Math.ceil(document.body.getBoundingClientRect().height));
+  }
+  function syncHeight(){
+    try{
+      var fe=window.frameElement; if(!fe) return;
+      var h=contentHeight();
+      if(Math.abs(parseFloat(fe.style.height||0)-h)>1){
+        fe.style.height=h+"px"; fe.style.minHeight=h+"px";
+        if(fe.parentElement) fe.parentElement.style.height=h+"px";
+      }
+    }catch(e){}
+  }
+  function scheduleSync(){
+    if(_syncRAF) cancelAnimationFrame(_syncRAF);
+    _syncRAF=requestAnimationFrame(syncHeight);
+  }
+  if(window.ResizeObserver){ new ResizeObserver(scheduleSync).observe(document.body); }
+  window.addEventListener("load", scheduleSync);
+  window.addEventListener("resize", scheduleSync);
+  function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+  function matches(r){
+    if(filter==="today"&&!r.today)return false;
+    if(filter!=="all"&&filter!=="today"&&r.status!==filter)return false;
+    if(query){var q=query.trim();if(r.title.indexOf(q)===-1&&r.author.indexOf(q)===-1)return false;}
+    return true;
+  }
+  function stat(label,n,cls){return '<span class="stat '+cls+'">'+label+' <b>'+toAr(n)+'</b></span>';}
+  function render(){
+    var count=function(f){return DATA.filter(f).length;};
+    summaryHost.innerHTML=
+      stat("اليوم",count(function(r){return r.today;}),"")+
+      stat("بانتظار الإرسال",count(function(r){return r.status==="extracted";}),"stat--gold")+
+      stat("فشل",count(function(r){return r.status==="failed";}),"stat--red")+
+      stat("مُرسَل",count(function(r){return r.status==="submitted";}),"stat--green");
+    var rows=DATA.filter(matches);
+    if(!rows.length){
+      records.classList.add("is-empty");
+      if(!DATA.length){records.classList.remove("is-empty-filter");emptyTitle.textContent="لا توجد عناصر مُفهرَسة بعد";emptySub.textContent="ابدأ بفهرسة أول مرجع من صفحة «فهرسة جديدة»، وستظهر جميع العناصر هنا.";}
+      else{records.classList.add("is-empty-filter");emptyTitle.textContent="لا توجد عناصر مطابقة";emptySub.textContent="جرّب تعديل كلمة البحث أو اختيار مرشّح آخر.";}
+      tableHost.innerHTML="";scheduleSync();return;
+    }
+    records.classList.remove("is-empty");
+    var html='<table class="rec-table"><thead><tr><th class="c-date">التاريخ</th><th class="c-title">العنوان</th><th class="c-author">المؤلف</th><th class="c-mid">رقم مداد</th><th class="c-status">الحالة</th><th class="c-act"></th></tr></thead><tbody>';
+    rows.forEach(function(r){
+      var mid=r.midad?'<span class="mid">'+esc(r.midad)+'</span>':'<span class="mid mid--none" title="لم يُرسل بعد">—</span>';
+      var err=(r.status==="failed"&&r.error)?'<span class="err-line" title="'+esc(r.error)+'">'+esc(r.error)+'</span>':'';
+      var act=(r.status==="failed")?'<button class="retry-btn" data-retry-id="'+r.id+'" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v5h-5"/></svg>إعادة المحاولة</button>':'';
+      html+='<tr data-id="'+r.id+'" class="'+(r.status==="failed"?"is-failed":"")+'"><td class="c-date"><span class="date-main">'+esc(r.dm)+'</span><span class="date-sub">'+esc(r.ds)+'</span></td><td class="c-title"><span class="ttl" title="'+esc(r.title)+'">'+esc(r.title)+'</span>'+err+'</td><td class="c-author">'+esc(r.author)+'</td><td class="c-mid">'+mid+'</td><td class="c-status"><span class="badge badge--'+r.status+'" title="'+TITLE[r.status]+'">'+LABEL[r.status]+'</span></td><td class="c-act">'+act+'</td></tr>';
+    });
+    tableHost.innerHTML=html+'</tbody></table>';
+    scheduleSync();   /* row count changed (filter/search) → resize the frame */
+  }
+  records.querySelectorAll("[data-filter]").forEach(function(b){
+    b.addEventListener("click",function(){filter=b.getAttribute("data-filter");records.querySelectorAll("[data-filter]").forEach(function(x){x.classList.toggle("active",x===b);});render();});
+  });
+  searchInput.addEventListener("input",function(){query=searchInput.value;render();});
+  function get(id){return DATA.filter(function(r){return r.id===id;})[0];}
+  tableHost.addEventListener("click",function(e){
+    var btn=e.target.closest("[data-retry-id]");
+    if(btn){e.stopPropagation();var rec=get(+btn.getAttribute("data-retry-id"));if(rec){rec.status="extracted";rec.error=null;render();}return;}
+    var tr=e.target.closest("tbody tr[data-id]");
+    if(tr)openDetail(+tr.getAttribute("data-id"), tr);
+  });
+  var modal=document.querySelector("[data-modal]");
+  var rmStatus=modal.querySelector("[data-rm-status]");
+  var rmBody=modal.querySelector("[data-rm-body]");
+  var rmFoot=modal.querySelector("[data-rm-foot]");
+  var openId=null;
+  function rowKV(k,v,raw){return '<div class="rm-row"><span class="k">'+k+'</span>'+(raw?v:'<span class="v">'+v+'</span>')+'</div>';}
+  function closeModal(){modal.hidden=true;openId=null;scheduleSync();}
+  /* Anchor the dialog to the clicked row. With a tall, non-scrolling frame the old
+     position:fixed centring would place the dialog in the middle of the WHOLE frame
+     (possibly thousands of px away from the row, or off-screen). We position it
+     absolutely at the row's offset instead, clamped inside the document. */
+  var lastAnchorTop=0;
+  function placeDialog(anchorEl){
+    var docH=contentHeight();
+    modal.style.height=docH+"px";
+    if(anchorEl){
+      var rect=anchorEl.getBoundingClientRect();
+      lastAnchorTop=rect.top+(window.scrollY||window.pageYOffset||0);
+    }
+    var dlg=modal.querySelector(".rec-modal__dialog");
+    dlg.style.top="0px";
+    var dh=dlg.offsetHeight;
+    var top=lastAnchorTop-24;
+    top=Math.max(12,Math.min(top,Math.max(12,docH-dh-12)));
+    dlg.style.top=top+"px";
+  }
+  function openDetail(id, anchorEl){
+    var r=get(id);if(!r)return;openId=id;
+    rmStatus.className="rm-status badge badge--"+r.status;rmStatus.textContent=LABEL[r.status];rmStatus.title=TITLE[r.status];
+    var b="";
+    b+=rowKV("العنوان",esc(r.title));
+    b+=rowKV("التاريخ",esc(r.dm+(r.ds?" · "+r.ds:"")));
+    b+=rowKV("رقم مداد",r.midad?'<span class="v mid">'+esc(r.midad)+'</span>':'<span class="v v--muted">لم يُرسل بعد</span>',true);
+    if(r.status==="failed"&&r.error)b+=rowKV("سبب الفشل",'<span class="v err">'+esc(r.error)+'</span>',true);
+    var c=CONTENT[id]||{};
+    var fields=[["title","العنوان الكامل",r.title],["author","اسم المؤلف",r.author],["supervisor","اسم المشرف",c.sup||"—"],["year","السنة",c.year||"—"],["college","الكلية",c.college||"—"],["dept","القسم",c.dept||"—"],["abstract","الملخّص",c.abstract||"—"]];
+    contentMap={};var cont="";
+    fields.forEach(function(fd){contentMap[fd[0]]=fd[2];cont+='<div class="rm-field"><span class="k">'+fd[1]+'</span><span class="v">'+esc(fd[2])+'</span><button class="rm-copy" data-fkey="'+fd[0]+'" title="نسخ" type="button">'+COPY_SVG+'</button></div>';});
+    b+='<button class="rm-more" data-rm-more type="button">'+CHEV_SVG+' عرض المحتوى الكامل للحقول (٧)</button>';
+    b+='<div class="rm-content" data-rm-content hidden>'+cont+'</div>';
+    rmBody.innerHTML=b;
+    var f="";
+    if(r.status==="failed")f+='<button class="btn btn--primary btn--sm" data-rm-retry type="button">إعادة المحاولة</button>';
+    if(r.status==="extracted")f+='<button class="btn btn--primary btn--sm" data-rm-submit type="button">إرسال إلى Midad</button>';
+    if(r.status==="submitted"&&r.midad)f+='<button class="btn btn--ghost btn--sm" data-rm-copy type="button">نسخ رقم مداد</button>';
+    f+='<span class="rec-spacer"></span><button class="btn btn--ghost btn--sm" data-modal-close type="button">إغلاق</button>';
+    rmFoot.innerHTML=f;modal.hidden=false;
+    placeDialog(anchorEl);   /* position near the clicked row, then resize the frame */
+    scheduleSync();
+  }
+  modal.addEventListener("click",function(e){
+    if(e.target.closest("[data-modal-close]")||e.target.classList.contains("rec-modal__overlay")){closeModal();return;}
+    var more=e.target.closest("[data-rm-more]");
+    if(more){var cont=modal.querySelector("[data-rm-content]");cont.hidden=!cont.hidden;more.classList.toggle("open",!cont.hidden);return;}
+    var fcp=e.target.closest("[data-fkey]");
+    if(fcp){var val=contentMap[fcp.getAttribute("data-fkey")];if(val&&navigator.clipboard)navigator.clipboard.writeText(val).catch(function(){});fcp.classList.add("copied");setTimeout(function(){fcp.classList.remove("copied");},1200);return;}
+    var r=get(openId);if(!r)return;
+    if(e.target.closest("[data-rm-retry]")){r.status="extracted";r.error=null;render();openDetail(openId);}
+    else if(e.target.closest("[data-rm-submit]")){r.status="submitted";r.midad="MIDAD-2026-0"+(4420+r.id);render();openDetail(openId);}
+    else if(e.target.closest("[data-rm-copy]")){var cb=e.target.closest("[data-rm-copy]");if(r.midad&&navigator.clipboard)navigator.clipboard.writeText(r.midad).catch(function(){});cb.textContent="تم النسخ ✓";setTimeout(function(){cb.textContent="نسخ رقم مداد";},1300);}
+  });
+  document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!modal.hidden)closeModal();});
+  function csvCell(v){v=String(v==null?"":v);if(/[",\n\r]/.test(v))v='"'+v.replace(/"/g,'""')+'"';return v;}
+  records.querySelector("[data-export]").addEventListener("click",function(){
+    var head=["created_at","title","author","midad_record_id","status","error"];
+    var lines=[head.join(",")];
+    DATA.forEach(function(r){lines.push([r.created_at,r.title,r.author,r.midad||"",r.status,r.error||""].map(csvCell).join(","));});
+    var blob=new Blob(["﻿"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
+    var url=URL.createObjectURL(blob);var a=document.createElement("a");a.href=url;a.download="library-records.csv";document.body.appendChild(a);a.click();document.body.removeChild(a);
+    setTimeout(function(){URL.revokeObjectURL(url);},1000);
+  });
+  render();
+})();
+"""
+
+
+# Initial-height model for the records component, derived from the row count so it
+# keeps working when Step 11 swaps in real rows. Calibrated against the measured
+# rendered content; deliberately a slight OVER-estimate, because with scrolling
+# disabled an under-estimate would clip (the in-frame ResizeObserver corrects it to
+# the exact height on load either way — this is just the pre-JS/fallback value).
+_REC_CHROME_PX = 400     # heading + summary strip + toolbar + table header
+_REC_ROW_PX = 68         # one table row
+_REC_ERRLINE_PX = 18     # failed rows carry an extra error line
+_REC_PAD_PX = 40         # body padding + card bottom sadu
+_REC_MIN_PX = 640        # floor, so the empty state is never clipped
+
+
+def _records_height(records: list[dict]) -> int:
+    """Derive the component's initial height from the actual row count."""
+    failed = sum(1 for r in records if r.get("status") == "failed")
+    total = (
+        _REC_CHROME_PX
+        + len(records) * _REC_ROW_PX
+        + failed * _REC_ERRLINE_PX
+        + _REC_PAD_PX
+    )
+    return max(_REC_MIN_PX, total)
+
+
+def _render_records(theme: str) -> None:
+    """Embed the self-contained, mock records page (theme passed in via data-theme).
+
+    Rendered at FULL height with scrolling disabled so the page is the only scroll
+    context — no nested iframe scrollbar. The component resizes its own frame to its
+    content (see syncHeight in the JS); the Python height below is the initial value
+    and the fallback.
+    """
+    theme_attr = ' data-theme="dark"' if theme == "dark" else ""
+    # TODO: wire in Step 11 — feed real rows here instead of the mock constants.
+    records, content = _MOCK_RECORDS, _MOCK_CONTENT
+    script = (
+        _RECORDS_JS
+        .replace("__RECORDS_DATA__", json.dumps(records, ensure_ascii=False))
+        .replace("__RECORDS_CONTENT__", json.dumps(content, ensure_ascii=False))
+    )
+    doc = (
+        "<!doctype html><html lang='ar' dir='rtl'" + theme_attr + ">"
+        "<head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'>"
+        "<style>" + _records_font_css() + _RECORDS_CSS + "</style></head>"
+        "<body>" + _RECORDS_MARKUP + "<script>" + script + "</script></body></html>"
+    )
+    components_html(doc, height=_records_height(records), scrolling=False)
 
 
 # ===========================================================================
@@ -798,22 +1877,16 @@ def _render_review(done: bool) -> None:
 # ===========================================================================
 def _save_and_continue() -> None:
     """Persist the reviewed record to SQLite and move to the done state."""
-    # Build the operator-approved dict from the LIVE field values.
     final = {
         "title": st.session_state.get("f_title") or None,
         "author": st.session_state.get("f_author") or None,
         "supervisor": st.session_state.get("f_supervisor") or None,
-        # Year is free-text here (may include "هـ"); stored as the operator left it.
         "year": st.session_state.get("f_year") or None,
         "college": st.session_state.get("f_college") or None,
         "department": st.session_state.get("f_department") or None,
         "abstract": st.session_state.get("f_abstract") or None,
         "language": LANG_BACK.get(st.session_state.get("f_language", "عربي"), "arabic"),
     }
-    # The raw extraction is persisted as extracted_json. It intentionally includes
-    # the `year_converted` metadata flag (set in extraction.py) — kept as provenance
-    # so the future records/history page (V2 Step 11) can show that a year was an
-    # approximate Gregorian→Hijri conversion, not a value printed on the document.
     extracted = st.session_state.get("extracted", {})
 
     try:
@@ -841,6 +1914,9 @@ def _reset() -> None:
             "error",
             "_copy_key",
             "year_converted",
+            "null_fields",
+            "copied_snapshot",
+            "show_dup",
         ):
             del st.session_state[key]
     st.session_state.screen = "upload"
@@ -851,13 +1927,11 @@ def _reset() -> None:
 def _handle_copy() -> None:
     """If a copy button was clicked, copy that field's live value to the clipboard.
 
-    Uses pyperclip, which writes to the OS clipboard of the machine running the
-    app. That is correct for this LOCAL desktop tool — the Streamlit server and
-    the operator's browser are the same machine. (An earlier in-browser JS
-    approach failed silently because clipboard writes from Streamlit's sandboxed
-    component iframe are blocked without a user gesture.) The value is read from
-    session_state on the rerun the click triggered, so it reflects the latest
-    edits the operator made before copying.
+    Uses pyperclip, which writes to the OS clipboard of the machine running the app
+    — correct for this LOCAL desktop tool. The copied value is snapshotted so the
+    field's 'نُسِخ ✓' memory (V2 Step 15) can tell whether the value has since
+    changed. Called at the START of the review render so the clicked field shows
+    its copied state within the same run.
     """
     key = st.session_state.pop("_copy_key", None)
     if not key:
@@ -865,6 +1939,7 @@ def _handle_copy() -> None:
     value = st.session_state.get(key, "") or ""
     try:
         pyperclip.copy(value)
+        st.session_state.setdefault("copied_snapshot", {})[key] = value
         st.toast("تم النسخ ✓", icon="✅")
     except Exception as exc:  # noqa: BLE001 — clipboard backend unavailable
         st.toast(f"تعذّر النسخ: {exc}", icon="⚠️")
@@ -879,16 +1954,16 @@ def _ensure_state() -> None:
     st.session_state.setdefault("pending_extract", False)
     st.session_state.setdefault("uploader_nonce", 0)
     st.session_state.setdefault("error", None)
+    st.session_state.setdefault("copied_snapshot", {})
+    st.session_state.setdefault("null_fields", set())
 
 
 def _ensure_warm() -> None:
     """Warm the GPU model once per session so the first extraction isn't a cold start.
 
-    Step 20: on the GPU server it is the COLD START (loading the 32B model), not
-    generation, that risks the proxy's 120s timeout. We pay it ONCE here, at startup,
-    with a cheap text-only ping. Guarded by `warm_done` so it does not re-fire on
-    every Streamlit rerun. On failure (e.g. the pod is stopped) it records a flag so
-    main() can show a clear Arabic message instead of failing mid-extraction.
+    (Unchanged from before — presentation-only step.) On the GPU server it is the
+    COLD START (loading the 32B model), not generation, that risks the proxy's 120s
+    timeout. We pay it ONCE here with a cheap text-only ping, guarded by warm_done.
     """
     if st.session_state.get("warm_done"):
         return
@@ -910,7 +1985,11 @@ def main() -> None:
         page_icon="📖",
         layout="wide",
     )
-    _inject_css()
+
+    # Resolve theme + view first (drive the CSS and the routing below).
+    theme = _get_theme()
+    view = _get_view()
+    _inject_css(theme)
     _ensure_state()
 
     # Stage 6 storage must exist before anything else.
@@ -919,28 +1998,50 @@ def main() -> None:
     except database.DatabaseError as exc:
         st.error(f"تعذّر تهيئة قاعدة البيانات: {exc}")
 
-    _render_header()
+    # Chrome: bronze top bar + slim two-view nav.
+    _render_topbar(theme)
+    _render_subnav(view, MOCK_RECORD_COUNT)
 
-    # Step 20: warm the GPU model once at startup so the operator's first real
-    # extraction is not a multi-minute cold start. If the server is unreachable
-    # (e.g. the pod is stopped), tell the operator plainly in Arabic.
+    # Warm the GPU model once at startup (only matters for the catalog workflow).
     _ensure_warm()
-    if st.session_state.get("warm_error"):
-        st.markdown(
-            '<div class="lt-alert lt-alert-err">⚠️ السيرفر غير متاح — يرجى تشغيل الـ pod أولاً.</div>',
-            unsafe_allow_html=True,
-        )
 
-    active_step = 2 if st.session_state.screen in ("review", "done") else 1
-    _render_steps(active_step)
-
-    # Route to the right body for the current state.
-    if st.session_state.pending_extract:
-        _run_extraction_flow()
-    elif st.session_state.screen == "upload":
-        _render_upload()
+    if view == "records":
+        # Records view — self-contained mock component (see _render_records).
+        _render_records(theme)
     else:
-        _render_review(done=st.session_state.screen == "done")
+        # Catalog view — the real upload → extract → review → done workflow.
+        if st.session_state.get("warm_error"):
+            st.markdown(
+                '<div class="lt-alert-err" style="margin-top:24px">⚠️ السيرفر غير متاح — يرجى تشغيل الـ pod أولاً.</div>',
+                unsafe_allow_html=True,
+            )
+        with st.container(key="lt_card"):
+            st.markdown('<div class="sadu"></div>', unsafe_allow_html=True)
+            active_step = 2 if st.session_state.screen in ("review", "done") else 1
+            _render_stepper(active_step)
+            # Panels live in a REAL padded container (not a markdown-wrapped div,
+            # which does not nest Streamlit widgets) so the upload slots / review
+            # form get horizontal breathing room from the card edge (Bug 3). The
+            # sadu bands and the stepper stay full-width, outside this container.
+            with st.container(key="lt_body"):
+                # V2 Step 13: a SINGLE shared st.empty() slot holds whichever catalog
+                # screen is active. Because upload/extracting/review all render into
+                # this one slot (never as separate lt_body siblings), the extraction
+                # run replaces the whole upload subtree atomically before it blocks —
+                # so the disabled extract button + helper text can't linger as a
+                # "ghost" under the spinner during the multi-minute wait.
+                body_slot = st.empty()
+                if st.session_state.pending_extract:
+                    _run_extraction_flow(body_slot)
+                elif st.session_state.screen == "upload":
+                    with body_slot.container():
+                        _render_upload()
+                else:
+                    with body_slot.container():
+                        _render_review(done=st.session_state.screen == "done")
+            st.markdown('<div class="sadu sadu--thin"></div>', unsafe_allow_html=True)
+
+    _render_footer(theme)
 
 
 # Streamlit runs this module top-to-bottom with __name__ == "__main__".
