@@ -631,6 +631,54 @@ headers = {
 
 ---
 
+### Step 23 — Local single-account login + account settings page
+> **Sequencing:** Follows Step 22. Branch: `step-23-local-auth`. Like Steps 21 and 22, this section is written and committed **before** any code. The visual design comes from a separate Claude Design session (same workflow as Step 22: design bundle → review → hand to Claude Code), so this section deliberately defines **rules, architecture, and constraints only** — no layout, color, or component decisions. Those belong to the design bundle.
+
+**⚠️ This step amends `CLAUDE.md`.** `CLAUDE.md` §2 ("Explicitly Out of Scope — DO NOT BUILD") currently lists *"User authentication / multi-user accounts. Single-user local tool **for now**."* That "for now" marks it as a **scoping decision, not a principle** (unlike DDC, which is "deferred entirely", or cloud APIs, which are "forbidden"). Step 23 revises it deliberately and in the open. `CLAUDE.md` must be updated in the same branch: §2 to remove/qualify the auth exclusion with the reasoning below, and §4 to add the `users` table. **This is the first time a V2 step edits `CLAUDE.md`'s prohibitions — treat that edit with the same diff discipline as any other doc change.**
+
+**Goal:** Add a **local, single-account** login gate plus an account settings page. The login is a front-door lock so the employee's own SQLite records aren't casually opened by whoever sits at the machine — nothing more. Credentials live locally in the same SQLite database; there is no server, no sync, no network involvement.
+
+**Why it matters:** The tool is deployed on a shared library desktop. Today, anyone who opens the app sees every catalogued record. A simple username/password gate restores basic ownership of the employee's own work. It also finally gives the Step 6 topbar chip a real value — that chip was deliberately left as an honest `مستخدم غير مسجّل` placeholder precisely because no login existed yet, with a code comment reserving it for exactly this feature.
+
+**🔒 Honest-security framing (Step 6 principle applies literally here).** This is **a lock on a door, not a safe.** The SQLite file sits unencrypted on disk; anyone with file access to the machine can read everything regardless of the login. The UI must **never** imply the data is encrypted, protected, or secure — no "بياناتك محمية" copy, no shield iconography that overclaims. This constraint binds the design session too, not just the code.
+
+**Locked decisions (agreed before writing this section — do not re-litigate mid-implementation):**
+- **One account per device.** Not multi-user. The person who sets up the machine owns it and its records.
+- **Therefore `records` is NOT modified.** No `user_id` column, no foreign key, no migration of existing rows. With a single account, every record belongs to it by definition; a column holding one constant value forever would be dead weight and would violate CLAUDE.md §4's explicit *"keep it simple"*. **This also means `save_record()`'s signature does not change, so `eval/run_eval.py` and every other caller are untouched** — an important safety property, since a required new parameter would have broken the eval harness.
+- **Password hashing via `hashlib.scrypt`** (Python standard library). No new dependency — this satisfies §9's "pin direct deps" by not adding one at all. **Plaintext storage is forbidden.**
+- **First-run creates the account.** No account row in `users` → the app shows account creation (display name, username, password + confirm) → then logs straight in. On every later run, it shows login. No permanent "create account" button, no self-registration.
+- **Session lives in `session_state` only.** The employee re-authenticates after a browser refresh. Accepted as a known trade-off: a persistent cookie needs a component/dependency and this is an all-day single-session tool. **Cookie-based persistence is explicitly recorded as a V3 candidate** — see below.
+- **The password is never displayed.** Not on the settings page, not anywhere. A correctly-hashed password is mathematically unrecoverable; if any screen could show it, that would prove it was stored reversibly and that anyone opening the DB file could read it. Settings offers **change password** (current + new + confirm), not "show password". This was an explicit correction to the original request and is binding on the design.
+- **An admin reset path is MANDATORY, not optional:** `scripts/reset_password.py`, run locally on the machine. Local-only + properly hashed = a forgotten password is **unrecoverable by design**, which would permanently lock a library employee out of their own records. This script must ship *with* the step, not be discovered as a gap after the first incident.
+
+**Scope discipline — what this step does NOT do:** no multi-user accounts, no roles/permissions, no server-side auth, no cookie persistence, no email/SMS recovery, no password-strength policy beyond a sane minimum, no per-record ownership filtering (there is only one owner). Anything beyond a local single-account gate is out of scope; flag it, don't build it.
+
+**Exact change (shape — the design bundle defines appearance, not this section):**
+- **`core/database.py`**: add a `users` table — `id`, `username` (unique), `password_hash`, `display_name`, `created_at`. Add the small function set it needs (create the account, fetch it, verify a password, update display name, update password hash). `records` and all its existing functions stay exactly as they are.
+- **Auth gate in the app layer**: before the catalog/records views render, resolve one of three states — *no account exists* → account creation; *account exists, not authenticated* → login; *authenticated* → the app as it is today. The existing `data-view` navigation and the whole Step 22 workflow must be unchanged once past the gate.
+- **Settings screen**: display name (editable), username (display only), change password. Reachable from the topbar user chip, which becomes interactive.
+- **Topbar chip**: the Step 6 honest placeholder `مستخدم غير مسجّل` is replaced by the real signed-in display name. **This is a deliberate revision of a prior decision, and it is now honest to do so** — the chip was a placeholder *because* there was no login; there is one now.
+- **`scripts/reset_password.py`**: the local admin reset path described above.
+- Do NOT touch: the extraction pipeline (`core/extraction.py`, `core/image_processing.py`), `config.py`'s engine settings, the eval harness, or the records/catalog view logic beyond gating access to them.
+
+**How to test before moving on:**
+- Fresh install (empty `users` table) → account creation appears → creating an account logs straight in.
+- Restart the app → login screen appears; wrong credentials are rejected with a clear Arabic error; correct credentials get in.
+- Refresh mid-session → login is required again (expected, documented — not a bug).
+- Settings: display name change persists; **no screen anywhere displays the password**; change-password requires the current password and takes effect on the next login.
+- `scripts/reset_password.py` recovers access on a machine whose password was forgotten.
+- Inspect the DB: `password_hash` is a real scrypt hash, never plaintext.
+- The whole catalog → extract → review → done flow and the records view behave exactly as they did in Step 22 once authenticated.
+- `pytest` green; the eval harness still runs untouched (proving `records`/`save_record` really weren't disturbed).
+
+**STATUS: ⏳ NOT STARTED.** Architecture and constraints agreed and locked (above). The Claude Design session for the three screens (account creation, login, settings) has **not** happened yet; it produces a design bundle that is then handed to Claude Code, exactly as in Step 22. Branch `step-23-local-auth` to be created from an updated `v2` after Step 22's merge.
+
+**Ordering:** After Step 22. Placed before Step 11 by preference, **not by dependency** — because records are not scoped per user, Step 11 could equally run first. (An earlier draft of this plan assumed auth *must* precede Step 11 so records could be filtered by `user_id`; the one-account-per-device decision removed that constraint entirely.)
+
+**V3 candidates recorded here so they aren't lost:** cookie-based session persistence (so a refresh doesn't force re-login); multi-user accounts with per-record ownership (would reintroduce `user_id` on `records`); and syncing accounts/records to a university server. None of these are V2 work.
+
+---
+
 ### Step 11 — Add a records/history page (tracking + duplicate detection)
 **Goal:** Surface the data that `get_all_records()` already stores, completing the "tracking and analysis" goal from CLAUDE.md and enabling duplicate detection.
 
