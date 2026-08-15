@@ -17,12 +17,17 @@ the per-field copy buttons are the manual path into Midad. The UI is Arabic and
 rendered right-to-left; all heavy logic lives in the `core` package so this
 Streamlit layer stays a thin, replaceable shell.
 
-STATUS: V2 Step 22 — "Huna Aseer" visual identity (design overhaul + Tier 3.5
-absorption). PRESENTATION LAYER ONLY: this rework changes how the app LOOKS and
-pure-UI behaviour. It does NOT touch the backend, DB schema, extraction, OCR, or
-config engine settings — every `core.*` / `database.*` / `extraction.*` call
-below is preserved exactly as before. The records page is built VISUALLY with
-mock data (marked "TODO: wire in Step 11"); it is not connected to any endpoint.
+STATUS: V2 Step 23 — local single-account login, on top of Step 22's "Huna
+Aseer" visual identity. Step 23 adds an auth gate (account creation on first
+run, login afterwards) plus an account-settings modal opened from the top-bar
+user chip; everything past the gate is Step 22 behaviour, unchanged. The
+extraction pipeline, config engine settings and the `records` table are all
+untouched. The records page is still VISUAL-ONLY mock data (marked "TODO: wire
+in Step 11"); it is not connected to any endpoint.
+
+🔒 The login is a LOCK ON A DOOR, NOT A SAFE: the SQLite file is unencrypted on
+disk, so anyone with file access to the machine can read every record regardless
+of it. No screen may imply the catalogued data is encrypted or protected.
 """
 
 from __future__ import annotations
@@ -44,7 +49,7 @@ from PIL import Image, ImageOps
 from streamlit.components.v1 import html as components_html
 
 import config
-from core import database, extraction, image_processing
+from core import auth, database, extraction, image_processing
 
 # How long each status line is shown before advancing to the next; the last line
 # is held until the model finishes (the real duration is unknown, so we don't loop).
@@ -349,14 +354,9 @@ html, body, [data-testid="stAppViewContainer"], .stApp { background: $page !impo
   padding-inline-start: 20px; margin-inline-start: 4px;
   border-inline-start: 1px solid rgba(255,255,255,.3); line-height: 1.4;
 }
-.lt-user { display: flex; align-items: center; justify-content: flex-end; gap: 11px; font-size: 13.5px; color: #fff; }
-.lt-user .meta { display: flex; flex-direction: column; line-height: 1.35; text-align: start; }
-.lt-user .meta b { font-weight: 600; font-size: 13px; }
-.lt-user .meta span { font-size: 11px; opacity: .82; font-weight: 300; }
-.lt-user .av {
-  width: 37px; height: 37px; border-radius: 50%; background: rgba(255,255,255,.2);
-  border: 1.5px solid rgba(255,255,255,.75); display: grid; place-items: center; font-size: 14px;
-}
+/* NOTE: the old static `.lt-user` chip markup was replaced in V2 Step 23 by a
+   real Streamlit button (see .st-key-user_chip in the auth section below), so
+   its rules were removed rather than left as dead CSS. */
 /* theme toggle = a Streamlit button restyled into the round bronze-bar icon,
    pushed to the inline-end of its column so it sits just before the user chip. */
 .st-key-theme_toggle { display: flex; align-items: center; justify-content: flex-end; }
@@ -604,15 +604,253 @@ html, body, [data-testid="stAppViewContainer"], .stApp { background: $page !impo
 .lt-contact-label { font-size: 11px; color: $ink400; font-weight: 500; }
 .lt-contact-mail { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; color: $gold_dark; text-decoration: none; font-weight: 600; direction: ltr; }
 .lt-contact-mail svg { width: 18px; height: 18px; fill: currentColor; }
-.lt-foot-bar { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; padding: 15px 24px; border-top: 1px solid $line_soft; font-size: 12.5px; color: $ink400; font-weight: 300; }
+/* ink-600 + !important: this line sits on the page surface and must stay
+   readable in dark mode regardless of Streamlit's own markdown text color. */
+.lt-foot-bar { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; padding: 15px 24px; border-top: 1px solid $line_soft; font-size: 12.5px; color: $ink600 !important; font-weight: 300; }
 .lt-foot-bar .ver { font-family: 'IBM Plex Mono', monospace; font-weight: 500; }
 .lt-foot-bar .dot { opacity: .6; }
+
+/* ============================================================
+   AUTH LAYER (V2 Step 23) — account creation / login gate + settings.
+   Additive: every value below comes from the existing theme tokens; no new
+   colors are introduced. Before a session exists the top bar, sub-nav and
+   footer are simply NOT rendered (see _render_auth_gate), so there is no dead
+   chrome to grey out — the gate is the whole page.
+   ============================================================ */
+/* The gate card. The reference centres it with `place-items:center` inside a
+   full-viewport fixed overlay; Streamlit renders in normal flow, so the
+   equivalent (a full-height, vertically-centred column) is applied to the block
+   container by _render_auth_gate's scoped stylesheet — see _GATE_LAYOUT_CSS.
+   Card metrics below are the reference's .auth-card / .auth-body values. */
+.st-key-lt_auth_card {
+  max-width: 436px; margin: 0 auto; background: $card;
+  border: 1px solid $line_soft; border-radius: 18px; box-shadow: $sh_card; overflow: hidden;
+}
+.st-key-lt_auth_body { padding: 38px 44px 34px; }
+
+/* centered brand lockup (glyph + wordmark) — reference gap 15 / margin 26 */
+.lt-auth-brand { display: flex; flex-direction: column; align-items: center; gap: 15px; margin-bottom: 26px; }
+.lt-auth-brand .glyph {
+  width: 58px; height: 58px; border-radius: 16px; background: $gold_tint;
+  display: grid; place-items: center; box-shadow: inset 0 0 0 1px $gold_line;
+}
+.lt-auth-brand .glyph svg { width: 28px; height: 28px; }
+.lt-auth-word { display: flex; flex-direction: column; align-items: center; line-height: 1; gap: 6px; }
+/* Wordmark in the brand's bronze tone. NOTE: the reference bundle actually
+   specifies `color: var(--green)` here, and --green is NOT redefined for dark
+   mode — so the reference itself renders this deep green on a dark card, i.e.
+   near-invisible. Bronze is the deliberate call (approved in review): it matches
+   the glyph and the "UNIVERSITY LIBRARY" line beneath it, and gold-dark IS
+   theme-aware (light rgb(166,113,38) / dark rgb(233,191,126)), so it stays
+   legible in both. */
+.lt-auth-word .ar { font-weight: 700; font-size: 25px; color: $gold_dark; letter-spacing: .4px; }
+.lt-auth-word .en { font-weight: 500; font-size: 9.5px; letter-spacing: 3.5px; color: $gold_dark; opacity: .9; direction: ltr; }
+
+/* panel heading */
+.lt-auth-head { text-align: center; margin-bottom: 26px; }
+.lt-auth-head h1 { margin: 0 0 8px; font-size: 22px; font-weight: 700; color: $sec_head !important; letter-spacing: -.2px; }
+.lt-auth-head p { margin: 0 auto; max-width: 320px; font-size: 13.5px; color: $ink600 !important; font-weight: 400; line-height: 1.7; }
+
+/* calm error banner for wrong credentials (never says WHICH field was wrong) */
+.lt-auth-alert {
+  display: flex; align-items: flex-start; gap: 11px; background: $red_soft;
+  border: 1px solid $err_color; border-inline-start: 4px solid $err_color;
+  border-radius: 12px; padding: 13px 15px; margin-bottom: 18px;
+  animation: lt-authshake .3s ease;
+}
+@keyframes lt-authshake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-4px)} 75%{transform:translateX(4px)} }
+.lt-auth-alert .ai svg { width: 20px; height: 20px; fill: $err_color; flex: 0 0 auto; }
+.lt-auth-alert .at { font-size: 13px; color: $ink700; font-weight: 400; line-height: 1.6; }
+.lt-auth-alert .at b { color: $err_color; font-weight: 700; }
+
+/* field-level helper / error text under an input */
+.lt-af-msg { font-size: 11.5px; line-height: 1.5; color: $ink400; font-weight: 400; margin: 5px 2px 0; }
+.lt-af-msg.err { color: $err_color; }
+.lt-auth-label { font-size: 13px; font-weight: 600; color: $ink700; margin: 0 2px 6px; }
+
+/* honest framing note — plain text, no shield/lock iconography, no claim that
+   the catalogued data is encrypted (it is not: the SQLite file is plaintext) */
+.lt-auth-note {
+  margin-top: 20px; padding-top: 18px; border-top: 1px solid $line_soft;
+  display: flex; align-items: flex-start; gap: 9px;
+  font-size: 11.5px; color: $ink600; font-weight: 400; line-height: 1.65;
+}
+.lt-auth-note svg { width: 15px; height: 15px; flex: 0 0 auto; margin-top: 1px; stroke: $ink400; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+/* ink-600 (not ink-400) so the version line stays legible on the dark page. */
+.lt-auth-foot { max-width: 436px; margin: 22px auto 0; text-align: center; font-size: 12px; color: $ink600 !important; font-weight: 300; }
+.lt-auth-foot .ver { font-family: 'IBM Plex Mono', monospace; letter-spacing: .3px; }
+.lt-auth-foot .dot { opacity: .55; margin: 0 8px; }
+
+/* Device-level theme toggle.
+   The reference floats it in the viewport corner with `inset-inline-end: 24px`.
+   Ported literally that lands it at the TOP-LEFT here, because this app is RTL
+   and in RTL the inline-END edge IS the left one — it read as a stray control
+   unrelated to the card. Instead it sits in flow, in the card's own 436px
+   column, aligned to the card's inline-START (the right edge in RTL) so it
+   reads as belonging to the card — matching where the signed-in top bar keeps
+   its own toggle. No fixed positioning, so nothing can overlap the card. */
+.st-key-auth_theme {
+  max-width: 436px; margin: 0 auto 10px; display: flex;
+  justify-content: flex-start; width: 100%;
+}
+.st-key-auth_theme button {
+  width: 42px; height: 42px; min-height: 42px; border-radius: 50% !important; padding: 0 !important;
+  background: $card !important; border: 1.5px solid $line !important; color: $gold_dark !important;
+  font-size: 17px !important; line-height: 1 !important;
+}
+.st-key-auth_theme button p { font-size: 17px !important; }
+
+/* username reads left-to-right even inside the RTL layout */
+.st-key-cell_a_c_user input, .st-key-cell_a_l_user input {
+  direction: ltr; text-align: start; font-family: 'IBM Plex Mono', monospace;
+  letter-spacing: .3px; font-size: 14.5px !important;
+}
+
+/* ============================================================
+   Dark-legibility audit (V2 Step 23 polish).
+   .streamlit/config.toml pins base="light" with a fixed dark textColor, so any
+   text STREAMLIT renders itself (rather than our own markup) stays near-black in
+   dark mode and disappears against the dark surfaces. Our own classes are safe
+   because their tokens flip per theme; these are the remaining leaks, routed to
+   the theme ink tokens. In light mode the tokens are effectively the same
+   near-black, so light is visually unchanged.
+   ============================================================ */
+/* model warm-up line: "جارٍ تجهيز النموذج على الخادم…" */
+[data-testid="stSpinner"], [data-testid="stSpinner"] * { color: $ink !important; }
+/* widget labels Streamlit draws itself (e.g. the duplicate-preview toggle) */
+[data-testid="stWidgetLabel"], [data-testid="stWidgetLabel"] * { color: $ink700 !important; }
+/* The settings dialog's own title. Streamlit renders it as a <p> inside a
+   markdown container in the dialog header — NOT as an h1/h2/h3 — so a heading
+   selector misses it and it kept the config's light textColor (#1E2A25),
+   i.e. near-black on the dark dialog. Verified in-browser. */
+div[data-testid="stDialog"] h1, div[data-testid="stDialog"] h2,
+div[data-testid="stDialog"] h3 { color: $ink !important; }
+div[data-testid="stDialog"] div[role="dialog"] > div > div > [data-testid="stMarkdownContainer"] p {
+  color: $ink !important;
+}
+
+/* Password fields: Streamlit ships its own reveal button INSIDE the field
+   wrapper, so with the border on the <input> that button sat stranded OUTSIDE
+   the bordered box (measured in-browser: wrapper 548-878, input 584-878, button
+   at 548). Fixed the way the reference does it — `.pw-reveal { position:absolute;
+   inset-inline-end:8px }` + `input.has-trail { padding-inline-end:44px }`: the
+   input keeps its border and the button floats INSIDE it. (Re-hosting the border
+   on the wrapper was tried first and left the field 14px narrower than its
+   neighbours, because the wrapper does not span the full column.)
+   :has() scopes this to password fields, so every other input in the app stays
+   exactly as Step 22 left it. */
+/* Streamlit reserves 14px of padding on the OUTER wrapper to make room for its
+   reveal button; with the button positioned absolutely that reservation just
+   makes the password field 14px narrower than its neighbours. */
+.stTextInput div[data-baseweb="input"]:has(input[type="password"]) { padding: 0 !important; }
+.stTextInput div[data-baseweb="base-input"]:has(input[type="password"]) {
+  position: relative; background: transparent !important; border: none !important;
+}
+.stTextInput div[data-baseweb="base-input"]:has(input[type="password"]) input {
+  width: 100% !important; padding-inline-end: 44px !important;
+}
+.stTextInput div[data-baseweb="base-input"]:has(input[type="password"]) button {
+  position: absolute; inset-inline-end: 8px; top: 50%; transform: translateY(-50%);
+  z-index: 2; background: transparent !important; border: none !important;
+  color: $ink400 !important;
+}
+.stTextInput div[data-baseweb="base-input"]:has(input[type="password"]) button:hover {
+  color: $gold_dark !important;
+}
+
+/* ---- settings dialog (st.dialog, styled to match the .rec-modal shell) ---- */
+/* Reference .rec-modal__dialog is `width: min(560px, calc(100% - 48px))`. */
+div[data-testid="stDialog"] div[role="dialog"] {
+  background: $card; border: 1px solid $line_soft; border-radius: 18px;
+  box-shadow: 0 30px 80px -30px rgba(20,12,2,.7); overflow: hidden;
+  width: min(560px, calc(100% - 48px)) !important; max-width: 560px !important;
+}
+/* Focus state inside the dialog. .streamlit/config.toml still carries the V1
+   primaryColor #0E7C66 (a DEEP green) and that is what BaseWeb paints the focus
+   ring with — on the dark field surface it reads as almost black. Force the
+   theme's own green, which is the brightened rgb(83,206,145) in dark mode and
+   the standard rgb(27,131,84) in light, so the focus state is visible in both.
+   :focus-within covers the BaseWeb wrapper that actually draws the ring. */
+div[data-testid="stDialog"] .stTextInput input { border-color: $line !important; }
+div[data-testid="stDialog"] .stTextInput input:focus,
+div[data-testid="stDialog"] .stTextInput div[data-baseweb="input"]:focus-within,
+div[data-testid="stDialog"] .stTextInput div[data-baseweb="base-input"]:focus-within {
+  border-color: $green_bright !important; box-shadow: $sh_field_focus !important; outline: none !important;
+}
+/* Same correction for the gate's own inputs (login / account creation). */
+.st-key-lt_auth_body .stTextInput input:focus,
+.st-key-lt_auth_body .stTextInput div[data-baseweb="input"]:focus-within {
+  border-color: $green_bright !important; box-shadow: $sh_field_focus !important; outline: none !important;
+}
+.lt-set-sec { padding: 4px 0 2px; }
+/* Section heading: ink-700 so it reads as a heading, not a faint caption.
+   (The reference uses ink-400 here, which is too light on both surfaces.) */
+.lt-set-sec h4 { margin: 0 0 5px; font-size: 12.5px; font-weight: 700; letter-spacing: .3px; color: $ink700 !important; }
+/* Helper text: ink-600 rather than ink-400 — ink-400 on the card is ~2.9:1 in
+   light, below any readable threshold for 12.5px text. Weight 400 (not 300)
+   also stops the thin Arabic strokes washing out on the dark surface. */
+.lt-set-sec .desc { margin: 0 0 12px; font-size: 12.5px; color: $ink600 !important; font-weight: 400; line-height: 1.6; }
+/* Divider: `line` instead of `line-soft` — visible in both themes without
+   becoming a heavy rule. */
+.lt-set-divider { height: 1px; background: $line; margin: 18px 0 16px; }
+/* read-only username row: the padlock here means "cannot be changed", NOT
+   "encrypted" — the copy beside it says exactly that. */
+.lt-set-readonly {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  background: $page2; border: 1px solid $line_soft; border-radius: 11px; padding: 12px 15px;
+}
+.lt-set-readonly .ro-val { font-family: 'IBM Plex Mono', monospace; font-size: 14.5px; font-weight: 500; color: $ink700; direction: ltr; }
+.lt-set-readonly .ro-lock { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: $ink400; font-weight: 400; white-space: nowrap; }
+.lt-set-readonly .ro-lock svg { width: 14px; height: 14px; stroke: $ink400; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.lt-set-ok {
+  display: flex; align-items: center; gap: 9px; background: $green_soft; border: 1px solid $green_line;
+  border-radius: 11px; padding: 11px 14px; margin-top: 10px; font-size: 13px; color: $green_bright; font-weight: 600;
+}
+
+/* Sign-out — the dialog's only footer action, in the project's red.
+   Uses the THEME-AWARE red (`err_color`: light rgb(148,38,40), dark
+   rgb(233,153,147)) rather than the flat `red` token, because `red` is not
+   redefined for dark mode and would sit almost black on the dark dialog — the
+   same trap the wordmark hit. Ghost-styled, not filled: it ends the session but
+   is not destructive, so it should read as available, not alarming. */
+.st-key-a_s_signout button {
+  color: $err_color !important; border: 1.5px solid $err_color !important;
+  background: transparent !important;
+}
+.st-key-a_s_signout button:hover {
+  color: $err_color !important; border-color: $err_color !important;
+  background: $red_soft !important; transform: translateY(-1px);
+}
+
+/* ---- top-bar user chip: now a real button that opens settings ----
+   Grid areas rebuild the design's two-line chip from a Streamlit button: the
+   label <p> is the display name, ::before is the avatar initial and ::after is
+   the username (both injected per-session as CSS content — the same technique
+   the records count badge already uses). */
+.st-key-user_chip { display: flex; align-items: center; justify-content: flex-end; }
+.st-key-user_chip .stButton { margin: 0; width: auto; }
+.st-key-user_chip button {
+  display: grid !important; grid-template-columns: auto auto; grid-template-rows: auto auto;
+  grid-template-areas: "name av" "user av"; align-items: center; gap: 0 11px;
+  background: transparent !important; border: none !important; box-shadow: none !important;
+  color: #fff !important; border-radius: 999px !important; padding: 5px 12px 5px 6px !important;
+  transition: background .15s ease;
+}
+.st-key-user_chip button:hover { background: rgba(255,255,255,.14) !important; color: #fff !important; transform: none !important; }
+.st-key-user_chip button p { grid-area: name; font-weight: 600 !important; font-size: 13px !important; text-align: start; margin: 0 !important; }
+.st-key-user_chip button::before {
+  grid-area: av; width: 37px; height: 37px; border-radius: 50%;
+  background: rgba(255,255,255,.2); border: 1.5px solid rgba(255,255,255,.75);
+  display: grid; place-items: center; font-size: 14px; font-weight: 600;
+}
+.st-key-user_chip button::after { grid-area: user; font-size: 11px; opacity: .82; font-weight: 300; text-align: start; direction: ltr; }
 
 @media (max-width: 720px) {
   .st-key-lt_body { padding: 28px 20px 32px; }
   .lt-toolname { display: none; }
-  .lt-user .meta { display: none; }
+  .st-key-user_chip button::after { display: none; }
   .lt-foot-links { margin-inline-start: 0; }
+  .st-key-lt_auth_body { padding: 28px 24px 24px; }
 }
 """)
 
@@ -699,11 +937,6 @@ def _render_topbar(theme: str) -> None:
         '<path d="M12 6.5C10.5 5 8 4.5 5 5v13c3-.5 5.5 0 7 1.5"/>'
         '<path d="M12 6.5C13.5 5 16 4.5 19 5v13c-3-.5-5.5 0-7 1.5"/></svg>'
     )
-    user_svg = (
-        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
-        'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
-        '<circle cx="12" cy="8" r="3.4"/><path d="M5 19a7 7 0 0 1 14 0"/></svg>'
-    )
     with st.container(key="lt_topbar"):
         # brand (wide, inline-start) | toggle | user — the wide brand column eats
         # the middle whitespace (the reference's flex spacer) so the toggle + user
@@ -728,17 +961,30 @@ def _render_topbar(theme: str) -> None:
             if st.button(icon, key="theme_toggle", help=label):
                 _set_theme("light" if theme == "dark" else "dark")
         with cols[2]:
-            # Honest user chip: the tool is single-user and local with no login yet
-            # (CLAUDE.md §2). We keep the "unregistered user" label rather than the
-            # design mock's fictional named user (consistent with V2 Step 6's honesty
-            # pass, which deliberately removed the fake "أمل · قسم الفهرسة" chip).
+            # V2 Step 23: the chip now carries the REAL signed-in display name and
+            # opens the account settings modal. It was an honest "مستخدم غير مسجّل"
+            # placeholder only because no login existed (V2 Step 6); one exists now,
+            # so showing the real name is the honest choice — this reaches the
+            # topbar only after the gate has authenticated (see main()).
+            account = st.session_state.get("auth_user") or {}
+            display_name = account.get("display_name", "")
+            username = account.get("username", "")
+            with st.container(key="user_chip"):
+                if st.button(display_name, key="user_chip_btn", help="حساب المستخدم والإعدادات"):
+                    st.session_state.settings_open = True
+                    st.session_state.set_name_ok = False
+                    st.session_state.set_pw_ok = False
+                    st.session_state["a_s_name"] = display_name
+                    st.rerun()
+            # The avatar initial and the username line are injected as CSS content
+            # (a Streamlit button label is plain text and cannot carry markup) —
+            # the same technique the records count badge uses.
+            initial = _css_content(display_name.strip()[:1] or "؟")
             st.markdown(
-                f"""
-                <div class="lt-user">
-                  <div class="meta"><b>مستخدم غير مسجّل</b><span>جهاز محلّي</span></div>
-                  <div class="av">{user_svg}</div>
-                </div>
-                """,
+                f"<style>"
+                f'.st-key-user_chip button::before {{ content: "{initial}"; }}'
+                f'.st-key-user_chip button::after {{ content: "{_css_content(username)}"; }}'
+                f"</style>",
                 unsafe_allow_html=True,
             )
 
@@ -1946,6 +2192,513 @@ def _handle_copy() -> None:
 
 
 # ===========================================================================
+# AUTH (V2 Step 23) — local single-account gate, three screens.
+# ---------------------------------------------------------------------------
+# 🔒 HONEST FRAMING: this is a lock on a door, not a safe. The SQLite file is
+# unencrypted on disk, so anyone with file access reads every record regardless
+# of this login. No copy or icon below may suggest the data is encrypted or
+# "protected" — the only padlock used is on the USERNAME, meaning "cannot be
+# changed", with copy that says exactly that.
+#
+# Rules enforced structurally, not just by convention:
+#   - The password is NEVER displayed. core/database.py never returns a hash to
+#     this layer, so there is nothing here that could be rendered.
+#   - Single account per device: no switcher, no account list, no sign-up link
+#     on the login screen. Sign-out ends the session; it does not switch users.
+#   - No "forgot password" flow: the note is plain text pointing at the local
+#     admin script (scripts/reset_password.py), never a link.
+#   - No "remember me": the session lives in session_state only, so a browser
+#     refresh returns to the login screen. Documented, not a bug.
+# Widget keys use the `a_` prefix — NEVER `f_`, because _reset() deletes every
+# `f_`-prefixed key and would silently wipe auth fields.
+# ===========================================================================
+AUTH_MIN_PW_TEXT = "٦ أحرف على الأقل"
+
+# Layout applied ONLY while the gate is on screen (injected by _render_auth_gate,
+# so it can never affect the signed-in app). The reference centres the auth card
+# in a full-viewport overlay via `.auth-gate { display:grid; place-items:center;
+# padding:40px 20px }`. Streamlit has no overlay to hang that on, so the same
+# result is produced by making the main block container a full-height, centred
+# column. This is the layout adaptation — the card's own metrics are the
+# reference's exact values (see .st-key-lt_auth_card / .st-key-lt_auth_body).
+_GATE_LAYOUT_CSS = """
+[data-testid="stMainBlockContainer"], .block-container {
+  min-height: 100vh; display: flex; flex-direction: column; justify-content: center;
+  padding: 40px 20px !important; max-width: 100% !important;
+}
+"""
+
+# Field-level validation messages (Arabic — operator-facing).
+_MSG_NAME_REQUIRED = "أدخل الاسم الظاهر."
+_MSG_USER_REQUIRED = "اختر اسم مستخدم."
+_MSG_USER_FORMAT = "٣ أحرف فأكثر — إنجليزية وأرقام و . _ - فقط."
+_MSG_PW_SHORT = "كلمة المرور ٦ أحرف على الأقل."
+_MSG_PW_MISMATCH = "كلمتا المرور غير متطابقتين."
+
+
+def _css_content(value: str) -> str:
+    """Escape a string for safe use inside a CSS `content: "..."` declaration."""
+    return (value or "").replace("\\", "\\\\").replace('"', '\\"')
+
+
+def _auth_field(
+    label: str,
+    key: str,
+    *,
+    password: bool = False,
+    placeholder: str = "",
+    hint: str = "",
+) -> None:
+    """One labelled auth input, with an inline hint or (when set) an error.
+
+    The error for a field lives in session_state['auth_errors'][key], so a failed
+    submit can mark individual fields without the widgets losing their values.
+    """
+    st.markdown(f'<div class="lt-auth-label">{label}</div>', unsafe_allow_html=True)
+    with st.container(key=f"cell_{key}"):
+        st.text_input(
+            label,
+            key=key,
+            label_visibility="collapsed",
+            placeholder=placeholder,
+            type="password" if password else "default",
+        )
+    # Show the field's error if it has one, otherwise its static hint.
+    error = st.session_state.get("auth_errors", {}).get(key)
+    if error:
+        st.markdown(f'<div class="lt-af-msg err">{html.escape(error)}</div>', unsafe_allow_html=True)
+    elif hint:
+        st.markdown(f'<div class="lt-af-msg">{html.escape(hint)}</div>', unsafe_allow_html=True)
+
+
+def _auth_brand() -> None:
+    """The centered glyph + wordmark lockup shown on both gate panels."""
+    book_svg = (
+        '<svg viewBox="0 0 24 24" fill="none" stroke="' + _theme_tokens(_get_theme())["gold_dark"] + '" '
+        'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
+        '<path d="M12 6.5C10.5 5 8 4.5 5 5v13c3-.5 5.5 0 7 1.5"/>'
+        '<path d="M12 6.5C13.5 5 16 4.5 19 5v13c-3-.5-5.5 0-7 1.5"/></svg>'
+    )
+    st.markdown(
+        f'<div class="lt-auth-brand"><div class="glyph">{book_svg}</div>'
+        f'<div class="lt-auth-word"><span class="ar">{WORDMARK_AR}</span>'
+        f'<span class="en">{WORDMARK_EN}</span></div></div>',
+        unsafe_allow_html=True,
+    )
+
+
+def _auth_note(text: str) -> None:
+    """The plain informational note under a gate panel (never a link)."""
+    info_svg = (
+        '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/>'
+        '<path d="M12 16v-4M12 8h.01"/></svg>'
+    )
+    st.markdown(
+        f'<p class="lt-auth-note">{info_svg}<span>{text}</span></p>', unsafe_allow_html=True
+    )
+
+
+def _render_create_panel() -> None:
+    """First run: create the device's single account, then go straight into the app."""
+    st.markdown(
+        '<div class="lt-auth-head"><h1>لنُجهّز حسابك</h1>'
+        '<p>هذه أول مرة تُفتح فيها الأداة على هذا الجهاز. أنشئ حسابك للبدء مباشرة.</p></div>',
+        unsafe_allow_html=True,
+    )
+
+    _auth_field("الاسم الظاهر", "a_c_name", placeholder="مثال: أمل القحطاني",
+                hint="هذا الاسم يظهر في أعلى الأداة.")
+    _auth_field("اسم المستخدم", "a_c_user", placeholder="amal.q",
+                hint="تستخدمه لتسجيل الدخول لاحقًا. لا يمكن تغييره بعد الإنشاء.")
+    _auth_field("كلمة المرور", "a_c_pass", password=True, placeholder=AUTH_MIN_PW_TEXT)
+    _auth_field("تأكيد كلمة المرور", "a_c_pass2", password=True,
+                placeholder="أعِد كتابة كلمة المرور")
+
+    st.markdown('<div style="height:8px"></div>', unsafe_allow_html=True)
+    if st.button("إنشاء الحساب والدخول", type="primary", use_container_width=True):
+        _submit_create()
+
+    # Honest scope statement: local only, no server, no internet account.
+    _auth_note(
+        "هذا حساب محلي واحد على هذا الجهاز، يُستخدم لفتح الأداة فقط. "
+        "لا يُرسَل إلى أي خادم، ولا يُنشئ حسابًا على الإنترنت."
+    )
+
+
+def _submit_create() -> None:
+    """Validate the creation form, create the account, and sign straight in."""
+    name = (st.session_state.get("a_c_name") or "").strip()
+    user = (st.session_state.get("a_c_user") or "").strip()
+    pw = st.session_state.get("a_c_pass") or ""
+    pw2 = st.session_state.get("a_c_pass2") or ""
+
+    # Collect every problem in one pass so the operator fixes them together.
+    errors: dict[str, str] = {}
+    if not name:
+        errors["a_c_name"] = _MSG_NAME_REQUIRED
+    if not user:
+        errors["a_c_user"] = _MSG_USER_REQUIRED
+    elif not auth.is_valid_username(user):
+        errors["a_c_user"] = _MSG_USER_FORMAT
+    if not auth.is_valid_password(pw):
+        errors["a_c_pass"] = _MSG_PW_SHORT
+    if not pw2 or pw2 != pw:
+        errors["a_c_pass2"] = _MSG_PW_MISMATCH
+
+    if errors:
+        st.session_state.auth_errors = errors
+        st.rerun()
+
+    try:
+        account = database.create_account(user, pw, name)
+    except database.DatabaseError as exc:
+        st.session_state.auth_errors = {"a_c_user": f"تعذّر إنشاء الحساب: {exc}"}
+        st.rerun()
+        return
+
+    # First run goes STRAIGHT into the app — no separate login step this time.
+    _sign_in(account)
+
+
+def _render_login_panel() -> None:
+    """Every later run: username + password, with one calm combined error."""
+    st.markdown(
+        '<div class="lt-auth-head"><h1>أهلًا بعودتك</h1>'
+        '<p>سجّل الدخول لمتابعة فهرسة المراجع.</p></div>',
+        unsafe_allow_html=True,
+    )
+
+    # One message for both causes: we never reveal WHICH half was wrong.
+    if st.session_state.get("auth_login_failed"):
+        st.markdown(
+            '<div class="lt-auth-alert" role="alert">'
+            '<span class="ai"><svg viewBox="0 0 24 24"><path d="M12 2 1 21h22L12 2zm0 6a1 1 0 0 1 1 1v5a1 1 0 0 1-2 0V9a1 1 0 0 1 1-1zm0 9.5a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5z"/></svg></span>'
+            '<span class="at"><b>تعذّر تسجيل الدخول.</b> اسم المستخدم أو كلمة المرور غير صحيحة. '
+            'تحقّق منها وحاوِل مرة أخرى.</span></div>',
+            unsafe_allow_html=True,
+        )
+
+    nonce = st.session_state.get("auth_nonce", 0)
+    _auth_field("اسم المستخدم", "a_l_user", placeholder="amal.q")
+    # The password widget is re-keyed with a nonce so a failed attempt can clear
+    # it (a fresh widget starts empty) without touching an instantiated widget's
+    # value — the same technique the uploader already uses to reset its slots.
+    _auth_field("كلمة المرور", f"a_l_pass_{nonce}", password=True, placeholder="كلمة المرور")
+
+    st.markdown('<div style="height:8px"></div>', unsafe_allow_html=True)
+    if st.button("تسجيل الدخول", type="primary", use_container_width=True):
+        _submit_login()
+
+    # Plain text, deliberately NOT a link: recovery is a local admin script.
+    _auth_note(
+        "نسيت كلمة المرور؟ يمكن لمسؤول الجهاز إعادة تعيينها محليًا "
+        "عبر scripts/reset_password.py — لا توجد استعادة عبر البريد."
+    )
+
+
+def _submit_login() -> None:
+    """Verify the credentials; on failure clear only the password field."""
+    nonce = st.session_state.get("auth_nonce", 0)
+    user = (st.session_state.get("a_l_user") or "").strip()
+    pw = st.session_state.get(f"a_l_pass_{nonce}") or ""
+
+    account = None
+    if user and pw:
+        try:
+            account = database.verify_credentials(user, pw)
+        except database.DatabaseError as exc:
+            st.session_state.auth_errors = {"a_l_user": f"تعذّر التحقق: {exc}"}
+            st.rerun()
+            return
+
+    if account is None:
+        # Bumping the nonce gives the password input a fresh (empty) widget while
+        # the username the operator typed stays put.
+        st.session_state.auth_login_failed = True
+        st.session_state.auth_nonce = nonce + 1
+        st.rerun()
+        return
+
+    _sign_in(account)
+
+
+def _sign_in(account: dict) -> None:
+    """Put the account into the session and drop the transient gate state."""
+    st.session_state.auth_user = account
+    st.session_state.auth_errors = {}
+    st.session_state.auth_login_failed = False
+    # Clear the gate's input widgets so nothing typed lingers in the session.
+    for key in list(st.session_state.keys()):
+        if key.startswith("a_c_") or key.startswith("a_l_"):
+            del st.session_state[key]
+    st.rerun()
+
+
+def _sign_out() -> None:
+    """End the session and return to the login gate.
+
+    This does NOT switch users — there is only ever one account on the device.
+    The in-progress catalog item is cleared too, so the next sign-in starts on a
+    clean upload screen rather than inheriting someone else's photos and edits.
+    """
+    _reset()
+    st.session_state.auth_user = None
+    st.session_state.settings_open = False
+    st.session_state.auth_login_failed = False
+    st.session_state.auth_errors = {}
+    st.rerun()
+
+
+def _render_auth_gate() -> bool:
+    """Render the pre-session gate. Returns True if it took over the page.
+
+    When True, main() returns immediately — which is what keeps the top bar,
+    sub-nav, footer and the GPU warm-up from rendering before a session exists.
+    Showing dead chrome (an empty user chip, a count with no data) would be
+    dishonest UI, so none of it is drawn at all.
+    """
+    if st.session_state.get("auth_user"):
+        return False
+
+    theme = _get_theme()
+
+    # Centre the card in the viewport, exactly like the reference's overlay.
+    # Scoped to this render, so the signed-in app's layout is untouched.
+    st.markdown(f"<style>{_GATE_LAYOUT_CSS}</style>", unsafe_allow_html=True)
+
+    # Device-level theme toggle: the preference is mirrored to the query string,
+    # so it survives a reload even though the SESSION deliberately does not.
+    icon = "☀️" if theme == "dark" else "🌙"
+    label = "تفعيل الوضع النهاري" if theme == "dark" else "تفعيل الوضع الليلي"
+    with st.container(key="auth_theme"):
+        if st.button(icon, key="auth_theme_toggle", help=label):
+            _set_theme("light" if theme == "dark" else "dark")
+
+    # Which panel: no account on this device yet → create it; otherwise log in.
+    try:
+        has_account = database.account_exists()
+    except database.DatabaseError as exc:
+        st.error(f"تعذّر قراءة بيانات الحساب: {exc}")
+        return True
+
+    # Reference structure: ONE sadu band at the top of the card, nothing at the
+    # bottom (unlike the main app card, which is banded top and bottom).
+    with st.container(key="lt_auth_card"):
+        st.markdown('<div class="sadu"></div>', unsafe_allow_html=True)
+        with st.container(key="lt_auth_body"):
+            _auth_brand()
+            if has_account:
+                _render_login_panel()
+            else:
+                _render_create_panel()
+
+    st.markdown(
+        f'<div class="lt-auth-foot">أداة فهرسة المكتبة<span class="dot">·</span>'
+        f'<span class="ver">الإصدار {APP_VERSION}</span></div>',
+        unsafe_allow_html=True,
+    )
+    return True
+
+
+# ---------------------------------------------------------------------------
+# Settings — a modal opened from the top-bar user chip (NOT a third nav tab).
+# st.dialog is the Streamlit-native equivalent of the design's .rec-modal shell:
+# same overlay, same close button, same Escape-to-close behaviour, and unlike an
+# HTML modal its inputs can actually be wired to the account functions.
+# ---------------------------------------------------------------------------
+def _on_settings_dismiss() -> None:
+    """Clear the open-flag when the dialog is dismissed NATIVELY.
+
+    THE BUG THIS FIXES: st.dialog's `on_dismiss` defaults to "ignore", so closing
+    the modal with the ✕, the Escape key, or a click outside is handled purely in
+    the browser — the server is never told. `settings_open` therefore stayed True
+    forever, and the NEXT rerun from any unrelated cause (the theme toggle, a nav
+    click, saving a field) re-entered `if settings_open: _settings_dialog()` and
+    the modal reappeared "by itself".
+
+    GENERAL RULE: any st.dialog whose visibility is driven by a session_state flag
+    MUST handle on_dismiss, or the flag desynchronises from what the user sees.
+    Only our own «إغلاق» button used to reset the flag, which is why closing that
+    one way behaved correctly and every other way did not.
+    """
+    st.session_state.settings_open = False
+    _close_pw_form()
+
+
+def _settings_dialog() -> None:
+    """Open the account-settings modal.
+
+    IMPORTANT — why `st.dialog` is applied HERE instead of as a module-level
+    `@st.dialog` decorator: decorating at import time makes Streamlit's AppTest
+    harness hang (the script run never completes and times out), which would
+    leave the entire auth flow untestable. Wrapping at call time is functionally
+    identical in the running app — the dialog is only ever constructed when the
+    operator actually opens settings — and keeps the app testable.
+
+    `width="small"` + the max-width rule in the stylesheet reproduce the
+    reference's `min(560px, ...)` dialog; "large" rendered it ~1280px wide.
+    """
+    st.dialog(
+        "إعدادات الحساب", width="small", on_dismiss=_on_settings_dismiss
+    )(_settings_dialog_body)()
+
+
+def _settings_dialog_body() -> None:
+    """Display name (editable), username (display only), change password, sign out."""
+    account = st.session_state.get("auth_user") or {}
+
+    # --- display name -----------------------------------------------------
+    st.markdown(
+        '<div class="lt-set-sec"><h4>الاسم الظاهر</h4>'
+        '<p class="desc">الاسم الذي يظهر في أعلى الأداة. يمكنك تغييره في أي وقت.</p></div>',
+        unsafe_allow_html=True,
+    )
+    name_cols = st.columns([3, 1], vertical_alignment="bottom")
+    with name_cols[0]:
+        with st.container(key="cell_a_s_name"):
+            st.text_input("الاسم الظاهر", key="a_s_name", label_visibility="collapsed")
+    with name_cols[1]:
+        if st.button("حفظ", key="a_s_name_save", type="primary", use_container_width=True):
+            _save_display_name()
+    if st.session_state.get("auth_errors", {}).get("a_s_name"):
+        st.markdown(
+            f'<div class="lt-af-msg err">{html.escape(st.session_state["auth_errors"]["a_s_name"])}</div>',
+            unsafe_allow_html=True,
+        )
+    if st.session_state.get("set_name_ok"):
+        st.markdown('<div class="lt-set-ok">✓ تم تحديث الاسم.</div>', unsafe_allow_html=True)
+
+    # --- username (display only) -----------------------------------------
+    lock_svg = (
+        '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/>'
+        '<path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>'
+    )
+    st.markdown('<div class="lt-set-divider"></div>', unsafe_allow_html=True)
+    st.markdown(
+        '<div class="lt-set-sec"><h4>اسم المستخدم</h4>'
+        '<p class="desc">يُحدَّد عند إنشاء الحساب ولا يمكن تغييره.</p>'
+        f'<div class="lt-set-readonly"><span class="ro-val">{html.escape(account.get("username", ""))}</span>'
+        f'<span class="ro-lock">{lock_svg}غير قابل للتغيير</span></div></div>',
+        unsafe_allow_html=True,
+    )
+
+    # --- password ---------------------------------------------------------
+    st.markdown('<div class="lt-set-divider"></div>', unsafe_allow_html=True)
+    st.markdown(
+        '<div class="lt-set-sec"><h4>كلمة المرور</h4>'
+        '<p class="desc">لا تُعرَض كلمة المرور في أي مكان — يمكنك فقط تغييرها.</p></div>',
+        unsafe_allow_html=True,
+    )
+    if not st.session_state.get("set_pw_open"):
+        if st.button("تغيير كلمة المرور", key="a_s_pw_toggle"):
+            st.session_state.set_pw_open = True
+            st.session_state.set_pw_ok = False
+            st.rerun()
+    else:
+        pw_nonce = st.session_state.get("set_pw_nonce", 0)
+        _auth_field("كلمة المرور الحالية", f"a_s_pcur_{pw_nonce}", password=True,
+                    placeholder="كلمة المرور الحالية")
+        _auth_field("كلمة المرور الجديدة", f"a_s_pnew_{pw_nonce}", password=True,
+                    placeholder=AUTH_MIN_PW_TEXT)
+        _auth_field("تأكيد كلمة المرور الجديدة", f"a_s_pnew2_{pw_nonce}", password=True,
+                    placeholder="أعِد كتابة كلمة المرور الجديدة")
+        pw_cols = st.columns(2)
+        with pw_cols[0]:
+            if st.button("حفظ كلمة المرور", key="a_s_pw_save", type="primary", use_container_width=True):
+                _save_new_password()
+        with pw_cols[1]:
+            if st.button("إلغاء", key="a_s_pw_cancel", use_container_width=True):
+                _close_pw_form()
+                st.rerun()
+    if st.session_state.get("set_pw_ok"):
+        st.markdown('<div class="lt-set-ok">✓ تم تغيير كلمة المرور.</div>', unsafe_allow_html=True)
+
+    # --- footer: sign out ------------------------------------------------
+    # Sign-out is the only action here. The bottom "إغلاق" button was removed as
+    # redundant: the dialog's own ✕ (and Escape, and clicking outside) already
+    # closes it, and all of those routes now run _on_settings_dismiss, so the
+    # open-flag is cleared whichever way the operator dismisses it.
+    st.markdown('<div class="lt-set-divider"></div>', unsafe_allow_html=True)
+    foot = st.columns([1, 1])
+    with foot[0]:
+        if st.button("تسجيل الخروج", key="a_s_signout", use_container_width=True):
+            _sign_out()
+
+
+def _close_pw_form() -> None:
+    """Collapse the change-password form and drop whatever was typed into it."""
+    st.session_state.set_pw_open = False
+    # A new nonce means brand-new (empty) password widgets next time it opens.
+    st.session_state.set_pw_nonce = st.session_state.get("set_pw_nonce", 0) + 1
+    errors = st.session_state.get("auth_errors", {})
+    st.session_state.auth_errors = {
+        k: v for k, v in errors.items() if not k.startswith("a_s_p")
+    }
+
+
+def _save_display_name() -> None:
+    """Persist an edited display name and refresh the chip."""
+    new_name = (st.session_state.get("a_s_name") or "").strip()
+    if not new_name:
+        st.session_state.auth_errors = {"a_s_name": "لا يمكن ترك الاسم فارغًا."}
+        st.rerun()
+        return
+
+    account = st.session_state.get("auth_user") or {}
+    try:
+        updated = database.update_display_name(account.get("id"), new_name)
+    except database.DatabaseError as exc:
+        st.session_state.auth_errors = {"a_s_name": f"تعذّر الحفظ: {exc}"}
+        st.rerun()
+        return
+
+    st.session_state.auth_user = updated
+    st.session_state.auth_errors = {}
+    st.session_state.set_name_ok = True
+    st.rerun()
+
+
+def _save_new_password() -> None:
+    """Validate and apply a password change (requires the current password)."""
+    nonce = st.session_state.get("set_pw_nonce", 0)
+    current = st.session_state.get(f"a_s_pcur_{nonce}") or ""
+    new = st.session_state.get(f"a_s_pnew_{nonce}") or ""
+    confirm = st.session_state.get(f"a_s_pnew2_{nonce}") or ""
+
+    errors: dict[str, str] = {}
+    if not current:
+        errors[f"a_s_pcur_{nonce}"] = "أدخل كلمة المرور الحالية."
+    if not auth.is_valid_password(new):
+        errors[f"a_s_pnew_{nonce}"] = "كلمة المرور الجديدة ٦ أحرف على الأقل."
+    if not confirm or confirm != new:
+        errors[f"a_s_pnew2_{nonce}"] = "التأكيد غير مطابق."
+    if not errors and current == new:
+        errors[f"a_s_pnew_{nonce}"] = "اختر كلمة مرور مختلفة عن الحالية."
+
+    if errors:
+        st.session_state.auth_errors = errors
+        st.rerun()
+
+    account = st.session_state.get("auth_user") or {}
+    try:
+        changed = database.change_password(account.get("id"), current, new)
+    except database.DatabaseError as exc:
+        st.session_state.auth_errors = {f"a_s_pnew_{nonce}": f"تعذّر التغيير: {exc}"}
+        st.rerun()
+        return
+
+    if not changed:
+        # Wrong current password is an ordinary user error, not a failure state.
+        st.session_state.auth_errors = {f"a_s_pcur_{nonce}": "كلمة المرور الحالية غير صحيحة."}
+        st.rerun()
+        return
+
+    _close_pw_form()
+    st.session_state.set_pw_ok = True
+    st.rerun()
+
+
+# ===========================================================================
 # State + entry point
 # ===========================================================================
 def _ensure_state() -> None:
@@ -1956,6 +2709,18 @@ def _ensure_state() -> None:
     st.session_state.setdefault("error", None)
     st.session_state.setdefault("copied_snapshot", {})
     st.session_state.setdefault("null_fields", set())
+    # Auth (V2 Step 23). `auth_user` is the whole session: present = signed in,
+    # None = the gate takes over. It is deliberately NOT persisted anywhere, so a
+    # browser refresh returns to the login screen (no "remember me", by design).
+    st.session_state.setdefault("auth_user", None)
+    st.session_state.setdefault("auth_errors", {})
+    st.session_state.setdefault("auth_login_failed", False)
+    st.session_state.setdefault("auth_nonce", 0)
+    st.session_state.setdefault("settings_open", False)
+    st.session_state.setdefault("set_pw_open", False)
+    st.session_state.setdefault("set_pw_nonce", 0)
+    st.session_state.setdefault("set_name_ok", False)
+    st.session_state.setdefault("set_pw_ok", False)
 
 
 def _ensure_warm() -> None:
@@ -1998,11 +2763,24 @@ def main() -> None:
     except database.DatabaseError as exc:
         st.error(f"تعذّر تهيئة قاعدة البيانات: {exc}")
 
+    # AUTH GATE (V2 Step 23) — resolved BEFORE any chrome is drawn. No account →
+    # account creation; account but no session → login; signed in → fall through
+    # to the app below. While the gate is up the top bar, sub-nav, footer and the
+    # GPU warm-up never execute, so nothing dead or dishonest is rendered (and we
+    # do not ping the model server for someone who cannot get in).
+    if _render_auth_gate():
+        return
+
     # Chrome: bronze top bar + slim two-view nav.
     _render_topbar(theme)
     _render_subnav(view, MOCK_RECORD_COUNT)
 
-    # Warm the GPU model once at startup (only matters for the catalog workflow).
+    # Account settings live in a modal opened from the user chip (not a nav tab).
+    if st.session_state.get("settings_open"):
+        _settings_dialog()
+
+    # Warm the GPU model once per session (only matters for the catalog workflow).
+    # Runs AFTER the gate so an unauthenticated visitor never triggers it.
     _ensure_warm()
 
     if view == "records":
