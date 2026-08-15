@@ -1,0 +1,301 @@
+/* ============================================================
+   مكتبة الجامعة — أداة الفهرسة | حسابات المستخدم
+   Account creation · Login · Settings — additive layer
+   Reuses ALL tokens from brand-refined.css. No new colors.
+   ============================================================ */
+
+/* ============================================================
+   Auth gate — stripped, branded, centered
+   (shown only before a session exists)
+   ============================================================ */
+.auth-gate {
+  position: fixed; inset: 0; z-index: 40;
+  display: grid; place-items: center;
+  padding: 40px 20px;
+  overflow-y: auto;
+  background: var(--page);
+}
+.auth-gate[hidden] { display: none; }
+/* echo the warm overhead light from the app body */
+.auth-gate::before {
+  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(130% 70% at 50% -15%, rgba(193,136,53,.12), transparent 58%),
+    radial-gradient(80% 55% at 100% 105%, rgba(148,38,40,.05), transparent 55%);
+}
+html[data-theme="dark"] .auth-gate::before {
+  background:
+    radial-gradient(130% 70% at 50% -15%, rgba(193,136,53,.16), transparent 58%),
+    radial-gradient(80% 55% at 100% 105%, rgba(148,38,40,.11), transparent 55%);
+}
+
+/* device-level theme toggle floating in the corner */
+.auth-theme {
+  position: fixed; top: 22px; inset-inline-end: 24px; z-index: 3;
+  width: 42px; height: 42px; border-radius: 50%;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  display: grid; place-items: center; cursor: pointer;
+  color: var(--gold-dark);
+  box-shadow: 0 6px 16px -10px rgba(70,46,12,.5);
+  transition: border-color .15s ease, background .15s ease, transform .15s ease;
+}
+.auth-theme:hover { border-color: var(--gold-line); transform: translateY(-1px); }
+.auth-theme svg { width: 20px; height: 20px; fill: currentColor; }
+.auth-theme .i-sun { display: none; }
+html[data-theme="dark"] .auth-theme .i-moon { display: none; }
+html[data-theme="dark"] .auth-theme .i-sun  { display: block; }
+
+.auth-card {
+  position: relative; z-index: 1;
+  width: 100%; max-width: 436px;
+  background: var(--card);
+  border-radius: var(--r-card);
+  box-shadow: var(--sh-card);
+  border: 1px solid var(--line-soft);
+  overflow: hidden;
+}
+.auth-body { padding: 38px 44px 34px; }
+
+/* centered brand lockup */
+.auth-brand { display: flex; flex-direction: column; align-items: center; gap: 15px; margin-bottom: 26px; }
+.auth-brand .glyph {
+  width: 58px; height: 58px; border-radius: 16px;
+  background: var(--gold-tint);
+  display: grid; place-items: center;
+  box-shadow: inset 0 0 0 1px var(--gold-line);
+}
+.auth-brand .glyph::before {
+  content: ""; width: 22px; height: 25px;
+  background: linear-gradient(90deg, var(--gold-dark) 0 5px, var(--gold) 5px 6px, var(--card) 6px 100%);
+  border: 1.7px solid var(--gold-dark);
+  border-radius: 2px 5px 5px 2px;
+  box-shadow: inset -3px 0 0 -2px var(--gold-line), inset -7px 0 0 -6px var(--gold-line);
+}
+.auth-word { display: flex; flex-direction: column; align-items: center; line-height: 1; gap: 6px; }
+.auth-word .ar {
+  font-family: 'Aref Ruqaa Ink', serif; font-weight: 700;
+  font-size: 30px; color: var(--green); letter-spacing: .4px;
+}
+.auth-word .en {
+  font-family: 'IBM Plex Sans Arabic', sans-serif; font-weight: 500;
+  font-size: 9.5px; letter-spacing: 3.5px; color: var(--gold-dark); opacity: .9;
+  direction: ltr;
+}
+
+.auth-head { text-align: center; margin-bottom: 26px; }
+.auth-head h1 {
+  margin: 0 0 8px; font-size: 22px; font-weight: 700; color: var(--red);
+  letter-spacing: -.2px;
+}
+html[data-theme="dark"] .auth-head h1 { color: rgb(245,240,230); }
+.auth-head p {
+  margin: 0 auto; max-width: 320px;
+  font-size: 13.5px; color: var(--ink-600); font-weight: 400; line-height: 1.7;
+  text-wrap: pretty;
+}
+
+/* ---- fields ---- */
+.auth-field { display: flex; flex-direction: column; gap: 7px; margin-bottom: 15px; }
+.auth-field > label {
+  font-size: 13px; font-weight: 600; color: var(--ink-700);
+  display: flex; align-items: center; gap: 8px;
+}
+.af-wrap { position: relative; }
+.auth-field input {
+  font-family: 'IBM Plex Sans Arabic', sans-serif;
+  font-size: 15px; color: var(--ink); width: 100%;
+  background: var(--field);
+  border: 1.5px solid var(--line);
+  border-radius: var(--r-field);
+  padding: 12px 15px;
+  transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+}
+.auth-field input::placeholder { color: #cfc8b6; }
+html[data-theme="dark"] .auth-field input::placeholder { color: #6f675a; }
+.auth-field input:hover { border-color: var(--gold-line); }
+.auth-field input:focus {
+  outline: none; background: #fff;
+  border-color: var(--green-bright); box-shadow: var(--sh-field-focus);
+}
+html[data-theme="dark"] .auth-field input:focus { background: var(--field); }
+/* username reads LTR */
+.auth-field input.mono-ltr {
+  direction: ltr; text-align: start;
+  font-family: 'IBM Plex Mono', monospace; letter-spacing: .3px; font-size: 14.5px;
+}
+/* has a reveal / trailing control */
+.auth-field input.has-trail { padding-inline-end: 44px; }
+
+/* password reveal toggle (reveals only what the user is typing) */
+.pw-reveal {
+  position: absolute; top: 50%; transform: translateY(-50%);
+  inset-inline-end: 8px;
+  width: 30px; height: 30px; border: none; cursor: pointer;
+  background: transparent; border-radius: 8px;
+  display: grid; place-items: center; color: var(--ink-400);
+  transition: color .14s ease, background .14s ease;
+}
+.pw-reveal:hover { color: var(--gold-dark); background: var(--gold-tint); }
+.pw-reveal svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.pw-reveal .i-off { display: none; }
+.pw-reveal.on .i-on { display: none; }
+.pw-reveal.on .i-off { display: block; }
+
+/* inline field-level helper / error text */
+.af-msg { font-size: 11.5px; line-height: 1.5; color: var(--ink-400); font-weight: 400; }
+.af-msg.err { color: var(--red); }
+html[data-theme="dark"] .af-msg.err { color: rgb(233,153,147); }
+.auth-field.invalid input { border-color: rgba(148,38,40,.5); }
+.auth-field.invalid input:focus { box-shadow: 0 0 0 3px rgba(148,38,40,.13); }
+html[data-theme="dark"] .auth-field.invalid input { border-color: rgba(232,152,146,.55); }
+
+/* ---- calm error banner (wrong credentials) ---- */
+.auth-alert {
+  display: none; align-items: flex-start; gap: 11px;
+  background: var(--red-soft);
+  border: 1px solid rgba(148,38,40,.26);
+  border-inline-start: 4px solid var(--red);
+  border-radius: 12px; padding: 13px 15px; margin-bottom: 20px;
+}
+.auth-alert.show { display: flex; animation: authShake .3s ease; }
+@keyframes authShake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-4px)} 75%{transform:translateX(4px)} }
+.auth-alert .ai { flex: 0 0 auto; margin-top: 1px; }
+.auth-alert .ai svg { width: 20px; height: 20px; fill: var(--red); }
+.auth-alert .at { font-size: 13px; color: var(--ink-700); font-weight: 400; line-height: 1.6; text-wrap: pretty; }
+.auth-alert .at b { color: var(--red); font-weight: 700; }
+html[data-theme="dark"] .auth-alert { border-inline-start-color: rgb(233,153,147); }
+html[data-theme="dark"] .auth-alert .ai svg { fill: rgb(233,153,147); }
+html[data-theme="dark"] .auth-alert .at b { color: rgb(233,153,147); }
+
+/* ---- actions ---- */
+.auth-actions { margin-top: 22px; }
+.auth-actions .btn { width: 100%; justify-content: center; }
+
+/* honest, plain framing (no security overclaim) */
+.auth-note {
+  margin-top: 20px; padding-top: 18px;
+  border-top: 1px solid var(--line-soft);
+  display: flex; align-items: flex-start; gap: 9px;
+  font-size: 11.5px; color: var(--ink-400); font-weight: 400; line-height: 1.65;
+  text-wrap: pretty;
+}
+.auth-note svg { width: 15px; height: 15px; flex: 0 0 auto; margin-top: 1px; stroke: var(--ink-400); fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* minimal brand line under the card */
+.auth-foot {
+  position: relative; z-index: 1;
+  margin-top: 22px; text-align: center;
+  font-size: 12px; color: var(--ink-400); font-weight: 300;
+}
+.auth-foot .ver { font-family: 'IBM Plex Mono', monospace; letter-spacing: .3px; }
+.auth-foot .foot-dot { opacity: .55; margin: 0 8px; }
+
+/* which panel is live */
+.auth-panel { display: none; }
+.auth-gate[data-mode="create"] .auth-panel--create { display: block; }
+.auth-gate[data-mode="login"]  .auth-panel--login  { display: block; }
+
+/* ============================================================
+   User chip — now a real, clickable button
+   ============================================================ */
+.topbar .user.user--btn {
+  border: none; cursor: pointer; font-family: inherit; color: #fff;
+  background: transparent; border-radius: var(--r-pill);
+  padding: 5px 6px 5px 12px; margin-inline-start: -6px;
+  transition: background .15s ease;
+}
+.topbar .user.user--btn:hover { background: rgba(255,255,255,.14); }
+.topbar .user.user--btn .meta b,
+.topbar .user.user--btn .meta span { text-align: start; }
+.topbar .user.user--btn .chev { width: 16px; height: 16px; opacity: .8; }
+.topbar .user.user--btn .chev svg { width: 16px; height: 16px; fill: #fff; }
+
+/* ============================================================
+   Settings modal — reuses .rec-modal shell
+   ============================================================ */
+.set-sec { padding: 20px 0; border-bottom: 1px solid var(--line-soft); }
+.set-sec:last-child { border-bottom: none; }
+.set-sec > h4 {
+  margin: 0 0 4px; font-size: 12px; font-weight: 700; letter-spacing: .3px;
+  color: var(--ink-400); text-transform: none;
+}
+.set-sec > .desc { margin: 0 0 15px; font-size: 12.5px; color: var(--ink-400); font-weight: 300; line-height: 1.6; }
+
+/* read-only value row (e.g. username — display only) */
+.set-readonly {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  background: var(--page-2);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-field);
+  padding: 12px 15px;
+}
+.set-readonly .ro-val {
+  font-family: 'IBM Plex Mono', monospace; font-size: 14.5px; font-weight: 500;
+  color: var(--ink-700); direction: ltr;
+}
+.set-readonly .ro-lock {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 11.5px; color: var(--ink-400); font-weight: 400; white-space: nowrap;
+}
+.set-readonly .ro-lock svg { width: 14px; height: 14px; stroke: var(--ink-400); fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* inline save row for display name */
+.set-inline { display: flex; gap: 10px; align-items: stretch; }
+.set-inline .af-wrap { flex: 1; }
+.set-inline .auth-field { margin-bottom: 0; }
+.set-inline .btn { flex: 0 0 auto; }
+
+/* the change-password disclosure */
+.set-pw-toggle {
+  display: inline-flex; align-items: center; gap: 9px;
+  font-family: inherit; font-size: 14px; font-weight: 600; color: var(--gold-dark);
+  background: transparent; border: 1.5px solid var(--gold-line);
+  border-radius: var(--r-pill); padding: 10px 20px; cursor: pointer;
+  transition: all .15s ease;
+}
+.set-pw-toggle svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.set-pw-toggle:hover { background: var(--gold-tint); }
+.set-pw-form { margin-top: 16px; }
+.set-pw-form[hidden] { display: none; }
+.set-pw-form .set-pw-actions { display: flex; gap: 10px; margin-top: 6px; }
+
+/* small success confirmation */
+.set-ok {
+  display: none; align-items: center; gap: 9px;
+  background: var(--green-soft); border: 1px solid var(--green-line);
+  border-radius: 11px; padding: 11px 14px; margin-top: 4px;
+  font-size: 13px; color: var(--green-bright); font-weight: 600;
+}
+.set-ok.show { display: flex; }
+.set-ok svg { width: 18px; height: 18px; fill: var(--green-bright); }
+
+/* ============================================================
+   Demo state switcher — REVIEW AID ONLY, not part of the app
+   ============================================================ */
+.demo-switch {
+  position: fixed; inset-block-end: 18px; inset-inline-start: 18px; z-index: 90;
+  background: rgba(30,20,6,.9); backdrop-filter: blur(6px);
+  border: 1px solid rgba(255,255,255,.14); border-radius: 14px;
+  padding: 11px 13px; box-shadow: 0 18px 40px -18px rgba(0,0,0,.7);
+  max-width: 250px;
+}
+.demo-switch .dh {
+  font-size: 10.5px; font-weight: 600; letter-spacing: .4px; color: rgba(255,255,255,.6);
+  margin-bottom: 9px; display: flex; align-items: center; gap: 7px;
+}
+.demo-switch .dh svg { width: 13px; height: 13px; fill: rgba(255,255,255,.6); }
+.demo-switch .dbtns { display: flex; flex-direction: column; gap: 5px; }
+.demo-switch button {
+  font-family: inherit; font-size: 12.5px; font-weight: 500; text-align: start;
+  color: rgba(255,255,255,.82); background: rgba(255,255,255,.07);
+  border: 1px solid transparent; border-radius: 8px; padding: 8px 11px; cursor: pointer;
+  transition: all .13s ease;
+}
+.demo-switch button:hover { background: rgba(255,255,255,.14); color: #fff; }
+.demo-switch button.active { background: var(--gold); color: #fff; border-color: rgba(255,255,255,.25); }
+
+@media (max-width: 720px) {
+  .auth-body { padding: 32px 26px 28px; }
+  .demo-switch { inset-inline-start: 10px; inset-block-end: 10px; max-width: 200px; }
+}

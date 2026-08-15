@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>أداة فهرسة المكتبة — الحسابات وتسجيل الدخول</title>
+<link rel="stylesheet" href="brand-refined.css">
+<link rel="stylesheet" href="auth-refined.css">
+<style id="__om-edit-overrides"></style>
+<script>
+  (function () {
+    var el = document.documentElement;
+    try {
+      if (localStorage.getItem("libtool-theme") === "dark") el.setAttribute("data-theme", "dark");
+      el.setAttribute("data-view", localStorage.getItem("libtool-view") === "records" ? "records" : "catalog");
+    } catch (e) { el.setAttribute("data-view", "catalog"); }
+  })();
+</script>
+</head>
+<body>
+
+<!-- ============================================================
+     APP (behind the gate) — shown once a session exists
+     ============================================================ -->
+
+<header class="topbar">
+  <div class="brand">
+    <div class="glyph"></div>
+    <div class="wordmark">
+      <span class="ar">مكتبة الجامعة</span>
+      <span class="en">UNIVERSITY LIBRARY</span>
+    </div>
+  </div>
+  <div class="tool-name">نظام فهرسة الكتب والرسائل العلمية</div>
+  <div class="spacer"></div>
+  <button class="tb-icon theme-toggle" data-theme-toggle type="button" aria-label="تبديل الوضع الليلي" title="تبديل الوضع الليلي">
+    <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7a5 5 0 100 10 5 5 0 000-10zm0-5a1 1 0 011 1v2a1 1 0 01-2 0V3a1 1 0 011-1zm0 17a1 1 0 011 1v2a1 1 0 01-2 0v-2a1 1 0 011-1zM3 11h2a1 1 0 010 2H3a1 1 0 010-2zm16 0h2a1 1 0 010 2h-2a1 1 0 010-2zM5.6 4.2l1.4 1.4A1 1 0 015.6 7L4.2 5.6A1 1 0 015.6 4.2zm11.4 11.4l1.4 1.4a1 1 0 01-1.4 1.4L15.6 17a1 1 0 011.4-1.4zM18.4 4.2A1 1 0 0119.8 5.6L18.4 7A1 1 0 0117 5.6zM7 17a1 1 0 01-1.4 1.4L4.2 18.4A1 1 0 015.6 17z"/></svg>
+    <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 109.8 9.8z"/></svg>
+  </button>
+  <button class="user user--btn" data-user-chip type="button" aria-label="حساب المستخدم والإعدادات">
+    <div class="av" data-chip-av>؟</div>
+    <div class="meta">
+      <b data-chip-name>مستخدم غير مسجّل</b>
+      <span data-chip-user>—</span>
+    </div>
+    <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+  </button>
+</header>
+
+<nav class="subnav" aria-label="أقسام الأداة">
+  <div class="subnav-inner">
+    <button class="navtab active" data-view-btn="catalog" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 12v5M9.5 14.5h5"/></svg>
+      فهرسة جديدة
+    </button>
+    <button class="navtab" data-view-btn="records" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12M8 12h12M8 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg>
+      السجلّات
+      <span class="nav-count" data-nav-count>٠</span>
+    </button>
+  </div>
+</nav>
+
+<main class="stage">
+  <section class="view view--catalog" data-view="catalog">
+  <div class="card" data-state="upload">
+    <div class="sadu"></div>
+    <div class="steps">
+      <div class="step-tab active" data-stp="1"><span class="n">١</span> رفع صور المرجع</div>
+      <div class="step-tab" data-stp="2"><span class="n">٢</span> مراجعة البيانات</div>
+    </div>
+    <div class="card-body">
+      <div class="panel panel--upload">
+        <h2 class="sec-head">صوّر المرجع لاستخراج بياناته</h2>
+        <p class="sec-sub">أضِف الصور الثلاث المطلوبة، ثم ابدأ الاستخراج الآلي للبيانات الببليوغرافية.</p>
+        <p class="drop-hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13v5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-5M12 3v12m0 0 4-4m-4 4-4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>اسحب الصور وأفلِتها هنا، أو انقر لاختيارها — صيغ JPG وPNG حتى ١٠ ميغابايت.</p>
+        <div class="slots" data-slots></div>
+        <div class="cta-row">
+          <button class="btn btn--primary btn--lg" data-extract>
+            <svg viewBox="0 0 24 24"><path d="M4 7V5a1 1 0 0 1 1-1h2M4 17v2a1 1 0 0 0 1 1h2m10-16h2a1 1 0 0 1 1 1v2m-3 13h2a1 1 0 0 0 1-1v-2" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><rect x="3" y="11" width="18" height="2" rx="1"/></svg>
+            استخراج البيانات
+          </button>
+          <div class="cta-note">تتم المعالجة محليًا على الجهاز وتستغرق <b>نحو ٩٠ ثانية</b></div>
+        </div>
+      </div>
+      <div class="panel panel--extract">
+        <div class="extract-wrap">
+          <div class="spinner-ring">
+            <svg viewBox="0 0 50 50">
+              <circle cx="25" cy="25" r="21" fill="none" stroke="#ece4d2" stroke-width="4"/>
+              <circle cx="25" cy="25" r="21" fill="none" stroke="rgb(193,136,53)" stroke-width="4" stroke-linecap="round" stroke-dasharray="132" stroke-dashoffset="92"/>
+            </svg>
+          </div>
+          <div class="e-title">جارٍ استخراج البيانات الببليوغرافية</div>
+          <div class="e-status" data-status>جارٍ قراءة صورة الغلاف…</div>
+          <div class="prog"><i></i></div>
+          <div class="e-sub">تتم المعالجة محليًا على هذا الجهاز للحفاظ على خصوصية البيانات — يُرجى عدم إغلاق النافذة.</div>
+        </div>
+      </div>
+      <div class="panel panel--error">
+        <div class="error-wrap">
+          <div class="err-ic">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 1 21h22L12 2zm0 6a1 1 0 0 1 1 1v5a1 1 0 0 1-2 0V9a1 1 0 0 1 1-1zm0 9.5a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5z"/></svg>
+          </div>
+          <div class="e-title">تعذّر استخراج البيانات</div>
+          <div class="err-msg">لم نتمكّن من قراءة إحدى الصور بوضوح كافٍ. تأكّد من جودة الإضاءة ووضوح النص، ثم أعِد المحاولة. يمكنك أيضًا إدخال البيانات يدويًا.</div>
+          <div class="err-actions">
+            <button class="btn btn--primary" data-retry type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V2L7 7l5 5V8a4 4 0 1 1-4 4H6a6 6 0 1 0 6-7z"/></svg>
+              إعادة المحاولة
+            </button>
+            <button class="btn btn--ghost" data-manual type="button">إدخال البيانات يدويًا</button>
+          </div>
+        </div>
+      </div>
+      <div class="panel panel--review">
+        <div class="done-bar">
+          <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg></span>
+          <span class="txt">تم الإرسال إلى <b>Midad</b> بنجاح وحُفظ السجل في النظام.</span>
+          <span class="rid">MIDAD-2026-04417</span>
+        </div>
+        <h2 class="sec-head">مراجعة البيانات المستخرجة</h2>
+        <p class="sec-sub">راجِع الحقول وعدّلها عند الحاجة. كل حقل يحتوي زر نسخ سريع للّصق اليدوي في Midad عند تعذّر الإرسال الآلي.</p>
+        <div class="dup-banner" role="status">
+          <span class="dup-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 1 21h22L12 2zm0 6a1 1 0 0 1 1 1v5a1 1 0 0 1-2 0V9a1 1 0 0 1 1-1zm0 9.5a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5z"/></svg></span>
+          <div class="dup-txt">
+            <b>عنصر مشابه موجود مسبقًا في السجل</b>
+            <span>يوجد عنصر بالعنوان واسم المؤلف نفسه. تحقّق من السجل قبل الإرسال لتفادي التكرار.</span>
+          </div>
+          <button class="dup-link" type="button" data-view-dup>عرض في السجل</button>
+        </div>
+        <div class="thumb-rail">
+          <div class="rail-title">صور المرجع</div>
+          <div class="thumb-strip">
+            <div class="tcell"><div class="tt"></div><span>الغلاف</span></div>
+            <div class="tcell"><div class="tt"></div><span>صفحة العنوان</span></div>
+            <div class="tcell"><div class="tt"></div><span>صفحة الملخّص</span></div>
+          </div>
+        </div>
+        <div data-form></div>
+        <div class="form-foot">
+          <button class="btn btn--primary" data-submit>
+            <svg viewBox="0 0 24 24"><path d="M2 21l21-9L2 3v7l15 2-15 2v7z"/></svg>
+            إرسال إلى Midad
+          </button>
+          <button class="btn btn--ghost" data-reset>تفريغ والبدء من جديد</button>
+          <span class="spacer"></span>
+        </div>
+      </div>
+    </div>
+    <div class="sadu sadu--thin"></div>
+  </div>
+  </section>
+
+  <section class="view view--records" data-view="records">
+  <div class="card card--records" data-records>
+    <div class="sadu"></div>
+    <div class="card-body">
+      <h2 class="sec-head">سجلّ العناصر المُفهرَسة</h2>
+      <p class="sec-sub">جميع الكتب والرسائل التي فُهرِست عبر الأداة. تابِع حالة كل عنصر، وأعِد محاولة ما فشل، وصدّر السجل عند الحاجة.</p>
+      <div class="rec-summary" data-summary></div>
+      <div class="rec-toolbar">
+        <div class="rec-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="text" data-search placeholder="ابحث بعنوان الرسالة أو اسم المؤلف…" aria-label="بحث">
+        </div>
+        <div class="rec-filters" data-filters>
+          <button class="chip active" data-filter="all" type="button">الكل</button>
+          <button class="chip" data-filter="today" type="button">اليوم</button>
+          <button class="chip chip--gold" data-filter="extracted" type="button">بانتظار الإرسال</button>
+          <button class="chip chip--green" data-filter="submitted" type="button">مُرسَل</button>
+          <button class="chip chip--red" data-filter="failed" type="button">فشل</button>
+        </div>
+        <span class="rec-spacer"></span>
+        <button class="btn btn--ghost btn--sm" data-export type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10"/><path d="m8 11 4 4 4-4"/><path d="M5 19h14"/></svg>
+          تصدير CSV
+        </button>
+      </div>
+      <div class="rec-table-wrap" data-table></div>
+      <div class="rec-empty" data-empty>
+        <div class="empty-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13h4l2 3h4l2-3h4"/><path d="M5 5h14l2 8v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4z"/></svg></div>
+        <div class="empty-title" data-empty-title>لا توجد عناصر مُفهرَسة بعد</div>
+        <div class="empty-sub" data-empty-sub>ابدأ بفهرسة أول مرجع من صفحة «فهرسة جديدة»، وستظهر جميع العناصر هنا.</div>
+        <button class="btn btn--primary btn--sm" data-goto-catalog type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+          فهرسة جديدة
+        </button>
+      </div>
+    </div>
+    <div class="sadu sadu--thin"></div>
+  </div>
+  </section>
+</main>
+
+<footer class="sitefoot">
+  <div class="sadu sadu--thin"></div>
+  <div class="foot-main">
+    <div class="foot-col foot-brand">
+      <image-slot id="owner-logo" class="logo-slot logo-slot--owner" shape="rounded" radius="12" placeholder="شعارك"></image-slot>
+      <div class="foot-brand-txt">
+        <b>أداة فهرسة المكتبة</b>
+        <span>تصميم وتطوير — <span class="owner-name" contenteditable="true" spellcheck="false">اسمك هنا</span></span>
+      </div>
+    </div>
+    <div class="foot-col foot-partner">
+      <span class="partner-label">بالشراكة مع</span>
+      <image-slot id="univ-logo" class="logo-slot logo-slot--univ" shape="rounded" radius="12" placeholder="شعار الجامعة"></image-slot>
+    </div>
+    <nav class="foot-col foot-links" aria-label="روابط التذييل">
+      <a href="#">دليل الاستخدام</a>
+      <a href="#">الدعم الفني</a>
+      <a href="#">سياسة الخصوصية</a>
+    </nav>
+    <div class="foot-col foot-contact">
+      <span class="contact-label">للتواصل والاستفسارات</span>
+      <a class="contact-mail" href="mailto:MyEmail@gmail.com">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm0 2v.5l8 5 8-5V6H4zm16 2.8-7.46 4.66a1 1 0 0 1-1.08 0L4 8.8V18h16V8.8z"/></svg>
+        MyEmail@gmail.com
+      </a>
+    </div>
+  </div>
+  <div class="foot-bar">
+    <span class="copy">© ٢٠٢٦ جميع الحقوق محفوظة — <span class="owner-name" contenteditable="true" spellcheck="false">اسمك هنا</span></span>
+    <span class="foot-dot">·</span>
+    <span class="ver">الإصدار ١٫٢٫٠</span>
+  </div>
+</footer>
+
+<!-- record detail modal (from the records view) -->
+<div class="rec-modal" data-modal hidden>
+  <div class="rec-modal__overlay" data-modal-close></div>
+  <div class="rec-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="recModalTitle">
+    <div class="sadu"></div>
+    <div class="rec-modal__head">
+      <div class="rm-head-txt">
+        <span class="rm-status badge" data-rm-status></span>
+        <h3 id="recModalTitle">تفاصيل العملية</h3>
+      </div>
+      <button class="rm-close" data-modal-close type="button" aria-label="إغلاق">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="rec-modal__body" data-rm-body></div>
+    <div class="rec-modal__foot" data-rm-foot></div>
+  </div>
+</div>
+
+<!-- ============================================================
+     AUTH GATE — first-run creation + login
+     ============================================================ -->
+<div class="auth-gate" data-auth-gate data-mode="create" hidden>
+  <button class="auth-theme" data-theme-toggle-auth type="button" aria-label="تبديل الوضع الليلي" title="تبديل الوضع الليلي">
+    <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7a5 5 0 100 10 5 5 0 000-10zm0-5a1 1 0 011 1v2a1 1 0 01-2 0V3a1 1 0 011-1zm0 17a1 1 0 011 1v2a1 1 0 01-2 0v-2a1 1 0 011-1zM3 11h2a1 1 0 010 2H3a1 1 0 010-2zm16 0h2a1 1 0 010 2h-2a1 1 0 010-2zM5.6 4.2l1.4 1.4A1 1 0 015.6 7L4.2 5.6A1 1 0 015.6 4.2zm11.4 11.4l1.4 1.4a1 1 0 01-1.4 1.4L15.6 17a1 1 0 011.4-1.4zM18.4 4.2A1 1 0 0119.8 5.6L18.4 7A1 1 0 0117 5.6zM7 17a1 1 0 01-1.4 1.4L4.2 18.4A1 1 0 015.6 17z"/></svg>
+    <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 109.8 9.8z"/></svg>
+  </button>
+
+  <div>
+    <div class="auth-card">
+      <div class="sadu"></div>
+      <div class="auth-body">
+        <div class="auth-brand">
+          <div class="glyph"></div>
+          <div class="auth-word">
+            <span class="ar">مكتبة الجامعة</span>
+            <span class="en">UNIVERSITY LIBRARY</span>
+          </div>
+        </div>
+
+        <!-- ===== PANEL: create account (first run) ===== -->
+        <div class="auth-panel auth-panel--create">
+          <div class="auth-head">
+            <h1>لنُجهّز حسابك</h1>
+            <p>هذه أول مرة تُفتح فيها الأداة على هذا الجهاز. أنشئ حسابك للبدء مباشرة.</p>
+          </div>
+
+          <div class="auth-field">
+            <label for="c-name">الاسم الظاهر</label>
+            <div class="af-wrap"><input id="c-name" type="text" data-c-name autocomplete="name" placeholder="مثال: أمل القحطاني"></div>
+            <span class="af-msg">هذا الاسم يظهر في أعلى الأداة.</span>
+          </div>
+
+          <div class="auth-field">
+            <label for="c-user">اسم المستخدم</label>
+            <div class="af-wrap"><input id="c-user" type="text" class="mono-ltr" data-c-user autocomplete="username" placeholder="amal.q" dir="ltr"></div>
+            <span class="af-msg">تستخدمه لتسجيل الدخول لاحقًا. لا يمكن تغييره بعد الإنشاء.</span>
+          </div>
+
+          <div class="auth-field">
+            <label for="c-pass">كلمة المرور</label>
+            <div class="af-wrap">
+              <input id="c-pass" type="password" class="has-trail" data-c-pass autocomplete="new-password" placeholder="٦ أحرف على الأقل">
+              <button class="pw-reveal" data-pw-reveal type="button" aria-label="إظهار كلمة المرور">
+                <svg class="i-on" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg class="i-off" viewBox="0 0 24 24"><path d="M17.94 17.94A10.5 10.5 0 0 1 12 19c-6.5 0-10-7-10-7a18 18 0 0 1 5.06-5.94M9.9 4.24A9.5 9.5 0 0 1 12 4c6.5 0 10 7 10 7a18 18 0 0 1-2.16 3.19M1 1l22 22"/><path d="M9.5 9.5a3 3 0 0 0 4.24 4.24"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="auth-field">
+            <label for="c-pass2">تأكيد كلمة المرور</label>
+            <div class="af-wrap">
+              <input id="c-pass2" type="password" class="has-trail" data-c-pass2 autocomplete="new-password" placeholder="أعِد كتابة كلمة المرور">
+              <button class="pw-reveal" data-pw-reveal type="button" aria-label="إظهار كلمة المرور">
+                <svg class="i-on" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg class="i-off" viewBox="0 0 24 24"><path d="M17.94 17.94A10.5 10.5 0 0 1 12 19c-6.5 0-10-7-10-7a18 18 0 0 1 5.06-5.94M9.9 4.24A9.5 9.5 0 0 1 12 4c6.5 0 10 7 10 7a18 18 0 0 1-2.16 3.19M1 1l22 22"/><path d="M9.5 9.5a3 3 0 0 0 4.24 4.24"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="auth-actions">
+            <button class="btn btn--primary btn--lg" data-c-submit type="button">إنشاء الحساب والدخول</button>
+          </div>
+
+          <p class="auth-note">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+            <span>هذا حساب محلي واحد على هذا الجهاز، يُستخدم لفتح الأداة فقط. لا يُرسَل إلى أي خادم، ولا يُنشئ حسابًا على الإنترنت.</span>
+          </p>
+        </div>
+
+        <!-- ===== PANEL: login (subsequent) ===== -->
+        <div class="auth-panel auth-panel--login">
+          <div class="auth-head">
+            <h1>أهلًا بعودتك</h1>
+            <p>سجّل الدخول لمتابعة فهرسة المراجع.</p>
+          </div>
+
+          <div class="auth-alert" data-login-alert role="alert">
+            <span class="ai"><svg viewBox="0 0 24 24"><path d="M12 2 1 21h22L12 2zm0 6a1 1 0 0 1 1 1v5a1 1 0 0 1-2 0V9a1 1 0 0 1 1-1zm0 9.5a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5z"/></svg></span>
+            <span class="at"><b>تعذّر تسجيل الدخول.</b> اسم المستخدم أو كلمة المرور غير صحيحة. تحقّق منها وحاوِل مرة أخرى.</span>
+          </div>
+
+          <div class="auth-field">
+            <label for="l-user">اسم المستخدم</label>
+            <div class="af-wrap"><input id="l-user" type="text" class="mono-ltr" data-l-user autocomplete="username" placeholder="amal.q" dir="ltr"></div>
+            <span class="af-msg"></span>
+          </div>
+
+          <div class="auth-field">
+            <label for="l-pass">كلمة المرور</label>
+            <div class="af-wrap">
+              <input id="l-pass" type="password" class="has-trail" data-l-pass autocomplete="current-password" placeholder="كلمة المرور">
+              <button class="pw-reveal" data-pw-reveal type="button" aria-label="إظهار كلمة المرور">
+                <svg class="i-on" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg class="i-off" viewBox="0 0 24 24"><path d="M17.94 17.94A10.5 10.5 0 0 1 12 19c-6.5 0-10-7-10-7a18 18 0 0 1 5.06-5.94M9.9 4.24A9.5 9.5 0 0 1 12 4c6.5 0 10 7 10 7a18 18 0 0 1-2.16 3.19M1 1l22 22"/><path d="M9.5 9.5a3 3 0 0 0 4.24 4.24"/></svg>
+              </button>
+            </div>
+            <span class="af-msg"></span>
+          </div>
+
+          <div class="auth-actions">
+            <button class="btn btn--primary btn--lg" data-l-submit type="button">تسجيل الدخول</button>
+          </div>
+
+          <p class="auth-note">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+            <span>نسيت كلمة المرور؟ يمكن لمسؤول الجهاز إعادة تعيينها محليًا — لا توجد استعادة عبر البريد.</span>
+          </p>
+        </div>
+
+      </div>
+    </div>
+    <div class="auth-foot">
+      أداة فهرسة المكتبة <span class="foot-dot">·</span> <span class="ver">الإصدار ١٫٢٫٠</span>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     SETTINGS modal
+     ============================================================ -->
+<div class="rec-modal" data-set-modal hidden>
+  <div class="rec-modal__overlay" data-set-close></div>
+  <div class="rec-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="setModalTitle">
+    <div class="sadu"></div>
+    <div class="rec-modal__head">
+      <div class="rm-head-txt">
+        <h3 id="setModalTitle">إعدادات الحساب</h3>
+      </div>
+      <button class="rm-close" data-set-close type="button" aria-label="إغلاق">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="rec-modal__body">
+
+      <div class="set-sec">
+        <h4>الاسم الظاهر</h4>
+        <p class="desc">الاسم الذي يظهر في أعلى الأداة. يمكنك تغييره في أي وقت.</p>
+        <div class="set-inline">
+          <div class="auth-field">
+            <div class="af-wrap"><input type="text" data-s-name aria-label="الاسم الظاهر"></div>
+            <span class="af-msg"></span>
+          </div>
+          <button class="btn btn--primary btn--sm" data-s-name-save type="button">حفظ</button>
+        </div>
+        <div class="set-ok" data-s-name-ok><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg> تم تحديث الاسم.</div>
+      </div>
+
+      <div class="set-sec">
+        <h4>اسم المستخدم</h4>
+        <p class="desc">يُحدَّد عند إنشاء الحساب ولا يمكن تغييره.</p>
+        <div class="set-readonly">
+          <span class="ro-val" data-s-user>amal.q</span>
+          <span class="ro-lock">
+            <svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+            غير قابل للتغيير
+          </span>
+        </div>
+      </div>
+
+      <div class="set-sec">
+        <h4>كلمة المرور</h4>
+        <p class="desc">لأمان حسابك، لا تُعرَض كلمة المرور في أي مكان — يمكنك فقط تغييرها.</p>
+        <button class="set-pw-toggle" data-s-pw-toggle type="button">
+          <svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          تغيير كلمة المرور
+        </button>
+
+        <div class="set-pw-form" data-s-pw-form hidden>
+          <div class="auth-field">
+            <label for="s-pcur">كلمة المرور الحالية</label>
+            <div class="af-wrap">
+              <input id="s-pcur" type="password" class="has-trail" data-s-pcur autocomplete="current-password" placeholder="كلمة المرور الحالية">
+              <button class="pw-reveal" data-pw-reveal type="button" aria-label="إظهار كلمة المرور">
+                <svg class="i-on" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg class="i-off" viewBox="0 0 24 24"><path d="M17.94 17.94A10.5 10.5 0 0 1 12 19c-6.5 0-10-7-10-7a18 18 0 0 1 5.06-5.94M9.9 4.24A9.5 9.5 0 0 1 12 4c6.5 0 10 7 10 7a18 18 0 0 1-2.16 3.19M1 1l22 22"/><path d="M9.5 9.5a3 3 0 0 0 4.24 4.24"/></svg>
+              </button>
+            </div>
+            <span class="af-msg"></span>
+          </div>
+          <div class="auth-field">
+            <label for="s-pnew">كلمة المرور الجديدة</label>
+            <div class="af-wrap">
+              <input id="s-pnew" type="password" class="has-trail" data-s-pnew autocomplete="new-password" placeholder="٦ أحرف على الأقل">
+              <button class="pw-reveal" data-pw-reveal type="button" aria-label="إظهار كلمة المرور">
+                <svg class="i-on" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg class="i-off" viewBox="0 0 24 24"><path d="M17.94 17.94A10.5 10.5 0 0 1 12 19c-6.5 0-10-7-10-7a18 18 0 0 1 5.06-5.94M9.9 4.24A9.5 9.5 0 0 1 12 4c6.5 0 10 7 10 7a18 18 0 0 1-2.16 3.19M1 1l22 22"/><path d="M9.5 9.5a3 3 0 0 0 4.24 4.24"/></svg>
+              </button>
+            </div>
+            <span class="af-msg"></span>
+          </div>
+          <div class="auth-field">
+            <label for="s-pnew2">تأكيد كلمة المرور الجديدة</label>
+            <div class="af-wrap">
+              <input id="s-pnew2" type="password" class="has-trail" data-s-pnew2 autocomplete="new-password" placeholder="أعِد كتابة كلمة المرور الجديدة">
+              <button class="pw-reveal" data-pw-reveal type="button" aria-label="إظهار كلمة المرور">
+                <svg class="i-on" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg class="i-off" viewBox="0 0 24 24"><path d="M17.94 17.94A10.5 10.5 0 0 1 12 19c-6.5 0-10-7-10-7a18 18 0 0 1 5.06-5.94M9.9 4.24A9.5 9.5 0 0 1 12 4c6.5 0 10 7 10 7a18 18 0 0 1-2.16 3.19M1 1l22 22"/><path d="M9.5 9.5a3 3 0 0 0 4.24 4.24"/></svg>
+              </button>
+            </div>
+            <span class="af-msg"></span>
+          </div>
+          <div class="set-pw-actions">
+            <button class="btn btn--primary btn--sm" data-s-pw-save type="button">حفظ كلمة المرور</button>
+            <button class="btn btn--ghost btn--sm" data-s-pw-cancel type="button">إلغاء</button>
+          </div>
+        </div>
+
+        <div class="set-ok" data-s-pw-ok><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg> تم تغيير كلمة المرور.</div>
+      </div>
+
+    </div>
+    <div class="rec-modal__foot">
+      <button class="btn btn--ghost btn--sm" data-sign-out type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></svg>
+        تسجيل الخروج
+      </button>
+      <span class="rec-spacer"></span>
+      <button class="btn btn--ghost btn--sm" data-set-close type="button">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     Demo state switcher — review aid, not part of the app
+     ============================================================ -->
+<div class="demo-switch" data-demo>
+  <div class="dh">
+    <svg viewBox="0 0 24 24"><path d="M12 2 4 7v10l8 5 8-5V7l-8-5zm0 2.3 5.5 3.4L12 11 6.5 7.7 12 4.3z"/></svg>
+    حالات العرض
+  </div>
+  <div class="dbtns">
+    <button data-demo-go="create" class="active" type="button">إنشاء حساب (أول تشغيل)</button>
+    <button data-demo-go="login" type="button">تسجيل الدخول</button>
+    <button data-demo-go="login-err" type="button">خطأ تسجيل الدخول</button>
+    <button data-demo-go="app" type="button">داخل الأداة</button>
+    <button data-demo-go="settings" type="button">إعدادات الحساب</button>
+  </div>
+</div>
+
+<script src="image-slot.js"></script>
+<script src="brand-refined.js"></script>
+<script src="auth-refined.js"></script>
+</body>
+</html>
