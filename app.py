@@ -1333,9 +1333,17 @@ def _copy_button(key: str) -> None:
     is_copied = bool(current) and snapshot.get(key) == current
     label = "نُسِخ ✓" if is_copied else "نسخ"
     with st.container(key=f"copywrap_{key}"):
-        if st.button(label, key=f"copy_{key}", use_container_width=True, help="نسخ القيمة"):
-            st.session_state._copy_key = key
-            st.rerun()
+        # on_click — NOT `if st.button(...)` — is the whole fix. Streamlit runs the
+        # callback after syncing the browser's widget values into session_state and
+        # BEFORE the script re-executes, so the field's live value is readable there.
+        st.button(
+            label,
+            key=f"copy_{key}",
+            use_container_width=True,
+            help="نسخ القيمة",
+            on_click=_do_copy,
+            args=(key,),
+        )
 
 
 def _field_head(num: str, label: str, key: str, *, aux: bool = False, is_empty: bool = False) -> None:
@@ -2158,7 +2166,7 @@ def _reset() -> None:
             "photo_bytes",
             "record_id",
             "error",
-            "_copy_key",
+            "_copy_toast",
             "year_converted",
             "null_fields",
             "copied_snapshot",
@@ -2170,25 +2178,48 @@ def _reset() -> None:
     st.session_state.uploader_nonce += 1
 
 
-def _handle_copy() -> None:
-    """If a copy button was clicked, copy that field's live value to the clipboard.
+def _do_copy(key: str) -> None:
+    """Copy one field's live value. Runs as the copy button's on_click callback.
+
+    WHY A CALLBACK: Streamlit invokes on_click handlers after the browser's widget
+    values have been synced into session_state and before the script re-executes,
+    so `st.session_state[key]` here is the value the operator can currently see —
+    including an edit made immediately before clicking, with no other interaction.
+
+    WHAT THIS REPLACED: the previous shape set a `_copy_key` flag inside the button
+    branch and called st.rerun(). Because every field renders its copy button
+    BEFORE its own text_input, that rerun aborted the run before ANY `f_*` widget
+    had been declared; Streamlit then discarded those widgets' state, so the
+    deferred copy read an empty string — writing "" to the clipboard while still
+    showing a success toast. Resolving in-run removes the abort entirely.
 
     Uses pyperclip, which writes to the OS clipboard of the machine running the app
-    — correct for this LOCAL desktop tool. The copied value is snapshotted so the
-    field's 'نُسِخ ✓' memory (V2 Step 15) can tell whether the value has since
-    changed. Called at the START of the review render so the clicked field shows
-    its copied state within the same run.
+    — correct for this LOCAL desktop tool, and the reason a central-server
+    deployment would need a browser-side copy instead (tracked separately).
+
+    The toast is not emitted here: callbacks run outside the render pass, so the
+    message is queued and shown by _handle_copy() during the run.
     """
-    key = st.session_state.pop("_copy_key", None)
-    if not key:
-        return
     value = st.session_state.get(key, "") or ""
     try:
         pyperclip.copy(value)
+        # Step 15's persistent "نُسِخ ✓" memory: remember exactly what was copied,
+        # so the label reverts to "نسخ" if the operator edits the field afterwards.
         st.session_state.setdefault("copied_snapshot", {})[key] = value
-        st.toast("تم النسخ ✓", icon="✅")
+        st.session_state._copy_toast = ("تم النسخ ✓", "✅")
     except Exception as exc:  # noqa: BLE001 — clipboard backend unavailable
-        st.toast(f"تعذّر النسخ: {exc}", icon="⚠️")
+        st.session_state._copy_toast = (f"تعذّر النسخ: {exc}", "⚠️")
+
+
+def _handle_copy() -> None:
+    """Show the toast queued by _do_copy(), if any.
+
+    Kept as a render-pass step because st.toast cannot be called from an on_click
+    callback; the copy itself now happens in _do_copy, in the same run as the click.
+    """
+    toast = st.session_state.pop("_copy_toast", None)
+    if toast:
+        st.toast(toast[0], icon=toast[1])
 
 
 # ===========================================================================
