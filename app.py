@@ -17,13 +17,18 @@ the per-field copy buttons are the manual path into Midad. The UI is Arabic and
 rendered right-to-left; all heavy logic lives in the `core` package so this
 Streamlit layer stays a thin, replaceable shell.
 
-STATUS: V2 Step 23 — local single-account login, on top of Step 22's "Huna
-Aseer" visual identity. Step 23 adds an auth gate (account creation on first
-run, login afterwards) plus an account-settings modal opened from the top-bar
-user chip; everything past the gate is Step 22 behaviour, unchanged. The
-extraction pipeline, config engine settings and the `records` table are all
-untouched. The records page is still VISUAL-ONLY mock data (marked "TODO: wire
-in Step 11"); it is not connected to any endpoint.
+STATUS: V2 Step 11 — the records page now runs on REAL data. Its Step 22 "Huna
+Aseer" design, both themes and the Step 23 auth gate are unchanged; this step
+only swapped the data source and added what the log was missing:
+  - every row comes from database.get_all_records(), newest first;
+  - CSV export, built server-side (core/records_export.py) so Arabic opens
+    correctly in Excel;
+  - a duplicate caution on the review screen when the same title+author is
+    already logged (core/duplicates.py).
+The extraction pipeline, config engine settings, auth and the `records` schema
+are all untouched. Midad submission remains scaffolded-but-disabled since V1, so
+the records page's retry/submit actions are shown DISABLED rather than allowed to
+fabricate a status change over real records.
 
 🔒 The login is a LOCK ON A DOOR, NOT A SAFE: the SQLite file is unencrypted on
 disk, so anyone with file access to the machine can read every record regardless
@@ -40,6 +45,7 @@ import io
 import json
 import re
 import time
+from datetime import datetime, timedelta
 from pathlib import Path
 from string import Template
 
@@ -49,7 +55,7 @@ from PIL import Image, ImageOps
 from streamlit.components.v1 import html as components_html
 
 import config
-from core import auth, database, extraction, image_processing
+from core import auth, database, duplicates, extraction, image_processing, records_export
 
 # How long each status line is shown before advancing to the next; the last line
 # is held until the model finishes (the real duration is unknown, so we don't loop).
@@ -93,10 +99,6 @@ TOOL_NAME = "نظام فهرسة الكتب والرسائل العلمية"
 OWNER_NAME = "اسمك هنا"          # the tool owner; university is shown as a partner
 CONTACT_EMAIL = "MyEmail@gmail.com"
 APP_VERSION = "١٫٢٫٠"
-
-# Nav count badge is MOCK in this step (matches the records component's mock rows).
-# TODO: wire in Step 11 — drive from len(database.get_all_records()).
-MOCK_RECORD_COUNT = 9
 
 # The 7 bibliographic fields + the widget key and input kind used on the review
 # screen. `kind`: "text" (half-width), "area" (full-width short), "area-tall".
@@ -1013,8 +1015,8 @@ def _render_subnav(view: str, count: int) -> None:
                         _set_view("records")
         # The mono count pill after the "السجلّات" tab (design's .nav-count). Rendered
         # as a small inline-flex ::after badge beside the label — the underline lives
-        # on ::before so the two never collide (Bug 3). The value is MOCK this step.
-        # TODO: wire in Step 11 (count get_all_records()).
+        # on ::before so the two never collide (Bug 3). `count` is the real number of
+        # logged records (V2 Step 11).
         t = _theme_tokens(st.session_state.get("theme", "light"))
         active = view == "records"
         badge_bg = t["gold"] if active else t["gold_tint"]
@@ -1317,7 +1319,10 @@ def _enter_review(result: dict) -> None:
         if value is None or (isinstance(value, str) and value.strip() == ""):
             null_fields.add("f_" + key)
     st.session_state.null_fields = null_fields
-    # A fresh extraction resets copied-memory + the duplicate preview.
+    # Seed the duplicate check's shadow copies of title/author (see _sync_dup_key).
+    st.session_state["dup_title"] = st.session_state["f_title"]
+    st.session_state["dup_author"] = st.session_state["f_author"]
+    # A fresh extraction resets the per-field "نُسِخ ✓" memory.
     st.session_state.copied_snapshot = {}
 
 
@@ -1371,12 +1376,18 @@ def _editable_field(num: str, label: str, key: str, kind: str) -> None:
     _field_head(num, label, key, is_empty=is_empty)
 
     placeholder = "لم يُستخرج — يُرجى الإدخال يدويًا" if is_empty else ""
+    # Title and author feed the duplicate check, so an edit to either is mirrored
+    # into a plain session key as it happens (see _sync_dup_key).
+    on_change = _sync_dup_key if key in DUP_SHADOW else None
+    args = (key,) if on_change else None
     with st.container(key=f"cell_{key}"):
         if kind == "text":
-            st.text_input(label, key=key, label_visibility="collapsed", placeholder=placeholder)
+            st.text_input(label, key=key, label_visibility="collapsed", placeholder=placeholder,
+                          on_change=on_change, args=args)
         else:
             height = 300 if kind == "area-tall" else 84
-            st.text_area(label, key=key, label_visibility="collapsed", height=height, placeholder=placeholder)
+            st.text_area(label, key=key, label_visibility="collapsed", height=height,
+                         placeholder=placeholder, on_change=on_change, args=args)
 
     if is_empty:
         # Amber emphasis on this specific field's input (scoped to its container key).
@@ -1437,7 +1448,106 @@ def _language_field(readonly: bool) -> None:
         st.selectbox("لغة السجل", options=list(LANG_DISPLAY.values()), key="f_language", label_visibility="collapsed")
 
 
-def _render_review(done: bool) -> None:
+# The two fields the duplicate check compares, mirrored into PLAIN session keys.
+# See _sync_dup_key() for why the widget values themselves cannot be read here.
+DUP_SHADOW = {"f_title": "dup_title", "f_author": "dup_author"}
+
+
+def _sync_dup_key(key: str) -> None:
+    """Mirror an edited title/author into the plain key the duplicate check reads.
+
+    WHY A SHADOW COPY EXISTS AT ALL
+    -------------------------------
+    Streamlit keeps a widget's value in session_state only for as long as that
+    widget keeps being declared. The top bar's theme toggle and the sub-nav both
+    call st.rerun() from inside their click branch, which ENDS the run before any
+    f_* widget has been declared — so Streamlit drops all seven of them, and on the
+    very next run every f_* key reads as empty for the whole render, even after the
+    text_input calls have re-created them. (The browser still shows the text, and
+    the values come back with the operator's next interaction, so nothing is
+    actually lost — saving after a theme switch was verified to store the right
+    values. Only a mid-render READ sees the gap.)
+
+    This was found in a real browser, not reasoned about: the duplicate banner
+    rendered correctly on arrival and then VANISHED the instant the operator
+    switched theme, because the check saw two empty strings and concluded "no
+    duplicates". A warning that quietly disappears is worse than no warning, since
+    its absence reads as "checked, all clear".
+
+    Plain (non-widget) session keys are NOT subject to that cleanup, so the check
+    reads these instead. They are seeded by _enter_review() and kept current by
+    this callback, which — like the Step 23 copy fix — runs after Streamlit has
+    synced the browser's value into session_state and so always sees real text.
+    """
+    st.session_state[DUP_SHADOW[key]] = st.session_state.get(key, "") or ""
+
+
+def _find_duplicates(records: list[dict]) -> list[dict]:
+    """Records that already hold the item currently in the review form.
+
+    Compares the CURRENT title/author, not the raw extraction result, so the check
+    re-runs as the operator corrects a garbled title — which is exactly when a
+    duplicate becomes recognisable. Matching is normalized + fuzzy on BOTH fields;
+    see core/duplicates.py for the measurement behind that rule.
+    """
+    return duplicates.find_duplicates(
+        st.session_state.get("dup_title", ""),
+        st.session_state.get("dup_author", ""),
+        records,
+    )
+
+
+def _render_dup_banner(matches: list[dict]) -> None:
+    """Amber caution that this item looks already-catalogued (V2 Step 11).
+
+    A CAUTION, not a block: role="status" (not "alert"), saving stays enabled, and
+    the operator decides. Naming the matching record's number and date is what
+    makes it actionable — it is what they need to go and look the other item up.
+    """
+    first = matches[0]
+    where = f"السجل رقم {_to_ar(first['id'])}"
+    when = first.get("dm") or ""
+    if when:
+        where += f" ({when})"
+    # Arabic counted nouns do not have one plural form: 1 is singular, 2 takes the
+    # DUAL ("سجلّين"), 3-10 the plural, and 11+ the singular accusative. Writing
+    # "٢ سجلات" would read as broken Arabic to the staff using this every day.
+    count = len(matches)
+    if count == 1:
+        detail = f"يطابق {where} في العنوان واسم المؤلف."
+    elif count == 2:
+        detail = f"يطابق سجلَّين سابقَين، أحدثهما {where}."
+    elif count <= 10:
+        detail = f"يطابق {_to_ar(count)} سجلات سابقة، أحدثها {where}."
+    else:
+        detail = f"يطابق {_to_ar(count)} سجلًا سابقًا، أحدثها {where}."
+    st.markdown(
+        f"""
+        <div class="lt-dup-banner" role="status">
+          <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 2 1 21h22L12 2zm0 6a1 1 0 0 1 1 1v5a1 1 0 0 1-2 0V9a1 1 0 0 1 1-1zm0 9.5a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5z"/></svg></span>
+          <div class="lt-dup-txt">
+            <b>عنصر مشابه موجود مسبقًا في السجل</b>
+            <span>{html.escape(detail)} تحقّق من السجل قبل الحفظ لتفادي التكرار.</span>
+          </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    dup_cols = st.columns([1, 3])
+    with dup_cols[0]:
+        if st.button("عرض في السجل", key="dup_view"):
+            # Hand the records view a search term so the matching row is already
+            # on screen when it opens (the component reads INITIAL_QUERY).
+            # First line only: a bilingual title spans several lines, and the
+            # records search box is a single-line input that would strip them.
+            title = st.session_state.get("dup_title", "") or ""
+            st.session_state["records_query"] = next(
+                (line.strip() for line in title.splitlines() if line.strip()), ""
+            )
+            _set_view("records")
+
+
+def _render_review(done: bool, records: list[dict], records_error: str | None) -> None:
     """Photo strip + the 7-field form + actions. `done` locks fields + swaps actions."""
     # Resolve any pending copy FIRST so the clicked field shows 'نُسِخ ✓' this run.
     _handle_copy()
@@ -1464,26 +1574,20 @@ def _render_review(done: bool) -> None:
         unsafe_allow_html=True,
     )
 
-    # Duplicate caution banner (V2 Step 22) — only on the review (not done) screen.
-    # Amber caution tone, role="status". Detection is a Step 11 concern; for now it
-    # is driven by a simple preview toggle so it can be reviewed visually.
-    if not done and st.session_state.get("show_dup"):
-        st.markdown(
-            """
-            <div class="lt-dup-banner" role="status">
-              <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 2 1 21h22L12 2zm0 6a1 1 0 0 1 1 1v5a1 1 0 0 1-2 0V9a1 1 0 0 1 1-1zm0 9.5a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5z"/></svg></span>
-              <div class="lt-dup-txt">
-                <b>عنصر مشابه موجود مسبقًا في السجل</b>
-                <span>يوجد عنصر بالعنوان واسم المؤلف نفسه. تحقّق من السجل قبل الإرسال لتفادي التكرار.</span>
-              </div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-        dup_cols = st.columns([1, 3])
-        with dup_cols[0]:
-            if st.button("عرض في السجل", key="dup_view"):
-                _set_view("records")  # TODO Step 11: also pre-fill the records search
+    # Duplicate caution banner (V2 Step 11) — only on the review (not done) screen.
+    # Not on 'done': the record has just been written, so it would match itself.
+    if not done:
+        if records_error:
+            # Honest about a check that could not run, rather than silently showing
+            # nothing (which would read as "checked, no duplicates found").
+            st.markdown(
+                '<p class="lt-help">تعذّر فحص التكرار — لم يمكن قراءة السجل.</p>',
+                unsafe_allow_html=True,
+            )
+        else:
+            matches = _find_duplicates(records)
+            if matches:
+                _render_dup_banner(matches)
 
     # a) Photo thumbnails — the real uploaded images stay visible during review.
     st.markdown('<div class="lt-rail-title">صور المرجع</div>', unsafe_allow_html=True)
@@ -1524,12 +1628,6 @@ def _render_review(done: bool) -> None:
         _language_field(readonly=done)
 
     _form_field(done, "٧", "الملخّص", "f_abstract", "area-tall")
-
-    # Duplicate-preview toggle (developer aid — clearly labelled; wired for real in
-    # Step 11). Only shown in the editable review state.
-    if not done:
-        st.markdown('<div style="height:8px"></div>', unsafe_allow_html=True)
-        st.toggle("محاكاة تنبيه التكرار (عرض تجريبي — يُربط في الخطوة ١١)", key="show_dup")
 
     # c) Actions.
     st.markdown('<div class="lt-divider"></div>', unsafe_allow_html=True)
@@ -1590,68 +1688,177 @@ def _form_field(done: bool, num: str, label: str, key: str, kind: str) -> None:
 
 
 # ===========================================================================
-# Records / history view — SELF-CONTAINED HTML/JS COMPONENT (mock this step).
+# Records / history view — SELF-CONTAINED HTML/JS COMPONENT (V2 Step 11: REAL DATA)
 # ---------------------------------------------------------------------------
 # The design bundle's records page is a rich, entirely client-side page (live
-# search, filter chips, row-click modal, CSV blob export, retry). It is 100% mock
-# in V2 Step 22 and gets wired to get_all_records() + real duplicate detection in
-# Step 11. Rather than rebuild that interactivity in Streamlit widgets (heavy, one
-# server rerun per keystroke, imperfect fidelity for a throwaway-mock page), we
-# port it faithfully into ONE st.components.v1.html iframe: it owns its own
-# document, so theme pre-paint, the modal, CSV download and search all behave
-# exactly as designed, and the mock data stays cleanly isolated from the backend.
-# The active theme is passed in via <html data-theme>. Fonts are inlined as
-# base64 data URIs so the iframe stays offline-first (no Google Fonts CDN).
-# TODO (Step 11): replace the mock DATA/CONTENT arrays with real rows and wire
-# retry/submit/duplicate-search to the backend.
+# search, filter chips, row-click modal, CSV download). Rather than rebuild that
+# interactivity in Streamlit widgets (heavy, one server rerun per keystroke,
+# imperfect fidelity), Step 22 ported it faithfully into ONE
+# st.components.v1.html iframe: it owns its own document, so theme pre-paint, the
+# modal, the CSV download and search all behave exactly as designed.
+#
+# Step 11 swaps the data source only: the mock arrays are gone and every row now
+# comes from database.get_all_records(). The Step 22 markup, stylesheet, layout
+# and both themes are untouched — this is a wiring step, not a redesign.
+#
+# Two behaviours DID have to change, because they were honest over mock rows and
+# would not be over real ones:
+#   - The row "إعادة المحاولة" button and the modal's retry/submit buttons used to
+#     mutate the JS array: clicking submit flipped a row to "مُرسَل" and invented a
+#     MIDAD-2026-04xxx id. Over real records that is fabricated state in a log the
+#     library relies on. Both are now rendered DISABLED with the same explanation
+#     the review screen already gives (Midad automation is scaffolded-but-disabled
+#     until Step 12; retry is not implementable at all, because the photos are not
+#     stored). Honest UI, V2 Step 6.
+#   - The CSV is now built in PYTHON (core/records_export.py) and handed to the
+#     component as finished text, so the encoding rules Excel needs are enforced
+#     and unit-tested rather than hand-rolled in JS.
 # ===========================================================================
-# ---------------------------------------------------------------------------
-# MOCK records data — lives in PYTHON (not the component JS) so the initial
-# component height can be derived from the real row count, and so Step 11 only
-# has to swap the data source.
-# TODO: wire in Step 11 — replace both with rows from database.get_all_records().
-# ---------------------------------------------------------------------------
-_MOCK_RECORDS = [
-    {"id": 1, "dm": "اليوم", "ds": "١٠:٢٤ ص", "today": True, "created_at": "2026-07-21T10:24",
-     "title": "أثر استخدام التعلّم الإلكتروني في تنمية مهارات البحث العلمي لدى طلاب الدراسات العليا",
-     "author": "نورة بنت عبدالله القحطاني", "midad": "MIDAD-2026-04417", "status": "submitted", "error": None},
-    {"id": 2, "dm": "اليوم", "ds": "٠٩:٥٨ ص", "today": True, "created_at": "2026-07-21T09:58",
-     "title": "واقع تطبيق معايير الجودة الشاملة في إدارة المكتبات الجامعية بمنطقة عسير",
-     "author": "سلطان بن محمد الشهري", "midad": None, "status": "extracted", "error": None},
-    {"id": 3, "dm": "اليوم", "ds": "٠٩:٤١ ص", "today": True, "created_at": "2026-07-21T09:41",
-     "title": "تحليل مضمون الصحافة الرقمية السعودية خلال العقد الأخير",
-     "author": "ريم بنت فهد الغامدي", "midad": None, "status": "failed",
-     "error": "تعذّر قراءة صفحة العنوان — الصورة غير واضحة"},
-    {"id": 4, "dm": "اليوم", "ds": "٠٩:١٥ ص", "today": True, "created_at": "2026-07-21T09:15",
-     "title": "دور المكتبات الرقمية في دعم البحث العلمي بجامعة الملك خالد",
-     "author": "عبدالعزيز بن علي عسيري", "midad": "MIDAD-2026-04416", "status": "submitted", "error": None},
-    {"id": 5, "dm": "اليوم", "ds": "٠٨:٥٠ ص", "today": True, "created_at": "2026-07-21T08:50",
-     "title": "استخدام الذكاء الاصطناعي في نظم استرجاع المعلومات بالمكتبات الأكاديمية",
-     "author": "فيصل بن حسن القرني", "midad": None, "status": "extracted", "error": None},
-    {"id": 6, "dm": "اليوم", "ds": "٠٨:٣٢ ص", "today": True, "created_at": "2026-07-21T08:32",
-     "title": "الفهرسة الموضوعية للدوريات العلمية العربية: دراسة تحليلية",
-     "author": "منى بنت سعيد آل مفرح", "midad": None, "status": "extracted", "error": None},
-    {"id": 7, "dm": "أمس", "ds": "٠٤:١٠ م", "today": False, "created_at": "2026-07-20T16:10",
-     "title": "تقييم الخدمات المرجعية الرقمية في المكتبات الأكاديمية بالمملكة",
-     "author": "هند بنت ناصر الأسمري", "midad": "MIDAD-2026-04398", "status": "submitted", "error": None},
-    {"id": 8, "dm": "أمس", "ds": "١١:٢٧ ص", "today": False, "created_at": "2026-07-20T11:27",
-     "title": "الفهرسة الوصفية للمخطوطات العربية النادرة: دراسة تطبيقية",
-     "author": "عبدالله بن يحيى آل عائض", "midad": "MIDAD-2026-04390", "status": "submitted", "error": None},
-    {"id": 9, "dm": "١٩ يوليو", "ds": "٢٠٢٦", "today": False, "created_at": "2026-07-19T13:05",
-     "title": "نظم إدارة المحتوى الرقمي وأثرها على استرجاع المعلومات في البيئات الأكاديمية",
-     "author": "خالد بن عمر الزهراني", "midad": "MIDAD-2026-04375", "status": "submitted", "error": None},
+# Gregorian month names as the design mock writes them ("١٩ يوليو"), for rows
+# older than yesterday.
+_AR_MONTHS = [
+    "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
+    "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر",
 ]
-_MOCK_CONTENT = {
-    1: {"sup": "د. خالد بن سعد العتيبي", "year": "١٤٤٥هـ", "college": "كلية التربية", "dept": "قسم المناهج وطرق التدريس", "abstract": "تناولت الدراسة أثر التعلّم الإلكتروني في تنمية مهارات البحث العلمي لدى طلاب الدراسات العليا، باستخدام المنهج شبه التجريبي على عيّنة من (٦٠) طالبًا، وأظهرت فروقًا دالة إحصائيًا لصالح المجموعة التجريبية."},
-    2: {"sup": "د. عبدالرحمن بن سعيد آل فايع", "year": "١٤٤٦هـ", "college": "كلية إدارة الأعمال", "dept": "قسم إدارة المعلومات", "abstract": "قاست الدراسة مدى تطبيق معايير الجودة الشاملة في إدارة المكتبات الجامعية بمنطقة عسير، وخلصت إلى تفاوت مستوى التطبيق بين المكتبات محل الدراسة."},
-    3: {"sup": "د. منال بنت عبدالله الحارثي", "year": "١٤٤٦هـ", "college": "كلية الإعلام والاتصال", "dept": "قسم الصحافة الرقمية", "abstract": "حلّلت الدراسة مضمون الصحافة الرقمية السعودية خلال العقد الأخير، ورصدت تحوّلات الشكل والمضمون في المنصّات الإخبارية."},
-    4: {"sup": "د. سعد بن مفرح القحطاني", "year": "١٤٤٥هـ", "college": "كلية علوم الحاسب", "dept": "قسم نظم المعلومات", "abstract": "بحثت الدراسة دور المكتبات الرقمية في دعم البحث العلمي بجامعة الملك خالد، وأوصت بتوسيع مصادر الوصول المفتوح."},
-    5: {"sup": "د. أمل بنت حسن عسيري", "year": "١٤٤٦هـ", "college": "كلية علوم الحاسب", "dept": "قسم الذكاء الاصطناعي", "abstract": "تناولت الدراسة توظيف الذكاء الاصطناعي في نظم استرجاع المعلومات بالمكتبات الأكاديمية، وقدّمت نموذجًا مقترحًا لتحسين دقّة الاسترجاع."},
-    6: {"sup": "د. فهد بن علي الشهراني", "year": "١٤٤٥هـ", "college": "كلية الآداب", "dept": "قسم المكتبات والمعلومات", "abstract": "قدّمت الدراسة تحليلًا للفهرسة الموضوعية للدوريات العلمية العربية، واقترحت إطارًا موحّدًا لرؤوس الموضوعات."},
-    7: {"sup": "د. نوال بنت سعد الأسمري", "year": "١٤٤٤هـ", "college": "كلية الآداب", "dept": "قسم المكتبات والمعلومات", "abstract": "قيّمت الدراسة الخدمات المرجعية الرقمية في المكتبات الأكاديمية بالمملكة، وبيّنت أثرها في رضا المستفيدين."},
-    8: {"sup": "د. يحيى بن محمد آل عائض", "year": "١٤٤٤هـ", "college": "كلية الآداب", "dept": "قسم المخطوطات", "abstract": "عالجت الدراسة الفهرسة الوصفية للمخطوطات العربية النادرة عبر دراسة تطبيقية على مجموعة مختارة من المخطوطات."},
-    9: {"sup": "د. عمر بن صالح الزهراني", "year": "١٤٤٣هـ", "college": "كلية علوم الحاسب", "dept": "قسم نظم المعلومات", "abstract": "درست العلاقة بين نظم إدارة المحتوى الرقمي وكفاءة استرجاع المعلومات في البيئات الأكاديمية."},
-}
+
+# The 7 bibliographic fields as stored inside final_json, mapped to the keys the
+# component's detail modal reads.
+_CONTENT_KEYS = (
+    ("supervisor", "sup"),
+    ("year", "year"),
+    ("college", "college"),
+    ("department", "dept"),
+    ("abstract", "abstract"),
+)
+
+
+def _parse_created_at(value: str | None) -> datetime | None:
+    """Parse a stored created_at timestamp, tolerating either separator.
+
+    database.py writes sqlite's "YYYY-MM-DD HH:MM:SS" (localtime). ISO form with a
+    "T" is accepted too so a row written by any other tool still renders. Anything
+    unparseable returns None and the caller falls back to showing the raw string —
+    a record must never disappear from the log because its date looks odd.
+    """
+    if not value:
+        return None
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%d"):
+        try:
+            return datetime.strptime(str(value), fmt)
+        except ValueError:
+            continue
+    return None
+
+
+def _ar_time(moment: datetime) -> str:
+    """12-hour clock in Arabic-Indic digits with ص/م, e.g. "٠٢:١٩ م"."""
+    hour = moment.hour % 12 or 12
+    meridiem = "ص" if moment.hour < 12 else "م"
+    return f"{_to_ar(hour).rjust(2, '٠')}:{_to_ar(moment.minute).rjust(2, '٠')} {meridiem}"
+
+
+def _ar_date_parts(value: str | None, now: datetime) -> tuple[str, str, bool]:
+    """Split a timestamp into the table's two date lines + the "today" flag.
+
+    Returns (main, sub, is_today), matching the design's two-line date cell:
+    today and yesterday are named and show a clock time, older rows show the day
+    and month with the year underneath.
+    """
+    moment = _parse_created_at(value)
+    if moment is None:
+        return (str(value or "—"), "", False)
+    today = now.date()
+    day = moment.date()
+    if day == today:
+        return ("اليوم", _ar_time(moment), True)
+    if day == today - timedelta(days=1):
+        return ("أمس", _ar_time(moment), False)
+    return (f"{_to_ar(moment.day)} {_AR_MONTHS[moment.month - 1]}", _to_ar(moment.year), False)
+
+
+def _load_records() -> tuple[list[dict], str | None]:
+    """Read every logged record, newest first, flattened for the UI.
+
+    Merges each row's stored columns with the 7 approved fields out of final_json
+    into one flat dict per record, which is the shape the table, the detail modal
+    and the CSV export all read from.
+
+    Returns:
+        (records, error). On a database failure the list is empty and the error
+        message is returned for display — the page shows an honest problem rather
+        than an empty log that looks like "you have never catalogued anything".
+
+    A single row with unreadable final_json degrades to blank bibliographic fields
+    instead of taking the whole page down (CLAUDE.md section 9: never let an
+    exception break the UI).
+    """
+    try:
+        rows = database.get_all_records()
+    except database.DatabaseError as exc:
+        return [], str(exc)
+
+    now = datetime.now()
+    records = []
+    for row in rows:
+        try:
+            final = json.loads(row["final_json"])
+            if not isinstance(final, dict):
+                final = {}
+        except (json.JSONDecodeError, TypeError, ValueError):
+            final = {}
+        date_main, date_sub, is_today = _ar_date_parts(row["created_at"], now)
+        records.append({
+            "id": row["id"],
+            "created_at": row["created_at"],
+            "dm": date_main,
+            "ds": date_sub,
+            "today": is_today,
+            "title": final.get("title") or "",
+            "author": final.get("author") or "",
+            "supervisor": final.get("supervisor"),
+            "year": final.get("year"),
+            "college": final.get("college"),
+            "department": final.get("department"),
+            "abstract": final.get("abstract"),
+            "language": final.get("language"),
+            "midad": row["midad_record_id"],
+            "midad_record_id": row["midad_record_id"],
+            "status": row["status"],
+            "error": row["error"],
+        })
+    return records, None
+
+
+def _component_content(records: list[dict]) -> dict:
+    """Per-record field map for the detail modal, keyed by record id.
+
+    Kept separate from the table rows because the modal loads the long fields (a
+    full transcribed abstract) that the table never shows.
+    """
+    return {
+        record["id"]: {
+            short: record.get(key) or "—"
+            for key, short in _CONTENT_KEYS
+        }
+        for record in records
+    }
+
+
+def _js_json(value) -> str:
+    """Serialize a value for embedding inside an inline <script> block.
+
+    json.dumps alone is NOT safe here: the payload is real operator-edited text
+    (an abstract is a whole transcribed page), and a literal "</script>" anywhere
+    in it would end the script element early and break the page. Escaping the
+    slash keeps the JSON semantically identical while making that impossible. The
+    two line separators are escaped for the same defensive reason.
+    """
+    return (
+        json.dumps(value, ensure_ascii=False)
+        .replace("</", "<\\/")
+        .replace("\u2028", "\\u2028")
+        .replace("\u2029", "\\u2029")
+    )
 
 
 @functools.lru_cache(maxsize=1)
@@ -1726,6 +1933,10 @@ body{padding:24px 8px;position:relative;overflow-x:hidden;}
 .btn--ghost{background:transparent;color:var(--ink-600);border:1.5px solid var(--line);}
 .btn--ghost:hover{border-color:var(--gold);color:var(--gold-dark);background:#fffdf6;}
 .btn--sm{font-size:14px;padding:10px 20px;}.btn--sm svg{width:17px;height:17px;}
+/* Disabled actions must LOOK disabled. The iframe is its own document and does not
+   inherit the main app's :disabled rule, so it is restated here. Applies to the
+   retry/submit buttons that V2 Step 11 turned off rather than let them fabricate. */
+.btn:disabled,.btn:disabled:hover{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none;background:linear-gradient(180deg,var(--gold-light),var(--gold));}
 .rec-summary{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-bottom:28px;}
 .stat{display:inline-flex;align-items:baseline;gap:8px;padding:9px 17px;border-radius:var(--r-pill);background:var(--page-2);border:1px solid var(--line-soft);font-size:13px;color:var(--ink-600);font-weight:500;}
 .stat b{font-family:'IBM Plex Mono',monospace;font-size:16px;font-weight:600;color:var(--ink);}
@@ -1774,6 +1985,7 @@ body{padding:24px 8px;position:relative;overflow-x:hidden;}
 .retry-btn{display:inline-flex;align-items:center;gap:6px;font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer;padding:7px 13px;border-radius:var(--r-pill);border:1.5px solid var(--line);background:transparent;color:var(--ink-600);transition:all .14s ease;white-space:nowrap;}
 .retry-btn svg{width:15px;height:15px;}
 .retry-btn:hover{border-color:var(--red);color:var(--red);background:var(--red-soft);}
+.retry-btn:disabled,.retry-btn:disabled:hover{opacity:.45;cursor:not-allowed;border-color:var(--line);color:var(--ink-600);background:transparent;}
 .rec-empty{display:none;flex-direction:column;align-items:center;gap:12px;text-align:center;padding:64px 20px 60px;}
 .card.is-empty .rec-table-wrap{display:none;}
 .card.is-empty .rec-empty{display:flex;}
@@ -1874,7 +2086,7 @@ _RECORDS_MARKUP = r"""
         <button class="chip chip--red" data-filter="failed" type="button">فشل</button>
       </div>
       <span class="rec-spacer"></span>
-      <button class="btn btn--ghost btn--sm" data-export type="button">
+      <button class="btn btn--ghost btn--sm" data-export type="button" title="يُصدّر جميع السجلات كاملةً — لا يتأثر بالبحث أو المرشِّحات">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10"/><path d="m8 11 4 4 4-4"/><path d="M5 19h14"/></svg>
         تصدير CSV
       </button>
@@ -1903,8 +2115,8 @@ _RECORDS_MARKUP = r"""
 """
 
 # The records behaviour — adapted from the bundle's IIFE #2 (nav/theme/dup removed;
-# only the records table, filters, search, modal, retry and CSV export remain).
-# MOCK DATA — TODO: wire in Step 11 (real rows from get_all_records()).
+# only the records table, filters, search, modal and CSV export remain). All four
+# __PLACEHOLDER__ tokens are filled from Python in _render_records().
 _RECORDS_JS = r"""
 (function(){
   "use strict";
@@ -1916,16 +2128,27 @@ _RECORDS_JS = r"""
   var emptyTitle=records.querySelector("[data-empty-title]");
   var emptySub=records.querySelector("[data-empty-sub]");
   var LABEL={extracted:"مُستخرَج",submitted:"مُرسَل",failed:"فشل"};
+  /* Both actions below are DISABLED on purpose (V2 Step 11). They used to mutate
+     the mock array; over real records that would write a status and a Midad id
+     into the UI that exist nowhere in the database. */
+  var MIDAD_OFF="الإرسال التلقائي معطّل مؤقتًا — بانتظار صلاحية الوصول إلى Midad وفحص محدِّداته. انسخ الحقول وأدخلها يدويًا.";
+  var RETRY_OFF="إعادة المحاولة غير متاحة — صور العنصر لا تُحفظ، لذا تُعاد فهرسته من صفحة «فهرسة جديدة».";
   var TITLE={extracted:"استُخرج، لم يُرسل بعد",submitted:"أُرسل إلى مداد بنجاح",failed:"فشل الإرسال"};
-  /* Mock data is injected from Python (see _MOCK_RECORDS/_MOCK_CONTENT) so the
-     initial frame height can be derived from the row count.
-     TODO: wire in Step 11 — swap the Python source for get_all_records(). */
+  /* Everything below is injected from Python (V2 Step 11): real rows from
+     database.get_all_records(), and a CSV file whose text was built and encoded
+     server-side so this component never has to hand-roll escaping. */
   var DATA=__RECORDS_DATA__;
   var CONTENT=__RECORDS_CONTENT__;
+  var CSV_TEXT=__RECORDS_CSV__;
+  var CSV_NAME=__RECORDS_CSV_NAME__;
+  /* Pre-filled when the operator arrives via the review screen's duplicate
+     banner ("عرض في السجل"), so the matching item is already on screen. */
+  var INITIAL_QUERY=__RECORDS_QUERY__;
   var COPY_SVG='<svg viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>';
   var CHEV_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
   var contentMap={};
-  var filter="all",query="";
+  var filter="all",query=INITIAL_QUERY||"";
+  if(query) searchInput.value=query;
   /* ---- self-sizing: one scroll context (the page), never an inner scrollbar ----
      Streamlit's component iframe is same-origin (sandbox allows allow-same-origin),
      so the component can measure its own content and resize its own frame. This
@@ -1984,8 +2207,16 @@ _RECORDS_JS = r"""
     rows.forEach(function(r){
       var mid=r.midad?'<span class="mid">'+esc(r.midad)+'</span>':'<span class="mid mid--none" title="لم يُرسل بعد">—</span>';
       var err=(r.status==="failed"&&r.error)?'<span class="err-line" title="'+esc(r.error)+'">'+esc(r.error)+'</span>':'';
-      var act=(r.status==="failed")?'<button class="retry-btn" data-retry-id="'+r.id+'" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v5h-5"/></svg>إعادة المحاولة</button>':'';
-      html+='<tr data-id="'+r.id+'" class="'+(r.status==="failed"?"is-failed":"")+'"><td class="c-date"><span class="date-main">'+esc(r.dm)+'</span><span class="date-sub">'+esc(r.ds)+'</span></td><td class="c-title"><span class="ttl" title="'+esc(r.title)+'">'+esc(r.title)+'</span>'+err+'</td><td class="c-author">'+esc(r.author)+'</td><td class="c-mid">'+mid+'</td><td class="c-status"><span class="badge badge--'+r.status+'" title="'+TITLE[r.status]+'">'+LABEL[r.status]+'</span></td><td class="c-act">'+act+'</td></tr>';
+      /* Disabled, never fabricating: a retry would have to re-run extraction, and
+         the item's photos are not stored, so there is nothing to retry FROM. */
+      var act=(r.status==="failed")?'<button class="retry-btn" type="button" disabled title="'+RETRY_OFF+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v5h-5"/></svg>إعادة المحاولة</button>':'';
+      /* Real titles are often MULTI-LINE (a bilingual thesis stores the Arabic
+         title, its subtitle, and the English title separated by newlines). Collapsed
+         into one cell they overflow, and the RTL ellipsis then lands in the middle of
+         the English half — the row reads "...tudy". Show the first line here; the
+         tooltip, the detail modal and the CSV all still carry the whole title. */
+      var ttl=String(r.title||"").split("\n").map(function(x){return x.trim();}).filter(Boolean)[0]||r.title;
+      html+='<tr data-id="'+r.id+'" class="'+(r.status==="failed"?"is-failed":"")+'"><td class="c-date"><span class="date-main">'+esc(r.dm)+'</span><span class="date-sub">'+esc(r.ds)+'</span></td><td class="c-title"><span class="ttl" title="'+esc(r.title)+'">'+esc(ttl)+'</span>'+err+'</td><td class="c-author">'+esc(r.author)+'</td><td class="c-mid">'+mid+'</td><td class="c-status"><span class="badge badge--'+r.status+'" title="'+TITLE[r.status]+'">'+LABEL[r.status]+'</span></td><td class="c-act">'+act+'</td></tr>';
     });
     tableHost.innerHTML=html+'</tbody></table>';
     scheduleSync();   /* row count changed (filter/search) → resize the frame */
@@ -1996,8 +2227,8 @@ _RECORDS_JS = r"""
   searchInput.addEventListener("input",function(){query=searchInput.value;render();});
   function get(id){return DATA.filter(function(r){return r.id===id;})[0];}
   tableHost.addEventListener("click",function(e){
-    var btn=e.target.closest("[data-retry-id]");
-    if(btn){e.stopPropagation();var rec=get(+btn.getAttribute("data-retry-id"));if(rec){rec.status="extracted";rec.error=null;render();}return;}
+    /* The retry button is disabled, so it swallows its own clicks; a click landing
+       on the surrounding cell should still open the row's detail dialog. */
     var tr=e.target.closest("tbody tr[data-id]");
     if(tr)openDetail(+tr.getAttribute("data-id"), tr);
   });
@@ -2043,8 +2274,8 @@ _RECORDS_JS = r"""
     b+='<div class="rm-content" data-rm-content hidden>'+cont+'</div>';
     rmBody.innerHTML=b;
     var f="";
-    if(r.status==="failed")f+='<button class="btn btn--primary btn--sm" data-rm-retry type="button">إعادة المحاولة</button>';
-    if(r.status==="extracted")f+='<button class="btn btn--primary btn--sm" data-rm-submit type="button">إرسال إلى Midad</button>';
+    if(r.status==="failed")f+='<button class="btn btn--primary btn--sm" type="button" disabled title="'+esc(RETRY_OFF)+'">إعادة المحاولة</button>';
+    if(r.status==="extracted")f+='<button class="btn btn--primary btn--sm" type="button" disabled title="'+esc(MIDAD_OFF)+'">إرسال إلى Midad</button>';
     if(r.status==="submitted"&&r.midad)f+='<button class="btn btn--ghost btn--sm" data-rm-copy type="button">نسخ رقم مداد</button>';
     f+='<span class="rec-spacer"></span><button class="btn btn--ghost btn--sm" data-modal-close type="button">إغلاق</button>';
     rmFoot.innerHTML=f;modal.hidden=false;
@@ -2058,18 +2289,21 @@ _RECORDS_JS = r"""
     var fcp=e.target.closest("[data-fkey]");
     if(fcp){var val=contentMap[fcp.getAttribute("data-fkey")];if(val&&navigator.clipboard)navigator.clipboard.writeText(val).catch(function(){});fcp.classList.add("copied");setTimeout(function(){fcp.classList.remove("copied");},1200);return;}
     var r=get(openId);if(!r)return;
-    if(e.target.closest("[data-rm-retry]")){r.status="extracted";r.error=null;render();openDetail(openId);}
-    else if(e.target.closest("[data-rm-submit]")){r.status="submitted";r.midad="MIDAD-2026-0"+(4420+r.id);render();openDetail(openId);}
-    else if(e.target.closest("[data-rm-copy]")){var cb=e.target.closest("[data-rm-copy]");if(r.midad&&navigator.clipboard)navigator.clipboard.writeText(r.midad).catch(function(){});cb.textContent="تم النسخ ✓";setTimeout(function(){cb.textContent="نسخ رقم مداد";},1300);}
+    /* The retry/submit branches that used to live here fabricated a status change
+       and a Midad id. Both buttons are disabled now; only the real copy remains. */
+    if(e.target.closest("[data-rm-copy]")){var cb=e.target.closest("[data-rm-copy]");if(r.midad&&navigator.clipboard)navigator.clipboard.writeText(r.midad).catch(function(){});cb.textContent="تم النسخ ✓";setTimeout(function(){cb.textContent="نسخ رقم مداد";},1300);}
   });
   document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!modal.hidden)closeModal();});
-  function csvCell(v){v=String(v==null?"":v);if(/[",\n\r]/.test(v))v='"'+v.replace(/"/g,'""')+'"';return v;}
+  /* CSV export. The file's TEXT is built in Python (core/records_export.py) —
+     header row, Arabic labels, RFC-4180 quoting, CRLF, and the leading U+FEFF
+     that makes Excel decode it as UTF-8 instead of the machine's ANSI code page.
+     This handler only wraps that finished string in a Blob, so there is exactly
+     one implementation of the encoding rules and it is the unit-tested one.
+     Deliberately exports ALL records, never the filtered view: the button always
+     produces the full record set whatever is on screen. */
   records.querySelector("[data-export]").addEventListener("click",function(){
-    var head=["created_at","title","author","midad_record_id","status","error"];
-    var lines=[head.join(",")];
-    DATA.forEach(function(r){lines.push([r.created_at,r.title,r.author,r.midad||"",r.status,r.error||""].map(csvCell).join(","));});
-    var blob=new Blob(["﻿"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
-    var url=URL.createObjectURL(blob);var a=document.createElement("a");a.href=url;a.download="library-records.csv";document.body.appendChild(a);a.click();document.body.removeChild(a);
+    var blob=new Blob([CSV_TEXT],{type:"text/csv;charset=utf-8"});
+    var url=URL.createObjectURL(blob);var a=document.createElement("a");a.href=url;a.download=CSV_NAME;document.body.appendChild(a);a.click();document.body.removeChild(a);
     setTimeout(function(){URL.revokeObjectURL(url);},1000);
   });
   render();
@@ -2101,22 +2335,47 @@ def _records_height(records: list[dict]) -> int:
     return max(_REC_MIN_PX, total)
 
 
-def _render_records(theme: str) -> None:
-    """Embed the self-contained, mock records page (theme passed in via data-theme).
+# One regex pass fills every placeholder in _RECORDS_JS. Chained .replace() calls
+# would be order-dependent: the first payload is real operator-edited text, so a
+# record whose abstract happened to contain a later placeholder's name would have
+# it substituted too. A single pass cannot re-scan its own output.
+_JS_PLACEHOLDER_RE = re.compile(r"__RECORDS_(DATA|CONTENT|CSV_NAME|CSV|QUERY)__")
+
+
+def _render_records(theme: str, records: list[dict], load_error: str | None) -> None:
+    """Embed the self-contained records page, driven by real rows (V2 Step 11).
 
     Rendered at FULL height with scrolling disabled so the page is the only scroll
     context — no nested iframe scrollbar. The component resizes its own frame to its
     content (see syncHeight in the JS); the Python height below is the initial value
     and the fallback.
+
+    A read failure is reported above the panel and the component still renders (as
+    its designed empty state) — an unreadable log must not look like an empty one.
     """
+    if load_error:
+        st.markdown(
+            '<div class="lt-alert-err" style="margin-top:24px">⚠️ تعذّر قراءة السجل: '
+            f"{html.escape(load_error)}</div>",
+            unsafe_allow_html=True,
+        )
+
     theme_attr = ' data-theme="dark"' if theme == "dark" else ""
-    # TODO: wire in Step 11 — feed real rows here instead of the mock constants.
-    records, content = _MOCK_RECORDS, _MOCK_CONTENT
-    script = (
-        _RECORDS_JS
-        .replace("__RECORDS_DATA__", json.dumps(records, ensure_ascii=False))
-        .replace("__RECORDS_CONTENT__", json.dumps(content, ensure_ascii=False))
-    )
+    # The CSV is built here, from the same rows the table shows, so the file can
+    # never disagree with the screen. Dated filename so repeated exports during a
+    # work session do not overwrite each other in the Downloads folder.
+    csv_text = records_export.records_to_csv(records)
+    csv_name = f"library-records-{datetime.now():%Y-%m-%d}.csv"
+    payload = {
+        "DATA": _js_json(records),
+        "CONTENT": _js_json(_component_content(records)),
+        "CSV": _js_json(csv_text),
+        "CSV_NAME": _js_json(csv_name),
+        # Set by the review screen's duplicate banner; consumed once, so returning
+        # to the records tab later shows the unfiltered log.
+        "QUERY": _js_json(st.session_state.pop("records_query", "")),
+    }
+    script = _JS_PLACEHOLDER_RE.sub(lambda m: payload[m.group(1)], _RECORDS_JS)
     doc = (
         "<!doctype html><html lang='ar' dir='rtl'" + theme_attr + ">"
         "<head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'>"
@@ -2170,7 +2429,9 @@ def _reset() -> None:
             "year_converted",
             "null_fields",
             "copied_snapshot",
-            "show_dup",
+            "records_query",
+            "dup_title",
+            "dup_author",
         ):
             del st.session_state[key]
     st.session_state.screen = "upload"
@@ -2803,8 +3064,14 @@ def main() -> None:
         return
 
     # Chrome: bronze top bar + slim two-view nav.
+    # V2 Step 11: the log is read ONCE per run and shared by everything that needs
+    # it — the nav count badge, the records table/CSV, and the review screen's
+    # duplicate check — so a rerun never issues three separate queries and the
+    # three can never disagree with each other.
+    all_records, records_error = _load_records()
+
     _render_topbar(theme)
-    _render_subnav(view, MOCK_RECORD_COUNT)
+    _render_subnav(view, len(all_records))
 
     # Account settings live in a modal opened from the user chip (not a nav tab).
     if st.session_state.get("settings_open"):
@@ -2815,8 +3082,8 @@ def main() -> None:
     _ensure_warm()
 
     if view == "records":
-        # Records view — self-contained mock component (see _render_records).
-        _render_records(theme)
+        # Records view — self-contained component driven by real rows.
+        _render_records(theme, all_records, records_error)
     else:
         # Catalog view — the real upload → extract → review → done workflow.
         if st.session_state.get("warm_error"):
@@ -2847,7 +3114,11 @@ def main() -> None:
                         _render_upload()
                 else:
                     with body_slot.container():
-                        _render_review(done=st.session_state.screen == "done")
+                        _render_review(
+                            done=st.session_state.screen == "done",
+                            records=all_records,
+                            records_error=records_error,
+                        )
             st.markdown('<div class="sadu sadu--thin"></div>', unsafe_allow_html=True)
 
     _render_footer(theme)
