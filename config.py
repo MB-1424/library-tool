@@ -39,8 +39,8 @@ BASE_DIR = Path(__file__).resolve().parent
 # time (On-Demand releases the physical GPU whenever the pod stops, so a fresh Deploy
 # gets a new id — there is no fixed IP). ALWAYS confirm the live value from RunPod's
 # Connect tab before a work session. The previous pod is DEAD, kept only as a marker:
-# OLLAMA_BASE_URL = "https://3x0no0zpq09xu1-11434.proxy.runpod.net/v1"
-OLLAMA_BASE_URL = "https://brwik3h08vriwf-11434.proxy.runpod.net/v1"
+# OLLAMA_BASE_URL = "https://brwik3h08vriwf-11434.proxy.runpod.net/v1"
+OLLAMA_BASE_URL = "https://nwdil06kvmq4di-11434.proxy.runpod.net/v1"
 
 # The OpenAI SDK requires an api_key to be set, but Ollama ignores its value.
 OLLAMA_API_KEY = os.getenv("OLLAMA_API_KEY", "ollama")
@@ -285,7 +285,7 @@ USE_STREAMING = os.getenv("USE_STREAMING", "true").lower() == "true"
 # Like OLLAMA_BASE_URL, this URL is pod-specific and CHANGES ON EVERY REDEPLOY (a new
 # <pod-id> each time). ALWAYS confirm the live value from RunPod's Connect tab; it
 # lives here (the single source of truth) and nowhere else.
-OCR_BASE_URL = "https://brwik3h08vriwf-8000.proxy.runpod.net"
+OCR_BASE_URL = "https://nwdil06kvmq4di-8000.proxy.runpod.net"
 
 # MANDATORY browser-like User-Agent for the /ocr POST (V2 Step 21). The request path
 # is Client -> Cloudflare -> RunPod LB -> Pod, and Cloudflare's bot/WAF layer BLOCKS a
