@@ -58,7 +58,7 @@ Reduce per-item handling from ~5 minutes of manual entry to ~30 seconds of revie
 - **Barcode generation/scanning.** Physical action handled by staff; not part of this tool for now.
 - **Cloud AI APIs** (OpenAI, Anthropic, Google, etc.). Forbidden.
 - **Complex agent frameworks** (LangGraph, CrewAI, AutoGen). Forbidden — use a plain sequential pipeline.
-- **User authentication / multi-user accounts.** Single-user local tool for now.
+- **Multi-user accounts, roles, or server-side auth.** Still forbidden. **AMENDED by V2 Step 23:** the original blanket exclusion of *"user authentication"* was a **scoping** decision ("for now"), not a principle — unlike DDC (deferred entirely) or cloud APIs (forbidden). Because the tool is deployed on a **shared** library desktop, a **local single-account login** was added deliberately and in the open: one account per device, credentials in the same local SQLite database, hashed with `hashlib.scrypt` (no new dependency), session held in memory only. What remains out of scope is unchanged: no multi-user accounts, no roles/permissions, no server-side or cloud auth, no per-record ownership, no password recovery by email (recovery is the local `scripts/reset_password.py`). **🔒 Framing that binds every screen: this is a lock on a door, not a safe.** The SQLite file is unencrypted on disk, so anyone with file access reads every record regardless of the login — the UI must never imply the data is encrypted or "protected".
 
 ---
 
@@ -287,6 +287,16 @@ library-tool/
   - `error` (text, nullable).
 - Functions: `init_db()` (idempotent — safe to call on every startup), `save_record(...)`, `update_record_status(...)`, `get_all_records()`.
 - Store JSON as serialized text; keep it simple.
+- **Added by V2 Step 23 — a second table, `users`**, for the local single-account login (see §2's amended exclusion):
+  - `id` (PK), `username` (text, UNIQUE), `password_hash` (text), `display_name` (text), `created_at` (timestamp).
+  - Functions: `account_exists()`, `create_account(...)`, `get_account()`, `verify_credentials(...)`, `update_display_name(...)`, `set_password(...)`, `change_password(...)`. Created by the same idempotent `init_db()`.
+  - **`records` is NOT modified** — no `user_id` column, no foreign key, no migration. With one account per device every record belongs to it by definition, so a column holding a single constant value forever would be dead weight (and §4/§8's "keep it simple" rule). This also keeps `save_record()`'s signature unchanged, which is what stops the eval harness and every other caller from breaking.
+  - **Passwords are hashed with `hashlib.scrypt`** (standard library — no new dependency) via `core/auth.py`, which holds the pure hashing/verification helpers and does no I/O. **Plaintext storage is forbidden.** `get_account()` and every other function here return the account *without* `password_hash`, so no screen can display a password even by accident.
+
+### `scripts/reset_password.py` (added by V2 Step 23)
+
+- The **mandatory** local admin recovery path. Local-only storage + proper hashing means a forgotten password is unrecoverable by design, which would otherwise lock an employee out of their own records permanently.
+- Run on the machine itself; prompts for a new password (never echoed), replaces the stored hash. It cannot and does not reveal the old password.
 
 ### `app.py` (Streamlit UI)
 
