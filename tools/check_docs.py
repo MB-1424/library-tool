@@ -1,0 +1,466 @@
+#!/usr/bin/env python3
+"""Doc lint for the V3 doc set: CLAUDE.md, CLAUDE_V3.md and CLAUDE_V3_HISTORY.md.
+
+The seven checks are specified in CLAUDE_V3.md, S-02 ("Doc lint"); the item numbers in the output match that list.
+Standard library only, any python3 >= 3.9. The docs are read from the current directory.
+
+Usage:
+  python3 tools/check_docs.py                   base for item 5 = git merge-base HEAD origin/v3
+  python3 tools/check_docs.py --base <ref>      base = the docs at a git ref (CI passes the PR base sha)
+  python3 tools/check_docs.py --base-dir <dir>  base = the docs in a folder (lint self-tests)
+
+Exit code: 0 = pass (warnings allowed), 1 = at least one failure, 2 = usage error.
+"""
+from __future__ import annotations
+
+import argparse
+import re
+import subprocess
+import sys
+from pathlib import Path
+from typing import Dict, List, Optional, Set, Tuple
+
+RULES, PLAN, HISTORY = DOCS = ("CLAUDE.md", "CLAUDE_V3.md", "CLAUDE_V3_HISTORY.md")
+KB = 1000  # the spec defines KB as 1,000 bytes
+
+# An ID is [RDSI]- plus digits, not glued to a preceding letter, digit or hyphen (so OD-20 or VC-01 are not D-20 or
+# C-01) and not followed by a digit.
+ID_RE = re.compile(r"(?<![A-Za-z0-9-])[RDSI]-[0-9]+(?![0-9])")
+REVISION_RE = re.compile(r"^Doc set revision: r([0-9]+)\b")
+DOC_ENTRY_RE = re.compile(r"^## \[DOC r([0-9]+)\]")
+CLOSED_RE = re.compile(r"^## \[(I-[0-9]+) CLOSED\]")
+D_RECORD_RE = re.compile(r"^## \[(D-[0-9]+)\]")
+S_RECORD_RE = re.compile(r"^## \[(S-[0-9]+) RECORD\]")
+TOMBSTONE = "RETIRED →"
+
+DATE = r"[0-9]{4}-[0-9]{2}-[0-9]{2}"
+DECISION_STATES = [
+    re.compile(rf"^Accepted \((explicit|non-objection|measured), {DATE}(; [^()]+)?\)$"),
+    re.compile(r"^Proposed \(decide at S-[0-9]+\)$"),
+    re.compile(r"^Superseded \(by D-[0-9]+\)$"),
+]
+STEP_STATES = [
+    re.compile(r"^(Proposed|Planned|In progress|In review|Done)$"),
+    re.compile(r"^Blocked \(I-[0-9]+\)$"),
+    re.compile(rf"^Dropped \(.+, {DATE}\)$"),
+    re.compile(r"^Superseded \(S-[0-9]+\)$"),
+]
+STEP_TYPES = {"build", "fix", "diagnose", "measure", "docs", "chore", "owner"}
+ISSUE_TYPES = {"question", "risk", "bug", "debt"}
+ISSUE_SEVERITIES = {"H", "M", "L"}
+NEEDS_SPEC = {"Planned", "In progress", "In review", "Done"}
+
+# Item 6 patterns. The bare suffixes pass because a match needs at least one label in front of the suffix.
+FORBIDDEN = [
+    ("possible API key", re.compile(r"(?<![A-Za-z0-9])sk-[A-Za-z0-9_-]{20,}")),
+    ("pod or tunnel host", re.compile(
+        r"(?i)(?<![A-Za-z0-9.-])(?:[A-Za-z0-9-]+\.)+"
+        r"(?:proxy\.runpod\.net|trycloudflare\.com|ngrok\.io|ngrok\.app|ngrok-free\.app|loca\.lt)(?![A-Za-z0-9-])")),
+]
+API_KEY_RE = re.compile(r"(?i)api_key\s*[=:]\s*([\"'])(.*?)\1")
+IP_PORT_RE = re.compile(r"(?<![0-9.])((?:[0-9]{1,3}\.){3}[0-9]{1,3}):[0-9]{1,5}(?![0-9])")
+URL_HOST_RE = re.compile(r"https?://([A-Za-z0-9.-]+)")
+ALWAYS_ALLOWED_HOSTS = {"api.openai.com"}
+
+
+class Report:
+    """Collects failures and warnings per spec item, so the output names the item that failed."""
+
+    def __init__(self) -> None:
+        self.failures: List[Tuple[int, str]] = []
+        self.warnings: List[Tuple[int, str]] = []
+
+    def fail(self, item: int, message: str) -> None:
+        self.failures.append((item, message))
+
+    def warn(self, item: int, message: str) -> None:
+        self.warnings.append((item, message))
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Parsing helpers (pure functions over the doc texts; also applied to the base docs for item 5)
+# ---------------------------------------------------------------------------------------------------------------------
+
+def outside_code(lines: List[str]) -> List[Tuple[int, str]]:
+    """(line number, line) for lines outside ``` fences: templates inside code blocks are not definitions."""
+    result, in_code = [], False
+    for number, line in enumerate(lines, 1):
+        if line.lstrip().startswith("```"):
+            in_code = not in_code
+            continue
+        if not in_code:
+            result.append((number, line))
+    return result
+
+
+def sections(plan_lines: List[str]) -> Dict[str, List[Tuple[int, str]]]:
+    """Split CLAUDE_V3.md into its `## §N` sections (keys "§5", "§6", ...), outside code blocks."""
+    result: Dict[str, List[Tuple[int, str]]] = {}
+    current = "preamble"
+    for number, line in outside_code(plan_lines):
+        if line.startswith("## "):
+            match = re.match(r"^## (§[0-9]+)\b", line)
+            current = match.group(1) if match else line[3:].strip()
+        result.setdefault(current, []).append((number, line))
+    return result
+
+
+def cells(line: str) -> List[str]:
+    """Cells of a Markdown table line; an escaped pipe (\\|) stays inside its cell."""
+    parts = re.split(r"(?<!\\)\|", line.strip())
+    return [part.strip() for part in parts[1:-1]]
+
+
+class Definitions:
+    """Where each ID is defined, which definitions are tombstones, and the register rows themselves."""
+
+    def __init__(self) -> None:
+        self.places: Dict[str, List[str]] = {}
+        self.tombstones: Set[str] = set()
+        self.closed: Set[str] = set()
+        self.open_issues: Set[str] = set()
+        self.decisions: Dict[str, Tuple[int, List[str]]] = {}
+        self.steps: Dict[str, Tuple[int, List[str]]] = {}
+        self.issues: Dict[str, Tuple[int, List[str]]] = {}
+
+    def add(self, doc_id: str, place: str, rest: str) -> None:
+        self.places.setdefault(doc_id, []).append(place)
+        if rest.startswith(TOMBSTONE):
+            self.tombstones.add(doc_id)
+
+
+def parse_definitions(texts: Dict[str, str]) -> Definitions:
+    """Apply the definition rules of item 2 to the three docs."""
+    defs = Definitions()
+    for number, line in outside_code(texts[RULES].splitlines()):
+        match = re.match(r"^- (R-[0-9]+) (.*)$", line)
+        if match:
+            defs.add(match.group(1), f"{RULES}:{number}", match.group(2))
+    plan = sections(texts[PLAN].splitlines())
+    for key, kind, column, registry in (("§5", "D", 0, defs.decisions), ("§6", "S", 1, defs.steps),
+                                        ("§7", "I", 0, defs.issues)):
+        for number, line in plan.get(key, []):
+            if not line.startswith("|"):
+                continue
+            row = cells(line)
+            if len(row) > column and re.fullmatch(rf"{kind}-[0-9]+", row[column]):
+                doc_id = row[column]
+                defs.add(doc_id, f"{PLAN}:{number} ({key})", row[column + 1] if len(row) > column + 1 else "")
+                registry[doc_id] = (number, row)
+                if kind == "I":
+                    defs.open_issues.add(doc_id)
+    for number, line in outside_code(texts[HISTORY].splitlines()):
+        match = CLOSED_RE.match(line)
+        if match:
+            defs.add(match.group(1), f"{HISTORY}:{number} (closed)", "")
+            defs.closed.add(match.group(1))
+    return defs
+
+
+def revision(text: str) -> Optional[int]:
+    """N from the first line starting `Doc set revision: rN`, or None."""
+    for line in text.splitlines():
+        match = REVISION_RE.match(line)
+        if match:
+            return int(match.group(1))
+    return None
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Items 1 to 7
+# ---------------------------------------------------------------------------------------------------------------------
+
+def check_revision(texts: Dict[str, str], report: Report) -> None:
+    """Item 1: both headers carry the same revision, equal to the newest [DOC rN] entry; the END line is last."""
+    rules_rev, plan_rev = revision(texts[RULES]), revision(texts[PLAN])
+    entries = [int(m.group(1)) for line in texts[HISTORY].splitlines() for m in [DOC_ENTRY_RE.match(line)] if m]
+    if rules_rev is None or plan_rev is None:
+        report.fail(1, "a header has no line starting 'Doc set revision: rN'")
+    elif rules_rev != plan_rev:
+        report.fail(1, f"header revisions differ: {RULES} r{rules_rev}, {PLAN} r{plan_rev}")
+    elif not entries or plan_rev != max(entries):
+        report.fail(1, f"header revision r{plan_rev} is not the newest [DOC rN] entry "
+                       f"({'r' + str(max(entries)) if entries else 'none'}) in {HISTORY}")
+    non_empty = [line for line in texts[PLAN].splitlines() if line.strip()]
+    if not non_empty or non_empty[-1] != "END OF CLAUDE_V3.md":
+        report.fail(1, f"the last non-empty line of {PLAN} is not exactly 'END OF CLAUDE_V3.md'")
+
+
+def check_ids(texts: Dict[str, str], defs: Definitions, report: Report) -> None:
+    """Item 2: one definition per ID, no dangling citation, and the records and outlines each register row needs."""
+    for doc_id, places in sorted(defs.places.items()):
+        if doc_id in defs.closed and doc_id in defs.open_issues:
+            report.fail(2, f"{doc_id} is both a §7 row and closed in {HISTORY}: {', '.join(places)}")
+        elif len(places) > 1:
+            report.fail(2, f"{doc_id} is defined {len(places)} times: {', '.join(places)}")
+    for doc in DOCS:
+        seen: Set[str] = set()
+        for number, line in enumerate(texts[doc].splitlines(), 1):
+            for doc_id in ID_RE.findall(line):
+                if doc_id not in defs.places and doc_id not in seen:
+                    seen.add(doc_id)
+                    report.fail(2, f"{doc_id} is cited but not defined (first at {doc}:{number})")
+    history_lines = [line for _, line in outside_code(texts[HISTORY].splitlines())]
+    d_records = {m.group(1) for line in history_lines for m in [D_RECORD_RE.match(line)] if m}
+    s_records = {m.group(1) for line in history_lines for m in [S_RECORD_RE.match(line)] if m}
+    plan = sections(texts[PLAN].splitlines())
+    s_specs = {m.group(1) for _, line in plan.get("§9", []) for m in [re.match(r"^### (S-[0-9]+)\b", line)] if m}
+    outlines = {m.group(1) for _, line in plan.get("§6", []) for m in [re.match(r"^- (S-[0-9]+):", line)] if m}
+    for doc_id in defs.decisions:
+        if doc_id not in defs.tombstones and doc_id not in d_records:
+            report.fail(2, f"{doc_id} has no '## [{doc_id}]' record in {HISTORY}")
+    for doc_id, (number, row) in defs.steps.items():
+        if doc_id in defs.tombstones or len(row) < 6:
+            continue
+        step_type, state = row[3], row[5]
+        has_spec = doc_id in s_specs or doc_id in s_records or (step_type == "owner" and doc_id in outlines)
+        if state in NEEDS_SPEC and not has_spec:
+            report.fail(2, f"{doc_id} is {state} but has no '### {doc_id}' spec in §9 or '[{doc_id} RECORD]'")
+        if state == "Proposed" and doc_id not in outlines:
+            report.fail(2, f"{doc_id} is Proposed but has no '- {doc_id}:' outline in §6")
+
+
+def check_states(texts: Dict[str, str], defs: Definitions, report: Report) -> None:
+    """Item 3: register vocabularies, and the header's Now and Next agree with §6."""
+    for doc_id, (number, row) in defs.decisions.items():
+        if doc_id not in defs.tombstones and not any(p.match(row[1] if len(row) > 1 else "") for p in DECISION_STATES):
+            report.fail(3, f"{doc_id} ({PLAN}:{number}) has an unknown decision state: {row[1] if len(row) > 1 else ''!r}")
+    for doc_id, (number, row) in defs.steps.items():
+        if doc_id in defs.tombstones:
+            continue
+        if len(row) < 6 or not any(p.match(row[5]) for p in STEP_STATES):
+            report.fail(3, f"{doc_id} ({PLAN}:{number}) has an unknown step state: {row[5] if len(row) > 5 else ''!r}")
+        elif row[3] not in STEP_TYPES:
+            report.fail(3, f"{doc_id} ({PLAN}:{number}) has an unknown step type: {row[3]!r}")
+    for doc_id, (number, row) in defs.issues.items():
+        if doc_id not in defs.tombstones and (len(row) < 3 or row[1] not in ISSUE_TYPES or row[2] not in ISSUE_SEVERITIES):
+            report.fail(3, f"{doc_id} ({PLAN}:{number}) has an unknown issue type or severity")
+    header = next((line for line in texts[PLAN].splitlines() if REVISION_RE.match(line)), "")
+    now = re.search(r"Now: (S-[0-9]+) \(([^)]*)\)", header)
+    nxt = re.search(r"Next: (S-[0-9]+|—)", header)
+    if not now or not nxt:
+        report.fail(3, f"the {PLAN} header does not name 'Now: S-nn (state)' and 'Next: S-nn'")
+        return
+    now_id, now_state = now.group(1), now.group(2)
+    if now_id not in defs.steps:
+        report.fail(3, f"the header's Now {now_id} has no §6 row")
+        return
+    row = defs.steps[now_id][1]
+    if row[5] != now_state:
+        report.fail(3, f"the header says {now_id} is {now_state!r}, §6 says {row[5]!r}")
+    if row[3] == "owner":
+        report.fail(3, f"the header's Now {now_id} is an owner step")
+    candidates = sorted((int(r[0]), doc_id) for doc_id, (_, r) in defs.steps.items()
+                        if doc_id != now_id and r[0].isdigit() and r[5] in ("Proposed", "Planned") and r[3] != "owner")
+    expected = candidates[0][1] if candidates else "—"
+    if nxt.group(1) != expected:
+        report.fail(3, f"the header's Next is {nxt.group(1)}, §6 gives {expected}")
+
+
+def status_block(spec_lines: List[str]) -> Optional[List[str]]:
+    """Lines from 'STATUS ·' to the next heading, or None when the spec has no STATUS."""
+    for index, line in enumerate(spec_lines):
+        if line.startswith("STATUS ·"):
+            block = []
+            for following in spec_lines[index:]:
+                if following.startswith("#"):
+                    break
+                block.append(following)
+            return block
+    return None
+
+
+def counted_lines(block: List[str]) -> int:
+    """Non-blank STATUS lines, not counting 'Later evidence'/'Correction' lines and their indented continuations."""
+    count, skipping = 0, False
+    for line in block:
+        if not line.strip():
+            continue
+        if line.startswith(("Later evidence", "Correction")):
+            skipping = True
+        elif skipping and line[:1].isspace():
+            pass
+        else:
+            skipping = False
+            count += 1
+    return count
+
+
+def field_text(block: List[str], label: str) -> Optional[str]:
+    """The text of a 'Label:' line plus its indented continuation lines."""
+    for index, line in enumerate(block):
+        if line.startswith(label):
+            parts = [line[len(label):].strip()]
+            for following in block[index + 1:]:
+                if not following[:1].isspace():
+                    break
+                parts.append(following.strip())
+            return " ".join(parts)
+    return None
+
+
+def check_status(texts: Dict[str, str], defs: Definitions, report: Report) -> None:
+    """Item 4: every Done spec still in §9 has a complete, short STATUS; §9 holds at most two Done specs."""
+    plan_lines = texts[PLAN].splitlines()
+    plan = sections(plan_lines)
+    numbers = [number for number, _ in plan.get("§9", [])]
+    specs: Dict[str, List[str]] = {}
+    current = None
+    for number in numbers:
+        line = plan_lines[number - 1]
+        match = re.match(r"^### (S-[0-9]+)\b", line)
+        if match:
+            current = match.group(1)
+            specs[current] = []
+        elif current:
+            specs[current].append(line)
+    done = [doc_id for doc_id in specs if doc_id in defs.steps and defs.steps[doc_id][1][5] == "Done"]
+    if len(done) > 2:
+        report.fail(4, f"§9 holds {len(done)} Done specs ({', '.join(done)}); archive all but two (CLAUDE.md §5 item 9)")
+    for doc_id in done:
+        block = status_block(specs[doc_id])
+        if block is None:
+            report.fail(4, f"{doc_id} is Done but its spec has no STATUS")
+            continue
+        merged, result = field_text(block, "Merged:"), field_text(block, "Result:")
+        if merged is None or not merged or merged.startswith("—"):
+            report.fail(4, f"{doc_id} STATUS: the Merged: value is missing or starts with '—'")
+        if field_text(block, "Not verified:") is None:
+            report.fail(4, f"{doc_id} STATUS has no 'Not verified:' line")
+        for label, value in (("Merged:", merged), ("Result:", result)):
+            if value and re.search(r"(?i)pending merge|not started", value):
+                report.fail(4, f"{doc_id} STATUS: its {label} line says 'pending merge' or 'not started'")
+        if counted_lines(block) > 15:
+            report.fail(4, f"{doc_id} STATUS has {counted_lines(block)} counted lines (maximum 15)")
+
+
+def load_base(args: argparse.Namespace, report: Report) -> Optional[Dict[str, Optional[str]]]:
+    """The base docs for item 5 (None for a doc absent at the base), or None if the base cannot be read."""
+    if args.base_dir:
+        folder = Path(args.base_dir)
+        return {doc: (folder / doc).read_text(encoding="utf-8") if (folder / doc).is_file() else None for doc in DOCS}
+    ref = args.base
+    try:
+        if ref is None:
+            ref = subprocess.run(["git", "merge-base", "HEAD", "origin/v3"], check=True, capture_output=True,
+                                 text=True).stdout.strip()
+        base: Dict[str, Optional[str]] = {}
+        for doc in DOCS:
+            shown = subprocess.run(["git", "show", f"{ref}:./{doc}"], capture_output=True)
+            base[doc] = shown.stdout.decode("utf-8") if shown.returncode == 0 else None
+        return base
+    except (OSError, subprocess.CalledProcessError) as error:
+        report.fail(5, f"cannot read the base ({error}); pass --base <ref> or --base-dir <folder>")
+        return None
+
+
+def check_base(texts: Dict[str, str], defs: Definitions, args: argparse.Namespace, report: Report) -> None:
+    """Item 5: HISTORY only grows, no defined ID disappears, and any doc change raises the revision."""
+    base = load_base(args, report)
+    if base is None:
+        return
+    if any(base[doc] is None for doc in DOCS) or revision(base[RULES] or "") is None:
+        print("item 5: bootstrap (the base has no V3 doc set); skipped")
+        return
+    base_texts = {doc: base[doc] or "" for doc in DOCS}
+    old, new = base_texts[HISTORY].encode("utf-8"), texts[HISTORY].encode("utf-8")
+    if not new.startswith(old):
+        first = next((n for n, (a, b) in enumerate(zip(base_texts[HISTORY].splitlines(), texts[HISTORY].splitlines()), 1)
+                      if a != b), min(len(base_texts[HISTORY].splitlines()), len(texts[HISTORY].splitlines())) + 1)
+        report.fail(5, f"{HISTORY} is not append-only: the base is not a prefix (first difference at line {first})")
+    for doc_id in sorted(set(parse_definitions(base_texts).places) - set(defs.places)):
+        report.fail(5, f"{doc_id} is defined at the base but no longer defined")
+    if any(base_texts[doc] != texts[doc] for doc in DOCS):
+        old_rev, new_rev = revision(base_texts[PLAN]) or 0, revision(texts[PLAN]) or 0
+        if new_rev <= old_rev:
+            report.fail(5, f"the docs changed but the revision did not go up (base r{old_rev}, now r{new_rev})")
+
+
+def documentation_domains(history: str) -> Set[str]:
+    """Hosts listed on the 'Documentation domains' line of the [DOC r1] entry."""
+    in_r1 = False
+    for line in history.splitlines():
+        if line.startswith("## "):
+            in_r1 = line.startswith("## [DOC r1]")
+        elif in_r1 and line.startswith("- Documentation domains:"):
+            return {host.strip().lower() for host in line.split(":", 1)[1].split(",") if host.strip()}
+    return set()
+
+
+def check_patterns(texts: Dict[str, str], report: Report) -> None:
+    """Item 6: secrets, pod or tunnel hosts and non-loopback IP:port fail; unknown URL hosts warn."""
+    allowed = documentation_domains(texts[HISTORY]) | ALWAYS_ALLOWED_HOSTS
+    if not allowed - ALWAYS_ALLOWED_HOSTS:
+        report.warn(6, f"no 'Documentation domains' line found in the [DOC r1] entry of {HISTORY}")
+    for doc in DOCS:
+        for number, line in enumerate(texts[doc].splitlines(), 1):
+            where = f"{doc}:{number}"
+            for label, pattern in FORBIDDEN:
+                if pattern.search(line):
+                    report.fail(6, f"{label} at {where}")
+            for match in API_KEY_RE.finditer(line):
+                if not match.group(2).startswith("<"):
+                    report.fail(6, f"api_key set to a quoted value at {where}")
+            for match in IP_PORT_RE.finditer(line):
+                if match.group(1) != "127.0.0.1":
+                    report.fail(6, f"IP address with a port at {where}")
+            for host in URL_HOST_RE.findall(line):
+                if host.lower().rstrip(".") not in allowed:
+                    report.warn(6, f"URL host outside the documentation domains: {host} at {where}")
+
+
+def check_budgets(texts: Dict[str, str], report: Report) -> None:
+    """Item 7: size budgets and the 220-character line limit outside tables and code blocks."""
+    rules_lines, rules_bytes = len(texts[RULES].splitlines()), len(texts[RULES].encode("utf-8"))
+    if rules_lines > 200:
+        report.fail(7, f"{RULES} has {rules_lines} lines (maximum 200)")
+    if rules_bytes > 20 * KB:
+        report.fail(7, f"{RULES} is {rules_bytes:,} bytes (maximum 20 KB = 20,000 bytes)")
+    plan_bytes = len(texts[PLAN].encode("utf-8"))
+    if plan_bytes > 135 * KB:
+        report.fail(7, f"{PLAN} is {plan_bytes:,} bytes (fails above 135 KB)")
+    elif plan_bytes > 115 * KB:
+        report.warn(7, f"{PLAN} is {plan_bytes:,} bytes (over the 115 KB budget: compact at the next kickoff, "
+                       f"CLAUDE.md §5 item 12)")
+    for doc in (PLAN, HISTORY):
+        for number, line in outside_code(texts[doc].splitlines()):
+            if not line.lstrip().startswith("|") and len(line) > 220:
+                report.fail(7, f"{doc}:{number} has {len(line)} characters (maximum 220 outside tables and code)")
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    parser = argparse.ArgumentParser(description="Lint the V3 doc set in the current directory.")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--base", help="git ref whose docs are the base for item 5 (default: merge-base with origin/v3)")
+    group.add_argument("--base-dir", help="folder whose docs are the base for item 5")
+    args = parser.parse_args(argv)
+    report = Report()
+
+    # Item 1 first: without the three files nothing else can be checked.
+    missing = [doc for doc in DOCS if not Path(doc).is_file()]
+    if missing:
+        print(f"FAIL [item 1] missing in {Path.cwd()}: {', '.join(missing)}")
+        return 1
+    texts = {doc: Path(doc).read_text(encoding="utf-8") for doc in DOCS}
+    defs = parse_definitions(texts)
+    check_revision(texts, report)
+    check_ids(texts, defs, report)
+    check_states(texts, defs, report)
+    check_status(texts, defs, report)
+    check_base(texts, defs, args, report)
+    check_patterns(texts, report)
+    check_budgets(texts, report)
+
+    for item, message in report.warnings:
+        print(f"WARN [item {item}] {message}")
+    for item, message in report.failures:
+        print(f"FAIL [item {item}] {message}")
+    failed_items = sorted({item for item, _ in report.failures})
+    print(f"r{revision(texts[PLAN])} · {len(defs.places)} IDs defined · {len(report.failures)} failures"
+          f"{' in items ' + ', '.join(map(str, failed_items)) if failed_items else ''} · {len(report.warnings)} warnings"
+          f" → {'FAIL' if report.failures else 'PASS'}")
+    return 1 if report.failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

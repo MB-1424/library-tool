@@ -1,358 +1,119 @@
-# CLAUDE.md — University Library Cataloging Automation Tool
+# CLAUDE.md — Library Tool · Rules for every session (V3 line)
+
+Doc set revision: r2 · 2026-10-16 · Plan of record: CLAUDE_V3.md · Records: CLAUDE_V3_HISTORY.md
+
+Claude Code loads this file automatically in every session and again after /compact. It holds the rules.
+The plan (field contract, measurement, architecture, decisions, steps, issues) lives in CLAUDE_V3.md.
+
+## 0. Documents and precedence
+
+| File | Role | Binding |
+|---|---|---|
+| CLAUDE.md | Rules R-##, evidence vocabulary, doc-edit protocol, report format, commands | yes |
+| CLAUDE_V3.md | Plan of record: field contract, measurement, architecture, decisions D-##, steps S-##, issues I-## | yes |
+| CLAUDE_V3_HISTORY.md | Append-only: decision records, step records and findings, closed issues, carry-over ledger, changelog | only where an ID is cited |
+| CLAUDE_V2.md, CLAUDE_V1.md | Frozen history (V2 roadmap, V1 spec). "CLAUDE.md §N" inside CLAUDE_V2.md means CLAUDE_V1.md §N | no |
+
+- Precedence: CLAUDE.md > CLAUDE_V3.md > code comments > frozen docs > anything remembered.
+- If two binding statements conflict, or a doc conflicts with the code: stop and report both sides with evidence (R-06).
+- Auto memory and any notes from V2 (RunPod, Ollama, Streamlit, PP-OCRv5) are not binding. If they conflict with these docs, the docs win.
+- Scope: branch `v3` and the `v3-step-*` branches. Branch `v2` and tag `v2-final` keep their own frozen docs. Exception: S-01 runs on `v2` under R-01 to R-12, §4 and §6 of these docs, started with the bootstrap opener (CLAUDE_V3 §0), because the V3 docs enter the repo only in S-02. S-01 edits no file (no kickoff reconciliation, STATUS, state change or revision bump; its report is the record); S-02 writes S-01's STATUS from the facts its prompt carries and runs the reconciliation its spec defines in place of §5 item 0.
+- V3 IDs always have a hyphen (S-07, D-12, I-04, R-05). V2 steps are always written "V2 Step 7".
+
+## 1. Working rules
+
+- R-01 One step at a time. Work only on the step the prompt names; it must be the header's "Now" step or become "Now" through the kickoff reconciliation (§5 item 0). When its acceptance criteria are evidenced, write its STATUS (S-01 excepted, §0), set it In review (CLAUDE_V3 §6 and header), report, and stop. [V2 working agreement]
+- R-02 Propose, don't unilaterally implement. Binding: R- rules, D- rows in state Accepted, the field contract (CLAUDE_V3 §2) and a step's "Decided" list. A Proposed D- row is the default plan until its decision step; deviating from it needs the owner's decision. Everything else is a suggestion: if you see a better way, say so before building it. [V1 spec opening]
+- R-03 Git belongs to the owner. Allowed: commands that change no branch, tag, index or working tree (status, log, diff, show, branch --list/-a/--contains, tag --list, rev-parse, rev-list, merge-base, stash list, ls-files, check-ignore, ls-remote, remote show, and fetch, which updates only remote-tracking refs), `git mv` when a step asks for it, and `git commit --dry-run` only to test the deny rules (S-02). Never commit, push, pull, merge, rebase, reset, revert, add, rm, create or delete tags, stash (any form except list), cherry-pick, restore, clean, or create, delete or switch branches. At the start of a task check the current branch; if it is not the one the prompt names, stop. [V2: Claude Code commits in V2 Steps 18–20 were violations]
+- R-04 Diagnose steps and diagnosis prompts change no code; they end with findings and proposed next steps. Doc edits that record the findings are allowed. [V2 incident, 2026-08]
+- R-05 Never write or say "done", "fixed", "verified" or "works" without evidence of the matching type (§4). Always list what was not verified. [V2: tests passed while the browser copied an empty string]
+- R-06 Stop and report instead of guessing when: binding statements conflict; docs and code disagree; a premise in the prompt is false; the docs are at a lower revision than the prompt expects, or the step state cannot be reconciled (§5 item 0); the work needs a change outside the step's scope, a new dependency, a schema change or a new external call that the spec does not allow. A higher revision than expected means: re-read, then continue.
+- R-07 Findings outside the step's scope become proposed I-## rows in your report. Do not fix them in passing. [V2: the double-extraction risk sat in a Step 1 note from June to the end of V2 and was never scheduled]
+- R-08 Do not re-propose an alternative listed as rejected in the decision register unless its revisit trigger has fired; name the trigger and show the evidence. [owner rule]
+- R-09 English for docs, code, comments, commits, PR texts and prompts for Claude Code. Model prompt files are English and may quote printed Arabic words. Staff-facing UI text is Arabic and lives only in the frontend copy catalog. [V1 §9]
+- R-10 Real data: never write to a real database (data/library.db or a production DATA_DIR); tests, browser runs and experiments use copies or synthetic data. Real thesis content may be committed only inside eval/: the V2 dataset with its ds@v2 references and V2's committed outputs (V2 owner decisions). New raw outputs with real text and the holdout's images and references stay gitignored (eval/runs/<run_id>/raw/, eval/holdout/) until the owner answers I-13 (scores, fingerprints and image SHA-256s are committed). Never put real content in fixtures, cassettes, logs, CI artifacts or docs, and never move it through public file-sharing hosts; doc examples use synthetic names. Exception (owner, 2026-10-16): the real thesis content already in V2's tests and data is public library data and is kept as is; S-08 ports V2's tests with that data unchanged; the exception covers only that existing content. Docs, commits and PR texts name people by role ("the operator", "proofreader A"), never by name, e-mail address or phone number; who-is-who stays outside the repo. [V2 Step 11 rule]
+- R-11 Secrets: the OpenAI API key exists only in the backend environment (an untracked backend/.env or the OS keyring). Never in code, docs, logs, prompts, the frontend bundle, fixtures, cassettes or error messages; never print it; never read backend/.env (code loads it at runtime). Docs name config keys, never values. No live URLs, non-loopback IP addresses or host IDs in docs. [V1 §5; V2 Step 21 note]
+- R-12 Keep a step's diff under about 600 changed lines and within one session. Excluded: lockfiles, generated code, eval/runs/ artifacts and doc files copied from approved drafts; verbatim V2 ports with a provenance header, and their unchanged V2 tests, count at a quarter. If more is needed, propose a split first.
+
+## 2. Product rules
+
+- R-13 Human gate: no extracted value is saved as approved or exported without the librarian's explicit confirmation on the review screen. There is no auto-submit path. [V1 §3]
+- R-14 Honest UI: the interface never claims anything untrue: where processing happens (photos are sent to OpenAI), how long it takes (measured numbers only), success (never on failure), security ("encrypted", "protected" and similar claims are banned), provenance or state. An action that cannot work is shown disabled with an honest reason; ids and states are never fabricated. [V2 Steps 6, 11, 23; V2 review H3]
+- R-15 Nothing is lost silently. A failure keeps the user's photos and edits, names the failing stage and offers the next action. A saved record changes only through an edit that keeps a revision. [V2 review M2]
+- R-16 Staff never see a traceback. Every failure maps to a stable error code with Arabic copy and a reference id. [V1 §9; V2 review H2]
+- R-17 Stored values are exactly what was extracted or typed. Normalization exists only inside scoring and matching code. Never translate, transliterate, convert between Hijri and Gregorian, or "correct" text. [V2 Step 18]
+- R-18 Mechanical tasks get mechanisms: anything deterministic (language derivation, joining pages, validation, flags, title composition) is done in code, never requested from the model. [V2 Steps 19, 21]
+- R-19 No silent paid work: every provider call belongs to a job a user started, or to an eval or check someone ran on purpose. It is logged with its cost and retried only as the retry policy allows (D-17). [V2 review H1]
+- R-20 Arabic-first, right-to-left UI: logical CSS properties only (never physical left/right), `dir="auto"` for mixed-script text, and every number and date formatter pins its numbering system and calendar. [V2 Step 22]
+
+## 3. Engineering rules
+
+- R-21 Numbers, not vibes: any change that can affect accuracy (prompt, schema, model, effort, image processing, parsing) is measured on the pinned eval set before adoption and reported as metric@version with dataset version, n and run id. One run on a few items never justifies adoption. [V2 working agreement]
+- R-22 The eval calls the same extraction service as the API. There is no eval-only code path. [V2 Step 21]
+- R-23 Every tunable lives in typed settings, comes from the environment or a committed, versioned settings file, and is validated at startup. Invalid or unknown values stop the process with a clear message; there are no silent fallbacks. Comments must match the code. [V2 review L1, L4]
+- R-24 One adapter module owns every OpenAI call and is the only code that imports the SDK. Results are read only from the parsed final output; every call checks status, incomplete reason, refusal and error (CLAUDE_V3 §4.5).
+- R-25 Boundaries: API routes hold no business logic; the extraction service knows nothing about HTTP or the database; the frontend never calls OpenAI. V2 runtime files on the v3 line are reference only: never import, modify or run them as part of V3 work (exception: the S-05 inventory may run V2's own tests unchanged in the V2 venv). Port by copying, with a header naming the V2 path and `v2-final`.
+- R-26 Exact version pins and committed lockfiles. Add a dependency only when the step allows it or the owner approves. Upgrades happen only in dedicated steps that end with a live smoke run. [V1 §9]
+- R-27 Explicit UTF-8 for every file read and write; no locale-dependent I/O.
+- R-28 A bug fix adds a test that fails before the fix (write and run it first; never stash to show the failure). A UI claim needs browser-e2e evidence, an accuracy claim needs eval evidence, and a step that touches the provider path records one live smoke run before it is Done.
+- R-29 Database changes happen only through numbered migrations, each preceded by an automatic backup. Never drop or retype V2 columns before the cutover step (S-35); after it, only through a migration approved in a decision record. Never edit a real database by hand.
+- R-30 Security defaults: bind to 127.0.0.1 unless deployment settings say otherwise; every /api route needs a session except GET /api/health, GET /api/health/ready, GET /api/config/public, GET /api/auth/state, POST /api/auth/login and POST /api/auth/setup (single-account mode, no user yet, loopback bind only); every non-GET request needs the CSRF header; no CORS; never render model or user text as raw HTML.
+- R-31 Small single-purpose modules (warn above about 400 lines); type hints in Python and strict TypeScript; English comments explain why, not what. [V1 §9]
+- R-32 Never block the event loop: blocking work (sqlite3 calls, Pillow decoding and resizing, scrypt, file I/O over about 1 MB) runs in sync routes or a worker thread; async code calls OpenAI only through the async client. /api/health must stay fast during extractions, uploads and logins (tested).
+
+## 4. Evidence vocabulary
+
+| Tag | Meaning | Required for |
+|---|---|---|
+| [static] | Code read, grep, diff, git or type check | Structural claims ("X is no longer called") |
+| [unit] | Unit and component tests (jsdom/React Testing Library count here) | Pure logic, component logic |
+| [integration] | API tests through a test client, module + database, contract tests | Backend behaviour, API contracts |
+| [browser-e2e] | Playwright in a real browser against the built frontend served by the backend | Any claim about UI behaviour |
+| [eval] | A run on the pinned eval set: dataset version, metric@version, n, date, run id | Any accuracy claim |
+| [manual] | A person looked at the running app or did an action; record what | Visual or UX judgement; owner actions |
+| live / stub | Whether the real OpenAI API was called | Claims about provider behaviour need live |
+
+The evidence type must match the claim. Component tests never count as [browser-e2e]; stub never counts as live.
+
+## 5. Doc-edit protocol
+
+0. Kickoff reconciliation, the first doc action of every step (S-01 and the S-02 bootstrap reconciliation excepted, §0): `git fetch`; if the header's Now step is In review and its PR is merged into `v3` (a merge or squash commit naming its branch or PR number), set it Done in CLAUDE_V3 §6 and the header, fill its "Merged:" line and the "PR / merge" cell; archive per item 9; record owner-step results (a finished owner step becomes Done with "Merged: n/a") and owner decisions given in the prompt; set Now to the prompt's step (In progress for a build round; a spec round keeps its state until the spec is written) and Next per CLAUDE_V3 §6. The prompt may name any step whose dependencies are Done, not only Next. One step branch is open at a time: if another step is In progress, or In review with its PR unmerged, stop. Any other mismatch: stop (R-06).
+1. Single writer: only Claude Code edits CLAUDE.md, CLAUDE_V3.md and CLAUDE_V3_HISTORY.md, in place, in the repo working tree, on the current branch. Never recreate a doc from a copy, a chat paste or a project snapshot. A whole-file write is allowed only to create a file that exists neither in the working tree nor on the branch (check `ls` and `git ls-files`).
+2. Before editing: record the branch, `git status` (doc files clean or holding only this session's edits) and the doc set revision. If the docs are at a lower revision than the prompt expects, stop.
+3. Anchor every edit on an ID heading or row (`### S-07`, `| D-12 |`) or on a numbered section label (`## §7`, `4.4`, `1.2`) and assert the anchor occurs exactly once.
+4. After editing, show the diff, a per-ID change list and "Lines deleted outside targeted blocks: 0", where the targeted blocks are the anchors named in the change list (the two revision header lines are always targets). If that number is not 0, stop.
+5. Bump the doc set revision once per Claude Code session, in the CLAUDE.md and CLAUDE_V3.md headers, and append one `## [DOC rN] <date> — <step>` entry to HISTORY (the session may extend its own entry until the owner commits) listing the IDs changed, every state change ("D-12 Proposed → Accepted (explicit, 2026-10-12; I-02)") and every dismissed finding ("dismissed: <finding> — <reason>").
+6. HISTORY is append-only: new entries go at the end; a correction is a new entry (`[CORRECTION rN]`).
+7. Text of a step that is not Done may be corrected in place (list it in the `[DOC rN]` entry). Done text is never rewritten: append "Correction (rN, date): was → is; source".
+8. Run the doc lint; it must pass. Spec and STATUS edits ride in the step's own PR; the PR is the revert unit.
+9. Archival, at every kickoff reconciliation: move Done step specs beyond the two most recent from CLAUDE_V3 §9 to HISTORY verbatim as `[S-## RECORD]`; the index row stays.
+10. When writing a step's STATUS, move its durable facts into the topical sections (CLAUDE_V3 §2, §3, §4) and list them under "Current-truth updates".
+11. Scope: the edits this protocol requires (revision headers, STATUS and its current-truth moves (item 10), CLAUDE_V3 §6 and header states, archival and compaction (items 9, 12), recorded owner answers, `[DOC rN]`) are always in scope; a step's Touches and Must-not-touch lists govern everything else.
+12. Size: when the lint warns that CLAUDE_V3.md is over its budget, the next kickoff, after item 0 has set the merged step Done, compacts it: archive every Done spec except the most recent (item 9); if the file is still over budget, move further blocks that no unfinished step relies on, largest first, verbatim into a HISTORY entry, leaving a one-line pointer; list the moves in `[DOC rN]`. Never paraphrase a moved block or rewrite from a copy.
+
+## 6. Report format (end of every task)
+
+- First line: the model you run on; if it is not an Opus model, say so before any work.
+- Changed: files (`git status --short`, `git diff --stat`, untracked files) and doc impact (IDs added or changed; revision before → after).
+- Evidence: one line per acceptance criterion with its tag, the command and the result.
+- Not verified: what and why ("none" only if true).
+- Flagged: anything you disagreed with, found suspicious or out of scope (as proposed I-rows), and any doc-vs-code mismatch.
+- Owner decisions needed: each with options, consequences and your recommendation.
+- For the owner: the commits to make (whole files, in order, each with its title per CLAUDE_V3 §0; a rename staged by `git mv` goes in the first commit) and a ready-to-paste PR title and body.
+- Handoff: rN · Now S-xx (state) · Next S-yy · owner items due: I-…
 
-> **READ THIS ENTIRE FILE BEFORE WRITING ANY CODE.**
-> This document is the single source of truth for the project. Every architectural and technical decision here was made deliberately. Follow it precisely. Do not silently deviate, add features, or substitute technologies on your own. However, you are actively encouraged to propose improvements: if you discover a better approach, a more reliable technique, or a genuinely useful feature, raise it with me and explain why — then let me decide. The rule is "propose, don't unilaterally implement," not "stay silent." Good ideas are welcome; surprises are not.
+Then stop. Do not commit.
 
----
+## 7. Commands
 
-## 1. Project Vision & Purpose
+Each step that creates a command adds it here; until then the entry names the step that creates it.
 
-### The Problem
+- Doc lint: `python3 tools/check_docs.py` (any python3 ≥ 3.9; created in S-02)
+- Backend tests, lint, type check: not yet available (S-07)
+- Live smoke: not yet available (S-11)
+- Eval run and rescore: not yet available (S-12)
+- Frontend dev, tests, build and browser E2E: not yet available (S-25)
 
-Staff at a university library spend their entire summer manually entering bibliographic data for books, master's theses, and PhD dissertations into the university's electronic catalog system, **Midad**. These items arrive stacked in large batches. For every single item, an employee must:
+## 8. Resume rule
 
-1. Open Midad and log in.
-2. Choose the correct record template (Arabic or English).
-3. Manually read the physical item and type 7 separate fields.
-4. Save the record.
-5. Attach a barcode, scan it, and register the barcode number.
-
-This is repetitive, slow, and error-prone, even though all the data already exists physically in front of them. The work can consume an entire summer for theses alone — before regular books are even touched.
-
-### The Goal
-
-Build a local tool that collapses this workflow. An employee photographs **3 images** of an item with their phone (front cover, first inner page, abstract page), uploads them, and the tool:
-
-- Extracts all bibliographic fields automatically using a local vision AI model.
-- Presents the extracted data for quick human review and correction.
-- Automatically enters the approved data into Midad via browser automation.
-- Logs every processed item locally for tracking and analysis.
-
-### The Outcome We Want
-
-Reduce per-item handling from ~5 minutes of manual entry to ~30 seconds of review. The employee's role shifts from **typist** to **verifier**. Accuracy stays high because a human always confirms before submission.
-
-### Guiding Principles
-
-- **Local-first & private.** Nothing leaves the university network. No cloud APIs, ever.
-- **Human-in-the-loop.** The AI suggests; the employee decides. Never auto-submit without explicit approval.
-- **Simple over clever.** A clear, sequential pipeline — not a complex multi-agent system.
-- **Reliable over fast.** Bibliographic records must be correct. Handle every error gracefully.
-- **Built to migrate.** The prototype runs on one machine now; it must move to a central server later by changing one configuration value.
-
----
-
-## 2. Scope
-
-### In Scope
-
-- Image upload and preprocessing.
-- Vision-based extraction of 7 fields (see §4).
-- A review/edit interface for the employee.
-- Automated data entry into Midad via browser automation.
-- Local logging of all operations in a database.
-
-### Explicitly Out of Scope (DO NOT BUILD)
-
-- **Classification codes (Dewey Decimal / DDC, Arabic or English).** This is deferred entirely. Do not build, mention, or scaffold anything related to classification. There is no classification field, no classification logic, no classification UI.
-- **Barcode generation/scanning.** Physical action handled by staff; not part of this tool for now.
-- **Cloud AI APIs** (OpenAI, Anthropic, Google, etc.). Forbidden.
-- **Complex agent frameworks** (LangGraph, CrewAI, AutoGen). Forbidden — use a plain sequential pipeline.
-- **Multi-user accounts, roles, or server-side auth.** Still forbidden. **AMENDED by V2 Step 23:** the original blanket exclusion of *"user authentication"* was a **scoping** decision ("for now"), not a principle — unlike DDC (deferred entirely) or cloud APIs (forbidden). Because the tool is deployed on a **shared** library desktop, a **local single-account login** was added deliberately and in the open: one account per device, credentials in the same local SQLite database, hashed with `hashlib.scrypt` (no new dependency), session held in memory only. What remains out of scope is unchanged: no multi-user accounts, no roles/permissions, no server-side or cloud auth, no per-record ownership, no password recovery by email (recovery is the local `scripts/reset_password.py`). **🔒 Framing that binds every screen: this is a lock on a door, not a safe.** The SQLite file is unencrypted on disk, so anyone with file access reads every record regardless of the login — the UI must never imply the data is encrypted or "protected".
-
----
-
-## 3. The Processing Pipeline
-
-The tool processes one item at a time through six sequential stages:
-
-```
-STAGE 1 — UPLOAD
-  Employee uploads 3 phone photos: cover, first page, abstract page
-        |
-        v
-STAGE 2 — PREPROCESS
-  Auto-rotate, enhance contrast/brightness, encode to base64
-        |
-        v
-STAGE 3 — EXTRACT
-  Send images to Qwen2.5-VL via Ollama; receive structured JSON
-        |
-        v
-STAGE 4 — REVIEW  (Human-in-the-loop — MANDATORY GATE)
-  Show extracted fields in editable inputs; employee verifies/edits
-        |
-        v
-STAGE 5 — SUBMIT
-  Playwright fills Midad form with approved data and saves
-        |
-        v
-STAGE 6 — LOG
-  Persist timestamp, extracted data, edits, Midad ID, status
-```
-
-**CRITICAL RULE:** Stage 4 is a hard gate. Nothing reaches Midad (Stage 5) without the employee explicitly clicking a "Submit" action. There is no path that auto-submits extracted data.
-
----
-
-## 4. Data Fields to Extract
-
-The vision model must return exactly these fields as a JSON object.
-
-| Field                 | JSON key     | Type            | Source on item          | Notes                                        |
-| --------------------- | ------------ | --------------- | ----------------------- | -------------------------------------------- |
-| Full title            | `title`      | string          | Cover / title page      | Usually the largest text                     |
-| Author / student name | `author`     | string          | Cover, often 2nd line   | —                                            |
-| Supervisor name       | `supervisor` | string \| null  | Title page / dedication | May be absent → use `null`                   |
-| Year                  | `year`       | integer \| null | Cover / copyright page  | Numeric only                                 |
-| College               | `college`    | string          | Cover header            | Usually Arabic                               |
-| Department            | `department` | string          | Below college on cover  | Usually Arabic                               |
-| Abstract              | `abstract`   | string          | First abstract pages    | Hardest; may contain both Arabic and English |
-
-### Extraction Rules
-
-- The model MUST return valid JSON and nothing else — no preamble, no markdown code fences, no commentary.
-- If a field is not visible or not present, set it to `null` (never invent data).
-- Arabic text must be preserved exactly as written, right-to-left, with no transliteration.
-- For the abstract: theses often contain both an Arabic and an English abstract. Capture both. If both exist, the abstract value should clearly contain both language versions.
-- Always validate the returned JSON against the expected keys before using it. If parsing fails, surface a clear error to the UI — do not crash.
-
-### Target JSON Schema
-
-```json
-{
-  "title": "string",
-  "author": "string",
-  "supervisor": "string or null",
-  "year": "integer or null",
-  "college": "string",
-  "department": "string",
-  "abstract": "string or null",
-  "language": "arabic | english | mixed"
-}
-```
-
-(`language` is a helper field the model infers from the document; it informs which Midad template to use in Stage 5.)
-
----
-
-## 5. Final Technical Decisions (DO NOT CHANGE)
-
-| Concern              | Decision                                                      | Rationale                                                                              |
-| -------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Programming language | **Python 3.13**                                               | Only ecosystem with all required libraries (Ollama, Playwright, OCR, image processing) |
-| Vision model         | **`qwen2.5vl:3b`** via Ollama                                 | Strong Arabic + English; runs locally; 3B fits the M1 Air's limited memory             |
-| Model runtime        | **Ollama**, local only                                        | Free, private, no data leaves the machine                                              |
-| Model client library | **`openai`** (pointed at Ollama's OpenAI-compatible endpoint) | Same code works locally now and against a central server later                         |
-| UI framework         | **Streamlit**                                                 | Fastest path to a working, Arabic-capable interface                                    |
-| Browser automation   | **Playwright** (chromium)                                     | Auto-waiting, fast, full Unicode/RTL support, simple setup                             |
-| Database             | **SQLite**                                                    | Zero-config local persistence                                                          |
-| Image processing     | **Pillow** + **opencv-python-headless**                       | Rotation, contrast, encoding (headless variant for macOS stability)                    |
-| Config management    | Central **`config.py`**                                       | One place to change the model URL when migrating to a server                           |
-
-### Hard Prohibitions
-
-- ❌ No external/cloud AI APIs of any kind.
-- ❌ No multi-agent orchestration frameworks.
-- ❌ No classification logic.
-- ❌ No hardcoded secrets, credentials, or URLs scattered through the code — everything configurable lives in `config.py`.
-- ❌ Do not upgrade to a larger model or suggest one; the hardware cannot handle it.
-
----
-
-## 6. Model Connection (Verified Working)
-
-The connection below has already been tested on the developer's machine and works. Use this exact pattern.
-
-```python
-from openai import OpenAI
-
-client = OpenAI(
-    base_url="http://localhost:11434/v1",   # Ollama local endpoint
-    api_key="ollama"                          # required by the SDK but unused by Ollama
-)
-```
-
-**Migration requirement:** The `base_url` MUST live in `config.py`, never inline. When the model later moves to a central university server, the only change needed is:
-
-```python
-# config.py — future change, one line:
-# OLLAMA_BASE_URL = "http://192.168.1.50:11434/v1"
-```
-
-### Sending an Image for Extraction
-
-Images are sent as base64-encoded data URLs in the message content. Example structure (adapt as needed):
-
-```python
-response = client.chat.completions.create(
-    model=MODEL_NAME,  # from config.py: "qwen2.5vl:3b"
-    messages=[{
-        "role": "user",
-        "content": [
-            {"type": "image_url",
-             "image_url": {"url": f"data:image/jpeg;base64,{img_b64}"}},
-            {"type": "text", "text": EXTRACTION_PROMPT}
-        ]
-    }]
-)
-```
-
----
-
-## 7. Project Structure
-
-Build exactly this structure. Keep modules small and single-purpose.
-
-```
-library-tool/
-├── venv/                       # ALREADY EXISTS — never modify or recreate
-├── config.py                   # All settings: URLs, model name, paths, prompts
-├── app.py                      # Streamlit UI (entry point: `streamlit run app.py`)
-├── core/
-│   ├── __init__.py
-│   ├── image_processing.py     # Stage 2: rotate, enhance, base64-encode
-│   ├── extraction.py           # Stage 3: call Qwen, parse + validate JSON
-│   ├── midad_automation.py     # Stage 5: Playwright fills Midad
-│   └── database.py             # Stage 6: SQLite persistence
-├── data/
-│   └── library.db              # Auto-created SQLite DB (do not commit)
-├── prompts/
-│   └── extraction_prompt.txt   # The extraction prompt text (editable without code changes)
-├── requirements.txt
-├── .gitignore                  # ignore venv/, data/*.db, __pycache__, screenshots/
-└── CLAUDE.md                   # this file
-```
-
----
-
-## 8. Module Specifications
-
-### `config.py`
-
-- Holds every configurable value in one place:
-  - `OLLAMA_BASE_URL`, `OLLAMA_API_KEY`, `MODEL_NAME`
-  - `DB_PATH`, `MIDAD_URL`
-  - Paths to prompt files, screenshot output dir
-- No other module should hardcode these values; they import from here.
-- Load the extraction prompt from `prompts/extraction_prompt.txt` so it can be tuned without touching code.
-
-### `core/image_processing.py`
-
-- Input: an uploaded image (Streamlit `UploadedFile` or bytes).
-- Output: a cleaned, base64-encoded JPEG string ready for the model.
-- Responsibilities:
-  - Correct orientation (phone photos are often rotated; respect EXIF and/or auto-deskew).
-  - Improve contrast and brightness for better legibility.
-  - Resize if excessively large (cap longest edge, e.g. ~1600px, to keep model latency reasonable on the M1).
-  - Encode to base64.
-- Use Pillow for most operations; use opencv-python-headless where it genuinely helps (e.g. deskew).
-- Pure functions, no global state.
-
-### `core/extraction.py`
-
-- Input: one or more base64 images.
-- Output: a validated Python dict matching the schema in §4.
-- Responsibilities:
-  - Build the request using the `openai` client (config-driven).
-  - Use the extraction prompt from `config.py` / `prompts/`.
-  - Send the cover/first-page image(s) for the main fields; send the abstract image(s) to capture the abstract. Decide whether to do this in one call or two — prefer fewer calls if quality holds, given the small model.
-  - Parse the response with `json.loads`. The model sometimes wraps JSON in markdown fences or adds stray text — strip/clean defensively before parsing.
-  - Validate that all expected keys exist; fill missing ones with `null`.
-  - On parse/validation failure: raise a clear, catchable exception with a helpful message. Never crash the UI.
-- Preserve Arabic text exactly; do not normalize or transliterate.
-
-### `core/midad_automation.py`
-
-- Input: the employee-approved data dict + the target template language.
-- Output: a result object/dict: `{ success: bool, midad_record_id: str|None, error: str|None, screenshot_path: str|None }`.
-- Responsibilities:
-  - Use Playwright (start with the **sync** API for simplicity).
-  - Open Midad, handle login (credentials from environment/config — NEVER hardcoded).
-  - Select the correct template based on `language`.
-  - Fill each field using **stable selectors** (element IDs or ARIA labels). Do NOT use brittle position-based XPath.
-  - Use Playwright's `fill()` for Arabic/RTL text (not keyboard simulation).
-  - Save the record and capture the resulting Midad record ID if shown.
-  - Wrap everything in try/except. On any failure: capture a screenshot to the screenshots dir, return a structured error, and never silently skip an item.
-- **IMPORTANT — selectors are unknown right now.** The Midad field selectors have not been inspected yet. Implement this module with clearly marked placeholder constants for every selector (e.g. `SELECTOR_TITLE = "TODO_INSPECT_MIDAD"`), grouped at the top of the file, so I can fill them in after inspecting Midad with browser DevTools. Add a short comment explaining how to find each one.
-- Add a `health_check()` function that verifies the key selectors still resolve before a batch — guards against Midad UI changes.
-
-### `core/database.py`
-
-- SQLite via Python's built-in `sqlite3`.
-- One table, e.g. `records`, with columns:
-  - `id` (PK), `created_at` (timestamp),
-  - `extracted_json` (text), `final_json` (text — after employee edits),
-  - `midad_record_id` (text, nullable), `status` (text: e.g. `extracted`, `submitted`, `failed`),
-  - `error` (text, nullable).
-- Functions: `init_db()` (idempotent — safe to call on every startup), `save_record(...)`, `update_record_status(...)`, `get_all_records()`.
-- Store JSON as serialized text; keep it simple.
-- **Added by V2 Step 23 — a second table, `users`**, for the local single-account login (see §2's amended exclusion):
-  - `id` (PK), `username` (text, UNIQUE), `password_hash` (text), `display_name` (text), `created_at` (timestamp).
-  - Functions: `account_exists()`, `create_account(...)`, `get_account()`, `verify_credentials(...)`, `update_display_name(...)`, `set_password(...)`, `change_password(...)`. Created by the same idempotent `init_db()`.
-  - **`records` is NOT modified** — no `user_id` column, no foreign key, no migration. With one account per device every record belongs to it by definition, so a column holding a single constant value forever would be dead weight (and §4/§8's "keep it simple" rule). This also keeps `save_record()`'s signature unchanged, which is what stops the eval harness and every other caller from breaking.
-  - **Passwords are hashed with `hashlib.scrypt`** (standard library — no new dependency) via `core/auth.py`, which holds the pure hashing/verification helpers and does no I/O. **Plaintext storage is forbidden.** `get_account()` and every other function here return the account *without* `password_hash`, so no screen can display a password even by accident.
-
-### `scripts/reset_password.py` (added by V2 Step 23)
-
-- The **mandatory** local admin recovery path. Local-only storage + proper hashing means a forgotten password is unrecoverable by design, which would otherwise lock an employee out of their own records permanently.
-- Run on the machine itself; prompts for a new password (never echoed), replaces the stored hash. It cannot and does not reveal the old password.
-
-### `app.py` (Streamlit UI)
-
-- Entry point. Run with `streamlit run app.py`.
-- Layout & flow:
-  1. Title/header in Arabic. Set the page to render right-to-left (RTL) so Arabic displays correctly.
-  2. A file uploader accepting up to 3 images (cover, first page, abstract).
-  3. Show small previews of the uploaded images.
-  4. An "Extract" (استخراج) button that runs Stages 2–3 and shows a spinner/progress while the small model works (it may take several seconds on the M1 — communicate this clearly).
-  5. Display the extracted fields as **editable** Streamlit inputs (text inputs / text areas). This is the Stage-4 review gate.
-  6. A "Submit to Midad" (إرسال إلى Midad) button that runs Stage 5, then logs via Stage 6, and shows the result (success + record ID, or a clear error).
-- Keep all user-facing messages in clear Arabic.
-- Handle and display errors gracefully — the employee should never see a raw stack trace.
-- `init_db()` should run on startup.
-
----
-
-## 9. Coding Standards
-
-- **Language:** Code, identifiers, and docstrings in clear English. UI strings shown to employees in Arabic.
-- **Functions:** Small and single-responsibility. One job per function.
-- **Error handling:** Every external operation (model call, file I/O, browser action, DB write) wrapped in try/except with a meaningful message. Never let an exception break the Streamlit UI.
-- **No secrets in code:** Credentials and environment-specific URLs come from `config.py` or environment variables.
-- **Type hints:** Use them on function signatures.
-- **Comments:** Write all code comments in **English only**. Comment every major part of the code so that reading the comments alone tells you what each section does — what an employee or a non-backend reader needs to follow the logic top to bottom. Explain the _why_ behind non-obvious decisions, and label each meaningful block (e.g. "Stage 2: preprocess the uploaded image", "Validate the model's JSON response", "Fill the Midad title field"). Do not leave any major function or block uncommented.
-- **Dependencies:** Keep `requirements.txt` current and pinned to working versions. Currently installed: `streamlit`, `openai`, `playwright`, `pillow`, `opencv-python-headless`.
-
----
-
-## 10. Build Plan — Build Incrementally
-
-Build in this order. **After each step, stop, show me what you built, and wait for my confirmation before continuing.** Do not build the whole project in one pass.
-
-1. **Skeleton + `config.py`** — Create the folder structure, empty module files with their function signatures (stubs), `requirements.txt`, `.gitignore`, and a complete `config.py`. No logic yet.
-2. **`extraction.py` + the prompt** — The most important module. Implement extraction and JSON validation. We will test it against one real image before moving on.
-3. **`image_processing.py`** — Preprocessing that feeds clean images into extraction.
-4. **`database.py`** — Table creation and persistence functions.
-5. **`app.py` (without Midad)** — A working Streamlit UI that does upload → preprocess → extract → review → save to DB. End-to-end except the Midad step.
-6. **`midad_automation.py`** — Last. Implemented with placeholder selectors until I inspect the live Midad site and provide the real ones.
-
-At each step: explain what you did, list the files changed, and tell me exactly how to run/test it.
-
----
-
-## 11. Operational Notes & Constraints
-
-- **Development hardware:** MacBook Air M1 with limited unified memory. The 3B model was chosen specifically because the 7B model was too slow here. Never propose a larger model or GPU-only approach for the prototype.
-- **Model latency:** On the M1, extraction may take several seconds per item. This is expected and acceptable — the UI must communicate progress, not appear frozen.
-- **Midad reality:** Midad is an ordinary browser-based web app. It most likely has **no file-import feature**, so browser automation is the chosen integration path. (If, during development, we discover it supports CSV/MARC21 import, that would be more robust — flag it to me if you ever see evidence of it.)
-- **Future migration (post-launch):** After a meeting with the library dean, the model may move to a **central university server** (all staff PCs are plain office machines with no GPU). The architecture must make this a one-line change in `config.py`. Later still, the UI may be ported to **PySide6** for a standalone desktop app — keep core logic decoupled from the Streamlit layer so that port is feasible.
-- **Privacy:** Thesis contents can be sensitive. This is a core reason everything runs locally. Never introduce a dependency that transmits document data off-machine.
-
----
-
-## 12. When In Doubt
-
-- Ask me before assuming. Do not invent requirements or add features I did not request.
-- If a decision in this file seems to conflict with good practice, raise it with me rather than silently overriding it.
-- Prefer the simplest solution that satisfies the requirement. This is an internal tool for library staff, not a consumer product.
+After /compact, a restart or a new session: re-read the current step in CLAUDE_V3.md and every ID it cites, re-check the branch and `git status`, then continue. If anything differs from what you remember, the files win.
