@@ -1,3 +1,6 @@
+> **FROZEN at tag `v2-final` (4b243bb). Not binding for V3 work.** V3 rules: CLAUDE.md · V3 plan: CLAUDE_V3.md.
+> In this file, "CLAUDE.md §N" means CLAUDE_V1.md §N (the V1 spec, renamed in V3 S-02).
+
 # CLAUDE_V2.md — University Library Cataloging Tool · Version 2 (Improvements)
 
 > **READ THIS ENTIRE FILE BEFORE WRITING ANY CODE.**
