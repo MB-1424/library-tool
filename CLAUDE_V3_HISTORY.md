@@ -1,0 +1,1117 @@
+# CLAUDE_V3_HISTORY.md — Library Tool V3 · Append-only records
+
+Rules for this file (CLAUDE.md §5):
+- Append only. New entries go at the end; nothing is edited or deleted. A correction is a new `[CORRECTION rN]` entry.
+- Entry headings: `[DOC rN]` (one per Claude Code session: IDs changed, state changes, dismissed findings), `[D-xx]`
+  (decision record), `[S-xx RECORD]` (archived spec and STATUS), `[S-xx FINDINGS]` (diagnose and measure results),
+  `[I-xx CLOSED]`, `[CORRECTION rN]`, `[V2 FINAL STATE]`, `[CARRY-OVER LEDGER]`.
+- Current state lives in the CLAUDE_V3 registers. A `[D-xx]` record keeps the state it had when written; later state
+  changes are listed in `[DOC rN]` entries ("D-12 Proposed → Accepted (explicit, 2026-10-12; I-02)").
+- Binding only where CLAUDE.md or CLAUDE_V3.md cites an ID. If this file passes about 5,000 lines, continue in a new file
+  per quarter (`CLAUDE_V3_HISTORY_2027Q1.md`).
+- Decision-record template:
+```
+## [D-xx] <title> — <ACCEPTED|PROPOSED|SUPERSEDED> — <YYYY-MM-DD>
+Provenance: proposed by <owner|planning chat|Claude Code> in <where>; decided by owner — <explicit|non-objection|measured>
+Context: problem, forces, evidence (numbers with metric@version).
+Decision: one normative paragraph (owner's words first; planning additions labelled).
+Alternatives rejected (do not re-propose unless the revisit trigger fires): <alt> — <reason>. "None discussed" if none.
+Consequences: + ... / − ... / follow-up work.
+Revisit trigger: an observable condition.
+Supersedes: — · Superseded by: —
+```
+
+## [DOC r1] 2026-10-10 — Doc set created: CLAUDE.md, CLAUDE_V3.md, CLAUDE_V3_HISTORY.md (committed in S-02)
+
+- Created: CLAUDE.md (rules R-01 to R-32), CLAUDE_V3.md (decisions D-01 to D-29, steps S-01 to S-35, issues I-01 to
+  I-35), this file (decision records, V2 final state, carry-over ledger). The V1 spec moves to CLAUDE_V1.md by
+  `git mv`; CLAUDE_V2.md is frozen.
+- Origin: a planning session in claude.ai on 2026-10-09 and 2026-10-10. All nine chats of the project (about 1,485
+  turns) were read and reconciled into a master timeline and a reliability dossier. Then: research on OpenAI facts and
+  on the stack; a V2 carry-over inventory; an analysis of CLAUDE_V2.md's writing style; an independent architecture
+  proposal; a pre-mortem; three independent reviews of the drafts (architecture and future consequences; executability
+  and owner workflow; fact-check); then a verification wave (a cold start of S-01 and S-02, a ledger audit, internal
+  consistency, and an audit of how the review findings were applied). Findings were applied before delivery, except
+  those dismissed or changed below. The planning notes are not in the repo; every fact the plan relies on is restated
+  in these docs with its date or source.
+- External facts were verified on 2026-10-10. Main sources:
+  - OpenAI models, pricing, deprecations, changelog: https://developers.openai.com/api/docs/models ,
+    https://developers.openai.com/api/docs/pricing , https://developers.openai.com/api/docs/deprecations ,
+    https://developers.openai.com/api/docs/changelog
+  - OpenAI images, structured outputs, errors, rate limits, data, spend limits, caching:
+    https://developers.openai.com/api/docs/guides/images-vision , https://developers.openai.com/api/docs/guides/structured-outputs ,
+    https://developers.openai.com/api/docs/guides/error-codes , https://developers.openai.com/api/docs/guides/rate-limits ,
+    https://developers.openai.com/api/docs/guides/your-data , https://developers.openai.com/api/docs/guides/spend-limits ,
+    https://developers.openai.com/api/docs/guides/prompt-caching
+  - openai-python v3.28.0 source and README: https://github.com/openai/openai-python
+  - Package versions: https://pypi.org and https://registry.npmjs.org (retrieved 2026-10-10)
+  - FastAPI `app.frontend` and release notes: https://fastapi.tiangolo.com/release-notes/ ; Starlette middleware:
+    https://starlette.dev/middleware/
+  - SQLite WAL and pragmas: https://www.sqlite.org/wal.html , https://www.sqlite.org/pragma.html
+  - Secure contexts and the clipboard: https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts
+  - Windows code signing and SmartScreen: https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options
+  - Claude Code permissions and memory: https://code.claude.com/docs/en/permissions , https://code.claude.com/docs/en/memory
+  - pillow-heif and pi-heif packages and bundled licences: https://pypi.org/project/pillow-heif/ ,
+    https://pypi.org/project/pi-heif/
+  - Third-party Arabic OCR benchmark: the "arabic-ocr-bench" repository on GitHub (2026-10-07), cited by name.
+- Documentation domains: developers.openai.com, code.claude.com, developer.mozilla.org, fastapi.tiangolo.com, starlette.dev, www.sqlite.org, learn.microsoft.com, pypi.org, registry.npmjs.org, github.com
+- Review findings dismissed or changed (the rest were applied):
+  - dismissed: a pooled word-recall gate — one character error makes a word "missing"; replaced by the deletion-run
+    gate, and word recall stays a diagnostic (CLAUDE_V3 §3.2, §3.4).
+  - dismissed: retrying an incomplete_tokens page once — with the cap near 2 × p99, hitting it usually means a loop
+    (CLAUDE_V3 §4.6).
+  - dismissed: dropping "not the full theses" from [D-05] — the owner's own words (2026-10-10).
+  - dismissed: replacing day-level decision dates with "2026-10-09/10" — the dates are those of the owner's messages.
+  - dismissed: keeping the inventory note "keep as the fallback" on K-58 — R-24 reads only `output_parsed`.
+  - dismissed: denying `git worktree` and `git update-ref` — rare commands, not habits; the deny list guards habits.
+  - dismissed: a lint warning for ledger rows a spec does not cite — the definition of ready (A.1) covers it.
+  - dismissed: replacing «عبد الله» as the name-spacing example — a common name element that identifies no one.
+  - changed: CLAUDE_V3.md budget warn 115 KB and fail 135 KB (proposed 100/120 KB) — r1 is about 111 KB with six full
+    specs in §9; with the usual two to four specs the file is estimated at 100–110 KB; the compaction pass (CLAUDE.md
+    §5 item 12) handles a warning.
+  - changed: headroom and key-expiry checks before a paid run are the owner's dashboard checks (CLAUDE_V3 §3.4, A.3),
+    not a new setting — reading the hard limit needs an admin key.
+  - changed: the S-02 deny list is stated as required coverage and Claude Code writes the exact patterns from the
+    current permissions docs (proposed: a fixed pattern list, `git stash list` only in S-01) — pattern syntax is checked
+    live, and `git stash list` stays allowed.
+  - changed: the legacy-row placeholders, the tall abstract area and the duplicate-banner link stay in the ledger homes
+    of K-32, K-135 and K-125, which the S-28 and S-29 spec rounds read (CLAUDE_V3 §0), instead of new §4.13 text
+    (proposed) — CLAUDE_V3.md size budget.
+  - changed: the holdout questions moved from I-06 to a new I-35 that blocks S-13 (proposed: a separate holdout step).
+
+## [V2 FINAL STATE] — V2 as recorded up to 2026-09-02 (`v2` HEAD 4b243bb)
+
+Where V2 ran:
+- A Streamlit app on the owner's Mac (localhost; Python 3.13.5 venv; Streamlit 1.58.0; about 3,129 lines in app.py).
+- A rented RunPod GPU pod (RTX A6000, EU region), started by hand, running qwen3-vl:32b through Ollama for metadata, and
+  PP-OCRv5 behind FastAPI for the abstract (the OCR service started by hand on each pod start); both reached through
+  the provider's public proxy without authentication.
+- SQLite `data/library.db` (9 rows by 2026-08-29); local single-account login (scrypt); records page with fuzzy
+  duplicate warnings and CSV export; the "Huna Aseer" design; 205 unit tests.
+
+Data flow: upload of up to 3 slots (cover, inner page, 1–2 abstract pages) → images split by position → Call 1: cover
+and inner page to qwen3-vl (JSON mode, streamed) → parse and validate (8 keys; literal year; language derived from the
+title in code) → Call 2: each abstract page to PP-OCRv5, texts joined with a blank line (as reported; VC-12) → review
+(null states, per-field copy with server-side pyperclip, duplicate banner) → save (`extracted_json` and `final_json`,
+status `extracted`) → values pasted into Midad by hand. If Call 2 failed, the whole item reportedly failed, metadata
+included (Claude Code's report at adoption; not exercised by the review; VC-06).
+
+V2 step final states:
+
+| V2 step | Final state |
+|---|---|
+| V1 build 1–6 | Done on `main` (skeleton, extraction, image processing, database, UI, disabled Midad scaffold) |
+| 1 Retry/timeout | Merged (PR #1): SDK retries 0, timeout 360 s |
+| 2 Test image | Done on `main` before `v2` existed (no PR); the file is still in git history |
+| 3 keep_alive | Merged (PR #2); had no effect through Ollama's OpenAI-compatible endpoint |
+| 4 Self-hosted fonts | Merged (PR #3) |
+| 5 health_check order | PR #4 merged into `main` by mistake (6ca4c4f); never merged into `v2` |
+| 6 Honest UI | Merged (PR #5); its "local processing" copy became false from V2 Step 20 on |
+| 7 Eval set | PR #6 merged into `main` by mistake; reached `v2` through a manual merge |
+| 8 Structured JSON | Merged (PR #7): JSON mode, parse 7/15 → 14/15 on the 3B model |
+| 18 Year as printed, no translation | Merged (PR #8) |
+| 9 Unit tests | Merged (PR #9) |
+| 19 Language derived in code | Merged (PR #10); later 13/15 (bilingual covers → "mixed") |
+| 13–17 UI fixes | Absorbed into V2 Step 22 (PR #16); the Step 15 copy fix landed in PR #17; the Step 17 edit path was never built |
+| 10 Abstract split | Merged (PR #11); judged on one item; superseded by Steps 20 and 21 |
+| 20 GPU server | Merged (PR number not recorded) |
+| 21 OCR abstract | Merged (PR #14); STATUS reverted by 9342ab1 and restored on 2026-08-29 |
+| 22 Design "Huna Aseer" | Merged (PR #16) |
+| 23 Local login | Merged (PR #17) |
+| 11 Records page | Merged (PR #18) |
+| 12 Midad automation | Deferred: no Midad access |
+| Required-fields branch | `fix-empty-field-validation`: merge state unknown (S-01) |
+| `v2` → `main` | Never merged |
+
+V2 reference numbers (external review, 2026-09-01, `v2` at 4b243bb, qwen3-vl:32b + PP-OCRv5; one run; ds@v1):
+
+| Measure | Result |
+|---|---|
+| Field accuracy strict / lenient (of 15) | title 7/9 · author 11/11 · supervisor 12/12 · year 1/9 · college 9/9 · department 10/8 (as reported; lenient below strict is anomalous) · language 13/13 |
+| Abstract accuracy (1 − CER), single-language items | 02 95.1 · 03 92.7 · 04 80.5 · 05 99.9 · 07 99.6 · 10 92.2 · 11 99.6 · 12 99.5 → mean 94.9% (Arabic 80.5–95.1%, English 99.5–99.9%) |
+| Items 01, 06, 08, 09 | not comparable: one-language reference for a two-language abstract |
+| Items 13–15 (no abstract page) | empty, which is correct |
+| Robustness | 15/15 valid JSON; 0 timeouts (in July: item07 empty, items 03 and 12 all-null metadata) |
+| Latency | mean 87 s per item (51–135 s); 21.2 minutes for the set; cold model load 51.8 s |
+| Abstract edits | about 200 character edits per Arabic page at 92% accuracy |
+
+External review verdict (2026-09-01): "ready for a supervised pilot once it runs on university hardware; not ready for
+unattended daily use".
+- High: H1 any interaction during the wait ran the extraction twice; H2 a corrupt upload showed a raw traceback; H3 the
+  UI claimed local, private processing while photos went to unauthenticated public endpoints; timing copy stale.
+- Medium: M1 Step 5 never merged and Steps 1–6 had no STATUS; M2 no edit path; M3 language "mixed" on bilingual covers;
+  M4 metadata drift at temperature 0 (11/15 items); M5 the eval understates accuracy; M6 the app bound to all network
+  interfaces; M7 about 200 edits per Arabic abstract page.
+- Low: L1 config comments promised removed env overrides; L2 stale README and leftover pod scripts; L3 headings fell back
+  to another font; L4 upload hint, silent config fallback, a vestigial flag, deprecated APIs; L5 real data in git; L6 a
+  click callback fired several times.
+
+The owner's complaint at the end of V2: some theses extract and others fail with nothing extracted. No failing-run data
+exists (V2 logged no failures). Documented mechanisms that fit: empty or all-null Call 1 output; an OCR failure failing
+the whole item; cold model loads past the proxy's 120 s cut; a service not started; retries disabled.
+
+## [D-01] React single-page app replaces Streamlit — ACCEPTED — 2026-10-09
+Provenance: owner, planning chat, 2026-10-09 ("Streamlit was the biggest failure"); explicit.
+Context: Streamlit's rerun model produced one class of bugs in V2: any interaction during the wait re-ran the paid
+extraction (review H1); the copy button wrote an empty string while tests passed; the duplicate banner vanished on a
+theme change; a dialog reopened. app.py reached about 3,129 lines. The owner is strong in React.
+Decision: The V3 UI is a React single-page app in TypeScript (D-07). Streamlit and its workarounds are retired on the v3
+line.
+Alternatives rejected (do not re-propose): keep Streamlit (owner); a PySide6 desktop port (V2 plan, superseded).
+Consequences: + explicit state, real-browser tests, the owner can review the frontend, state rebuilt from the server after
+a reload. − a Node toolchain at build time; every V2 UI behaviour is re-implemented (ledger rows K-133 to K-160); the backend must
+expose an HTTP API.
+Revisit trigger: none foreseen.
+Supersedes: V1 spec "DO NOT CHANGE: Streamlit" · Superseded by: —
+
+## [D-02] OpenAI is the only model provider — ACCEPTED — 2026-10-10
+Provenance: owner, planning chat, 2026-10-09 (one ChatGPT model for everything; accuracy and reliability first) and
+2026-10-10 (declined a comparison with Gemini or Claude); explicit. The exit-path clause is a planning addition (I-06).
+Context: V2 depended on a rented GPU pod (metadata) and a second service (PP-OCRv5, abstract) that had to be started by
+hand, with cold loads, a 120 s proxy cut, unauthenticated endpoints and no failure logging. PP-OCRv5 was the best
+abstract engine V2 found (single-language mean 94.9%) but needs the pod.
+Decision (owner): every model call, for metadata and abstract, goes to the OpenAI API; candidates and the choice are D-06.
+Planning addition (proposed, I-06): before S-15 starts, the owner records which exit path applies if no candidate passes
+the gates after S-16: (a) adopt the best model with the abstract labelled a draft to proofread (an explicit lowered bar);
+(b) try gpt-6-astra for the abstract only (about 5 × Sol's price; G-C does not apply and the owner accepts the cost
+explicitly); (c) release metadata only, with manual abstract entry; (d) reopen this decision. A failure of G-R, G-L or
+G-C alone is re-measured once before any exit path applies.
+Alternatives rejected (do not re-propose): a cross-provider comparison or a second provider (owner declined); keeping
+PP-OCRv5 for the abstract (needs the pod and breaks the one-provider decision); Surya OCR 2 (owner, in V2: never
+re-propose).
+Consequences: + one account, one network path, one failure surface; no servers to operate. − no in-plan fallback for an
+accuracy gap or an outage; personal data processed outside Saudi Arabia (no Saudi residency region); behaviour can
+change under the same model id; the abstract returns to a vision model, which V2 had moved away from (S-04 tests this
+first).
+Revisit trigger: no candidate passes S-15 after S-16; a deprecation notice for the chosen model; the owner asks.
+Supersedes: V2's two-engine design (V2 Steps 20, 21) · Superseded by: —
+
+## [D-03] Not from scratch: V2 knowledge carries into V3 — ACCEPTED — 2026-10-10
+Provenance: owner, planning chat, 2026-10-10 (reuse the rules, algorithms, error handling and prompting); explicit. The
+ledger and port-by-copy mechanics are planning additions.
+Context: V2 holds tested pure Python (password hashing, duplicates, CSV export, language derivation, image processing,
+the CER metric), a 15-item eval set and many measured lessons.
+Decision (owner): V2's rules, algorithms, error-handling lessons and prompting knowledge carry over. Planning addition:
+every V2 artefact is classified in the carry-over ledger (this file) as PORT-CODE, KEEP-RULE, RE-VALIDATE, DROP or
+OWNER-DECISION; PORT-CODE items are copied into the V3 tree with a provenance header (R-25); the NC list is never ported.
+Alternatives rejected: rebuilding without V2 knowledge (owner).
+Consequences: + tested code and measured knowledge reused; + "nothing forgotten" becomes checkable. − risk of porting
+dead Ollama- or Streamlit-era paths: S-05 confirms the facts first and every porting step cites the NC list.
+Revisit trigger: —
+Supersedes: — · Superseded by: —
+
+## [D-04] Same repository; V3 alongside V2 — ACCEPTED — 2026-10-10
+Provenance: owner, planning chat, 2026-10-10 (same repo, same VS Code project, CLAUDE_V3 next to the V2 docs); explicit.
+The branch, tag and default-branch arrangement is a planning proposal (I-01, I-02).
+Decision (owner): V3 is developed in the same private repository and VS Code project, alongside V2, with CLAUDE_V3.md
+next to the V2 docs. Planning proposal: branch `v3` is cut from tag `v2-final` and becomes the GitHub default branch;
+step branches `v3-step-NN-slug` open PRs into `v3`; `v2` is frozen; `main` stays as it is until S-35.
+Alternatives rejected: a new repository (owner).
+Consequences: + one history and one eval set. − V2 files stay visible on the v3 line until S-31 (R-25); the auto-loaded
+CLAUDE.md must change before any V3 work (D-11); a PR could target the wrong base (the default branch mitigates this; V2
+had two PRs merged into `main` by mistake).
+Revisit trigger: —
+Supersedes: — · Superseded by: —
+
+## [D-05] Sending thesis photos to OpenAI is acceptable — ACCEPTED — 2026-10-10
+Provenance: owner, planning chat, 2026-10-10 (just names and abstracts, not the full theses, and already published on
+the university library website); explicit. The university-approval clause is a planning addition.
+Context: V1 required "No cloud APIs, ever". In practice V2 had sent photos to a rented server abroad since V2 Step 20
+while the UI claimed local processing (review H3).
+Decision (owner): cover, title-page and abstract photos may be sent to the OpenAI API (`store=false`, D-16). Planning
+addition: this covers development and pilots run by the owner; a university deployment also needs the university's
+approval (S-06 item 3), because the university then sends personal data abroad under the Saudi PDPL transfer rules;
+whether already-public data is treated differently is unverified.
+Alternatives rejected: local-only processing (the V1 rule, superseded).
+Consequences: the UI says photos are sent to OpenAI (R-14); OpenAI's abuse-monitoring logs may keep prompts and responses
+for up to 30 days regardless of `store`, or longer where required by law or needed to protect its services or others;
+there is no Saudi data-residency region; some abstract headers print a student ID number (I-04); a holdout photographed
+by staff rests on the same basis.
+Revisit trigger: the university refuses; S-06 item 2 shows that typical photos carry non-public data.
+Supersedes: V1 spec "No cloud APIs, ever" · Superseded by: —
+
+## [D-06] The model is chosen by measurement: gpt-6-luna vs gpt-6.1-sol — ACCEPTED — 2026-10-10
+Provenance: owner, planning chat, 2026-10-10 (measure the cheap and mid tiers on the eval set and choose by numbers);
+explicit. The exclusion of gpt-6-astra as a default candidate is a planning reading of that choice.
+Context (verified 2026-10-10): OpenAI lists three flagship models: gpt-6-astra, gpt-6.1-sol, gpt-6-luna. Per 1M tokens
+(input / output): Luna $0.10 / $0.50; 6.1 Sol $2.00 / $10.00; Astra $10.00 / $50.00. None has a dated snapshot. The
+GPT-5 family, o3 and o3-pro shut down on 2026-12-11.
+Decision (owner): Luna and Sol are measured and the model is chosen by the numbers; the method is CLAUDE_V3 §3.4 (D-25)
+in S-15; the winner and its settings become a new decision record.
+Alternatives rejected (do not re-propose): the GPT-5 family (shuts down 2026-12-11); GPT-4o (owner, on a premise that
+was overstated: only the snapshot gpt-4o-2024-05-13 shuts down on 2026-10-23; the `gpt-4o` alias is not deprecated; the
+owner may revisit this with the corrected fact). Not a candidate (planning): gpt-6-astra, about 5 × Sol's price, kept
+only as exit option (b) of D-02.
+Correction (r1): during planning the owner was told that GPT-4o "retires on 23 October"; that is true only of the
+2024-05-13 snapshot.
+Consequences: + a choice backed by evidence. − behaviour can change under the same id (an image-encoding fix changed
+gpt-6-luna and the older gpt-6-sol on 2026-09-25; gpt-6.1-sol was released after it, on 2026-09-29) → fingerprints and
+the drift canary; Sol supports neither effort `none` nor `temperature`.
+Revisit trigger: a deprecation notice; a drift-canary alert (CLAUDE_V3 §3.6); a new model in the same tier (optional
+re-run).
+Supersedes: — · Superseded by: —
+
+## [D-07] Frontend in TypeScript with Vite — ACCEPTED (non-objection) — 2026-10-10
+Provenance: proposed by the planning chat on 2026-10-09; the owner did not object.
+Context: the owner is strong in React and TypeScript; Vite 8 is the current standard React build tool.
+Decision: the frontend is written in TypeScript (strict) and built with Vite.
+Alternatives rejected: none discussed.
+Consequences: Node is needed at build time only; at runtime FastAPI serves static files.
+Revisit trigger: —
+Supersedes: — · Superseded by: —
+
+## [D-08] Backend in Python with FastAPI — ACCEPTED (non-objection) — 2026-10-10
+Provenance: proposed by the planning chat on 2026-10-09 (to reuse the tested V2 Python); the owner did not object.
+Context: V2's pure Python modules and their tests can be reused; FastAPI 0.138+ can serve the SPA build itself.
+Decision: the backend is a FastAPI application in Python.
+Alternatives rejected: none discussed.
+Consequences: + reuse of tested code. − if the tool must run on each library PC, packaging Python for Windows becomes
+the hard part (CLAUDE_V3 §4.16).
+Revisit trigger: —
+Supersedes: — · Superseded by: —
+
+## [D-09] SQLite stays the database — ACCEPTED (non-objection) — 2026-10-10
+Provenance: proposed by the planning chat on 2026-10-09; the owner did not object.
+Context: V2's `data/library.db` holds real rows; write volume is tiny.
+Decision: V3 keeps SQLite, upgrading V2 databases in place (D-19).
+Alternatives rejected: none discussed.
+Consequences: + no database server; one file. − one writer at a time; local disk only (never a network share); per-PC
+databases fragment the records; a multi-library product would need a server database.
+Revisit trigger: a multi-library or multi-server deployment.
+Supersedes: — · Superseded by: —
+
+## [D-10] Order of work: close V2 first, then measure — ACCEPTED (non-objection) — 2026-10-10
+Provenance: proposed by the planning chat ("first close V2, then measure Luna vs Sol"); the owner did not object.
+Context: V2 had loose ends (an unmerged step, a possibly uncommitted branch); the model choice is V3's core bet.
+Decision: close V2 first, then measure Luna vs Sol. The P0 steps in between (docs bootstrap, account, spike, inventory,
+fact-finding) are the plan of record in CLAUDE_V3 §6, not part of this decision.
+Alternatives rejected: none discussed.
+Consequences: + V3 starts from a tagged, clean base. − a few days pass before product code.
+Revisit trigger: —
+Supersedes: — · Superseded by: —
+
+## [D-11] Documentation architecture — PROPOSED — 2026-10-10
+Provenance: proposed by the planning chat after an analysis of CLAUDE_V2.md's writing style; decide at S-02.
+Context: V2's plan file grew from 304 to 791 lines in 11 weeks and mixed plan, decisions, status, history and runbook;
+15 of 23 steps had no STATUS; there were 11 different status labels for about 5 real states; content was lost twice when
+whole files prepared from stale project copies replaced the repo file (the Step 19 section in 3ecd15e; the Step 21
+STATUS in 9342ab1), while Claude Code's in-place edits never lost anything; the auto-loaded CLAUDE.md contradicted V2
+practice in at least six places ("No cloud APIs, ever", the "DO NOT CHANGE" stack, year as an integer, and more). Worth
+keeping from V2: docs first; risk notes with scenarios; numbers in decisions; "do not re-propose" lists; scope discipline
+with git-diff proof; honest "not verified" wording; in-place edits by Claude Code; lean prompts that cite the docs.
+Decision: three living docs with one writer (Claude Code): CLAUDE.md (rules, auto-loaded, ≤ 200 lines), CLAUDE_V3.md
+(plan of record, read in pages to its END line) and this append-only file. Stable IDs R-, D-, S-, I-; evidence tags;
+STATUS of at most 15 lines; one step index; one issue register; a doc set revision counter; kickoff reconciliation; a doc
+lint that compares against the integration branch; Done set from git; a compaction pass when the lint's size warning
+fires (CLAUDE.md §5 item 12). The V1 spec becomes CLAUDE_V1.md (git mv); CLAUDE_V2.md is frozen.
+Alternatives rejected: keep the V2 shape (auto-loaded contradictions, unbounded growth); rules inside CLAUDE_V3.md with
+CLAUDE.md as a pointer (rules read through a tool can be lost at /compact; only the root CLAUDE.md is re-read). SHELVED:
+many small files under docs/ (against the owner's few-files preference); reconsider at the revisit trigger.
+Consequences: + rules survive compaction; + content loss is detectable mechanically. − one more file; − a lint to
+maintain; − CLAUDE_V3.md is read in several pages.
+Revisit trigger: CLAUDE_V3.md fails its lint budget, or compaction no longer clears the size warning; a second
+developer joins.
+Supersedes: V2's two-file layout · Superseded by: —
+
+## [D-12] Responses API with strict structured outputs — PROPOSED — 2026-10-10
+Provenance: proposed by the planning chat (OpenAI research and architecture review); decide at S-02.
+Context: OpenAI recommends the Responses API for new projects (Chat Completions is still supported). The SDK (openai
+3.28.0, 2026-10-09; HTTPX2 since 3.0.0) offers `responses.parse` with Pydantic models: every field becomes required,
+Optional fields become null unions, and extra keys are forbidden. `output_parsed` excludes commentary-phase text;
+`output_text` includes it. V2 used JSON mode without a schema (15/15 valid JSON on its last model).
+Decision: every call uses `responses.parse` with a versioned Pydantic schema through the adapter (R-24); results come
+only from `output_parsed`; the SDK version is pinned exactly.
+Alternatives rejected: Chat Completions (not recommended for new projects); JSON mode without a schema (NC-24); the
+OpenAI Evals platform and reusable prompts (both shut down 2026-11-30).
+Consequences: + schema-valid output or a typed failure. − a new schema adds latency to its first request; − SDK churn,
+absorbed by one adapter.
+Revisit trigger: a new SDK major version; a Responses API deprecation.
+Supersedes: V2 JSON mode · Superseded by: —
+
+## [D-13] Call design: one metadata call plus one call per abstract page — PROPOSED — 2026-10-10
+Provenance: proposed by the planning chat from V2 evidence; decide at S-02.
+Context: in V2, one call with all images broke the JSON on long abstracts and overflowed the context; separate calls
+made "metadata ok, abstract failed" representable (V2 Steps 8, 10, 20, 21). Per-page calls bound output length and loop
+risk.
+Decision: one metadata call (cover and title page) and one call per abstract page, run concurrently; the abstract is
+shown only when every page succeeded; outcomes per component and page; an abstract retry re-runs only the pages without an ok outcome. One
+model serves both components by default; different models per component need the owner's approval (I-06).
+Alternatives: one call with all images — SHELVED until an optional single-call arm in S-16 shows a lower edit burden.
+Consequences: + wall-clock time close to the slowest call; + partial results. − more requests (each may be billed); two
+prompts to maintain; no cross-page context.
+Revisit trigger: S-16 data.
+Supersedes: V2 `ABSTRACT_MODE` modes · Superseded by: —
+
+## [D-14] Title in three parts; code composes the title and derives the language — PROPOSED — 2026-10-10
+Provenance: proposed by the planning chat (independent architecture); decide at S-02.
+Context: in V2 the title matched strictly on 7/15 items, mostly because subtitles or English parallel titles were or
+were not included; language came out "mixed" on Arabic theses with an English title line (items 03, 04); prompt-only
+steering of language had no effect (V2 Step 19), so language moved into code.
+Decision: the metadata schema returns `title_main`, `title_subtitle` and `title_parallel`; code composes `title` by the
+field-contract rule (I-04) and derives `language` from `title_main`; ds@v2 stores the parts.
+Alternatives rejected: one title string judged by the prompt (the cause of the V2 errors).
+Consequences: + a later change of the title rule needs re-scoring, not new model calls; + a cleaner key for duplicate
+matching. − the model must split the parts correctly (measured in S-15); − the ground truth needs the parts (I-05).
+Revisit trigger: I-04 makes the parts irrelevant.
+Supersedes: — · Superseded by: —
+
+## [D-15] The backend normalizes and sizes every image — PROPOSED — 2026-10-10
+Provenance: proposed by the planning chat (OpenAI and stack research); decide at S-02.
+Context: OpenAI accepts PNG, JPEG, WEBP and non-animated GIF, not HEIC; it rejects patch-based images over 30,000 patches
+instead of resizing them; sizing and `detail="original"` support for Luna and Sol are undocumented; the model ignores
+metadata, so EXIF orientation must be applied first; Chrome and Edge cannot decode HEIC; V2's eval photos are HEIC files
+named .jpg. V2 measured that resolution is engine-specific (OCR accuracy 76.6% at 1600 px vs 92.2% at 3200 px on item10)
+and that CLAHE cost OCR accuracy.
+Decision: the backend detects the type by content, decodes, orients, strips metadata, resizes per slot, asserts the
+patch limit, encodes JPEG, sends `detail="original"` (accepted per the live smoke) and serves thumbnails and full images.
+Alternatives rejected: provider auto-sizing; one size for all slots (NC-11); client-side processing.
+Consequences: + predictable tokens and no rejected images. − slot sizes must be measured (marked †); − originals are
+deleted, so a later size change cannot reach existing items without new photos.
+Revisit trigger: OpenAI documents Luna/Sol sizing; a sweep favours another detail setting.
+Supersedes: V2's shared 1600 px constant · Superseded by: —
+
+## [D-16] Request contract — PROPOSED — 2026-10-10
+Provenance: proposed by the planning chat (OpenAI research); decide at S-02.
+Context (verified 2026-10-10): `store` defaults to true (kept at least 30 days); `service_tier` "auto" follows the
+project setting, which could be Fast at 2 × price; implicit caching writes cost 1.25 × input, and one-off image prompts
+plausibly pay that with no reuse (unverified in practice); `max_output_tokens` includes reasoning tokens; Sol does not
+support effort `none` or `temperature`; the Responses API has no seed.
+Decision: the contract in CLAUDE_V3 §4.5.
+Alternatives rejected: SDK and account defaults.
+Consequences: + predictable cost and retention.
+Revisit trigger: background mode adopted; zero data retention granted.
+Supersedes: — · Superseded by: —
+
+## [D-17] Retry policy and deadlines — PROPOSED — 2026-10-10
+Provenance: proposed by the planning chat (OpenAI research, V2 lessons, architecture review); decide at S-02.
+Context: SDK defaults retry twice on 408, 409, 429 and 5xx with a 10-minute timeout (up to about 30 minutes per call)
+and retry billing 429s unless the server says otherwise; OpenAI documents no idempotency keys, so a retry is a new,
+billable request. V2 used 0 retries and 360 s, which made every transient error final. Hitting a production output cap
+set near 2 × p99 usually means a loop.
+Decision: the policy in CLAUDE_V3 §4.6: at most two attempts per call; the second only for the transient classes listed
+there (timeout, unreachable, 408, 409, 5xx, 503 server_is_overloaded, 429 slow_down or a 429 without a code,
+schema_invalid, empty); never for other 4xx, refusals, filters, truncation, billing codes or anything unlisted; attempt
+timeout derived from measured p95, with call and job deadlines derived from it and enforced at startup.
+Alternatives rejected: SDK default retries (silent, long, billed); no retries at all (NC-05).
+Consequences: + visible, bounded cost. − a second transient failure ends the component; the user retries explicitly.
+Revisit trigger: a measured transient failure rate above 2%.
+Supersedes: V2 Step 1 settings · Superseded by: —
+
+## [D-18] Jobs in SQLite with an in-process worker — PROPOSED — 2026-10-10
+Provenance: proposed by the planning chat (stack research, V2 review H1, architecture review); decide at S-02.
+Context: an extraction takes tens of seconds; V2's blocking loop re-ran extractions on any interaction. FastAPI
+BackgroundTasks has no status and is lost on restart; Celery and RQ do not support Windows; Huey needs a separate consumer
+process; OpenAI background mode has a higher time to first token and stores data for about 10 minutes; SSE and WebSocket
+have proxy and connection-limit pitfalls on a LAN. A standard uvicorn start runs the app lifespan before binding the
+port, so a second instance would touch the database before failing.
+Decision: the job model in CLAUDE_V3 §4.7 and §4.1: one instance per DATA_DIR (lock file before migrations); jobs claimed
+with a boot id; every running job from an earlier boot becomes interrupted at startup; a deadline sweeper; two-layer
+idempotency; polling.
+Alternatives rejected: BackgroundTasks; Celery, RQ, Huey. SHELVED: OpenAI background mode; SSE or WebSocket progress.
+Consequences: + survives reloads; no duplicate paid calls; the same behaviour per PC or on a server. − one process only
+(enough at library volume, expected well under one job per minute); a restart interrupts running jobs.
+Revisit trigger: more than one process needed; restart losses observed.
+Supersedes: V2's in-script polling loop · Superseded by: —
+
+## [D-19] Plain sqlite3 with user_version migrations — PROPOSED — 2026-10-10
+Provenance: proposed by the planning chat (stack research); decide at S-02.
+Context: V2 uses raw sqlite3 with an idempotent init_db and no migration tool; real rows exist. Alembic needs SQLAlchemy
+and batch mode on SQLite.
+Decision: the data model and migration rules in CLAUDE_V3 §4.8; only additive changes to V2 tables until S-35 (R-29);
+`user_id` from day one, with legacy rows assigned to the single account at migration.
+Alternatives rejected: SQLAlchemy and Alembic.
+Consequences: + V3 reads V2 databases; small. − hand-written migrations (the 12-step table rebuild for complex changes);
+V2's legacy columns stay until cutover.
+Revisit trigger: more than 15 migrations, or a move to another database.
+Supersedes: — · Superseded by: —
+
+## [D-20] Server-side sessions and request security — PROPOSED — 2026-10-10
+Provenance: proposed by the planning chat (stack research); decide at S-02.
+Context: Starlette's SessionMiddleware is a signed cookie that cannot be revoked; multipart uploads are CORS "simple"
+requests, so other sites can post them unless a custom header is required; ports do not isolate cookies; DNS rebinding
+applies to local servers; an open first-run setup route on a central server would let the first visitor create the
+account.
+Decision: accounts, sessions and request checks as in CLAUDE_V3 §4.10 and R-30 (setup only in single-account mode,
+before any user exists, on a loopback bind).
+Alternatives rejected: signed-cookie sessions; JWT; separate origins with CORS.
+Consequences: + revocable sessions; + a refresh keeps the session (V2 forced a new login). − a sessions table.
+Revisit trigger: a second client application.
+Supersedes: V2 session-state login · Superseded by: —
+
+## [D-21] Image retention — PROPOSED — 2026-10-10
+Provenance: proposed by the planning chat; decide at S-20 (I-08).
+Context: V2 stored no photos, so a failed item could not be retried or re-extracted (the V2 retry button was disabled
+honestly). The review screen needs the photos large beside the fields.
+Decision: keep normalized images (never the originals) until N days after the record is saved (proposed 30) or until the
+item is discarded; then delete the files and keep their hashes.
+Alternatives rejected: storing no images.
+Consequences: + retry, partial retry, re-extraction and review against the source. − real photos stay on local disk for
+N days.
+Revisit trigger: the I-08 answer.
+Supersedes: — · Superseded by: —
+
+## [D-22] Frontend libraries and Node — PROPOSED — 2026-10-10
+Provenance: proposed by the planning chat (stack research); decide at S-25 after re-verifying the pinned stack.
+Context (2026-10-10): React Aria Components is stable since 2023 with monthly releases, RTL keyboard handling, Arabic
+strings and Windows screen-reader testing; Radix had no stable release from August 2025 to June 2026; TypeScript 7.0
+ships without a compiler API and typescript-eslint requires TypeScript below 6.1; the Huna Aseer design exists as plain
+CSS; Node 24 is the active LTS until 2026-10-20 and Node 26 becomes LTS on 2026-10-28.
+Decision: React Aria Components, TanStack Query, react-router (library mode), CSS Modules with the ported tokens,
+TypeScript 6.0.x, Node 24 LTS (or 26 if the S-25 re-verification favours it).
+Alternatives rejected: Radix (release gap); a global store library; TypeScript 7 now; a CSS framework (the tokens already
+exist as CSS).
+Consequences: + accessible RTL primitives. − React Aria's API to learn.
+Revisit trigger: the S-25 re-verification; TypeScript 7.1 with an API and tooling support.
+Supersedes: — · Superseded by: —
+
+## [D-23] Arabic copy lives in the frontend catalog — PROPOSED — 2026-10-10
+Provenance: proposed by the planning chat; decide at S-02.
+Context: V2's generic error message blamed photo clarity for every failure; an honesty scan works best on one catalog.
+Decision: the backend returns stable codes and safe English detail; the frontend holds every Arabic string in one catalog
+keyed by code; a test fails when an API code has no Arabic copy.
+Alternatives rejected: Arabic messages built in the backend.
+Consequences: + one place to review wording and honesty. − codes must stay stable.
+Revisit trigger: a second UI language.
+Supersedes: — · Superseded by: —
+
+## [D-24] Python 3.14 in a new venv — PROPOSED — 2026-10-10
+Provenance: proposed by the planning chat (stack research); decide at S-02.
+Context: Python 3.13 is security-only and 3.15 was released on 2026-10-09; fastapi and openai list 3.14 but not 3.15;
+the V1 spec forbids modifying the V2 venv.
+Decision: a new venv `backend/.venv` on Python 3.14 (installed by the owner from python.org before S-04); the V2 venv is
+untouched.
+Alternatives rejected: reusing the V2 3.13 venv.
+Consequences: one more interpreter on the Mac.
+Revisit trigger: fastapi and openai support Python 3.15.
+Supersedes: — · Superseded by: —
+
+## [D-25] Measurement methodology — PROPOSED — 2026-10-10
+Provenance: proposed by the planning chat (architecture, pre-mortem, architecture review); decide at S-02.
+Context: the V2 eval had known reference defects, and its abstract references were transcribed with an AI assistant and
+never fully proofread; V2 adopted changes on single-item or single-run evidence (V2 Steps 10, 19, 20); metadata drifted on
+11/15 items at temperature 0; review time is dominated by edits, above all abstract proofreading; dropped lines are the
+suspected GPT-6.x Arabic failure (one third-party benchmark, Sol only).
+Decision: CLAUDE_V3 §3: ds@v2 with a manifest and per-page, proofread abstract references; pre-registered adjudication;
+edit burden as the primary metric; deletion runs gated; prompts developed with measured iterations and frozen (S-14);
+screen, then 3 new confirm runs in randomised order; model and infrastructure failures counted apart; gates, selection and
+tie-break pre-registered in the S-15 spec; a holdout scored only at decision points.
+Alternatives rejected: ad-hoc comparison; a single accuracy number; one run.
+Consequences: + a decision that survives scrutiny. − owner work on the ground truth (I-05); about $7 of API calls.
+Revisit trigger: the holdout shows overfitting.
+Supersedes: — · Superseded by: —
+
+## [D-26] Deployment decided at a gate before the catalog UI — PROPOSED — 2026-10-10
+Provenance: proposed by the planning chat (stack research, pre-mortem, architecture review); decide at S-02.
+Context: never decided in V2. Per-PC needs packaging, code signing (Azure Artifact Signing is not offered in Saudi
+Arabia) and a key on every PC; central needs IT hosting and HTTPS (the clipboard API requires a secure context, and plain
+http on a LAN address is not one). The choice changes how photos arrive (phone browser vs transfer to a PC), so it must
+precede the catalog UI. See CLAUDE_V3 §4.16.
+Decision: decide at S-24, as soon as S-06 and IT have answered and before S-27; until then the design stays
+deployment-agnostic (one origin; configuration-driven bind, HTTPS, accounts, proxy and data directory); any non-loopback
+origin uses HTTPS; the upload screen also works at 360 px; backend unit tests also run on Windows in CI.
+Alternatives rejected: deciding now without IT.
+Consequences: + no premature packaging work. − a late answer from IT can delay the catalog UI.
+Revisit trigger: IT's answers; pilot timing.
+Supersedes: — · Superseded by: —
+
+## [D-27] CI on GitHub Actions — PROPOSED — 2026-10-10
+Provenance: proposed by the planning chat; decide at S-02.
+Context: V2 relied on local runs and reports; GitHub Free includes 2,000 Actions minutes per month for private
+repositories (Linux 2-core is the cheapest rate).
+Decision: CI from the first code step (S-07); Linux runners, plus Windows for backend unit tests until S-24 rules it out;
+the doc lint as its own step against the PR base; no secrets, no live calls; the owner merges only on green.
+Alternatives rejected: local runs only.
+Consequences: + regressions caught before merge. − workflows to maintain; Windows minutes cost more.
+Revisit trigger: —
+Supersedes: — · Superseded by: —
+
+## [D-28] HEIC decoder — PROPOSED — 2026-10-10
+Provenance: proposed by the planning chat (pre-mortem); decide at S-09.
+Context: pillow-heif's binary wheels are GPLv2 because they bundle the x265 encoder; pi-heif 1.4.0 is a decode-only build
+with LGPLv3 wheels, listed for Windows and macOS only; V3 only decodes. The legal effect on distribution and on the SAIP
+filing is unverified (not legal advice).
+Decision: use pi-heif if it decodes every eval photo with the same dimensions and pixels as pillow-heif and installs on
+every target (Linux CI and server included); otherwise pillow-heif, and nothing is distributed with it before licence
+advice (I-15).
+Alternatives rejected: none discussed.
+Consequences: + a simpler licence position for any per-PC bundle. − if pi-heif has no Linux wheel, CI needs a source
+build or pillow-heif on Linux.
+Revisit trigger: licence advice; pi-heif maintenance stops.
+Supersedes: — · Superseded by: —
+
+## [D-29] Measure before build: no frontend step before the model decision — PROPOSED — 2026-10-10
+Provenance: proposed by the planning chat (pre-mortem); decide at S-02 (I-02, after I-16).
+Context: the pre-mortem ranked scope creep before the measurement among the top risks. V2 spent its later steps on UI
+(Steps 13–17 via Step 22, then 23 and 11) after its engine choice, while the engine's failures were never logged or
+diagnosed.
+Decision: no frontend step (S-25 onward) starts before the S-15 decision record is accepted; backend API steps that do
+not depend on the model choice (S-18 to S-21, S-23), and the deployment decision S-24 (D-26), may run while P1 waits
+on owner work.
+Alternatives rejected: building UI parity first.
+Consequences: + the core bet is tested before UI investment. − a demo of the new UI comes later (I-16).
+Revisit trigger: the owner needs a demo earlier (I-16).
+Supersedes: — · Superseded by: —
+
+## [CARRY-OVER LEDGER] — V2 → V3, r1
+
+Purpose: make "not from scratch" (D-03) and "nothing forgotten" checkable. Every V2 artefact has one row and one V3 home.
+Sources: the planning inventory of V2 (rules, decisions, algorithms, workarounds, open items, review findings) and the
+pre-mortem; cell texts are carried in full, with planning-note citations removed, real personal names and pod
+identifiers redacted, and a few factual corrections from the ledger audit; classes and homes are V3 planning decisions. A home
+is a rule (R-), a decision (D-), a section of CLAUDE_V3.md (§), a step (S-), an issue (I-), or "not carried" with the
+reason. Status and home columns are a snapshot at r1; later status is in the cited step records and findings.
+
+### L.1 Ledger (V2 artefact → class → V3 home)
+
+Classes: PORT-CODE (copy the V2 code), KEEP-RULE (re-implement the behaviour), RE-VALIDATE (re-measure with OpenAI),
+DROP (not carried; reason in NC or the home column), OWNER-DECISION (an I-row).
+
+| ID | V2 item | Class | V3 home |
+|---|---|---|---|
+| K-01 | Mission and throughput. ~5 min of manual typing → ~30 s of review per item. The employee goes from typist to verifier. Target 20–30 theses/person/day (≤ 10 today) | KEEP-RULE | §1.1, §1.3, I-11 |
+| K-02 | Output = 7 bibliographic fields (title, author, supervisor, year, college, department, abstract) + helper language | KEEP-RULE | §2 |
+| K-03 | Human-in-the-loop hard gate. The AI suggests, the employee decides. Nothing reaches Midad without an explicit approval click. No auto-submit path | KEEP-RULE | R-13 |
+| K-04 | Simple over clever. Plain sequential pipeline. Agent frameworks (LangGraph/CrewAI/AutoGen) are forbidden | KEEP-RULE | §1.5 (never agent frameworks; the pipeline is plain sequential code) |
+| K-05 | Reliable over fast. "Handle every error gracefully". The operator never sees a raw stack trace. Every external operation is in try/except | KEEP-RULE | R-16 |
+| K-06 | Built to migrate. Endpoints and model live in one config place; moving to a server is a config change, not a code change | KEEP-RULE | R-23; §4.1 |
+| K-07 | "Local-first & private. No cloud APIs, ever." "Nothing leaves the university network" | DROP | superseded by D-05 |
+| K-08 | "Do not upgrade to a larger model"; M1 hardware section; 3B-class ceiling | DROP | superseded by D-06 |
+| K-09 | Out of scope: DDC/classification (no field, no logic, no UI); barcode generation and scanning | KEEP-RULE | §1.5 |
+| K-10 | Auth scope as amended by Step 23. A single local account is allowed. Multi-user accounts, roles and server-side auth remain out of scope | OWNER-DECISION | §4.10 (single-account mode by default; multi-account mode); §1.5 (multi-user roles and an admin UI not now); D-20; I-07; I-12 |
+| K-11 | "Propose, don't unilaterally implement." Claude Code is encouraged to propose better approaches; the owner decides | KEEP-RULE | R-02 |
+| K-12 | Midad is the target system. Its browser automation is a disabled scaffold (no Midad access). Per-field copy is the real daily path. Ask the Midad admin about MARC21/CSV import before investing in selectors | OWNER-DECISION | I-14; §1.5 |
+| K-13 | Save before any submission, and handle four failure scenarios explicitly. "Data is never lost": SQLite is written before any submission. Scenarios: corrupt image → "re-take the photo"; submit failure or network drop → status failed, copy buttons remain; duplicate → warn, employee decides; browser closed mid-submit → mark failed | KEEP-RULE | R-15; §2 save rules (duplicates warn); §4.12 (upload and save codes; edits stay on screen); §4.13 (state rebuilt after a reload) |
+| K-14 | Batch/queue processing: upload several items, process in the background, review as they finish | OWNER-DECISION | §1.5; I-18 |
+| K-15 | Target users and deployment. Non-technical staff on old Windows 10/11 desktops, no GPU, no terminal. The library PC is a pure UI that only makes HTTP calls | OWNER-DECISION | §1.2; D-26; I-12 |
+| K-16 | Long-term vision. A generic extraction + review platform; only the export connector differs per library system (Midad for KKU) | KEEP-RULE | §4.3 (export boundary) |
+| K-17 | Honest-UI principle. The interface never claims anything untrue: fake processing steps, a fake user chip, fake success or fabricated ids, local processing, security overclaims | KEEP-RULE | R-14 |
+| K-18 | Core logic decoupled from the UI. Pure functions in core/; config.py is the single source and no other module hardcodes values | KEEP-RULE | R-25; §4.3 |
+| K-19 | RTL, Arabic-first UI. All operator-facing text in clear Arabic. RTL via logical properties, never hardcoded left/right. Code, identifiers and comments in English | KEEP-RULE | R-20; R-09 |
+| K-20 | title = the full title as printed, Arabic preserved. The V2 prompt asks for the full title *including subtitle lines* | KEEP-RULE | §2 title; D-14; I-04 |
+| K-21 | author = the student's name (printed under «إعداد»). Never the label («إعداد الطالب» / «إعداد الطالبة»), and never the cited or studied author | KEEP-RULE | §2 author; I-04 |
+| K-22 | supervisor = the name as printed, in the document's language (no translation or transliteration), from «إشراف». May be absent → null. The ground truth keeps the academic title before the name (for example «د.») | KEEP-RULE | §2 supervisor; I-04 |
+| K-23 | year = the literal string exactly as printed on the cover (any script or format, e.g. "١٤٤٣ه - ٢٠٢٢م"), trimmed. No Hijri↔Gregorian conversion; no integer coercion | KEEP-RULE | §2 year; R-17 |
+| K-24 | college = as printed (usually Arabic); never translated | KEEP-RULE | §2 college; I-04 |
+| K-25 | department = as printed (below the college); never translated | KEEP-RULE | §2 department; I-04 |
+| K-26 | abstract = the FULL abstract page transcribed verbatim, top to bottom (header block, summary paragraph, keywords), in its original language. Never translated, summarized or "corrected" | KEEP-RULE | §2 abstract; I-04 |
+| K-27 | Multi-page and bilingual abstracts. Three positions conflict: CLAUDE_V1.md §4 "capture both"; the owner in June "one image, as-is, no merging"; the shipped app accepts 1–2 abstract pages and joins them | OWNER-DECISION | §2 abstract; I-04 |
+| K-28 | language = helper (arabic / english / mixed / None). Its only consumer is Midad template selection, which is disabled. Derived in code from the title's script, not judged by the model | KEEP-RULE | §2 language; D-14; I-04 |
+| K-29 | Never translate, never transliterate. Every field stays in the document's original language | KEEP-RULE | R-17; §2 |
+| K-30 | Not visible / not present → null; never invent data | KEEP-RULE | §2 general rules |
+| K-31 | Preserve Arabic exactly in stored values. Normalization is only for scoring and matching | KEEP-RULE | R-17 |
+| K-32 | Required at save: title AND author. Whitespace-only counts as empty and is stored as None. An Arabic banner names the missing fields. Legacy empty rows render «بدون عنوان» / «بدون مؤلف» | KEEP-RULE | §2 save rules; S-28, S-29 (legacy empty rows show «بدون عنوان» / «بدون مؤلف»; the stored value stays empty); I-04 |
+| K-33 | Inputs: up to 3 phone photos per item: front cover, first inner (title) page, abstract page(s). Slot order is fixed | KEEP-RULE | §2 inputs; §4.4 |
+| K-34 | Real inputs are iPhone HEIC files often renamed .jpg (49/49 eval photos), 2268×4032 to 4536×8064 px, 1–7 MB | KEEP-RULE | §2 inputs; §4.4; D-15 |
+| K-35 | Items without an abstract page (13–15) → an empty abstract is correct | KEEP-RULE | §3.2 (empty semantics, confirm in S-05) |
+| K-36 | Header-stack layout hint for Saudi thesis covers: country → ministry → university → college → department; student under «إعداد»; supervisor under «إشراف»; year at the very bottom | RE-VALIDATE | S-11 draft prompts; measured in S-14 and S-15 |
+| K-37 | Extraction prompt structure: describes the 3 images; defines all 8 keys with where-to-find hints; "Read ALL of the images carefully and extract these fields into one JSON object". Strict rules: JSON only (no fences), null for missing, preserve Arabic, no transliteration | RE-VALIDATE | S-11 draft prompts (start from the V2 file); S-14 |
+| K-38 | Obedience to the no-translate rule is model-dependent. The 3B ignored it for the abstract: vlm_split translated the long Arabic body into English despite a focused "never translate" prompt. The 32B obeyed for metadata (item13: all Arabic, literal year) | RE-VALIDATE | §3.2 (field_strict/lenient per field and configuration); §3.4 G-A (translated page); S-15 |
+| K-39 | When replacing a rule, reconcile rather than append. Step 18 found contradictory year rules in the old prompt ("year-as-integer", "will be converted automatically") and replaced them | KEEP-RULE | R-21 (prompt edits are measured changes); §4.4 prompts (a new version reconciles, never appends) |
+| K-40 | Over-constraining backfires. Step 18's abstract clause ("Transcribe, never rewrite or summarize" + "include BOTH verbatim" + "MUST be Arabic") made the 3B return EMPTY abstracts: item11 99.9 → 0, item12 39.9 → 0; only 05 and 07 kept text | RE-VALIDATE | §4.4 abstract_empty flag (page outcome suspect); §3.4 G-A (empty while a page exists); §4.6 (empty); NC-23 |
+| K-41 | Prompt-only steering cannot fix a holistic judgment. "Judge language by the title, ignore the seal" had zero effect (8/15), because the Arabic seal «جامعة الملك خالد» is on every cover. The fix was to derive language in code | KEEP-RULE | R-18 |
+| K-42 | language prompt instruction reduced to one line; the model's value is only a fallback | DROP | not carried: §2 language and R-18 (never asked of the model); MetadataV1 has no language key (D-14) |
+| K-43 | Abstract transcription prompt prompts/abstract_prompt.txt (28 lines): "You are a precise transcription engine (OCR)…" with 6 strict rules: (1) every line top to bottom, incl. headings, labels, names, numbers, keywords; (2) original language, never translate or transliterate; (3) never summarize, shorten, paraphrase, clean up or correct; (4) if both Arabic and English abstracts are present, transcribe both in full one after the other; (5) keep RTL, digits as printed, punctuation; (6) output only the text: no JSON, quotes or markdown | RE-VALIDATE | S-11 draft prompts (V2 rules 1–5 as written; rule 6 restated for the schema's text field, D-12); S-14; S-15 |
+| K-44 | Split by tool type. Metadata needs layout understanding (a VLM); the abstract needs verbatim transcription, which a traditional OCR engine cannot rewrite. The V2 review: "the single decision that made the tool usable" | RE-VALIDATE | D-02 (reversed by owner); §3.4 G-A |
+| K-45 | Separate calls. Call 1: cover + inner → JSON metadata (structured output). Call 2: abstract pages → plain text (no response_format) | KEEP-RULE | D-13 |
+| K-46 | Structured output: response_format={"type":"json_object"} (no schema, no enum), with the parser kept as a fallback | RE-VALIDATE | D-12 |
+| K-47 | Temperature 0.0 is not determinism. 11/15 items' metadata differed from the July outputs at temperature 0. Prompt-token counts for identical item10 input were 5660 vs 4681 | RE-VALIDATE | §3.4 (3 repeats); NC-35 |
+| K-48 | Thinking/reasoning. qwen3-vl thinking could not be disabled: think:false was ignored on /v1 and the Modelfile attempts failed (Ollama #12906). Reasoning arrived on delta.reasoning_content and was discarded. "Thinking eats the budget → loops/empty output" remained a hypothesis | DROP | not carried (Ollama); lesson in §4.5 (output cap incl. reasoning tokens; incomplete reason checked) and §4.8 (token counts per attempt) |
+| K-49 | Token/context budgeting. ~2,500 tokens per 1600-px image on qwen3-vl. Inline 3 images = 8178/8192 tokens → truncated JSON. Call 1 used ~4.7–5.8k | DROP | not carried (model-specific numbers); lesson in §4.4 (patch assert), §4.5 |
+| K-50 | Resolution is engine-specific and a first-class accuracy variable. VLM metadata at 1600 px. PP-OCRv5 sweep (Arabic-only %): 34.7 / 29.9 / 82.9 / 86.9 / 91.7 / 76.9 / 73.5 at 1600 / 2000 / 2400 / 2800 / 3200 / 4000 / 5712 px → 3200 chosen. Applying the VLM's 1600-px constant to the OCR image was a bug. Caveat: the sweep was scored with the pre-CER Arabic-only ratio; CER later confirmed item10 at 76.6% (1600 px) → 92.2% (3200 px, unenhanced) | RE-VALIDATE | §4.4 (†); S-09, S-16 |
+| K-51 | Image enhancement (CLAHE + sharpen). Meant to help a VLM read dim covers. At 3200 px it cost the OCR 3.2 CER points (89.0 → 92.2 without it) and inflated the payload (1456 KB → 803 KB without it). On the 3B it shuffled which fields were right | RE-VALIDATE | §4.4 step 5 (off by default; an A/B only if a measure step adds it); NC-12 |
+| K-52 | Label words leak into values («إعداد الطالبة», «بإشراف الدكتور»; item09 author = «إعداد الطالب») | KEEP-RULE | §4.4 label_leak flag |
+| K-53 | A VLM transcribing the abstract loops or truncates. The same item10 input once completed (stop) and once looped to the token cap (finish_reason length) | RE-VALIDATE | §4.4 abstract_repetition; §4.6 |
+| K-54 | Call 1 abnormal shapes: a completely EMPTY response (item07) and ALL-null metadata alongside a good abstract (items 03, 12) in the July full eval. Absent in Sept. Never root-caused | RE-VALIDATE | §4.6 (empty); §4.12 RESULT_ALL_NULL |
+| K-55 | Prompts live in files (prompts/*.txt), loaded by loader functions rather than at import time, so they can be edited without code changes | PORT-CODE | §4.4 prompts |
+| K-56 | The model id is a single config value, overridable by env for A/B without code changes (MODEL_NAME; Step 8's env-overridable toggle; Step 20's "model-size flexibility") | KEEP-RULE | R-23; §4.5 |
+| K-57 | /no_think appended at prompt-load time (_apply_no_think()); "think": false in extra_body (_build_extra_body()) | DROP | not carried (NC-02) |
+| K-58 | _parse_model_json: strips json and bare fences, slices the outermost {…}, runs json.loads. Raises a catchable ExtractionError on empty, malformed or no-object output | DROP | not carried: R-24 and §4.5 read only output_parsed, never json.loads(output_text); strict schemas replace the fallback parser (D-12; NC-24) |
+| K-59 | _validate_and_fill: returns exactly 8 keys (+ year_converted). Missing → None; extras dropped; blanks → None. Year kept as a trimmed literal string. language = _derive_language(title), falling back to _normalize_language(model value). A non-dict input raises ExtractionError | PORT-CODE | S-08 port, adapted to MetadataV1 (D-14): no year_converted, no language fallback, language from title_main; its tests change accordingly; §4.4 validators |
+| K-60 | _normalize_language: lower-case and trim; ar / arab / العربية → arabic; en / eng → english; both / bilingual / arabic-english → mixed; anything else → None ("Engilsh" → None) | DROP | not carried: the model returns no language (D-14, §2); K-59 drops the fallback that called it |
+| K-61 | _derive_language(title) with _count_scripts, _in_ranges, Arabic/Latin Unicode-range constants and a 15% "substantial" threshold. Counts letters only (digits, spaces and punctuation ignored). Arabic only → arabic; Latin only → english; both ≥ 15% → mixed; no letters → None | PORT-CODE | S-08 port; §2 language; rule per I-04 |
+| K-62 | _coerce_year: Gregorian → Hijri integer; returned (hijri, converted) since Step 6 | DROP | not carried (NC-22) |
+| K-63 | year_converted flag and the UI hint «≈ محوّل من ميلادي تقريبًا» | DROP | not carried (NC-22); legacy key tolerated (§4.8) |
+| K-64 | Multi-page abstract assembly: one call per abstract page, texts joined in upload order with "\n\n" into one abstract. Never a partial abstract | KEEP-RULE | §2 abstract; §4.4 |
+| K-65 | Null-field detection for the review UI: computed from the extraction result (the fields that came back None) | KEEP-RULE | §4.13 null state |
+| K-66 | ExtractionError: one catchable exception for every extraction failure (server down, empty response, bad JSON, non-object, stream break) | KEEP-RULE | §4.6 typed outcomes; §4.12 |
+| K-67 | ImageProcessingError for undecodable images | KEEP-RULE | §4.12 IMAGE_UNREADABLE |
+| K-68 | None-safety in records and duplicates. _load_records() coerces a missing title/author to ""; the duplicate check skips blank fields | KEEP-RULE | S-08 (blank guard ported with the duplicates module and its tests); S-23 (records API: a missing title or author reads as empty; serializers tolerate None) |
+| K-69 | core/image_processing.py: register_heif_opener(); preprocess_image(…, enhance=True) (EXIF orientation, CLAHE/sharpen when enhance, longest-edge resize, base64 JPEG); preprocess_for_extraction(meta, abstract) per-slot policy (metadata 1600 px enhanced; abstract 3200 px unenhanced in ocr mode). Pure functions | PORT-CODE | S-09 port (sizes are † starting values; swept only in S-16) |
+| K-70 | EXPECTED_FIELDS / LANGUAGE_VALUES: a single validation source in config | KEEP-RULE | §4.4 schemas (MetadataV1 is the single field source) |
+| K-71 | 15-item eval set eval/item01–15/: books, master's and PhD theses, Arabic and English. 49 photos (HEIC renamed .jpg). Abstract pages for 01–12, none for 13–15. Two-page abstracts on 01, 05, 06, 08, 09, 12 | PORT-CODE | §3.1 |
+| K-72 | expected.json conventions: 7 fields + language. Year = the literal printed string. language lower-case (arabic / english / mixed), aligned with the title rule. Abstract = the full page verbatim, as one string; never nulled where a page exists; null/empty where there is no page. No translation | KEEP-RULE | §3.1; §2 |
+| K-73 | Known ground-truth defects: item01 college («كلية الملك خالد للعلوم والآداب» vs the cover's «كلية الأعمال»; the model was right); 4 bilingual references hold one language (01, 06, 08, 09); unsettled conventions («عبد الله» spacing 03/04; "MSc" 05; Arabic vs English college/department names 05/07/11/12; letter case); item14 'Engilsh' typo (owner says fixed) | OWNER-DECISION | §3.1; I-05 |
+| K-74 | Ground-truth provenance and caveats. Drafts came from the model and were then owner-corrected; the anchoring risk was never raised. Abstracts were transcribed in a separate Claude.ai chat from *_converted.jpg copies kept outside the repo. Two transcriptions of item01 differed (student-ID digits, supervisor surname) and were never adjudicated. Claude's placeholder "Full English abstract text here" once leaked into item01 | KEEP-RULE | §3.1 (human-checked ground truth) |
+| K-75 | Abstract metric: CER-accuracy = 1 − Levenshtein(expected, actual) / len(expected), clamped to [0, 1], computed on normalized operands. Owned pure-Python two-row DP; no new dependency | PORT-CODE | S-08 port; §3.2 abstract_acc@v1 |
+| K-76 | difflib SequenceMatcher.ratio() retired. Default autojunk excluded 85.3% of the abstract, and ratio rewards contiguity: a 60%-truncated text scored 75.0 while a complete noisy one scored 30.3 (CER-accuracy 60.0 vs 80.8). The difflib-Arabic cross-check was also retired (100% on English items: empty vs empty) | DROP | not carried (NC-20); §3.2 defines abstract_acc@v1 as 1 − CER |
+| K-77 | Three-layer Arabic normalization. L1 (shared normalize_basic = _norm; metadata + abstract): NFD → drop combining marks (Mn) except shadda; the hamza/madda marks (U+0653/U+0654/U+0655) are dropped only on an alef base (أ إ آ → ا) and kept on waw/ya (ؤ/ئ stay; the owner: they matter in titles) → NFC. L2 (abstract only): ى → ي, ة → ه (~5 points; at most 5.7% of characters). L3 (dropping ال or shadda): rejected. Whitespace collapsed | PORT-CODE | S-08 port; §3.2 L1/L2 |
+| K-78 | Strict vs lenient exact match (the V2 review M5). Year 1/15 strict vs 9/15 lenient once tatweel (ه/هـ), dash forms and Arabic-Indic digits are normalized; lenient also folds punctuation and case. Title 7 → 9. Department 10 strict vs 8 lenient (anomalous) | KEEP-RULE | §3.2 |
+| K-79 | Persisted raw outputs: eval/itemNN/actual/<abstract_mode>.json = {item, abstract_mode, model_name, saved_at, error, result} (the full result dict). run_eval.py --rescore re-scores offline with no model call; --only itemNN runs one item | PORT-CODE | §3.5 |
+| K-80 | The July actual/ocr.json set is a snapshot, not golden: it includes item07's failed VLM response and the 4 bilingual items | KEEP-RULE | §3.3 |
+| K-81 | The eval runs the exact production path (preprocess_for_extraction(raw[:2], raw[2:]) → extract_fields). A separate spot-check script had hidden that run_eval still OCR'd at 1600 px | KEEP-RULE | R-22 |
+| K-82 | The eval is tooling, separate from core/ and the app, and never depends on the UI | KEEP-RULE | §4.2 (backend/evals) |
+| K-83 | Eval coverage gaps. Never exercised: the UI click/rerun path, warm-up, idle gaps, a server down / starting / returning 403, corrupt uploads, concurrency. The V2 review's UI coverage was 2 extractions | KEEP-RULE | §4.14 (fault injection; integration: 20 parallel POSTs, restart recovery; browser E2E: one-call test, corrupt file, two tabs) |
+| K-84 | No adoption on thin evidence. vlm_split was judged on one item; Step 20 shipped with no full eval; PP-OCRv5 was adopted after one page; Step 19's "100%" came from one run (13/15 later) | KEEP-RULE | R-21 |
+| K-85 | Report denominators honestly: overall /15 and parsed-only; name the failed or timed-out items. Timeouts confounded the Step 8, 18 and 19 comparisons | KEEP-RULE | §3.5 |
+| K-86 | V2 reference numbers (V2 review, 2026-09-01, 4b243bb, qwen3-vl:32b + PP-OCRv5): see [V2 FINAL STATE] | KEEP-RULE | §3.3; [V2 FINAL STATE] |
+| K-87 | July Step 21 eval (same stack): 7 clean items mean 94.2%, median 95.1%, 6/7 ≥ 90%. Call 1 abnormal on 3/15 (item07 empty; 03 and 12 all-null). item06 181 s, item08 79 s. ≈ $0.19 per run | KEEP-RULE | §3.3 (July Call 1 caveat for B_meta); figures recorded only in this row (history, never a gate) |
+| K-88 | Historical 3B-era baselines (Step 7: parse 7/15, 238 s/item; the Step 8 A/B; the Step 18/19 tables) | DROP | not carried (never compared) |
+| K-89 | Eval scripts: verify_images.py (every photo passes preprocess_image), run_eval.py, eval_common.py (shared helpers + a 900 s warm_up_model + draft salvage), generate_drafts.py (model drafts for new ground truth) | PORT-CODE | S-12 port (runner, rescore, shared helpers; NC-21: no warm-up, no salvage); S-08 (metric); S-09 (image check: every eval photo normalizes); generate_drafts.py not ported (a draft helper only if re-implemented under §3.1: a model output never becomes ground truth unchecked) |
+| K-90 | Draft-only JSON salvage (repairing orphan ", lines) and structured output used only for the 4 straggler drafts | DROP | not carried |
+| K-91 | Report time and cost with every eval: per-item time, total time, $ | KEEP-RULE | §3.2; §3.5 |
+| K-92 | SQLite data/library.db (gitignored). init_db() is idempotent and runs at every startup | PORT-CODE | D-09; §4.8; S-18 (V2 DDL as the user_version 0 baseline; migrations replace init_db, D-19) |
+| K-93 | records table: (id PK, created_at, extracted_json TEXT, final_json TEXT, midad_record_id TEXT NULL, status TEXT, error TEXT NULL). Functions save_record, update_record_status, get_all_records (newest first); DatabaseError; status constants | PORT-CODE | §4.8 (V2 columns kept); S-18 (table); S-23 (record functions) |
+| K-94 | extracted_json vs final_json. extracted_json = the validated model output (provenance); final_json = the operator-approved values after edits | KEEP-RULE | §4.8 invariants |
+| K-95 | Status values: extracted / submitted / failed. All 9 saved rows are extracted. A failed extraction writes no row | KEEP-RULE | §4.8 (V2 status kept; every attempt logged in provider_calls) |
+| K-96 | created_at is stored as naive local time. Fable 5 suggested UTC storage with local display | OWNER-DECISION | §4.8 (UTC storage for new timestamps, D-19, decided at S-02 via I-02; legacy created_at kept as stored); local display per §4.13 |
+| K-97 | Stable persistence API. save_record() kept its signature through all of V2, so the eval harness and the app never broke | KEEP-RULE | R-22; §4.3 |
+| K-98 | No update function for reviewed fields. The Step 17 edit path is therefore impossible, and fixing a typo after saving means re-cataloguing the item (a duplicate row) | KEEP-RULE | §4.8 revisions; S-23 |
+| K-99 | Photos are not stored, so a failed record cannot be retried | OWNER-DECISION | D-21; I-08 |
+| K-100 | users table: (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL, display_name TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))), created in init_db(). Functions: account_exists, create_account (refuses if a row exists), get_account (never returns the hash), verify_credentials, update_display_name, update_password | PORT-CODE | §4.8; DDL confirmed in S-05; S-18 (table); S-19 (account functions) |
+| K-101 | records has no user_id (one account per device) | DROP | superseded by D-19 (user_id from day one; legacy rows get the single account's user_id, §4.8) |
+| K-102 | Existing real data: 9 rows by 29 Aug. Ids 5 and 6 were re-processed as 7 and 8; on id 9 the owner typed in the college and department | KEEP-RULE | §4.8 lossless migration; R-10 |
+| K-103 | Password hashing: stdlib hashlib.scrypt; self-describing format scrypt$n$r$p$<salt_b64>$<hash_b64>; verification with hmac.compare_digest; pure module core/auth.py (no I/O). Plaintext storage forbidden | PORT-CODE | §4.10; S-08 port (password hashing with its tests; n, r, p per VC-15); S-19 uses it (setup, login, password change, rehash below target) |
+| K-104 | Mechanical rule tests: the raw .db bytes never contain the typed password (they do contain scrypt$); the returned account dict is exactly {id, username, display_name, created_at}; no security-overclaim words in visible copy (مشفّرة / محمية / تشفير / encrypted); a second create_account() raises | PORT-CODE | S-08 (inside the V2 auth tests; the S-05 port map splits them); S-19 (no plaintext in the database bytes, no hash in the account dict, second setup refused); S-26 (overclaim scan on the built bundle) |
+| K-105 | One account per device. First run (no users row) → create an account (display name, username, password + confirm) → logs straight in. Later runs → login. No self-registration and no sign-up button | KEEP-RULE | §4.10 single-account mode; I-07 |
+| K-106 | The password is never displayed. Settings: display name editable; username display-only (lock icon, "غير قابل للتغيير"); change password (current + new + confirm). The custom reveal toggle was omitted | KEEP-RULE | S-26 |
+| K-107 | Mandatory local admin reset scripts/reset_password.py. No interactive "forgot password" (an explanatory sentence only, not a link). No "remember me" | PORT-CODE | §4.10; S-08 port (the reset script); S-26 (no 'forgot password' link: one sentence says the operator resets passwords; no 'remember me'); I-07 |
+| K-108 | Validation: username ^[a-zA-Z0-9._-]{3,}$; password ≥ 6 characters | PORT-CODE | S-19; I-07 |
+| K-109 | Wrong credentials: one unified Arabic message; the password field is cleared; the username is kept | KEEP-RULE | §4.12 AUTH_INVALID_CREDENTIALS; S-26 (password cleared, username kept) |
+| K-110 | The session lives only in Streamlit session_state, so a refresh means logging in again (an accepted trade-off). Cookie persistence was recorded as a V3 candidate | OWNER-DECISION | §4.10 sessions; I-07 |
+| K-111 | Honest-security framing: "a lock on a door, not a safe". SQLite is unencrypted. No «بياناتك محمية», no shield or vault icons. The design session was bound by the same rule | KEEP-RULE | R-14 |
+| K-112 | Sign-out is included: it ends the session and returns to the login gate | KEEP-RULE | S-26 |
+| K-113 | Nothing before login may call the model servers (the warm-up was moved below the gate) | KEEP-RULE | R-30 |
+| K-114 | The topbar chip shows the real display name. «مستخدم غير مسجّل» was the honest pre-login placeholder | KEEP-RULE | S-26 |
+| K-115 | The pre-auth gate is a stripped, centered branded card: sadu band, glyph, wordmark, theme toggle (a device preference). No topbar, subnav or records count before login. Settings is a modal opened from the user chip | KEEP-RULE | S-26 (design reference only) |
+| K-116 | Records view on real data: all rows from get_all_records(), newest first, loaded once per render, so the nav badge, summary strip, table, filters and modal always agree | KEEP-RULE | S-29 |
+| K-117 | Arabic timestamps: «اليوم» / «أمس» + clock time; otherwise day + Arabic month name + year in Arabic-Indic digits (e.g. ١٩ أغسطس ٢٠٢٦) | KEEP-RULE | §4.13 (Arabic-Indic digits, pinned) |
+| K-118 | The Midad-id column shows "—" when it is null (nothing was ever submitted) | KEEP-RULE | S-29 |
+| K-119 | The table shows the first line of multi-line (bilingual) titles. The tooltip, the modal and the CSV carry the whole title. Without this, the RTL ellipsis made rows read "…tudy" | KEEP-RULE | §4.13 |
+| K-120 | Search by title or author; status filter chips (all / today / extracted / submitted / failed); summary strip; designed empty state; row-click detail modal (with copy buttons and the failed row's error) | KEEP-RULE | S-29 |
+| K-121 | Duplicate normalization: alef, teh-marbuta and alef-maksura folding; diacritics and tatweel stripped; Arabic-Indic and Persian digits unified; punctuation and line breaks flattened; Latin casefolded | PORT-CODE | S-08 port with its V2 tests; kept separate from the scoring normalization of §3.2 (§2 save rules); used by the S-23 duplicate check |
+| K-122 | Duplicate rule: fuzzy similarity ≥ 0.90 on BOTH title AND author. Measured on real rows: 5↔7 = 1.0 / 1.0; 6↔8 = 0.9962 / 1.0 ("Saudi Arabia" → "Saudi Arbia"); closest non-duplicate = 0.3442 / 0.7297. Any threshold from about 0.4 to 0.99 gives the same answers. AND, because the author alone reached 0.73 on an unrelated pair. An exact match would have missed half the real duplicates | PORT-CODE | §2 save rules; S-08 port; S-23 (duplicate check); I-10 |
+| K-123 | Blank guard: empty-vs-empty would score 1.0 (SequenceMatcher("","").ratio() = 1.0), so blank fields are skipped | PORT-CODE | S-08 port with its V2 tests (VC-16); used by the S-23 duplicate check |
+| K-124 | Duplicate check cost: one new record against the stored records (linear), ≈ 2.3 ms at 8 rows, 67 ms at 500, 647 ms at 5,000. A pre-filter (length or first token) only above ~5,000 | KEEP-RULE | S-23 (server-side check) |
+| K-125 | The duplicate banner is a caution, never a block. Amber, role="status" (not alert); saving stays enabled; the human decides. Arabic count forms. «عرض في السجل» opens the records view filtered to the matches. The banner clears on edit and returns on restore | KEEP-RULE | §4.13 review; §2 save rules (never blocks); S-28 (the banner follows the current title and author; «عرض في السجل» opens the records page filtered to the matches); S-29 (that filter) |
+| K-126 | The duplicate check must always read the current field values. The Streamlit theme toggle emptied the f_* widgets, the check saw "", and the banner vanished ("a warning that disappears is worse than no warning at all") | KEEP-RULE | §4.13; S-28 E2E |
+| K-127 | CSV export (core/records_export.py; pure; the single implementation): 13 Arabic-headed columns (the first is 'رقم السجل'), including all 7 bibliographic fields. UTF-8 with BOM (EF BB BF); CRLF line endings; a plain comma (the Arabic Saudi Windows list separator; no sep= preamble); stdlib csv quoting (titles contain newlines; abstracts contain commas and quotes). Dated filename library-records-YYYY-MM-DD.csv. Verified in real Excel | PORT-CODE | §4.9; S-08 port with its V2 tests (VC-13); S-23 serves the download (bytes match V2's test vectors); I-10 |
+| K-128 | Always export ALL records, never filtered by search or chips. Tooltip: «يُصدّر جميع السجلات كاملةً — لا يتأثر بالبحث أو المرشِّحات» | KEEP-RULE | §4.9 (export.csv = all records); S-23; S-29 (export button and tooltip); I-10 |
+| K-129 | Fake actions are disabled, never fabricated. The records modal's «إرسال إلى Midad» and the failed row's «إعادة المحاولة» are shown disabled, with honest tooltips («الإرسال التلقائي معطّل مؤقتًا…»; retry cannot be implemented without stored photos). Never invent MIDAD-2026-04xxx ids or a «مُرسَل» status | KEEP-RULE | R-14 |
+| K-130 | Untrusted text in markup: JSON embedded in an inline script escapes </; placeholder substitution in a single regex pass | KEEP-RULE | R-30 |
+| K-131 | No mock data and no hardcoded records or ids (Step 22's mock data was removed in Step 11) | KEEP-RULE | R-14; S-25 (design mock data stays out) |
+| K-132 | The records page is an st.components.v1.html iframe with a self-measured height (ResizeObserver + allow-same-origin) and a modal anchored to the clicked row | DROP | not carried (NC-19); S-29 keeps the behaviours: one page scroll context and the detail modal beside the clicked row |
+| K-133 | Null-field empty state. A field that came back null shows «لم يُستخرج — يُرجى الإدخال يدويًا» with a subtle amber border. It returns to normal once the reviewer types. It looks different from a field the operator cleared | KEEP-RULE | §4.13 |
+| K-134 | Copy. A per-field copy control at the field edge. A persistent «نُسِخ ✓» per field for the session; it reverts to «نسخ» when that field is edited and clears on reset / next item. It copies the LIVE (edited) value. Never show a success toast for an empty or failed copy | KEEP-RULE | §4.13 |
+| K-135 | Bilingual abstract area: much taller than 180 px, with a light AR/EN separation cue. Presentation only; it never alters the stored value | KEEP-RULE | S-28 (tall abstract area on the review screen) |
+| K-136 | Done-state lock. After save, all 7 fields are read-only (zero editable inputs); «حفظ السجل» disappears; «عالج التالي» is the primary action (framed as "next item", not "discard"). Copy still works on the read-only fields | KEEP-RULE | §4.13; S-28 |
+| K-137 | «تعديل هذا السجل» (secondary action): re-enables editing of the just-saved record and UPDATES the same SQLite row, never a duplicate | KEEP-RULE | §4.8 revisions; S-23, S-28 |
+| K-138 | No stale or "ghost" elements during the wait. In V1 the disabled button and the upload help text stayed visible under the spinner for 5:45 | KEEP-RULE | S-27 |
+| K-139 | Honest waiting. An indeterminate bar plus a live mm:ss timer. No fake ETA (V1's EXPECTED_SECONDS = 90 bar sat at ~95%) and no fake step labels ("reading the cover…"). Messages stay generic and honest. Any time estimate must match measurements: the copy says 2–3 min, the V2 review measured 1–2 min, and a cold 3B run once took over 5:45 | KEEP-RULE | §4.13; R-14 |
+| K-140 | The processing-location copy must be true and config-driven. These V2 strings have been false since Step 20: «تتم المعالجة محليًا»; «تتم المعالجة محليًا على الجهاز وتستغرق نحو دقيقتين إلى ثلاث دقائق»; «تتم المعالجة محليًا على هذا الجهاز للحفاظ على خصوصية البيانات» | KEEP-RULE | R-14; I-09 |
+| K-141 | Error state. The photos are kept and a retry is offered («يمكنك المحاولة مرة أخرى — الصور محفوظة»). But the generic message «تعذّر استخراج البيانات، تأكد من وضوح الصور» blames image clarity for every failure. «إدخال البيانات يدويًا» is shown as a placeholder button | KEEP-RULE | R-15; §4.12 |
+| K-142 | Corrupt or misnamed upload: an Arabic message inside the slot; the slot is treated as empty; extraction stays disabled; no traceback | KEEP-RULE | §4.12; S-20, S-27 |
+| K-143 | The upload hint must match what is accepted. The hint said JPG/PNG up to 10 MB; the uploader accepted HEIC/WEBP; Streamlit's default limit is 200 MB | KEEP-RULE | §2 inputs (one config source) |
+| K-144 | Upload screen: three labelled slots (cover / first inner page / abstract), custom thumbnails, the native file chip hidden, a coherent filled-slot card, a drag-and-drop hint | KEEP-RULE | S-27 |
+| K-145 | No interaction during an extraction may start a second extraction. The theme toggle, nav tabs and user chip were all live during the wait | KEEP-RULE | §4.7; §4.13 |
+| K-146 | Design system "Huna Aseer" («هنا عسير»): warm paper surfaces, bronze/gold chrome, Najdi sadu weave, IBM Plex Sans Arabic, RTL with logical properties, light + dark themes. Reference bundle DesignV2/ (README.md, Library Tool - Refined.html, brand-refined.css, brand-refined.js, image-slot.js). Example tokens: --gold rgb(193,136,53); dark-theme green_text rgb(83,206,145) | PORT-CODE | §4.13; S-25 (port tokens) |
+| K-147 | Theme and view persistence, applied before first paint (no flash). The reference keeps data-theme / data-view in localStorage; Streamlit had to use query parameters | KEEP-RULE | §4.13 |
+| K-148 | Self-hosted fonts: 12 woff2 files (284 KB), IBM Plex Sans Arabic + IBM Plex Mono, in static/fonts/. Zero Google Fonts requests. The Aref Ruqaa Ink wordmark font was dropped (CDN-only) | KEEP-RULE | §4.13 fonts; §4.10 (no third-party requests); S-25 (IBM Plex Sans Arabic from the §4.15 @fontsource pin; IBM Plex Mono self-hosted from the V2 files or a pinned package); I-17 (Aref Ruqaa) |
+| K-149 | Headings must use the brand font. Streamlit's heading rule beat the * selector, so .lt-sec-head and .lt-auth-head h1 fell back to Source Sans | KEEP-RULE | §4.13 |
+| K-150 | Audit dark-mode legibility for every coloured text: green headings, the warm-up message, the footer, settings helper text, focus rings. WCAG ratios were measured (e.g. helper text 3.15 → 6.44 light, 5.56 → 8.37 dark) | KEEP-RULE | §4.13 (contrast per token) |
+| K-151 | Low-contrast secondary text: --ink-faint #9AA098 on #F6F4EE (an accessibility issue; the first V2.2 item) | OWNER-DECISION | I-17 |
+| K-152 | Arabic counting grammar: the dual for 2 («سجلَّين», not «يطابق ٢ سجلات»), the plural for 3–10, the singular accusative for 11+. The required-fields banner uses the dual for two fields («الحقلان التاليان مطلوبان») and the singular for one | KEEP-RULE | §4.13 helper |
+| K-153 | Navigation: two views, «فهرسة جديدة» and «السجلّات», with a record-count badge | KEEP-RULE | S-25, S-29 |
+| K-154 | The settings modal must really close on Escape, ✕ or an outside click. In Streamlit, an on_dismiss desync made it reopen on the next rerun | KEEP-RULE | §4.13 dialogs |
+| K-155 | Topbar and footer chrome: glyph + «مكتبة الجامعة» wordmark; tool name «نظام فهرسة الكتب والرسائل العلمية»; theme toggle; user chip. Footer «أداة فهرسة المكتبة · الإصدار…» | KEEP-RULE | S-25 |
+| K-156 | Layout acceptance criteria: no horizontal overflow at 700 px; zero browser console errors | KEEP-RULE | §4.13 |
+| K-157 | Required-fields banner copy: «⚠️ لم يُحفظ السجل. الحقلان التاليان مطلوبان: «العنوان الكامل» و«اسم الطالب / المؤلف» — أكمِل البيانات ثم اضغط «حفظ السجل» مرة أخرى.» | KEEP-RULE | S-28; §2 save rules |
+| K-158 | Field-level review signals: flag a year whose digits are not on the images; flag titles containing a script that is neither Arabic nor Latin (Hebrew letters in item03); show a crop of the source next to each field | OWNER-DECISION | §4.4 flags (foreign_script, year_no_digits, year_implausible); I-09 (scope of review flags); §1.5 (field crops: not now) |
+| K-159 | Manual-entry path when extraction fails. Deferred ("the reviewer, not a data-enterer") | OWNER-DECISION | I-09 |
+| K-160 | Regroup the review fields by meaning (identity / affiliation / content), with the title primary and the 1–7 numbering dropped | DROP | not carried (the owner did not select it; the Huna Aseer layout stays unless the owner re-raises it) |
+| K-161 | Double extraction on any interaction during the wait. item02 went from 66 s to 127.7 s; the first result was thrown away. Cause: Streamlit's StopException is a BaseException, so except Exception missed it, pending_extract stayed True, and the rerun resubmitted the job. Fable 5 flagged it in June; it was never scheduled | KEEP-RULE | D-18; §4.7; S-22; S-27 one-call test |
+| K-162 | One failed call fails the whole item. V1 inline: one parse error lost every field. Step 21: an OCR failure raised and discarded the metadata, contradicting the Step 21 spec (abstract = None + an Arabic error). The PR text then called this a "no-partial-results principle" | KEEP-RULE | §4.4 partial results |
+| K-163 | No failure logging at any layer. The DB stores saves only; the Ollama log was not persisted; the OCR log was truncated on every start; eval logs lived in /tmp. The owner's complaint therefore has zero run data | KEEP-RULE | §4.11 attempt log |
+| K-164 | max_retries=0 + a 360 s timeout fixed the ~9-minute silent SDK retry hang (V1 default: 2 retries × 180 s), but made every transient error final | KEEP-RULE | D-17 |
+| K-165 | Timeouts disagreed with the intermediaries and with each other: 360 s client vs a 120 s Cloudflare cut; app warm-up 3 × 115 s vs eval warm-up 900 s | KEEP-RULE | D-17 (one policy) |
+| K-166 | Silent 403. Cloudflare's WAF blocked script-like User-Agents on POST before the request reached the server, so nothing appeared in the server log | KEEP-RULE | §4.6, §4.11 (log status and body) |
+| K-167 | Stale endpoints. A dead pod URL was left in config.py twice; the env overrides were removed while the comments still promised them | KEEP-RULE | R-23 |
+| K-168 | Silent fallback on an unknown config value. A typo in ABSTRACT_MODE fell back to inline mode, which put 3 images in one call and overflowed the 8192-token context | KEEP-RULE | R-23 |
+| K-169 | Positional image split with a duplicated literal 2 (extraction.py:65, app.py:1199, run_eval.py:138). A wrong upload order or count silently feeds the wrong images to each call | KEEP-RULE | §2 inputs (roles); NC-07 |
+| K-170 | Hard dependency on a second server that did not auto-start: "everything will fail silently until you remember" | KEEP-RULE | §4.11 health view |
+| K-171 | Raw tracebacks reach the operator | KEEP-RULE | R-16; §4.9 envelope (S-18 global handler); §4.13 top-level error boundary |
+| K-172 | Nondeterministic drift at temperature 0, with plausible, silent errors (11/15 items) | KEEP-RULE | §3.4 repeats; §3.6 canary; R-13 |
+| K-173 | The eval diverged from the real app: the eval OCR'd at 1600 px while the app used 3200; separate spot-check scripts; a different warm-up; browser checks run with the GPU stubbed | KEEP-RULE | R-22; S-30 |
+| K-174 | Empty output and all-null metadata are silent failure shapes (item07 empty; items 03 and 12 all-null) | KEEP-RULE | §4.6; §4.12 RESULT_ALL_NULL |
+| K-175 | Truncation and loops: finish_reason length risked being treated as success; the abstract looped up to the token cap | KEEP-RULE | §4.5, §4.6; §4.4 flags |
+| K-176 | Generic error copy hid which step failed. The warm-up banner said "the pod is off" even when the pod was only cold | KEEP-RULE | §4.12 (stage-specific) |
+| K-177 | Concurrency was never examined: Ollama NUM_PARALLEL=1; a shared OCR singleton; the app listening on all interfaces; possible queuing | KEEP-RULE | §4.7; S-21, S-22 |
+| K-178 | The on_click callback fired up to 10× per click. Harmless for an idempotent copy; dangerous for save or submit | KEEP-RULE | §4.7, §4.9 (Idempotency-Key on writes) |
+| K-179 | The rerun-lifecycle bug class. The copy-wrote-"" bug, the vanishing banner and the double extraction are "the same class". The V2 review: app.py at ~3,100 lines is past the point where reruns can be reasoned about | KEEP-RULE | D-01; §4.13 state machine |
+| K-180 | Verification theatre. AppTest, computed-CSS and "Playwright-verified" claims vs the real browser: 3 of 6 visual fixes had not landed; the copy was "verified" while it wrote "" | KEEP-RULE | R-05, R-28 |
+| K-181 | Failures were never diagnosed: item06 failing twice (> 5 min) and the 524 (a diagnosis prompt was written but never sent); the empty / all-null Call 1 outputs; the 29 Aug hang (the warm-up hypothesis was never confirmed) | KEEP-RULE | R-04; §4.11 |
+| K-182 | Item duration varies widely: 51–135 s per item in the V2 review; item06 took > 5 min twice in the live app, consistent with the 360 s client timeout | KEEP-RULE | §4.6 deadlines; §4.13 timer |
+| K-183 | Payload and network cost: base64 adds ~33%; a 7.4 MB photo took 20.25 s round trip vs 3.04 s server-side; resizing cut the abstract payload to 803 KB | RE-VALIDATE | §4.4 resize; S-15 |
+| K-184 | A prepaid balance of −$0.02 terminated the pod; no billing protection was ever set up | KEEP-RULE | §4.6 cost guards; S-03; I-03 |
+| K-185 | Version drift: ollama/ollama:latest unpinned; the Paddle stack unpinned | KEEP-RULE | R-26; §4.15 |
+| K-186 | A refresh drops the session (by design). After the 29 Aug refresh the app landed on the upload page (unexplained) | KEEP-RULE | §4.10 sessions |
+| K-187 | Cold starts and warm-up: model loads of 51.8–197.9 s; idle unload after ~5 min; 7 warm-up timeouts in the 29 Jun outage | DROP | not carried (NC-04) |
+| K-188 | Bind to localhost by default. Streamlit printed Network/External URLs and was reachable from the library LAN | KEEP-RULE | R-30 |
+| K-189 | Unauthenticated endpoints: RunPod's Ollama and OCR (OLLAMA_API_KEY empty; no FastAPI auth) | KEEP-RULE | §4.10 |
+| K-190 | Secrets and live URLs stay out of code and docs. CLAUDE_V1.md §5/§9; two docs held dead URLs; the Step 21 text says "do not treat any URL written into this document as live" | KEEP-RULE | R-11 |
+| K-191 | _step20_connectivity.py / _step20_spotcheck.py sit in the repo root with a hard-coded pod URL | DROP | S-31 (the root _step20_*.py files are in the §4.2 V2-runtime list); NC-26; VC-21 |
+| K-192 | Real thesis data in git: 83 files under eval/ (15 image sets with real student and supervisor names); committed ocr.json abstracts; a student ID in item01's ground truth; data/test_cover.png still in history at 749803a. Step 7's own text asked for a gitignore; the owner overrode it (private repo). Claude rated this at least medium, not low | OWNER-DECISION | I-13; R-10 |
+| K-193 | Ad-hoc transfers of real images: a public Google Drive link; an attempt via 0x0.st | KEEP-RULE | R-10 |
+| K-194 | The whole static/ folder was served (enableStaticServing = true) | DROP | §4.1 (only the build output is served) |
+| K-195 | pyperclip writes the clipboard of the machine running Python. On a central server, every user would share one server-side clipboard | DROP | not carried (NC-13) |
+| K-196 | V3 privacy decision: sending photos to OpenAI is acceptable, because the names and abstracts are already public on the library website | KEEP-RULE | D-05 |
+| K-197 | Public SSH ports on the pod's IPs; container/pod security | DROP | not carried (no pod in V3); the exposure ends when the pod is stopped (I-19) and deleted (S-35) |
+| K-198 | Docs first: a step is written in the plan before any code. Claude Code reads CLAUDE.md and the plan first | KEEP-RULE | §0; R-01 |
+| K-199 | One step at a time; each step revertible in isolation; explicit owner confirmation between steps; no bundling. Owner-approved exceptions: Tier 3.5 folded into Step 22; the copy fix on the Step 23 branch | KEEP-RULE | R-01, R-12 |
+| K-200 | Accuracy-affecting changes sit behind toggles and are judged on the eval set. Numbers, not vibes; report the numbers before adopting | KEEP-RULE | R-21 |
+| K-201 | STATUS discipline. Every step gets a STATUS block after verification, in the same pattern each time, saying exactly what was verified and how (AppTest-only vs browser). Never "verified" without evidence. Steps 1–6 had no STATUS, which hid the unmerged Step 5 | KEEP-RULE | Appendix A.2; CLAUDE.md §5 |
+| K-202 | Doc-edit protocol. Claude Code edits docs in place on the branch, from the real file. Print the target section; record SHA-256 + line count before and after; use unique edit targets; propose before writing; keep the diff to the target; pull first. Never paste whole files from project snapshots: that is how Step 19 was deleted (3ecd15e) and how the Step 21 STATUS was reverted (9342ab1) | KEEP-RULE | CLAUDE.md §5 |
+| K-203 | Rules go into the plan file, not "in mind" | KEEP-RULE | §5 (a decision exists only as a D-row) |
+| K-204 | The owner commits manually via VS Code Source Control and opens PRs on github.com. Claude Code never commits or pushes (it did for Steps 18, 19 and 20: violations) | KEEP-RULE | R-03 |
+| K-205 | PR base = the integration branch, never main by accident (PR #4 for Step 5 and PR #6 for Step 7 landed on main). After each merge: git switch <integration> && git pull | KEEP-RULE | D-04; §0; S-02 (default branch) |
+| K-206 | Commits: short plain-word titles, bullet bodies, whole-file commits (no hunk splitting), one topic per commit. Prefixes feat(v2-stepNN): …, test(…), docs(…), fix(…) | KEEP-RULE | §0 naming |
+| K-207 | PR text: English, short, canonical format: ## V2 StepNN — Title / Goal / Changes (N files only) / a results table / Scope | KEEP-RULE | §0 naming |
+| K-208 | Canonical Claude Code prompt format (owner-approved, saved to memory), in order: (1) "Read CLAUDE.md and CLAUDE_V2.md fully", plus a clause on what is new; (2) the branch and its state; (3) a one-line scope; (4) numbered points; (5) "Show me:" bullets, including "anything you flagged, disagreed with, or found suspicious"; (6) "Stop there. Do NOT commit — I commit manually via VS Code." Rules: no === … === sections and no "HOW TO READ THIS PROMPT" block; don't restate CLAUDE.md rules, reference the docs instead; suggest, don't dictate the implementation | KEEP-RULE | §0 canonical prompt |
+| K-209 | Diagnosis prompts are diagnosis-only. Say explicitly when a prompt will change code | KEEP-RULE | R-04 |
+| K-210 | UI behaviour is verified in a real browser; the owner's eye is the final judge. "Don't report success on a fix unless the rendered result visibly shows it" | KEEP-RULE | R-05, R-28; CLAUDE.md §4 |
+| K-211 | Claude Code runs on Opus (a Sonnet session's changes were reverted) | KEEP-RULE | §0 (Claude Code runs on Opus) |
+| K-212 | Everything Claude Code reads is English; chat with the owner is in Arabic with English technical terms | KEEP-RULE | R-09 |
+| K-213 | Coding standards: English comments on every major block explaining the why; type hints; small single-purpose functions; pinned dependencies; Arabic UI strings | KEEP-RULE | R-31, R-26 |
+| K-214 | Pre-merge branch review by Claude Code: every file created or modified, throwaway files removed, git status, git diff --stat <integration>. Scope proof in STATUS via git diff --name-only (the untouched-files list) | KEEP-RULE | Appendix A.2 scope proof |
+| K-215 | Never write the real data/library.db in tests or browser runs; use a copy | KEEP-RULE | R-10 |
+| K-216 | Answer Claude Code's AskUserQuestion items directly; Claude supplies the exact English text for "Other" | KEEP-RULE | planning chat practice (not a repo rule) |
+| K-217 | Don't re-propose rejected options ("never bring up Surya again") | KEEP-RULE | R-08; D-02 Rejected (Surya OCR 2 listed by name) |
+| K-218 | Design workflow: a Claude Design bundle → Claude greps it against the requirements → Claude Code re-implements it faithfully. The bundle is reference only; mock data stays mock until wired | KEEP-RULE | S-25 (bundle is reference only) |
+| K-219 | Step numbering may go out of sequence to keep branch names clean (step-NN-name) | KEEP-RULE | §6 (IDs are names; order lives in the index) |
+| K-220 | Chat-side working rules: explain Claude Code's output first (translate → explain → options → pros/cons → recommendation with a negative-impact check); the owner decides; one point at a time; separate "decisions needed from me" from "changes made"; save credits; remind the owner about running costs | KEEP-RULE | planning chat practice (not a repo rule) |
+| K-221 | The RunPod pod: EU region, RTX A6000, a network volume. Pod-id churn, Connect-tab URLs, exposed ports 11434/8000, GPU capacity, prepaid billing | DROP | not carried; stop the pod now and delete the volume after the holdout decision (I-19); S-35 deletes the RunPod resources |
+| K-222 | The Ollama server and the quirks of its OpenAI-compatible /v1 endpoint (it ignores per-request num_ctx, keep_alive and think) | DROP | not carried (the openai SDK stays, pointed at OpenAI) |
+| K-223 | Models and Modelfiles: qwen3-vl:32b (custom build: num_ctx 8192 + a TEMPLATE appending " /no_think"); qwen2.5vl:3b; qwen2.5vl-3b-ctx16k; the V1 Modelfile (16k) in the repo | DROP | not carried; the V1 Modelfile in the repo is removed in S-31 (§4.2 V2-runtime list) |
+| K-224 | The PP-OCRv5 FastAPI service: /workspace/ocr_server.py; GET /health; POST /ocr (base64 → {text, latency_seconds}); venv paddle-env; models PP-LCNet_x1_0_textline_ori, PP-OCRv6_medium_det, arabic_PP-OCRv5_mobile_rec; a 4000-px detector cap; never PP-OCRv5_server_det (it broke reading order) | DROP | not carried; its outputs stay as the V2 baseline (§3.3); if the owner keeps the optional holdout baseline (S-13, I-19), run it with this configuration and V2's 3200 px unenhanced input |
+| K-225 | start_services.sh (28 lines, run manually) and the pod env vars (OLLAMA_CONTEXT_LENGTH=8192, CUDA_VISIBLE_DEVICES=0, OLLAMA_FLASH_ATTENTION=1, OLLAMA_NUM_PARALLEL=1, …) | DROP | not carried (NC-26); S-31 removes start_services.sh if it is in the repo |
+| K-226 | The Cloudflare/RunPod proxy window (100 s in the docs vs 120 s observed), the 524s, and the "stream to survive the proxy" rationale | DROP | not carried (RunPod-specific); lesson → I-27: a campus proxy may cut long requests the same way, which the S-32 live run on the target shows |
+| K-227 | The browser User-Agent header for /ocr (OCR_HTTP_HEADERS) | DROP | not carried (NC-03) |
+| K-228 | Warm-up: warm_up_model() (3 × 115 s + 2 × 5 s); _ensure_warm(); the banners «السيرفر غير متاح — يرجى تشغيل الـ pod أولاً» and «جارٍ تجهيز النموذج على الخادم…»; the eval's 900 s warm-up | DROP | not carried (NC-04) |
+| K-229 | OLLAMA_KEEP_ALIVE ("30m"), OLLAMA_NUM_CTX (8192 clamp), DISABLE_THINKING, _build_extra_body(), _apply_no_think() | DROP | not carried (NC-01, NC-02, NC-06) |
+| K-230 | The ABSTRACT_MODE toggle (inline / vlm_split / ocr), METADATA_IMAGE_COUNT, and the mode plumbing | DROP | not carried; D-13 |
+| K-231 | _run_completion(): a streaming assembler that keeps delta.content and discards delta.reasoning_content | DROP | not carried |
+| K-232 | scripts/check_ollama.py | DROP | not carried; §4.11 provider check |
+| K-233 | Explored and rejected engines: QARI-OCR v0.2 (shelved), Surya OCR 2 (rejected; never re-propose), PaddleOCR-VL, Tesseract (Arabic CER 0.436), Apple Vision, Windows.Media.Ocr, PP-OCRv6 unified | DROP | not carried (history); Surya OCR 2 stays rejected for good (owner): D-02 Rejected |
+| K-234 | The Streamlit UI layer: app.py (≈ 3,129 lines); .streamlit/config.toml (base="light", a fixed textColor, primaryColor "#0E7C66", enableStaticServing, no server.address); the Streamlit 1.58.0 pin; the AppTest suites (tests/test_auth_gate.py, the Tier 3.5 regression checks) | DROP | not carried (D-01); behaviours in §4.13 |
+| K-235 | Local M1 inference constraints: 8 GB, fanless thermal throttling, a 3B ceiling, the 16k Modelfile | DROP | not carried |
+| K-236 | Pins requests==2.34.2 (the OCR client) and pyperclip==1.11.0 | DROP | not carried |
+| K-237 | The Midad automation scaffold core/midad_automation.py: Playwright sync API; 14 TODO_INSPECT_MIDAD selectors; the _configuration_error() guard; _login → _select_template → _fill_fields → _save_and_get_id; a screenshot on error; result {success, midad_record_id, error, screenshot_path}; health_check(), whose order fix exists on step-05-health-check-order (6ca4c4f; also merged into main by mistake), not on v2 | OWNER-DECISION | I-14 (port it later or not); I-01 (the Step 5 fix 6ca4c4f: merge into v2 or record as abandoned); §1.5 (no Midad automation now) |
+| K-238 | The V2.2 deferred items: de-decoration, st.navigation + sidebar, design-token extraction (PySide6 prep) | DROP | I-17; otherwise not carried |
+| K-239 | The PySide6 desktop-port plan | DROP | not carried (D-01) |
+| K-240 | V3 ideas parked during V2: born-digital PDF lookup for abstracts ("Method B"), a RAG library search, cookie sessions, multi-user accounts with user_id, server sync | OWNER-DECISION | I-18 (PDF lookup, RAG search, server sync); D-20 (cookie sessions, proposed); D-19 (user_id from day one, proposed); I-07 (single or multiple users) |
+| K-241 | Runtime: a Python 3.13.5 venv on the Mac. CLAUDE_V1.md §7 says the venv "ALREADY EXISTS — never modify or recreate" | OWNER-DECISION | D-24 (the owner judges it in I-02); Node toolchain: D-22, §4.15, S-25 |
+
+### L.2 Not carried (NC): V2 workarounds that would harm V3 if copied
+
+| ID | Do not port | Why | V3 replacement |
+|---|---|---|---|
+| NC-01 | OLLAMA_NUM_CTX 8192 clamp / "never send num_ctx > 8192" | A pod-specific memory guard that was already a no-op on Ollama /v1; meaningless for OpenAI and would mislead future readers | — |
+| NC-02 | /no_think prompt suffix and "think": false in extra_body (_apply_no_think, _build_extra_body) | Qwen/Ollama hacks that never worked; they would pollute the prompts sent to OpenAI and could change its output | §4.4 prompts |
+| NC-03 | Mozilla User-Agent header (OCR_HTTP_HEADERS) | A Cloudflare-WAF workaround for the RunPod proxy; spoofing a browser UA toward OpenAI is pointless and misleading | — |
+| NC-04 | Warm-up loop (warm_up_model 3 × 115 s + back-off, _ensure_warm, the eval's 900 s warm-up) | A cold-GPU workaround; against a paid API it costs money and adds minutes of spinner | — |
+| NC-05 | max_retries=0 as the whole retry policy (V2 Step 1: no retry at any layer, so every transient error was final) | Right for a deterministic local Ollama; against a cloud API it turns every transient 429/5xx/timeout into a whole-item failure (use bounded, visible retries, K-164) | D-17 (the SDK's own retries stay off, max_retries=0 in §4.5; the adapter retries once per §4.6) |
+| NC-06 | OLLAMA_KEEP_ALIVE / per-request keep_alive | Ignored by /v1 even in V2; meaningless for OpenAI | — |
+| NC-07 | Positional image split (images[:2] / images[2:], literal 2 in extraction.py:65, app.py:1199, run_eval.py:138) | It silently misroutes images when the order or count differs; use role-tagged inputs | §2 inputs (roles) |
+| NC-08 | ABSTRACT_MODE modes (inline / vlm_split / ocr) and the silent fallback to inline on unknown values | Plumbing for engines that no longer exist; the fallback caused context overflow | D-13 |
+| NC-09 | MODEL_TIMEOUT_SECONDS = 360 copied as-is | Tuned for a slow local/pod model behind a 120 s proxy; derive V3 timeouts from measurements | D-17 (measured timeouts) |
+| NC-10 | Streaming justified by the proxy (USE_STREAMING "to survive the ~120 s proxy timeout") | It solved a Cloudflare idle cut that doesn't exist with OpenAI; adopt streaming only if measured useful (OD-12) | §4.5 (non-streaming responses.parse); I-27 |
+| NC-11 | One shared MAX_IMAGE_EDGE_PX = 1600 across engines | Exactly the bug that cost OCR accuracy (item10 CER-accuracy 76.6% at 1600 px vs 92.2% at 3200 px); sizes must be per-slot and per-model, measured | §4.4 per-slot sizes |
+| NC-12 | CLAHE/sharpen on every image by default | It hurt OCR accuracy (−3.2 points) and doubled the payload; untested for OpenAI vision | §4.4 step 5 |
+| NC-13 | pyperclip (server-side clipboard) | It copies to the machine running Python, not the user's browser; wrong for any web UI | §4.13 copy |
+| NC-14 | st.rerun() inside click branches and anything that reads widget values after it | Produced the "copy writes empty string" and "duplicate banner vanishes" bugs; React must never act on stale or unsynced state | D-01 |
+| NC-15 | Non-widget "shadow keys" mirroring field values (_sync_dup_key) | A Streamlit workaround; React state is the single source of truth | D-01 |
+| NC-16 | _reset() deleting every f_* key; the a_ key-prefix convention | A Streamlit session-state namespace hack | D-01 |
+| NC-17 | Blocking polling loop in the UI script (ThreadPoolExecutor + while not future.done() + pending_extract) | The root of the ghost button and the double extraction; long work belongs to a backend job | D-18 |
+| NC-18 | st.empty() ghost-button fix; call-time st.dialog(...)(...)() decorator; on_dismiss handler | Streamlit lifecycle workarounds (the module-level dialog even hung AppTest) | D-01 |
+| NC-19 | Records iframe (st.components.v1.html) with self-resize via window.frameElement + allow-same-origin, a Python-derived height fallback, query-param theme/view | Streamlit embedding hacks; React renders the records page natively | S-29 |
+| NC-20 | difflib SequenceMatcher.ratio() as an abstract metric; the difflib-Arabic cross-check | Proven wrong: autojunk dropped 85.3% of the text, contiguity inverts rankings, and empty-vs-empty scores 100% | §3.2 |
+| NC-21 | eval_common.warm_up_model (900 s) and the draft-only JSON salvage (orphan ", repair) | Pod-era and 3B-era hacks | S-12 |
+| NC-22 | _coerce_year, the year_converted flag and the «≈ محوّل من ميلادي تقريبًا» hint | Dead since Step 18; would reintroduce year conversion against the literal-year rule | R-17; §4.8 |
+| NC-23 | Step 18's strict abstract clause ("Transcribe, never rewrite… / include BOTH verbatim / MUST be Arabic") inside the metadata prompt, if still present (VC-03) | It produced empty abstracts on the 3B; abstract handling belongs to its own call and prompt, measured | §4.4 prompts |
+| NC-24 | response_format={"type":"json_object"} without a schema | Weaker than a schema; re-decide the structured-output mode for the chosen OpenAI model (K-46) | D-12 |
+| NC-25 | Hard-coded endpoints/model in config.py without env override; comments promising overrides that don't exist | "Every redeploy is a code change" (V2 review L1); docs that lie about code | R-23 |
+| NC-26 | scripts/check_ollama.py, _step20_connectivity.py, _step20_spotcheck.py, start_services.sh | Pod-era tools; the _step20 files also carry a pod URL | S-31 (§4.2 V2-runtime list) |
+| NC-27 | CSS keyed to Streamlit internals (data-testid such as stFileChips, stBaseButton-secondary; the stTooltipHoverTarget wrapper; > escaped to &gt; in st.markdown) and the light-base .streamlit/config.toml | Fragile across versions and irrelevant in React; the light base caused the recurring dark-mode bugs | D-01 |
+| NC-28 | use_container_width, st.components.v1.html and other deprecated Streamlit APIs | Streamlit-only and deprecated | D-01 |
+| NC-29 | AppTest (or computed CSS) as proof of UI behaviour | It passed while the browser was broken (copy, banner, dialog, 3 of 6 visual fixes) | R-05; CLAUDE.md §4 |
+| NC-30 | Generic «تعذّر استخراج البيانات، تأكد من وضوح الصور» for every failure; the "start the pod" banner | Misdirects staff (image clarity, pod) when the real cause is network, provider or parse | §4.12 |
+| NC-31 | "Local processing" copy (the three V2 review H3 strings) and any "not sent to any server" line unless still true in V3 | Would be false the moment photos go to OpenAI; honesty is binding | R-14 |
+| NC-32 | Whole-item failure presented as a "no-partial-results principle" (Step 21 PR text) | Misnames a defect; the spec was abstract = None and metadata kept (K-162) | §4.4 partial results |
+| NC-33 | Model-specific prompt hacks for Qwen (Modelfile TEMPLATE, /no_think) and the "Engilsh" synonym idea | Irrelevant to OpenAI; "Engilsh" was a typo in a ground-truth file | — |
+| NC-34 | Process anti-patterns: whole-file doc replacement from project snapshots; Claude Code committing or pushing; PR base defaulting to main; declaring success on proxy evidence (e.g. counting expected.json files); mixed "diagnose + fix" prompts | Each one caused a recorded incident (Step 19 deletion, Step 21 STATUS revert, PR #4/#6 on main) | CLAUDE.md §5; R-03; R-04; R-05; D-04 (PR base v3) |
+| NC-35 | Treating temperature = 0 as a determinism guarantee | False: 11/15 items drifted at temperature 0 | §3.4 repeats |
+| NC-36 | A literal dummy API key in code (the V1 sample used the string "ollama") (CLAUDE_V1.md §6) | V3 needs a real secret from the environment; a literal key in code invites a real key being hardcoded the same way | R-11 |
+
+### L.3 Verify in code (VC): facts S-01/S-05 must confirm before porting
+
+| ID | What to verify | Suggested check | Status |
+|---|---|---|---|
+| VC-01 | Is the fix-empty-field-validation work (title + author required, whitespace → None, banner, «بدون عنوان») in v2? | grep REQUIRED_FIELDS, _render_required_banner, tests/test_required_fields.py on v2; git log fix-empty-field-validation; git stash list | open (S-01) |
+| VC-02 | Full current text of prompts/extraction_prompt.txt | Read the file at HEAD | open (S-05) |
+| VC-03 | Is the Step 18 strict abstract clause still in extraction_prompt.txt? | Read the file; git show 45da6eb -- prompts/extraction_prompt.txt | open (S-05) |
+| VC-04 | Exact config.py values at HEAD: OLLAMA_BASE_URL, MODEL_NAME, OCR_BASE_URL (did 4b243bb update it?), OCR timeout, OCR headers, MODEL_TIMEOUT_SECONDS, MODEL_TEMPERATURE, USE_STRUCTURED_OUTPUT, USE_STREAMING, DISABLE_THINKING, OLLAMA_KEEP_ALIVE, OLLAMA_NUM_CTX, ABSTRACT_MODE (≈ line 224), OCR_IMAGE_EDGE_PX (≈ 80), MAX_IMAGE_EDGE_PX (≈ 69), EXPECTED_FIELDS, LANGUAGE_VALUES — and which os.getenv overrides remain; for URL-valued settings report only the host kind (loopback, pod proxy, tunnel, other) and whether 4b243bb changed it, never the value (R-11) | Read config.py; git show 4b243bb | open (S-05) |
+| VC-05 | Does the openai client send a custom User-Agent (default_headers)? | Read the client construction in core/extraction.py (documents what is being dropped) | open (S-05) |
+| VC-06 | What does extract_fields do when the abstract/OCR call fails: a whole-item ExtractionError, or abstract = None? | Read the OCR branch and its callers (no new test; S-05 Decided) | open (S-05) |
+| VC-07 | Does the app allow extraction after a failed warm-up, and what does the user see? | Read _ensure_warm() and its caller (to document V2 behaviour only) | open (S-05) |
+| VC-08 | _derive_language: exact Unicode ranges, how the 15% threshold is computed (minority share of all letters?), tie handling | Read core/extraction.py and tests/test_derive_language.py | open (S-05) |
+| VC-09 | Test count and inventory on v2. Expected 205 = 8 + 23 + 18 + 15 + 32 (metric) + 40 (auth) + 22 (gate) + 2 (dismiss) + 31 (dup) + 14 (export). Which tests are pure Python (port) and which are AppTest (drop)? | pytest --collect-only -q | open (S-01 AC-2: count; S-05: inventory) |
+| VC-10 | File paths and public functions of every module to port (see the list in the next column) | ls, grep for def in each file; list the public functions. Modules: core/extraction.py (_parse_model_json, _validate_and_fill, _normalize_language, _derive_language, _count_scripts, _in_ranges, ExtractionError); core/image_processing.py; core/database.py; core/auth.py; core/duplicates.py; core/records_export.py; scripts/reset_password.py; eval/run_eval.py; eval/abstract_metric.py; eval/verify_images.py; eval/eval_common.py; tests/*; prompts/*; DesignV2/; design_handoff_accounts/; static/fonts/ | open (S-05) |
+| VC-11 | preprocess_image details: EXIF handling, CLAHE parameters, sharpen, JPEG quality, resize method, output format | Read core/image_processing.py | open (S-05) |
+| VC-12 | The abstract page-join separator ("\n\n"?) and the page order in extract_fields | Read the code | open (S-05) |
+| VC-13 | The 13 CSV column names, their order, and value formatting (dates, status labels) | Read core/records_export.py and its tests | open (S-05) |
+| VC-14 | The users and records DDL as shipped (types, defaults, created_at format) | Read core/database.py; sqlite3 data/library.db .schema on a copy | open (S-05) |
+| VC-15 | scrypt parameters (n, r, p), salt length and dklen | Read core/auth.py | open (S-05) |
+| VC-16 | The duplicate similarity function (difflib SequenceMatcher? something else), the exact normalization code, the blank guard (≈ line 168) | Read core/duplicates.py and its tests | open (S-05) |
+| VC-17 | Is the V2 review's lenient scorer in the repo? | grep eval/ for a lenient mode | open (S-05) |
+| VC-18 | How cer_accuracy and run_eval handle an empty expected abstract (items 13–15) and a None actual | Read eval/abstract_metric.py and eval/run_eval.py | open (S-05) |
+| VC-19 | State of expected.json and the image files: item14 'Engilsh' fixed? casing fixed? item01 placeholder gone? Is item10's abstractEN.jpg present (an unstaged deletion existed at the Step 20 commit)? Which items have two abstract pages, and under what file names? Reconcile the photo count (49 recorded; the listed structure gives 48). | ls eval/item*/; read each expected.json | open (S-04 for the files it uses; S-05 for the rest) |
+| VC-20 | data/test_cover.png in history at 749803a; the exact list of real-data files in git (83 under eval/, actual/ocr.json) | git log --all --full-history -- data/test_cover.png; git ls-files eval \| wc -l | open (S-05) |
+| VC-21 | Are _step20_connectivity.py / _step20_spotcheck.py committed, and do they hold pod or tunnel URLs (report yes or no and the host kind, never the URL; R-11)? | git ls-files \| grep _step20 | open (S-05) |
+| VC-22 | requirements.txt pins, incl. the openai SDK version, pillow-heif==1.3.0, pytest==8.3.4, requests==2.34.2, pyperclip==1.11.0, streamlit==1.58.0, opencv-headless, pillow | Read requirements.txt | open (S-05) |
+| VC-23 | The repo CLAUDE.md: expected 358 lines, SHA-256 4633c1718d032619d04921c3e9201e5ce7ff6744051c4d4f86b0ff23749a63f0, with §2/§8 amended by Step 23 | on v2: wc -l CLAUDE.md; shasum -a 256 CLAUDE.md | open (S-01; S-02 re-checks before the rename) |
+| VC-24 | The repo CLAUDE_V2.md: ≈ 791 lines; last recorded SHA-256 a2684fc3bdbb577a9ca12f0b0a91d420e7f23a1a25b74fb67c5ed23606d83223, taken before a small clarification edit | on v2: wc -l; shasum -a 256 CLAUDE_V2.md; diff against the project copy (after S-02: git show v2-final:CLAUDE_V2.md) | open (S-01; S-02 re-checks before the banner) |
+| VC-25 | Step 5: does 6ca4c4f exist on step-05-health-check-order / main, and is midad_automation.health_check on v2 still in the old order? | git branch -a --contains 6ca4c4f; read health_check | open (S-01) |
+| VC-26 | Branch topology after 2 Sep: the v2 HEAD (still 4b243bb?), any later commits, whether v2 was merged into main, the stale step branches | git log --oneline --graph --all \| head -50 | open (S-01) |
+| VC-27 | Does the repo CLAUDE.md contain the planned V1 "Failure scenarios — handle all four explicitly" and copy-fallback text? | on v2: grep Failure scenarios / duplicate in CLAUDE.md (after S-02: CLAUDE_V1.md) | open (S-01) |
+| VC-28 | How app.py computes the null-field flags and the copy state (copied_snapshot, revert-on-edit, reset), to port the exact semantics | Read _enter_review, _render_review, _do_copy, _handle_copy, _reset | open (S-05) |
+| VC-29 | The records payload: _load_records() fields, status labels («مُستخرَج», …), the Arabic date formatter and where it lives | Read _load_records and the records component | open (S-05) |
+| VC-30 | Every current Arabic UI string (wait, error, banners, tooltips, empty state, auth copy), to port or rewrite deliberately | grep the Arabic literals in app.py | open (S-05) |
+| VC-31 | The eval/run_eval.py CLI (--only, --rescore, mode selection via env), output file naming, the report format; what generate_drafts.py does | Read the scripts and their argparse definitions; do not run them (R-25) | open (S-05) |
+| VC-32 | The real DB on the owner's Mac: schema, row count (≥ 9), whether rows contain year_converted | Inspect a copy of data/library.db | open (S-05) |
+| VC-33 | Is the 31-check Tier 3.5 regression suite a committed test file or an ad-hoc script? | ls tests/; grep | open (S-05) |
+| VC-34 | Are DesignV2/ and design_handoff_accounts/ present and complete in the repo, and is there no self-hosted Aref Ruqaa font? | ls both folders and static/fonts/ | open (S-05) |
+| VC-35 | Does eval/item*/actual/ocr.json hold the abstract per page, or one joined string? Can page boundaries be recovered unambiguously (needed for B_abs_ar)? Does item07's July output hold an abstract? | Read the files and V2's join code (VC-12) | open (S-05) |
+
+### L.4 External review of V2 (2026-09-01) → V3 home
+
+| Finding | V2 problem | V3 home |
+|---|---|---|
+| H1 | Any interaction during the wait ran the extraction twice | D-18; §4.7; S-22; S-27 (one-call test) |
+| H2 | A corrupt or misnamed upload showed a raw traceback | §4.4; §4.12; R-16; S-20, S-27 |
+| H3 | The UI claimed local processing while photos went to open endpoints; timing copy stale | R-14; §4.10; I-09 |
+| M1 | V2 Step 5 never merged; Steps 1–6 without STATUS | S-01; I-01; Appendix A.2 (every step has a state) |
+| M2 | No way to edit a saved record | §4.8 (revisions); S-23, S-28 |
+| M3 | Language "mixed" on bilingual covers | D-14; §2 (language); I-04 |
+| M4 | Metadata drift at temperature 0 | §3.4 (repeats); §3.6 (canary); R-13 |
+| M5 | The eval understates accuracy (references, strict year scoring) | §3.1, §3.2; S-12; I-05 |
+| M6 | The app listened on all network interfaces | R-30 |
+| M7 | About 200 edits per Arabic abstract page | §3.4 (G-A); S-04; S-15 |
+| L1 | Config lost its env overrides; comments still promised them | R-23 |
+| L2 | Stale README; leftover pod scripts with a pod address | S-31 (§4.2 V2-runtime list, including the pod-era root scripts) |
+| L3 | Headings fell back to another font | §4.13 |
+| L4 | Upload hint wrong; silent config fallback; vestigial flag; deprecated APIs | §2 (inputs); R-23; §4.8; D-01 |
+| L5 | Real thesis data in git | I-13; R-10 |
+| L6 | A click callback fired several times | §4.7, §4.9 (idempotent writes) |
+
+### L.5 Planning questions → V3 home
+
+Inventory questions (OD) and pre-mortem questions (NQ) from the planning notes, each with its V3 home.
+
+| ID | Question | V3 home |
+|---|---|---|
+| OD-01 | Language rule for titles that carry an English line: first title line only? Arabic majority wins? Keep the current 15% "mixed" rule? And what is Midad's actual convention (never confirmed with cataloguing staff)? | I-04; S-06 item 6 |
+| OD-02 | Title definition: main title only, main + subtitle, or including the English parallel title? | I-04 |
+| OD-03 | Name conventions: «عبد الله» spacing; degree suffixes ("MSc"); supervisor honorifics and ranks (د. / أ.د., slashes). Exactly "as printed", or normalized? | I-04 |
+| OD-04 | Required fields: title + author (built, merge unknown). Should college/department also be required? | I-04 |
+| OD-05 | College/department for English theses: Arabic or English name? | I-04 |
+| OD-06 | Abstract pages: how many (1–2? more?), join order and separator, bilingual handling | I-04 |
+| OD-07 | Image retention: keep the photos (enables retry, re-extraction, edit-with-source, field crops) or discard them (privacy, disk)? | I-08; D-21 |
+| OD-08 | Deployment model: per-PC (backend + UI on each library PC) or one central server? | I-12; D-26 |
+| OD-09 | Accounts: a single account per device (V2), or multi-user with user_id on records? | I-07 |
+| OD-10 | Password policy (≥ 6 characters today) and the V3 reset path | I-07 |
+| OD-11 | Session persistence: re-login on refresh (V2) or a persistent cookie/token (listed as a V3 candidate)? | D-20; I-07 (expiry) |
+| OD-12 | Call design and streaming: keep two calls (metadata + abstract; V2 evidence favours this) or test a single call? Stream or not, decided by measurement? | D-13; §4.5 (no provider streaming) |
+| OD-13 | Abstract acceptance bar for the OpenAI transcription. Baseline: PP-OCRv5 single-language mean 94.9%; item10 92.2% ≈ 200 edits/page. The owner rejected 70% ("not paste-and-go") and accepted PP-OCRv5 as a "good draft". With one provider binding, what happens if neither Luna nor Sol reaches the bar? | I-06 |
+| OD-14 | Cost and billing: per-item and monthly budget; spend limits and alerts on the OpenAI account | I-03 |
+| OD-15 | Processing-location wording (Arabic copy), and the provider data settings to use | I-09 (wording); D-16 (settings) |
+| OD-16 | Ground-truth fixes before measuring Luna vs Sol: item01 college; the 4 bilingual references (owner's manual work); conventions (OD-03, OD-05); casing | I-05 |
+| OD-17 | Real thesis data in git: purge the history (git filter-repo / BFG) of eval images and test_cover.png before sharing with IT, or accept the risk? Rule for adding new real data in V3? | I-13 |
+| OD-18 | Manual-entry path when extraction fails? | I-09 |
+| OD-19 | created_at: local time, or UTC storage with local display? | §4.8 (UTC storage, D-19); local display per §4.13 |
+| OD-20 | Record failed extraction attempts? (rows with status failed, or a separate attempts table) | proposed by design: every attempt in provider_calls (§4.8; D-18 and D-19, decide at S-02) |
+| OD-21 | Measurable acceptance for throughput and latency (e.g. wall-clock per item including review; target per day) | I-11 |
+| OD-22 | Scope of field-level review signals: year digits check, script check, source crops | I-09 |
+| OD-23 | Waiting screen: honest real stages (metadata → abstract) or timer only? | I-09 |
+| OD-24 | Midad scaffold: port it to V3 (disabled, with the Step 5 fix) or leave it in V2 until Midad access exists? And ask the Midad admin about MARC21/CSV import first? | I-14 |
+| OD-25 | Batch/queue processing in V3 scope? | §1.5; I-18 |
+| OD-26 | Self-host the Aref Ruqaa Ink wordmark font? | I-17 |
+| OD-27 | V2.2 visual items in the React build: de-decoration; the --ink-faint contrast fix | I-17 |
+| OD-28 | Parked V3 ideas: born-digital PDF lookup, RAG search, server sync | I-18 |
+| OD-29 | Git/branching for V3: how to close V2 (merge Step 5? apply any V2 review hotfixes? merge v2 → main?); the name of V3's integration branch; the step/commit prefix (e.g. feat(v3-stepNN)); where V3 code lives in the repo next to V2 | I-01; I-02 |
+| OD-30 | Luna-vs-Sol protocol: how to weight field accuracy (strict/lenient), abstract accuracy, empty/null failure rate, run-to-run stability, latency and $/item; how many runs | I-06; §3.4 |
+| OD-31 | Duplicate threshold 0.90: keep, or re-measure on V3 outputs first? | I-10 |
+| OD-32 | CSV: keep the 13 columns and export-all as they are? Add V3 fields? | I-10 |
+| OD-33 | Is language still needed? Its only consumer is the disabled Midad template selection | I-04 |
+| OD-34 | "Full abstract page" includes the header block, which on some pages carries the student's university ID number. Keep it verbatim? | I-04 |
+| OD-35 | Python/Node environments: reuse the existing venv (CLAUDE_V1.md §7: "never modify or recreate") for the FastAPI backend, or create a new one? Node/npm toolchain for React? | D-24; I-02 |
+| NQ-01 | How do photos get from the phone to the tool, and whose phones are they (personal or library-owned)? | I-12 |
+| NQ-02 | Who owns and pays for the production OpenAI account? Which mailbox receives alerts and notices? How long do keys live? | I-03 |
+| NQ-03 | Who is the named operator during the pilot? | I-20 |
+| NQ-04 | Who asks IT and the data office, and when? | S-06; I-12 |
+| NQ-05 | What is the exit path if no candidate meets the abstract bar? | I-06; D-02 |
+| NQ-06 | How often does the drift canary run, and where (GitHub Actions with the key as a secret, or a local command)? | I-20 |
+| NQ-07 | How large is the holdout, and who photographs it? | I-35 |
+| NQ-08 | When is the dean demo, what must it show, and on which machine? | I-16 |
+| NQ-09 | During the pilot, who audits which sample? | I-21 |
+| NQ-10 | Switch HEIC decoding to pi-heif? Get a lawyer's view before any per-PC distribution? | D-28; I-15 |
+| NQ-11 | Which IP arrangement applies before accepting university resources? Which version goes to SAIP, and when? | I-15 |
+| NQ-12 | Run PP-OCRv5 on the holdout items before the pod is retired? | I-19 |
+| NQ-13 | Confirm the measure-before-build rule (no React step before the model decision) | D-29; I-02 |
+| NQ-14 | Change the GitHub default branch to the V3 integration branch and tag v2-final? | S-01; S-02 |
+
+### L.6 Pre-mortem foundations (MF) → V3 home
+
+| ID | Foundation | V3 home |
+|---|---|---|
+| MF-01 | Before any UI work, the owner sets the pilot acceptance numbers: hands-on minutes per item (capture → Midad), extraction p95 seconds, per-field accuracy floors, an abstract floor, and items per person per day (OD-21) | I-11; §1.3 |
+| MF-02 | List the pilot-minimum features (upload, extract, review, save, edit-saved, copy, records, CSV, login, health); anything beyond them needs a new decision record | §1.4 |
+| MF-03 | The one-provider decision record carries an exit path, chosen by the owner before the measurement run, for the case where no candidate meets the abstract bar (e.g. a metadata-only release with manual abstract entry, or reopening the decision) | D-02 (exit path) |
+| MF-04 | Measure before building: the script-level Luna-vs-Sol measurement is Done, and the model (or the exit path) chosen, before the first React step starts | D-29 |
+| MF-05 | Settle OD-01/02/03/05/06 and version the field contract (field-contract@v1) before the first paid run; the ground truth follows the contract | §2; S-11 readiness (the paid S-04 spike precedes field-contract@v1 by design and is indicative only) |
+| MF-06 | Repair the ground truth first: fix item01's college; complete the 4 bilingual references, using V2's persisted PP-OCRv5 English-page output as a human-verified draft (K-80); check every edit against the image (K-74) | S-12; I-05 |
+| MF-07 | Pre-register the decision rule in the step spec: metrics and weights; a small fixed parameter grid; at least 3 runs per item per configuration; a difference counts only if it exceeds run-to-run spread; ties go to the cheaper model | §3.4 (changed in planning: within the margin the owner's tie-break, I-06, applies; the cheaper model no longer wins by default) |
+| MF-08 | Abstract metric v2 = 1 − CER (primary, comparable to V2's 94.9 %) plus word recall, word precision and the longest run of missing words. Re-score V2's PP-OCRv5 outputs with the same code to set the bar (K-75, K-86) | §3.2 abstract_acc@v1 and word_recall@v1 (diagnostic); deletion runs gated in §3.4 G-A (changed in planning: edit_burden@v1 is primary; word precision not adopted) |
+| MF-09 | The 15 items are the dev set only. Add a frozen holdout of new items photographed by library staff on their own phones, scored only at decision points (size: NQ-07) | §3.1 holdout; I-35 |
+| MF-10 | Every eval run and every production call records a config fingerprint (model id, response.model, prompt and schema versions, effort, verbosity, detail, image long side, SDK version). Raw outputs are kept per run id and never overwritten (K-79) | §3.5; §3.6; §8 |
+| MF-11 | The measurement reports, per item and per model, latency p50/p95, tokens (input, cached, cache-write, output, reasoning) and $, next to accuracy (K-91) | §3.2 |
+| MF-12 | Eval/app parity: the eval calls the same backend extraction service as the API (preprocessing, prompts, parameters), plus one HTTP end-to-end variant (K-81, K-173) | R-22; S-30 |
+| MF-13 | Before the RunPod pod or volume is retired, decide whether to run PP-OCRv5 on the holdout items; without that, they have no V2 baseline (NQ-12) | I-19 |
+| MF-14 | Drift canary: re-run a 5-item mini-eval monthly, and after any OpenAI changelog entry for the chosen model; alert when results fall outside the baseline spread (where it runs: NQ-06) | §3.6 (changed in planning: band and two-consecutive rule); I-20 |
+| MF-15 | Correction telemetry: for every saved record, store a per-field changed flag and the edit distance between the extracted and approved values (abstract: 1 − CER); a weekly per-field correction report (CLI or records page) | §3.6; S-23 (stored); S-29 (weekly report) |
+| MF-16 | One deployment-agnostic process: FastAPI serves /api and the built SPA on one origin. Bind address, HTTPS, data directory, auth mode and provider key are configuration, never code forks | §4.1 |
+| MF-17 | §4 holds the per-PC vs central consequences table: key custody, capture path, clipboard/HTTPS, multi-user, duplicate-check scope, backups, updates, signing/antivirus, GPL distribution, IT's role. OD-08 is decided before the packaging step | §4.16 |
+| MF-18 | Provider adapter: one backend module owns every OpenAI call (SDK pinned), returns typed outcomes, and is the only code that knows model ids and parameters; tests inject a fake provider through it | R-24 |
+| MF-19 | Request contract, unit-tested on every call: Responses API; store=False; service_tier="default"; explicit reasoning.effort, detail and max_output_tokens; no temperature, top_p or seed; X-Client-Request-Id = attempt id; results read only from output_parsed | §4.5; D-16 |
+| MF-20 | Outcome taxonomy, derived from HTTP status, error.code, response.status, incomplete reason and refusal: network, TLS, timeout, rate limit, billing/quota, auth/expired key, model not found, bad image, truncated, refused, empty, parse. Each gets an Arabic message, a retry rule and a short reference code shown to the user (K-66, K-171, K-176) | §4.6; §4.12 |
+| MF-21 | Retries: SDK max_retries=0. The job layer retries once, only for timeout, connection, 5xx and slow_down, honouring Retry-After within a total deadline sized from measured p95. Never retry billing, auth or other 4xx. Every attempt is visible (K-164) | D-17 (changed in planning: §4.6 also retries 408, 409, a code-less 429, schema_invalid and empty) |
+| MF-22 | Jobs: a persistent jobs table and one in-process worker thread; a client idempotency key per upload set; single-flight per item; a reload re-attaches to the running job. Tests prove that /api/health answers in under ~200 ms during an extraction and that each extraction makes exactly one provider call (K-161) | D-18; §4.7 |
+| MF-23 | Partial results: metadata and abstract are independent outcomes, each retryable alone. Photos are kept for the job's lifetime; longer retention is OD-07 (K-162) | §4.4 |
+| MF-24 | Normalise every image: decode by content (JPEG/PNG/WEBP/HEIF), apply exif_transpose, strip metadata, resize to the measured long side for its slot, encode as JPEG, assert at most 30,000 patches, and enforce body and pixel limits. Never send originals (K-142) | §4.4; D-15 |
+| MF-25 | Decode HEIC with pi-heif (decode-only, LGPLv3 wheels) if a decode-parity test on all 49 eval photos passes; otherwise use pillow-heif only where nothing is distributed | D-28 |
+| MF-26 | Attempt log (a SQLite table): attempt, job and user ids; call kind; model and response.model; image dimensions and bytes; duration; usage; outcome code; provider request id. No secrets, no image bytes, no abstract text (lengths and hashes only) (K-163) | §4.8; §4.11 |
+| MF-27 | Health/admin panel: provider reachability (DNS, TLS and HTTP failures told apart), key validity, whether the configured model exists, a key-expiry countdown (from config), month-to-date spend (from the attempt log), and the age of the last backup (K-170) | §4.11 health view |
+| MF-28 | Validate all config at startup (model id, key, price table, enums, paths, TLS and proxy settings) and fail fast with a clear message; no silent fallbacks (K-167, K-168) | R-23 |
+| MF-29 | SQLite: WAL, synchronous=FULL, foreign_keys=ON, busy_timeout, short IMMEDIATE writes, user_version migrations with an automatic backup before each migration; never on a network share | §4.8 |
+| MF-30 | A daily automatic backup through the SQLite backup API to a configured second location, with rotation; a restore command tested once; quick_check at startup | §4.8 backups |
+| MF-31 | Records carry created_by, approved_at, the model id and the prompt version from day one, even while there is only one account | §4.8 (user_id, provenance) |
+| MF-32 | Per-item timing telemetry (uploaded, ready, review opened, saved, each copy), stored locally, so the pilot can compute hands-on minutes per item | §4.11 timing telemetry |
+| MF-33 | Review screen: source photos large and zoomable beside the fields. Mechanical flags only: non-Arabic/Latin script, label words, year shape and plausibility, abstract empty or of abnormal length, all fields null. No model-reported confidence (K-52, K-158, K-174) | §4.13 review |
+| MF-34 | Copy requires a secure context (127.0.0.1 or HTTPS). A failed copy shows a visible failure state, never a success toast. Tested end to end on the real deployed origin (K-134) | §4.13 copy |
+| MF-35 | Manual entry: the review form works with zero extracted values (provider down, quota reached) and says so honestly (OD-18) | I-09 (manual entry) |
+| MF-36 | Security baseline: server-side sessions; HttpOnly and SameSite=Strict cookies (plus Secure on HTTPS); a custom-header CSRF check that also covers multipart uploads; TrustedHost; bind to 127.0.0.1 by default; no CORS middleware; scrypt at OWASP parameters | §4.10 |
+| MF-37 | Honest copy is config-driven and tested: the UI says photos go to OpenAI (wording: OD-15), and a test scans the built bundle for banned claims (local processing, encrypted, protected) and for unmeasured timing claims (K-104, K-140) | R-14; S-26 bundle scan |
+| MF-38 | UTF-8 everywhere: every file open or read passes encoding="utf-8" (enforced by a lint check), and any launcher sets PYTHONUTF8=1. If the backend will run on Windows, a Windows CI job runs the backend tests before the pilot | R-27; §4.14 (Windows CI); S-07 (lint rule); S-32 (launcher) |
+| MF-39 | Two OpenAI projects (dev/eval and production), each with its own key (expiry date recorded in config), a hard monthly spend limit, and 50/80 % alerts sent to a monitored mailbox. At least the Build tier, since GPT-6 is not available on Free | S-03; I-03 |
+| MF-40 | Record who owns and pays for the production OpenAI organisation (pilot vs production). Switching accounts means a new key in env plus a live smoke test, with no code change (NQ-02) | I-03 |
+| MF-41 | Open a blocker issue on the pilot listing the university approvals (data protection and transfer assessment, IT security, hosting), each with an owner and a date (NQ-04) | I-12 |
+| MF-42 | Before accepting university hosting, funding or staff time, put the IP arrangement in writing with the KKU IP office. File with SAIP on the pilot-ready V3 ("final form"), with a license inventory of all dependencies (NQ-11) | I-15 |
+| MF-43 | A 1–2 page IT/data fact sheet generated from §4: data flow, endpoints (api.openai.com:443 only), retention (store=False; 30-day abuse logs), auth, backups, licenses | S-32 |
+| MF-44 | An operator runbook of at most one page (install, start/stop, backup/restore, rotate the key, switch the model, read the health panel), verified by a fresh install on a clean machine; a named operator (NQ-03) | S-32; I-20 |
+| MF-45 | Pilot protocol: a senior cataloguer re-checks a fixed sample of approved records against the photos, and error and timing numbers are reported (sample size: NQ-09) | S-34; I-21 |
+| MF-46 | Every STATUS claim carries a live or stub tag. A step that touches the provider path records one [integration, live] smoke run (1 item, real API) before it is Done | R-28; CLAUDE.md §4 |
+| MF-47 | CI on GitHub Actions (Linux) from the first code step: backend tests; frontend typecheck, lint and tests; Playwright against the built SPA served by FastAPI with the fake provider; the doc lint; a forbidden-pattern scan (sk-, live URLs) | D-27; §4.14 |
+| MF-48 | Size budgets: a step's diff stays under ~600 changed lines (excluding lockfiles and generated code) and fits in one Claude Code session; modules warn at ~400 lines; going over budget means splitting the step | R-12; R-31 |
+| MF-49 | An independent read-only review (a fresh Opus session in a separate worktree, as in the V2 review) at each phase exit and before the pilot; findings become I-## rows | §6 phase exits; S-17; S-33 |
+| MF-50 | A pinned stack table (verified 2026-10-10) with exact versions and lockfiles. Upgrades happen only in dedicated steps that end with a live smoke test. TS 7, Python 3.15 and Node 26 wait until their revisit triggers fire | §4.15; R-26 |
+| MF-51 | Bootstrap the docs before any code: rewrite CLAUDE.md (dropping "No cloud APIs, ever" and the "DO NOT CHANGE" stack); add the doc lint; deny git commit/git push in .claude/settings.json; set the GitHub default branch to the V3 integration branch; tag v2-final (NQ-14) | S-02 |
+| MF-52 | An early fact-finding step covering the pre-mortem's seven field assumptions: egress to api.openai.com, publicity of the data, approval, the capture path, review-and-paste throughput, Midad import, library PCs (one library visit plus one question to IT and the data office); results are recorded in §7 before the deployment part of §4 is final | S-06 |
+| MF-53 | Real-data rule: no new real images or abstracts in git, cassettes, CI artifacts or logs without an owner decision (OD-17). Record cassettes with filter_headers=['authorization'] and scrub them | R-10 |
+
+### L.7 Pre-mortem top risks (PM) → V3 home
+
+| ID | Risk | V3 home |
+|---|---|---|
+| PM-01 | V3 never leaves the owner's Mac | I-24 |
+| PM-02 | Throughput disappoints (capture, wait, proofreading, 7 pastes) | I-25 |
+| PM-03 | University data-protection or IT rules block or delay the pilot | I-24 |
+| PM-04 | Abstract worse than V2's PP-OCRv5, with no pre-agreed exit | I-22 |
+| PM-05 | Plausible errors pass review and reach Midad | I-26 |
+| PM-06 | Model chosen on a broken or too-small ruler; prompts overfit | I-23 |
+| PM-07 | Campus network or TLS inspection blocks api.openai.com | I-27 |
+| PM-08 | Scope creep and demo pressure push the pilot out | I-30 |
+| PM-09 | Nobody owns operations (billing, key expiry, deprecation mail, restarts, backups) | I-29 |
+| PM-10 | Silent drift under the same model ID, invisible in production | I-28 |
+| PM-11 | AI-written code drifts; tests pass on stubs while live fails | I-31 |
+| PM-12 | Ownership and continuity: personal account, IP entanglement, GPL bundle, bus factor | I-32 |
+| PM-13 | Docs and repo drift again (stale constitution, V2/V3 tangle, PR base errors) | D-11; D-04; S-02 (mitigated by design) |
+| PM-14 | V2 reliability classics return: duplicate paid jobs, frozen event loop, lost partial results, oversized images | D-17; D-18; R-32; §4.4 (mitigated by design) |
+| PM-15 | Privacy or honesty breach: provider retention default, real-data spread, false copy | R-10; R-14; D-16 (mitigated by design) |
+
+## [I-01 CLOSED] 2026-10-16 — Close V2: answered (option B)
+
+Row at closing:
+| I-01 | question | H | Close V2: merge the V2 Step 5 fix (affects only the disabled Midad scaffold) or record it as abandoned; keep the required-fields branch (possibly uncommitted) as a branch or drop it (V3 re-implements it); any V2 hotfix (recommended: none); `main` untouched until cutover (recommended) | S-01 report, then owner | S-02 (and the tag) |
+
+Answer (owner, 2026-10-16): option B. step-05-health-check-order is not merged into `v2`; its fix (6ca4c4f) stays on
+`main`, and I-14 now says to port it with the scaffold. fix-empty-field-validation is abandoned and deleted (its work was
+never committed); the worktree branch claude/project-v2-review-test-bf4e34 is removed. No V2 hotfix. `v2` was tagged
+`v2-final` at 4b243bb and then merged into `main` by PR #19 (merge commit), which replaces "`main` untouched until S-35"
+in D-04; `v3` was created from `v2-final` and set as the default branch.
+
+## [I-02 CLOSED] 2026-10-16 — Decision bundle and naming: accepted
+
+Row at closing:
+| I-02 | question | H | Accept as a bundle the decisions marked "decide at S-02" (default: accepted unless you object to a specific ID). Yours to judge directly: D-29 (no new UI before the model decision; depends on I-16), D-24 (install Python 3.14 now; Node later at S-25), D-11 (doc layout), D-26 (deployment decided later with IT); the naming and prompt opener in §0 | owner, before S-02 | S-02 |
+
+Answer (owner, 2026-10-16, explicit): every decision marked "decide at S-02" is accepted as a bundle (D-11 to D-20, D-23
+to D-27 and D-29), and so is the naming in CLAUDE_V3 §0. The planning additions of D-03 and D-05 name no I-row and are
+accepted with this answer (CLAUDE_V3 §5 preamble); the planning addition of D-02 names I-06 and stays Proposed until then.
+
+## [I-16 CLOSED] 2026-10-16 — Dean demo: none until the project is finished
+
+Row at closing:
+| I-16 | question | M | Dean demo: when, what it must show, on which machine | owner, before I-02 | D-29 |
+
+Answer (owner, 2026-10-16): no dean or library demo until the project is finished. D-29 applies without an exception;
+its revisit trigger (the owner needs an earlier demo) has not fired.
+
+## [DOC r2] 2026-10-16 — S-02 reconciliation: docs copied into the repo; S-01 Done; I-01, I-02 and I-16 answered
+
+- Copied in S-02: CLAUDE.md, CLAUDE_V3.md and this file from the r1 drafts with `cp` (SHA-256 equal to the drafts); the
+  V1 spec renamed to CLAUDE_V1.md by `git mv` without content change; a 3-line frozen banner added to CLAUDE_V2.md.
+- IDs changed: R-10 (exception for the real content already in V2's tests and data; owner, 2026-10-16); D-03, D-04 and
+  D-05 (planning clauses settled); D-11 to D-20, D-23 to D-27 and D-29 (states); S-01 ("Why now" corrected in place
+  before it became Done: `main` held six V2 PRs, #1–#6, not two; STATUS written); S-02 (state; STATUS written); I-14 and I-19
+  (updated); I-36, I-37 and I-38 (added); CLAUDE_V3 §0 (naming accepted) and §7 (owner queue).
+- State changes:
+  - S-01 Planned → Done (Merged: n/a, tag v2-final at 4b243bb); S-02 Planned → In progress → In review;
+    header Now S-02 (In review), Next S-04.
+  - D-11, D-12, D-13, D-14, D-15, D-16, D-17, D-18, D-19, D-20, D-23, D-24, D-25, D-26, D-27, D-29 Proposed → Accepted
+    (explicit, 2026-10-16; I-02). Ledger row OD-20 is settled with D-18 and D-19.
+  - D-03 and D-05 planning additions Proposed → Accepted (with I-02, 2026-10-16; confirmed by the owner, 2026-10-16).
+    D-04 branch clause decided (I-01,
+    2026-10-16): `v2` merged into `main` by PR #19 after the tag, replacing "`main` untouched until S-35".
+  - I-01, I-02 and I-16 closed (entries above).
+- Ledger rows settled by the owner's actions: K-205 and NQ-14 (tag `v2-final` on 4b243bb; default branch `v3`).
+- Extended on 2026-10-17 in the same session: S-02 AC-5 completed and the owner's decisions of 2026-10-16 recorded.
+- Outside the repo (S-02 AC-5, approved by the owner, 2026-10-16): the auto-memory folder of the repo's old Desktop path
+  (MEMORY.md and four V2-only notes on qwen2.5vl and Ollama, the V2 Step 7 baseline, the RunPod GPU server and the V2
+  review) was deleted on 2026-10-17; their facts are in [V2 FINAL STATE] and ledger L.4. The memory folder of the current
+  path was empty. The owner's untracked `.claude/settings.local.json` was narrowed from `Bash(git remote *)` to
+  `Bash(git remote show *)` and `Bash(git remote -v)` (owner, 2026-10-16; no I-row).
+- Doc lint design beyond the spec (Open for proposal in S-02): step-type, issue-type and severity vocabularies and "Now is
+  not an owner step" in item 3; tombstones exempt from the state and record checks; URL hosts matched exactly.
+- Dismissed:
+  - dismissed: S-02 above R-12 (about 673 changed lines outside the copies; the lint alone 466 lines, above R-31's about
+    400) — accepted by the owner (2026-10-16): the spec defines what the lint checks; no split.
+  - dismissed: the local `origin/HEAD` still points to `origin/main` after the default branch became `v3` — cosmetic
+    (owner, 2026-10-16).
+  - dismissed: deleting the old session transcripts under the old Desktop path — the owner leaves them alone (2026-10-16).
+  - dismissed: CLAUDE_V3.md is about 90 bytes under its 115 KB warning — the compaction pass (CLAUDE.md §5 item 12)
+    handles the warning by design.
+  - dismissed: the AC-4 subagent's note that the deny rules need a restart — `git commit --dry-run -m test` was refused
+    in the same session.
+  - dismissed: the AC-4 subagent's note that the drafts sat inside the repo — a deviation the owner allowed; v3-drafts/
+    was deleted before AC-1.
+  - dismissed: the AC-4 answer named only D-03, D-04 and D-27 as rows without a revisit trigger (D-07, D-08 and D-10
+    have none either) — harmless; the register itself is correct.
+  - dismissed: this session started with the V1 CLAUDE.md in context — the next session loads r2 automatically.
