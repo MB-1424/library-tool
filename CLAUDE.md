@@ -1,6 +1,6 @@
 # CLAUDE.md — Library Tool · Rules for every session (V3 line)
 
-Doc set revision: r2 · 2026-10-16 · Plan of record: CLAUDE_V3.md · Records: CLAUDE_V3_HISTORY.md
+Doc set revision: r4 · 2026-10-23 · Plan of record: CLAUDE_V3.md · Records: CLAUDE_V3_HISTORY.md
 
 Claude Code loads this file automatically in every session and again after /compact. It holds the rules.
 The plan (field contract, measurement, architecture, decisions, steps, issues) lives in CLAUDE_V3.md.
@@ -32,18 +32,18 @@ The plan (field contract, measurement, architecture, decisions, steps, issues) l
 - R-08 Do not re-propose an alternative listed as rejected in the decision register unless its revisit trigger has fired; name the trigger and show the evidence. [owner rule]
 - R-09 English for docs, code, comments, commits, PR texts and prompts for Claude Code. Model prompt files are English and may quote printed Arabic words. Staff-facing UI text is Arabic and lives only in the frontend copy catalog. [V1 §9]
 - R-10 Real data: never write to a real database (data/library.db or a production DATA_DIR); tests, browser runs and experiments use copies or synthetic data. Real thesis content may be committed only inside eval/: the V2 dataset with its ds@v2 references and V2's committed outputs (V2 owner decisions). New raw outputs with real text and the holdout's images and references stay gitignored (eval/runs/<run_id>/raw/, eval/holdout/) until the owner answers I-13 (scores, fingerprints and image SHA-256s are committed). Never put real content in fixtures, cassettes, logs, CI artifacts or docs, and never move it through public file-sharing hosts; doc examples use synthetic names. Exception (owner, 2026-10-16): the real thesis content already in V2's tests and data is public library data and is kept as is; S-08 ports V2's tests with that data unchanged; the exception covers only that existing content. Docs, commits and PR texts name people by role ("the operator", "proofreader A"), never by name, e-mail address or phone number; who-is-who stays outside the repo. [V2 Step 11 rule]
-- R-11 Secrets: the OpenAI API key exists only in the backend environment (an untracked backend/.env or the OS keyring). Never in code, docs, logs, prompts, the frontend bundle, fixtures, cassettes or error messages; never print it; never read backend/.env (code loads it at runtime). Docs name config keys, never values. No live URLs, non-loopback IP addresses or host IDs in docs. [V1 §5; V2 Step 21 note]
+- R-11 Secrets: apart from the owner's password manager, the Anthropic API key exists only as `PROVIDER_API_KEY` in an untracked backend/.env or the OS keyring, loaded by the app and passed to the SDK explicitly. It is never exported in a shell profile or a terminal session, and never named `ANTHROPIC_API_KEY` in any environment Claude Code runs in: Claude Code and the SDK both read that name from the environment, Claude Code would then use the key instead of the owner's subscription, and the plan's API credit does not cover Claude Code. Never in code, docs, logs, prompts, the frontend bundle, fixtures, cassettes or error messages; never print it; never read backend/.env (code loads it at runtime). Docs name config keys, never values. No live URLs, non-loopback IP addresses or host IDs in docs. [V1 §5; V2 Step 21 note; owner, 2026-10-19 and 2026-10-23]
 - R-12 Keep a step's diff under about 600 changed lines and within one session. Excluded: lockfiles, generated code, eval/runs/ artifacts and doc files copied from approved drafts; verbatim V2 ports with a provenance header, and their unchanged V2 tests, count at a quarter. If more is needed, propose a split first.
 
 ## 2. Product rules
 
 - R-13 Human gate: no extracted value is saved as approved or exported without the librarian's explicit confirmation on the review screen. There is no auto-submit path. [V1 §3]
-- R-14 Honest UI: the interface never claims anything untrue: where processing happens (photos are sent to OpenAI), how long it takes (measured numbers only), success (never on failure), security ("encrypted", "protected" and similar claims are banned), provenance or state. An action that cannot work is shown disabled with an honest reason; ids and states are never fabricated. [V2 Steps 6, 11, 23; V2 review H3]
+- R-14 Honest UI: the interface never claims anything untrue: where processing happens (photos are sent to Anthropic for Claude to read), how long it takes (measured numbers only), success (never on failure), security ("encrypted", "protected" and similar claims are banned), provenance or state. An action that cannot work is shown disabled with an honest reason; ids and states are never fabricated. [V2 Steps 6, 11, 23; V2 review H3]
 - R-15 Nothing is lost silently. A failure keeps the user's photos and edits, names the failing stage and offers the next action. A saved record changes only through an edit that keeps a revision. [V2 review M2]
 - R-16 Staff never see a traceback. Every failure maps to a stable error code with Arabic copy and a reference id. [V1 §9; V2 review H2]
 - R-17 Stored values are exactly what was extracted or typed. Normalization exists only inside scoring and matching code. Never translate, transliterate, convert between Hijri and Gregorian, or "correct" text. [V2 Step 18]
 - R-18 Mechanical tasks get mechanisms: anything deterministic (language derivation, joining pages, validation, flags, title composition) is done in code, never requested from the model. [V2 Steps 19, 21]
-- R-19 No silent paid work: every provider call belongs to a job a user started, or to an eval or check someone ran on purpose. It is logged with its cost and retried only as the retry policy allows (D-17). [V2 review H1]
+- R-19 No silent paid work: every provider call belongs to a job a user started, or to an eval or check someone ran on purpose. It is logged with its cost and retried only as the retry policy allows (D-34). [V2 review H1]
 - R-20 Arabic-first, right-to-left UI: logical CSS properties only (never physical left/right), `dir="auto"` for mixed-script text, and every number and date formatter pins its numbering system and calendar. [V2 Step 22]
 
 ## 3. Engineering rules
@@ -51,15 +51,15 @@ The plan (field contract, measurement, architecture, decisions, steps, issues) l
 - R-21 Numbers, not vibes: any change that can affect accuracy (prompt, schema, model, effort, image processing, parsing) is measured on the pinned eval set before adoption and reported as metric@version with dataset version, n and run id. One run on a few items never justifies adoption. [V2 working agreement]
 - R-22 The eval calls the same extraction service as the API. There is no eval-only code path. [V2 Step 21]
 - R-23 Every tunable lives in typed settings, comes from the environment or a committed, versioned settings file, and is validated at startup. Invalid or unknown values stop the process with a clear message; there are no silent fallbacks. Comments must match the code. [V2 review L1, L4]
-- R-24 One adapter module owns every OpenAI call and is the only code that imports the SDK. Results are read only from the parsed final output; every call checks status, incomplete reason, refusal and error (CLAUDE_V3 §4.5).
-- R-25 Boundaries: API routes hold no business logic; the extraction service knows nothing about HTTP or the database; the frontend never calls OpenAI. V2 runtime files on the v3 line are reference only: never import, modify or run them as part of V3 work (exception: the S-05 inventory may run V2's own tests unchanged in the V2 venv). Port by copying, with a header naming the V2 path and `v2-final`.
+- R-24 One adapter module owns every Anthropic API call and is the only code that imports the `anthropic` SDK. Results are read only from the parsed structured output, after the HTTP status, the error type and `stop_reason` (end_turn, max_tokens, refusal) are checked (CLAUDE_V3 §4.5).
+- R-25 Boundaries: API routes hold no business logic; the extraction service knows nothing about HTTP or the database; the frontend never calls the model provider. V2 runtime files on the v3 line are reference only: never import, modify or run them as part of V3 work (exception: the S-05 inventory may run V2's own tests unchanged in the V2 venv). Port by copying, with a header naming the V2 path and `v2-final`.
 - R-26 Exact version pins and committed lockfiles. Add a dependency only when the step allows it or the owner approves. Upgrades happen only in dedicated steps that end with a live smoke run. [V1 §9]
 - R-27 Explicit UTF-8 for every file read and write; no locale-dependent I/O.
 - R-28 A bug fix adds a test that fails before the fix (write and run it first; never stash to show the failure). A UI claim needs browser-e2e evidence, an accuracy claim needs eval evidence, and a step that touches the provider path records one live smoke run before it is Done.
 - R-29 Database changes happen only through numbered migrations, each preceded by an automatic backup. Never drop or retype V2 columns before the cutover step (S-35); after it, only through a migration approved in a decision record. Never edit a real database by hand.
 - R-30 Security defaults: bind to 127.0.0.1 unless deployment settings say otherwise; every /api route needs a session except GET /api/health, GET /api/health/ready, GET /api/config/public, GET /api/auth/state, POST /api/auth/login and POST /api/auth/setup (single-account mode, no user yet, loopback bind only); every non-GET request needs the CSRF header; no CORS; never render model or user text as raw HTML.
 - R-31 Small single-purpose modules (warn above about 400 lines); type hints in Python and strict TypeScript; English comments explain why, not what. [V1 §9]
-- R-32 Never block the event loop: blocking work (sqlite3 calls, Pillow decoding and resizing, scrypt, file I/O over about 1 MB) runs in sync routes or a worker thread; async code calls OpenAI only through the async client. /api/health must stay fast during extractions, uploads and logins (tested).
+- R-32 Never block the event loop: blocking work (sqlite3 calls, Pillow decoding and resizing, scrypt, file I/O over about 1 MB) runs in sync routes or a worker thread; async code calls the Anthropic API only through `AsyncAnthropic`. /api/health must stay fast during extractions, uploads and logins (tested).
 
 ## 4. Evidence vocabulary
 
@@ -71,7 +71,7 @@ The plan (field contract, measurement, architecture, decisions, steps, issues) l
 | [browser-e2e] | Playwright in a real browser against the built frontend served by the backend | Any claim about UI behaviour |
 | [eval] | A run on the pinned eval set: dataset version, metric@version, n, date, run id | Any accuracy claim |
 | [manual] | A person looked at the running app or did an action; record what | Visual or UX judgement; owner actions |
-| live / stub | Whether the real OpenAI API was called | Claims about provider behaviour need live |
+| live / stub | Whether the real Anthropic API was called | Claims about provider behaviour need live |
 
 The evidence type must match the claim. Component tests never count as [browser-e2e]; stub never counts as live.
 
@@ -111,7 +111,7 @@ Each step that creates a command adds it here; until then the entry names the st
 - Doc lint: `python3 tools/check_docs.py` (any python3 ≥ 3.9; created in S-02)
 - Backend tests, lint, type check: not yet available (S-07)
 - Live smoke: not yet available (S-11)
-- Eval run and rescore: not yet available (S-12)
+- Eval run and rescore: not yet available (the run: S-04, or S-12 if it comes first; rescore: S-12)
 - Frontend dev, tests, build and browser E2E: not yet available (S-25)
 
 ## 8. Resume rule
