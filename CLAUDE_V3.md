@@ -1,6 +1,6 @@
 # CLAUDE_V3.md — Library Tool V3 · Plan of record
 
-Doc set revision: r2 · 2026-10-16 · Now: S-02 (In review) · Next: S-04
+Doc set revision: r3 · 2026-10-19 · Now: S-36 (Planned) · Next: S-04
 Rules: CLAUDE.md (auto-loaded) · Full records: CLAUDE_V3_HISTORY.md · Frozen: CLAUDE_V2.md, CLAUDE_V1.md
 
 ## §0 How to use this file
@@ -621,9 +621,9 @@ depend on S-15, and S-24 once S-06 and IT have answered (D-26), may start; front
 | # | ID | Title | Type | Phase | State | Depends | Branch | PR / merge |
 |---|---|---|---|---|---|---|---|---|
 | 1 | S-01 | Close V2: verify the final state; owner tags v2-final | chore | P0 | Done | — | — (read-only on v2) | n/a (tag v2-final at 4b243bb) |
-| 2 | S-02 | Bootstrap the V3 docs and guardrails | docs | P0 | In review | S-01, I-01, I-02 | v3-step-02-bootstrap | — |
+| 2 | S-02 | Bootstrap the V3 docs and guardrails | docs | P0 | Done | S-01, I-01, I-02 | v3-step-02-bootstrap | PR #20 · c6e5b73 · 2026-10-17 |
 | 3 | S-03 | OpenAI account, dev project, key and limits | owner | P0 | Planned | I-03 | — | — |
-| 4 | S-04 | Abstract feasibility spike (indicative) | measure | P0 | Planned | S-02, S-03 | v3-step-04-feasibility-spike | — |
+| 4 | S-04 | Abstract feasibility spike (indicative) | measure | P0 | Planned | S-02, S-03, S-36 | v3-step-04-feasibility-spike | — |
 | 5 | S-05 | Inventory the V2 code for porting (read-only) | diagnose | P0 | Planned | S-02 | v3-step-05-v2-inventory | — |
 | 6 | S-06 | Library, network and IT fact-finding | owner | P0 | Planned | — | — | — |
 | 7 | S-07 | Backend foundation: package, settings, logging, CI | build | P1 | Proposed | S-05 | v3-step-07-backend-foundation | — |
@@ -655,6 +655,7 @@ depend on S-15, and S-24 once S-06 and IT have answered (D-26), may start; front
 | 33 | S-33 | Independent pre-pilot review (read-only) | diagnose | P4 | Proposed | S-32 | v3-step-33-pilot-review | — |
 | 34 | S-34 | Supervised pilot and audit; go or no-go | measure | P4 | Proposed | S-33, I-03, I-20, I-21 | v3-step-34-pilot | — |
 | 35 | S-35 | Cutover: v3 into main; delete RunPod resources; real-data decision; SAIP readiness | chore | P5 | Proposed | S-34, I-13 | v3-step-35-cutover | — |
+| 36 | S-36 | Bind the docs to Claude (Anthropic) as the only model provider | docs | P0 | Planned | S-02 | v3-step-36-claude-provider | — |
 
 Phase exit criteria:
 - P0: tag `v2-final`; V3 docs on `v3` with the doc lint passing; deny rules active; spike verdict recorded (go, or the
@@ -731,7 +732,8 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
 
 ## §7 Open-issue register
 
-Owner queue, in order: I-37 now · I-03 (with S-03), the Python 3.14 install and I-36 before S-04 · S-06 visit in week 1 ·
+Owner queue, in order: I-37 now · S-03 as the Claude Console checklist of the S-36 spec, reported before the S-36 build
+round (owner, 2026-10-19), with I-03 · the Python 3.14 install and I-36 before S-04 · S-06 visit in week 1 ·
 I-04 before S-11 · I-05 and I-35 as soon as I-04 is answered · I-19 (the RunPod volume) with I-35 · I-06 before S-15 · the
 rest when their step is Next.
 
@@ -951,7 +953,7 @@ action of this step (then stop); the lint would need a dependency, stop.
 Touches: root docs, `.claude/settings.json`, `tools/`; outside the repo, only the auto-memory notes the owner approved
 for deletion or marking. Must not touch: anything else. R-12 does not apply to the copies.
 STATUS · written 2026-10-16 on v3-step-02-bootstrap; updated 2026-10-17 (AC-5 completed)
-Merged: — (filled at the next kickoff reconciliation)
+Merged: PR #20 · c6e5b73 · 2026-10-17
 Result: The V3 rules, plan and records are in the repo at r2 and load automatically; a stdlib doc lint checks them; deny rules guard git habits.
 Evidence: - [static] AC-1 `git status --short`: `R  CLAUDE.md -> CLAUDE_V1.md`, ` M CLAUDE_V2.md` (+3 lines), `??` .claude/, CLAUDE.md,
   CLAUDE_V3.md, CLAUDE_V3_HISTORY.md, tools/ and nothing else; drafts copied with `cp`, `shasum -a 256` equal; v3-drafts/ deleted
@@ -982,7 +984,7 @@ Done when: the owner confirms items 1–3 to the planning chat; Claude Code reco
 doc edit.
 
 ### S-04 — Abstract feasibility spike (indicative)
-Type: measure · Phase: P0 · Branch: v3-step-04-feasibility-spike · Depends on: S-02, S-03 · Decision output: go, gray or stop
+Type: measure · Phase: P0 · Branch: v3-step-04-feasibility-spike · Depends on: S-02, S-03, S-36 · Decision output: go, gray or stop
 
 Goal: learn cheaply, before the ground-truth and build work, whether OpenAI can transcribe this library's Arabic abstract
 pages verbatim, and collect the live facts the adapter needs.
@@ -1090,6 +1092,73 @@ Checklist (one visit of about an hour, plus three messages):
    hosting, money or staff time.
 Done when: answers, or "asked, waiting", are given to the planning chat; Claude Code records facts in §1.2 and §4.16
 (people by role, never by name: R-10) and questions in their I-rows at its next doc edit.
+
+### S-36 — Bind the docs to Claude (Anthropic) as the only model provider
+Type: docs · Phase: P0 · Branch: v3-step-36-claude-provider · Depends on: S-02 · Decision output: the new D-rows B1–B5 of
+HISTORY `[S-36 FINDINGS]` part B (they supersede D-02, D-06, D-12, D-15, D-16 and D-17)
+
+Goal: after S-36 the docs bind Claude (Anthropic) everywhere: provider, models, request contract, image limits, errors,
+costs and the owner's Console setup; no binding text still requires OpenAI.
+Why now:
+- Observed: the owner switched the model provider from OpenAI to Claude and dropped the model comparison (owner,
+  2026-10-19, explicit; decisions a–g in `[DOC r3]`); D-02's revisit trigger "the owner asks" fired (R-08).
+- Observed: 95 lines in CLAUDE.md (6) and CLAUDE_V3.md (89) name OpenAI, its models, API, parameters or prices (AC-2
+  grep at r3; impact map, `[S-36 FINDINGS]` part A); S-03 and S-04, the next steps, would follow them as written.
+- Observed (third party, results 2026-10-07; part C, F22): the only public Claude number on Arabic printed pages is
+  Opus 5.5 on 10 real scans, one run (CER 2.8% normalized, 6.6% raw); there is none for Sonnet 5.5, the default.
+Decided (binding for this step):
+- The owner decisions a–g of `[DOC r3]`. Prerequisite (owner, before the build round): S-03 done as the Console checklist
+  of part A (rows S03-1 to S03-4) and its results reported; the build prompt carries them and the owner's answers to the
+  questions of the spec-round report (B3–B5 acceptance, R-12, fallbacks, key names, the D-13 trigger).
+- Supersede, never rewrite: D-02 (by B1), D-06 (by B2), D-12 and D-16 (by B3), D-15 (by B4) and D-17 (by B5) become
+  Superseded; B1–B5 get the next free D numbers in that order (30 at r3) and `## [D-nn]` records with Supersedes lines.
+  Every Rejected item of a superseded row reappears in its successor (Surya OCR 2: never re-propose), except items about
+  OpenAI models and APIs, which `[DOC rN]` lists as moot under B1 (the superseded row keeps them). D-05, D-10, D-13,
+  D-18 and D-24 get the wording edits of part A; D-25's row stays and `[DOC rN]` records that the screen, selection and
+  tie-break of its record no longer apply (B2).
+- Exit path (B1; replaces D-02's, chosen before S-15 in I-06): (a) the abstract labelled a draft to proofread;
+  (b) claude-opus-5-5 or claude-fable-5-1 for the abstract only, the owner accepting the cost explicitly; (c) metadata
+  only, with manual abstract entry; (d) reopen the provider decision (OpenAI as the alternative). Rejected: a
+  cross-provider comparison and a multi-model selection run (owner, 2026-10-19); Gemini (owner, 2026-10-10); PP-OCRv5
+  for the abstract; Surya OCR 2 (owner: never re-propose).
+- CLAUDE.md: R-11, R-14, R-19, R-24, R-25, R-32 and the §4 live/stub row as in part A. R-11 adds: the key is never
+  exported in a shell profile or a terminal session, only placed in backend/.env (or the OS keyring) and loaded by the
+  app at runtime; Claude Code would use an `ANTHROPIC_API_KEY` from its environment instead of the owner's subscription
+  once approved, and the plan's API credits do not cover Claude Code (F18, F21).
+- CLAUDE_V3: every part A row is applied, or listed in `[DOC rN]` with the reason it deviates. External facts come only
+  from part C (verified 2026-10-19); a fact added later is verified on Anthropic's pages and dated; unverified stays marked.
+- Two new I-rows (part A, N1 and N2): the credit expires each billing cycle with no rollover; the credit belongs to the
+  owner's personal plan (continuity; production needs another payer, I-03).
+- Doc lint item 6: api.anthropic.com is always allowed next to api.openai.com; the "Documentation domains" lines of every
+  `[DOC rN]` entry are read, so `[DOC r3]` adds hosts without editing `[DOC r1]`; the warning for a missing line names
+  all entries. The S-02 spec keeps its text (Done).
+- Kickoff of the build round: the lint warns on size after this spec, so CLAUDE.md §5 item 12 compacts (S-01 first).
+- Ledger rows: none names S-36; rows homed to the superseded D-rows keep their homes, and `[DOC rN]` records that those
+  homes resolve through B1–B5 and that class RE-VALIDATE now means re-measure with Claude.
+Open for proposal: wording; anything part A missed; provider-neutral setting names (`PROVIDER_API_KEY` and siblings, so
+no environment ever holds an `ANTHROPIC_API_KEY`); how §3.4 keeps a noise margin once selection is gone.
+Out of scope: code, prompts, schemas, the eval set, `.claude/settings.json`; edits to HISTORY entries other than new ones;
+Done specs (S-01, S-02); any model call.
+Acceptance criteria:
+- AC-1 [static] `python3 tools/check_docs.py` passes with no item 6 warning for a host on any "Documentation domains"
+  line; seeded copies under tools/ (deleted afterwards) show: a host listed only in a later `[DOC rN]` line → no warning;
+  an unlisted host → one warning; api.anthropic.com → no warning; a synthetic `sk-ant-` string of 24 characters → failure.
+- AC-2 [static] `grep -n -E 'OpenAI|openai|OPENAI|gpt-6|GPT-|Luna|Sol\b|Astra|astra|Responses|store=false|detail|
+  verbosity|patch|reasoning\.effort|max_output_tokens|output_parsed|X-Client|cache_write' CLAUDE.md CLAUDE_V3.md` (one
+  pattern; the owner's list plus the upper-case and parameter names it misses): every remaining hit is history (a
+  Superseded row, a Done spec, exit option (d), a rejected alternative) or is listed in the report with its reason.
+- AC-3 [static] Each superseded row reads "Superseded (by D-nn)"; each B row has a HISTORY record whose Supersedes line
+  names its predecessors; every Rejected item of a predecessor appears in its successor or in the moot list.
+- AC-4 [static] A fresh general-purpose subagent given only "Read CLAUDE.md and CLAUDE_V3.md fully — expect r<N>" (N =
+  the build round's revision) names the provider, the default and escalation models, what S-03 and S-04 do, and finds no
+  instruction that still requires OpenAI; its answer is in the report.
+- AC-5 [static] Changed lines per file against R-12, with the archival moves counted apart.
+Evidence to show: the diffs; lint output with the seeded results; the grep with reasons; the subagent's answer.
+Rollback: revert the PR (docs and the lint only).
+Stop conditions: an official page now contradicts a part C fact that a decision rests on (record it and stop); a change
+needs code, a dependency or a model call; the S-03 results are missing or contradict the checklist.
+Touches: CLAUDE.md, CLAUDE_V3.md, CLAUDE_V3_HISTORY.md, tools/check_docs.py and its seeded test copies (deleted after
+AC-1). Must not touch: everything else.
 
 ## Appendix A — Templates
 
