@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Doc lint for the V3 doc set: CLAUDE.md, CLAUDE_V3.md and CLAUDE_V3_HISTORY.md.
 
-The seven checks are specified in CLAUDE_V3.md, S-02 ("Doc lint"); the item numbers in the output match that list.
+The seven checks are specified in the S-02 spec ("Doc lint"; archived in CLAUDE_V3_HISTORY.md as [S-02 RECORD]), with
+item 6 as amended in S-36; the item numbers in the output match that list.
 Standard library only, any python3 >= 3.9. The docs are read from the current directory.
 
 Usage:
@@ -60,7 +61,8 @@ FORBIDDEN = [
 API_KEY_RE = re.compile(r"(?i)api_key\s*[=:]\s*([\"'])(.*?)\1")
 IP_PORT_RE = re.compile(r"(?<![0-9.])((?:[0-9]{1,3}\.){3}[0-9]{1,3}):[0-9]{1,5}(?![0-9])")
 URL_HOST_RE = re.compile(r"https?://([A-Za-z0-9.-]+)")
-ALWAYS_ALLOWED_HOSTS = {"api.openai.com"}
+# The provider API hosts appear in plan text by design (S-36: Anthropic now, OpenAI in the history and frozen specs).
+ALWAYS_ALLOWED_HOSTS = {"api.openai.com", "api.anthropic.com"}
 
 
 class Report:
@@ -376,22 +378,32 @@ def check_base(texts: Dict[str, str], defs: Definitions, args: argparse.Namespac
             report.fail(5, f"the docs changed but the revision did not go up (base r{old_rev}, now r{new_rev})")
 
 
-def documentation_domains(history: str) -> Set[str]:
-    """Hosts listed on the 'Documentation domains' line of the [DOC r1] entry."""
-    in_r1 = False
+def documentation_domains(history: str) -> Tuple[Set[str], List[str], List[str]]:
+    """Hosts on the 'Documentation domains' lines of every [DOC rN] entry (S-36: a later session adds hosts in its own
+    entry, since HISTORY is append-only), the entries searched and the entries that carry such a line."""
+    hosts: Set[str] = set()
+    searched: List[str] = []
+    with_line: List[str] = []
+    current: Optional[str] = None
     for line in history.splitlines():
         if line.startswith("## "):
-            in_r1 = line.startswith("## [DOC r1]")
-        elif in_r1 and line.startswith("- Documentation domains:"):
-            return {host.strip().lower() for host in line.split(":", 1)[1].split(",") if host.strip()}
-    return set()
+            match = DOC_ENTRY_RE.match(line)
+            current = f"r{match.group(1)}" if match else None
+            if current:
+                searched.append(current)
+        elif current and line.startswith("- Documentation domains:"):
+            hosts |= {host.strip().lower() for host in line.split(":", 1)[1].split(",") if host.strip()}
+            with_line.append(current)
+    return hosts, searched, with_line
 
 
 def check_patterns(texts: Dict[str, str], report: Report) -> None:
     """Item 6: secrets, pod or tunnel hosts and non-loopback IP:port fail; unknown URL hosts warn."""
-    allowed = documentation_domains(texts[HISTORY]) | ALWAYS_ALLOWED_HOSTS
-    if not allowed - ALWAYS_ALLOWED_HOSTS:
-        report.warn(6, f"no 'Documentation domains' line found in the [DOC r1] entry of {HISTORY}")
+    listed, searched, with_line = documentation_domains(texts[HISTORY])
+    allowed = listed | ALWAYS_ALLOWED_HOSTS
+    if not with_line:
+        report.warn(6, f"no 'Documentation domains' line found in any [DOC rN] entry of {HISTORY} "
+                       f"(searched: {', '.join(searched) or 'none'})")
     for doc in DOCS:
         for number, line in enumerate(texts[doc].splitlines(), 1):
             where = f"{doc}:{number}"
