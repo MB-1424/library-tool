@@ -1,6 +1,6 @@
 # CLAUDE_V3.md — Library Tool V3 · Plan of record
 
-Doc set revision: r3 · 2026-10-19 · Now: S-36 (Planned) · Next: S-04
+Doc set revision: r4 · 2026-10-23 · Now: S-36 (In review) · Next: S-04
 Rules: CLAUDE.md (auto-loaded) · Full records: CLAUDE_V3_HISTORY.md · Frozen: CLAUDE_V2.md, CLAUDE_V1.md
 
 ## §0 How to use this file
@@ -81,8 +81,10 @@ and usage view; automatic backups. Anything more needs a decision record.
 1.5 Not now [reopen trigger]:
 - Midad automation or any Midad connector [Midad access, I-14]; export stays a module boundary (§4.3).
 - Batch or queue UI [the pilot shows waiting is a top cost]. Multi-user roles and an admin UI [I-07].
-- A second model provider or fallback routing [D-02 trigger]. Streaming, SSE or WebSocket progress [polling inadequate].
-- OpenAI Batch, Flex, background mode, fine-tuning, file search [a measured need and a retention review].
+- A second model provider or fallback routing, including Anthropic's server-side `fallbacks` (off everywhere, D-30)
+  [D-30 trigger]. Streaming, SSE or WebSocket progress [polling inadequate].
+- The Message Batches API (half price; an eval-only path is barred by R-22), the Files API, server tools, Managed
+  Agents, fast mode (Opus 5.5 at twice the price) [a measured need and a retention review].
 - Installer, code signing, auto-update, desktop shell [S-24 decided and IT has answered]. A native mobile app, offline
   or PWA mode [the capture path chosen in S-24 needs it].
 - Field crops, bounding boxes, crop-and-rerun, post-correction [measurement shows a specific need].
@@ -90,9 +92,8 @@ and usage view; automatic backups. Anything more needs a decision record.
 - ORM, Alembic, Celery, RQ, Redis, Huey [a second server process or another database is decided].
 - Visual polish beyond porting the Huna Aseer design [after the pilot]. An i18n framework or English UI [a second customer].
 - Toolchain upgrades inside feature steps [a dedicated upgrade step].
-- Never: the OpenAI Evals platform (read-only from 2026-10-31), reusable prompts and Agent Builder (all three shut down
-  2026-11-30); model-reported confidence as a trust signal; agent frameworks (the pipeline is plain sequential code); classification
-  (DDC) and barcodes; calendar conversion or normalization of stored values (R-17).
+- Never: model-reported confidence as a trust signal; agent frameworks (the pipeline is plain sequential code);
+  classification (DDC) and barcodes; calendar conversion or normalization of stored values (R-17).
 
 ## §2 Field contract
 
@@ -169,42 +170,52 @@ run metadata came back empty on item07 and all null on items 03 and 12, so B_met
 B_abs only pages with a V2 output (VC-35 checks which have one), and candidates are compared on the same subsets. V2
 headline, history only: abstract accuracy 94.9% mean on single-language items (ds@v1, one run, 2026-09-01).
 
-3.4 Decision rule (shape). The owner fixes the numbers, the tie-break and the pre-registration checklist (A.3) in the
-S-15 spec before any run (I-06).
-- Prompts v1 and schemas v1 are developed with measured iterations and frozen in S-14, before any decision run.
-- Screen: {Luna: effort none, low, medium; Sol: low, medium} × 1 run on all 15 items. Per model, select the lowest
-  effort that passes G-R, G-L and G-C on the screen and whose mean edit burden is within the noise margin of that
-  model's best screen result.
-- Confirm: 3 new runs of each selected configuration; screen runs are reported, not counted. Item-runs execute in a
-  randomised interleaved order (item × configuration × repeat; seed recorded).
-- Accounting: model-attributable outcomes (schema_invalid, empty, incomplete_tokens, refused, filtered, suspect, an image
-  rejection) count toward G-R. Infrastructure outcomes (timeout, unreachable, 408, 409, 5xx, rate-limit 429) are
-  reported and the item-run is repeated once. A billing, quota or configuration code (401, 403, 404, any other 400 or
-  422) aborts the run and nothing from it is scored. Before each run the owner confirms in the dashboard that the
-  remaining hard-limit headroom is at least twice the run's expected cost and that the key expires in more than 14 days.
-- Gates, all required (15 items × 3 runs = 45 item-runs per model):
+3.4 Decision rule (D-31). The owner fixes the numbers and the pre-registration checklist (A.3) in the S-15 spec before
+any run (I-06); the shape, the tie-break and the split rule below are decided (owner, 2026-10-19 and 2026-10-23).
+- A setup is a model with its effort and thinking mode for one component (metadata or abstract); a configuration is a
+  metadata setup plus an abstract setup. The S-15 spec fixes how component runs pair into configurations.
+- Indicative first: the S-04 smoke and the S-37 full run measure the D-31 grids on ds@v1, "the beginning, not the
+  basis"; after each, only a setup clearly worse on every measure is dropped. They never select the model. The S-04
+  `between_tools` arm sits outside the grids and joins S-37 only under its own rule (S-04 outline).
+- Prompts v1 and schemas v1 are developed on both models with measured iterations and frozen in S-14, before any
+  decision run.
+- Decision runs (S-15): every remaining setup, 3 runs on all 15 items of ds@v2 with the frozen prompts. Item-runs
+  execute in a randomised interleaved order (item × setup × repeat; seed recorded).
+- Accounting: model-attributable outcomes (schema_invalid, empty, truncated at `max_tokens`, refused, suspect, a 400
+  that rejects an image) count toward G-R. Infrastructure outcomes (timeout, unreachable, any 5xx with 500, 504 and 529
+  documented, a 429 with `retry-after`) are reported and the item-run is repeated once. Any other 4xx (a billing, quota
+  or configuration code: the spend-limit and credit-balance 400s, 401, 402, 403, 404, 409, 413, a 429 without
+  `retry-after`) aborts the run and nothing from it is scored. Before each paid run (S-04, S-37 and S-15 included) the
+  owner confirms in the Console that the remaining plan credit and the workspace spend-limit headroom are each at least
+  twice the run's expected cost, that the run ends before the credit expires (I-39) and that the key expires in more
+  than 14 days; otherwise the run waits for the next credit.
+- Gates per configuration, all required (15 items × 3 runs = 45 item-runs):
   - G-R: ≥ 44/45 item-runs succeed within the retry policy; no unhandled exception; no untyped failure.
-  - G-A: pooled `abstract_acc@v1` ≥ max(92.0%, B_abs − 2.0 points); Arabic pages ≥ B_abs_ar − 2.0 points; no
-    catastrophic page-run: accuracy < 50%, translated, summarised, looped, empty while a page exists, or
-    `longest_deletion_run@v1` ≥ 8 words (about one line).
+  - G-A: pooled `abstract_acc@v1` ≥ max(92.0%, B_abs − 2.0 points); Arabic pages ≥ B_abs_ar − 2.0 points. Catastrophic
+    page-runs: none translated, summarised or looped; page-runs that are empty while a page exists, below 50% accuracy
+    or with `longest_deletion_run@v1` ≥ 8 words (about one line) are allowed at most once per run, counted over all
+    abstract page-runs (1 run: ≤ 1; 2 runs: ≤ 2; 3 runs: ≤ 3), and never on the same page in two runs; a page-run with
+    several of these counts once (owner, 2026-10-23).
   - G-M: pooled lenient ≥ max(80%, B_meta) on the same subset; wrong-digit years ≤ 1/45 item-runs; invented values
     ≤ 1/45 item-runs.
-  - G-L: item wall-clock p95 ≤ 120 s. G-C: mean cost ≤ $0.15 per item.
-  - A failure of G-R, G-L or G-C alone is re-measured once before it counts.
-- Selection: both pass → the lower mean edit burden wins if the gap exceeds the noise margin, max(2 × standard error of
-  the paired per-item differences, 5% of the lower burden); within the margin the owner's tie-break applies (proposed:
-  fewer critical errors, then fewer model-attributable failures, then the lower point estimate unless its mean cost per
-  item exceeds an owner-set cap). One passes → that one. None → the tuning round (S-16); a failure traced to prompt text
-  returns once to S-14 (new prompt version, full re-run); then the owner applies the exit path recorded before S-15
-  (D-02). The bar is never lowered silently.
-- Different models per component are adopted only if the owner allowed it (I-06), each component's winner passes that
-  component's gates, and the split lowers total edit burden by more than the margin.
+  - G-L: item wall-clock p95 ≤ 120 s. A failure of G-R or G-L alone is re-measured once before it counts.
+  - Cost is reported, never gated (G-C became report-only; owner, 2026-10-19): mean cost per item per configuration; a
+    cost bar is revisited before the pilot (I-03).
+- Selection: among passing configurations the lower mean edit burden wins if the gap exceeds the noise margin, max(2 ×
+  standard error of the paired per-item differences, 5% of the lower burden). Within the margin the tie-break applies in
+  order: fewer critical errors; more stable across runs (§3.2 stability); faster (lower item wall-clock p50); one model
+  for both components; lower cost. None passes → the tuning round (S-16); a failure traced to prompt text returns once to
+  S-14 (new prompt version, full re-run); then the owner applies the exit path recorded before S-15 (D-30). The bar is
+  never lowered silently.
+- Split: metadata and abstract use different models only if each setup passes its component's gates (G-M for metadata,
+  G-A for abstract) and the split configuration beats the best one-model configuration by more than the noise margin.
 - The 2-point margin trades a little abstract accuracy for removing V2's whole server failure class; the owner accepts
   it explicitly (I-06).
-- Holdout: scored once with each selected configuration, at S-15 if ready; otherwise the decision is provisional until
+- Holdout: scored once with the selected configuration, at S-15 if ready; otherwise the decision is provisional until
   the holdout check in S-30. Holdout edit burden worse than dev by more than the noise margin triggers D-25.
-- Expected (unverified) cost by OpenAI's prices and an estimated per-item token use: about $7 for S-14 and S-15
-  together (Sol dominates), about $9 with the S-04 spike; budget $15; more if S-16 runs.
+- Expected cost (unverified token use, thinking included: about 11k in and 1.5k out per metadata call, 6k in and 3k
+  out per abstract page): about $0.09 per item with claude-sonnet-5-5, $0.17 with claude-opus-5-5 (§4.15 prices); the
+  S-04 and S-37 grids are costed in their spec rounds (dev budget: the plan credit, I-39).
 
 3.5 Run records. Every run has a run id. `eval/runs/<run_id>/` holds the settings fingerprint (§8), scores, usage and
 timings; raw responses go to its gitignored `raw/` folder until I-13 allows committing them (R-10) and are kept in the
@@ -215,20 +226,22 @@ failed item.
 - Every provider call stores its part of the fingerprint (§8) in `provider_calls`; the job stores the rest (§4.8).
 - Correction telemetry: on every save, per field, whether the librarian changed the value and the edit distance between
   the extracted and approved values (abstract: 1 − CER); a correction report per field and week (S-29).
-- Drift canary: the 5 fixed dev items, 1 run, monthly and after any OpenAI changelog or deprecation entry for a model in
-  use; scored on mean edit burden and pooled abstract accuracy. Band: the decision-run mean on those items ±
+- Drift canary: the 5 fixed dev items, 1 run, monthly and after any Anthropic deprecation or release-notes entry for a
+  model in use (each id's weights are pinned; the router, safety classifiers and sampling around it can change); scored
+  on mean edit burden and pooled abstract accuracy. Band: the decision-run mean on those items ±
   max(3 × standard error of their run-to-run differences, 10%). Alert on two consecutive canaries outside the band, or
   on any critical error not seen in the decision runs. It runs where the key lives, never in CI (I-20). Until the S-30
-  script exists, the S-12 runner scores the 5 canary items after any changelog or deprecation entry for the chosen
-  model; the owner watches the changelog from S-15 on.
+  script exists, the S-12 runner scores the 5 canary items after any such entry for the chosen model; the owner watches
+  Anthropic's deprecations page and release notes from S-15 on.
 
 ## §4 Architecture (target state; becomes current truth as steps land)
 
 4.1 Shape. One Python process (FastAPI on uvicorn) serves `/api` and the built single-page app on one origin; no CORS.
-An in-process worker runs extraction jobs. SQLite lives in DATA_DIR on local disk. The OpenAI Responses API is the only
-external service. Bind address, public origin, HTTPS, data directory, account mode, proxy and secrets are configuration,
-never code forks; this keeps both deployment options open (D-26). One instance per DATA_DIR: before migrations the
-process takes an exclusive lock file in DATA_DIR and exits with a clear message if it is held.
+An in-process worker runs extraction jobs. SQLite lives in DATA_DIR on local disk. The Anthropic Messages API
+(api.anthropic.com) is the only external service. Bind address, public origin, HTTPS, data directory, account mode, proxy
+and secrets are configuration, never code forks; this keeps both deployment options open (D-26). One instance per
+DATA_DIR: before migrations the process takes an exclusive lock file in DATA_DIR and exits with a clear message if it is
+held.
 - Development: backend on 127.0.0.1:8000; Vite dev server on 127.0.0.1:5173 proxying `/api`; 127.0.0.1 is the one
   canonical host. Production-like local run: FastAPI serves `frontend/dist` on 127.0.0.1:8000; all E2E runs use it.
 
@@ -254,7 +267,7 @@ Pytest is scoped to `backend/`, so V2's root `tests/` never runs in V3 suites; t
 | settings | every tunable; startup validation (R-23) | let values be hard-coded elsewhere |
 | api | HTTP shape, session dependency, idempotency headers, error envelope | hold business logic or call the provider |
 | extraction | one item: calls, validators, title composition, result | know HTTP or the database (the eval imports it, R-22) |
-| provider | one OpenAI call → typed outcome; usage and request ids; retry policy; dated price table | interpret domain meaning |
+| provider | one Messages API call → typed outcome; usage and request ids; retry policy; dated price table | interpret domain meaning |
 | images | sniff → decode → orient → normalize → thumbnail → store; limits | trust file extensions or MIME types |
 | jobs | job states, claiming, heartbeat, deadlines, cancel, restart recovery, retention purge | call the provider outside the worker |
 | records | save, edit with revisions, search, duplicates, CSV export, correction telemetry | change `extracted_json` after creation |
@@ -273,8 +286,10 @@ with a per-library export stays possible.
      has an await timeout; a breach is logged (a running thread cannot be stopped).
   2. Request body cap at the API.
   3. Apply EXIF orientation, then strip all metadata (EXIF, GPS, XMP). Convert to 8-bit RGB (alpha flattened on white).
-  4. Resize the long edge, never enlarging: cover 2048 px†, title page 2048 px†, abstract page 3072 px†. Assert
-     ceil(w/32) × ceil(h/32) ≤ 30,000 (OpenAI rejects larger patch-based images instead of resizing them).
+  4. Crop to the page† (automatic, with a margin; the full photo whenever the crop is unsure; a crop library would be a
+     new dependency, R-26), then resize, never enlarging, so that the long edge ≤ 2576 px and ⌈w/28⌉ × ⌈h/28⌉ ≤ 4,784
+     visual tokens (Claude's high-resolution tier); per-slot targets† at or below that cap; assert both. The raw photos
+     (up to 8064 px) exceed the API's 8000 px maximum and are never sent unresized; JPEG ≤ 10 MB.
   5. No enhancement by default; CLAHE or sharpening only as a measured A/B option (V2: it cost OCR accuracy).
   6. Encode JPEG (quality 85–90†); keep the normalized file and a thumbnail of about 480 px; delete the original after
      success, keeping its SHA-256, format, byte size and dimensions.
@@ -284,60 +299,75 @@ with a per-library export stays possible.
     no extra keys; short fields first.
   - Abstract calls: one per abstract page. Schema AbstractPageV1: page_status (transcribed, partly_illegible, no_text)
     and text (string or null). Texts are joined in page-index order with "\n\n"; shown only when every page is ok.
+  - Message layout: images first, each after its text label, the instruction after the images. MetadataV1's 8 nullable
+    fields are 8 union-typed parameters (limit 16) and none is optional (limit 24); no numeric or length constraints; no
+    field that asks for reasoning (it can draw a reasoning_extraction refusal).
 - Prompts are files (`backend/libtool/extraction/prompts/<name>.v<N>.md`), versioned, with SHA-256 recorded on every
   call. Drafts (v0) start from V2's measured knowledge (the Saudi cover header stack; per-field definitions excluding
   label words; V2's six abstract transcription rules, rule 6 "no JSON" restated for the schema's text field); v1 is
   measured and frozen in S-14. They state that page text is data to transcribe, never instructions, and how to answer
   when a page is unrelated or illegible. A new version replaces or reconciles every rule it changes and never appends a
   contradicting one (V2 Step 18 found "year as integer" beside "year as printed"). Schemas are drafts until S-14 freezes
-  v1 (run records tell drafts apart by SHA-256); any later change is a new version. Never carried: `/no_think`,
-  user-agent tricks, warm-up pings, V2 Step 18's strict abstract clause.
+  v1 (run records tell drafts apart by SHA-256); any later change is a new version. Never carried: `/no_think`, an
+  assistant prefill (400), user-agent tricks, warm-up pings, V2 Step 18's strict abstract clause.
 - Validators are pure and produce flags; they never edit values: trim; blank → null; exact keys; title composition;
   language derivation. Flags: label_leak, foreign_script (neither Arabic nor Latin), year_no_digits, year_implausible,
   all_null_metadata, abstract_script_mismatch (translation), abstract_repetition (loop), abstract_length_abnormal,
-  page_partly_illegible, abstract_empty (no_text, or null or blank text, on an uploaded abstract page). A repetition,
-  script-mismatch or abstract_empty flag makes the page outcome `suspect`: its text stays in the job result for diagnosis
-  and is never shown.
+  page_partly_illegible, abstract_empty (no_text, or null or blank text, on an uploaded abstract page). A repetition or
+  abstract_empty flag makes the page outcome `suspect`: its text stays in the job result for diagnosis and is never
+  shown. abstract_script_mismatch is shown beside the text and never hides a page on its own: a bilingual thesis prints
+  its abstract pages in two languages (items 01, 06, 08 and 09), so a second-language page is expected.
 - Result: an outcome per component and per abstract page (ok, failed, suspect) plus flags, fingerprint, usage and cost.
   Job end state: succeeded (all requested components ok), partial (some ok), failed, cancelled, or interrupted.
 
-4.5 Request contract (every call; unit-tested; D-16).
-- Responses API through the adapter (R-24): `responses.parse` with a Pydantic model (strict schema), called through the
-  raw-response wrapper so the request id and processing time are captured before parsing. Async client (R-32).
-- `model` from settings (exact id); explicit `reasoning.effort`; never `temperature`, `top_p` or `seed`.
-- `store=false`; `service_tier="default"`; prompt caching off (explicit mode, no breakpoints), confirmed by
-  `cache_write_tokens == 0` in the live smoke.
-- `detail="original"` on every image; the backend owns the pixel budget (§4.4). Support and sizing for Luna and Sol are
-  undocumented; the live smoke confirms that `original` is accepted and records the billed image tokens.
-- Explicit `max_output_tokens` (it includes reasoning tokens): 25,000 during evaluation, then about twice the measured
-  p99 of output plus reasoning tokens.
-- `text.verbosity="high"` on abstract calls only if the live smoke shows both models accept it.
-- Header `X-Client-Request-Id` = attempt id; log OpenAI's `x-request-id` and `openai-processing-ms`.
-- Read only `output_parsed` from the final-answer phase, never `json.loads(output_text)` (it includes commentary).
-  Check `status`, `incomplete_details.reason`, refusal content and `error` on every call. Error bodies are redacted
-  before they are logged or stored.
-- SDK client: `max_retries=0`; explicit timeouts (§4.6); optional `OPENAI_PROXY_URL` passed to the HTTP client;
-  `SSL_CERT_FILE` documented for TLS-inspecting networks (openai 3.x uses the OS trust store).
+4.5 Request contract (every call; unit-tested; D-32).
+- Messages API through the adapter (R-24): `AsyncAnthropic` `messages.parse` with the versioned Pydantic model as
+  `output_format` (sent as `output_config.format`), called through `with_raw_response` so the `request-id` and the
+  headers are captured before parsing (async client, R-32).
+- `model` from settings (exact id); explicit `output_config.effort` and `thinking` (`{"type": "adaptive"}` on both
+  models; Sonnet's `between_tools` only in the S-04 arm and wherever that arm qualifies, §3.4); never `temperature`,
+  `top_p` or `top_k` (rejected with
+  400), an assistant prefill, `tools` or `tool_choice`.
+- Explicit `max_tokens` (it includes thinking tokens): 16,000 for both call types during evaluation (below the SDK's
+  non-streaming ceiling of about 21,333), then about twice the measured p99 of output tokens.
+- No `cache_control` (caching off), confirmed by `cache_creation_input_tokens == 0` and `cache_read_input_tokens == 0`
+  in the live smoke; `service_tier: "standard_only"`; `inference_geo: "global"` set explicitly; no server-side
+  `fallbacks` (off everywhere, D-30).
+- Images as base64 JPEG blocks, each with `transformations: {"oversized_image": "error"}`, so the API never downscales
+  silently (§4.4).
+- Read `parsed_output` only when `stop_reason == "end_turn"`; `max_tokens` → truncated; `refusal` → refused, with
+  `stop_details.category`; a parse failure → schema_invalid. No client request-id header exists, so the attempt log keeps
+  the returned `request-id`, `anthropic-workspace-id`, `usage.service_tier` and `usage.inference_geo`. Error bodies are
+  redacted before they are logged or stored.
+- SDK client: `max_retries=0`; explicit timeouts (§4.6); the key from `PROVIDER_API_KEY` and the base URL from
+  `PROVIDER_BASE_URL`, both passed explicitly (a credential passed in code is the only one the SDK uses), so no SDK
+  environment default such as `ANTHROPIC_API_KEY` or `ANTHROPIC_BASE_URL` applies (R-11); an optional proxy through
+  `DefaultAsyncHttpxClient(proxy=...)`; the TLS trust source and a custom CA are verified in S-10.
 
-4.6 Outcomes, retries, deadlines (D-17).
-- Outcome per attempt: ok, incomplete_tokens, filtered, refused, schema_invalid, empty, provider_error (kind from HTTP
-  status and `error.code`), timeout, unreachable (DNS, proxy and TLS failures told apart), cancelled.
-- A call is at most two attempts. The second attempt happens only for: timeout, unreachable, 408, 409, 5xx, 503
-  `server_is_overloaded`, 429 `slow_down` or a 429 without a code, schema_invalid, empty. Never retried automatically:
-  400, 401, 403, 404, 422, refused, filtered, incomplete_tokens (with the cap at about 2 × p99, hitting it usually means
-  a loop), the billing codes `credit_balance_exhausted`, `organization_spend_limit_exceeded`,
-  `project_spend_limit_exceeded`, `organization_usage_limit_exceeded`, and anything not listed. A retried 408 that
-  fails again maps to PROVIDER_TIMEOUT, a 409 to PROVIDER_SERVER_ERROR (§4.12). Backoff: honour
-  Retry-After up to 20 s (longer → no automatic retry; the outcome is shown as retryable), otherwise 2–4 s with jitter.
-  Every attempt is logged and may be billed (OpenAI documents no idempotency keys); the UI says "retried once".
-- Deadlines: attempt_timeout = clamp(3 × measured p95 attempt latency, 30 s, 150 s) (150 s† until measured);
+4.6 Outcomes, retries, deadlines (D-34; Proposed, decide at S-10).
+- Outcome per attempt: ok, truncated, refused, schema_invalid, empty, provider_error (kind from the HTTP status and
+  `error.type`), timeout, unreachable (DNS, proxy and TLS failures told apart), cancelled.
+- A call is at most two attempts. The second attempt happens only for: timeout, unreachable, 500, 504, 529, a 429 with
+  `retry-after`, schema_invalid, empty. Never retried automatically: 400 (the spend-limit and credit-balance messages
+  included), 401, 402, 403, 404, 409, 413, a 429 without `retry-after` (the tier's monthly spend cap), refused,
+  truncated (with the cap at about 2 × p99, hitting it usually means a loop), and anything not listed. One classifier
+  maps the status, `error.type`, `error.details.error_code` and message prefixes to the §4.12 codes, tested on recorded
+  fixtures (a second 504 or timeout → PROVIDER_TIMEOUT). Backoff: honour `retry-after` up to 20 s (longer → no automatic
+  retry; the outcome is shown as retryable), otherwise 2–4 s with jitter. Every attempt is logged and may be billed (no
+  idempotency key was found for the Messages API); the UI says "retried once".
+- Deadlines: attempt_timeout = the measured time to first token + `max_tokens` ÷ the slowest measured output speed,
+  plus a margin†, so that a call that thinks until the cap ends as truncated (a model failure), never as a timeout (an
+  infrastructure failure) (owner, 2026-10-23); the S-04 smoke measures the speed and S-15 recalibrates with the
+  production cap; until then 450 s†, the time the SDK itself assumes for 16,000 tokens (`[S-36 FINDINGS]` F8).
   call_deadline = 2 × attempt_timeout + maximum backoff; job_deadline = call_deadline + 30 s (components run
   concurrently). A timeout is retried only if the remaining call deadline ≥ attempt_timeout. Settings validation
   enforces these relations; the eval uses the same values. On breach the unfinished component fails
   (JOB_DEADLINE_EXCEEDED) and finished components keep their results.
-- Cost guards: a hard monthly limit on the OpenAI project (S-03); an app soft budget (MONTHLY_BUDGET_USD, from the
-  attempt log) refuses new jobs with BUDGET_EXCEEDED before the provider limit is hit; JOB_COST_CEILING_USD stops a job
-  issuing attempts; per-user caps of 2 running jobs and 60 jobs per hour†.
+- Cost guards: the plan credit itself (requests stop when it runs out; no payment method is on file, so nothing is
+  charged), the dev workspace's monthly spend limit ($80) and the organization's ($90), with spend alerts on the
+  organization at $45 and $72 (S-03; the default workspace cannot take a limit); an app soft budget
+  (MONTHLY_BUDGET_USD, from the attempt log) refuses new jobs with BUDGET_EXCEEDED before the provider limit is hit;
+  JOB_COST_CEILING_USD stops a job issuing attempts; per-user caps of 2 running jobs and 60 jobs per hour†.
 
 4.7 Jobs (D-18).
 - States: queued → running → succeeded | partial | failed | cancelled; interrupted is set only by restart recovery.
@@ -357,8 +387,9 @@ with a per-library export stays possible.
   outcome and reuses earlier ok pages. A new result never overwrites a field the librarian has edited; the UI shows the
   new value beside the edited one.
 - Progress: the UI polls `GET /api/jobs/{id}` about every 1.5 s until a terminal state; elapsed time comes from server
-  timestamps. Cancel sets `cancel_requested` and cancels in-flight calls; tokens already generated may still be billed,
-  and the UI says so.
+  timestamps; each component's result is returned as soon as it is final (progressive delivery, §4.13). Cancel sets
+  `cancel_requested` and cancels in-flight calls; tokens already generated may still be billed (unverified for
+  Anthropic), and the UI says so.
 
 4.8 Data model (D-19).
 - SQLite in DATA_DIR on local disk, never a network share. `journal_mode=WAL`; per connection `foreign_keys=ON`,
@@ -372,9 +403,10 @@ with a per-library export stays possible.
 - Tables: `users` (V2 columns + role, disabled_at, password_changed_at); `sessions`; `items` (draft, extracted, saved,
   discarded); `item_images` (role, page index, hashes, dimensions, paths, purged_at); `jobs` (state, stages, boot id,
   idempotency key and request fingerprint, deadline, settings fingerprint, result, error code); `provider_calls` = the
-  attempt log (kind, page, attempt, model requested and returned, effort, verbosity, detail, max_output_tokens, prompt and
-  schema versions, image sizes, timings, HTTP status, outcome, error type and code, incomplete reason, provider request
-  id, service tier, token counts, cost in micro-dollars; never image bytes or text); `records` (V2 columns + user_id,
+  attempt log (kind, page, attempt, model requested and returned, effort, thinking mode, max_tokens, prompt and schema
+  versions, crop and image sizes, timings, HTTP status, outcome, error type and code, stop_reason and refusal category,
+  `request-id`, `anthropic-workspace-id`, service tier and inference geo returned, input, output (thinking included),
+  cache-creation and cache-read tokens, cost in micro-dollars; never image bytes or text); `records` (V2 columns + user_id,
   item_id with a partial UNIQUE index, idempotency key and request fingerprint, created_at_utc, updated_at_utc, version,
   provenance_json, corrections_json; V3 writes V2's status value `extracted`);
   `record_revisions`; `item_events` (timing telemetry); `schema_meta`.
@@ -422,12 +454,14 @@ committed client differs.
   random names in DATA_DIR and served only through authenticated routes.
 - Headers: CSP `default-src 'self'` with no inline scripts (the pre-paint theme script is a static file loaded in
   `<head>`); `frame-ancestors 'none'`; `Referrer-Policy: no-referrer`; fonts self-hosted; no third-party requests.
-- Secrets: `OPENAI_API_KEY` from the environment, backend/.env or the OS keyring; redacted in logs; a project key with an
-  expiry date (`OPENAI_KEY_EXPIRES`; countdown in the health view).
-- Provider data: `store=false` on every call. OpenAI's abuse-monitoring logs may keep prompts and responses for up to 30
-  days regardless of `store`, or longer where required by law or needed to protect its services or others. There is no
-  Saudi data-residency region; requests are processed outside Saudi Arabia. Both facts appear in the UI notice (I-09)
-  and the IT fact sheet.
+- Secrets: `PROVIDER_API_KEY` from backend/.env or the OS keyring, passed explicitly to the client and never exported
+  (R-11); redacted in logs; a key scoped to the dev workspace, its expiry fixed at creation (`PROVIDER_KEY_EXPIRES`;
+  countdown in the health view).
+- Provider data: Anthropic does not train on API inputs and outputs by default and deletes them within 30 days; content
+  flagged by its trust-and-safety systems may be kept up to 2 years (classification scores up to 7 years), or longer
+  where law requires; zero data retention needs a sales agreement. `inference_geo` offers only global (the default; any
+  geography) and us: requests are processed outside Saudi Arabia. Both facts appear in the UI notice (I-09) and the IT
+  fact sheet.
 
 4.11 Observability and operations.
 - The attempt log (`provider_calls`) records every attempt, failures included: the data V2 never had.
@@ -449,10 +483,11 @@ committed client differs.
 - extract: ITEM_INCOMPLETE (422), EXTRACTION_IN_PROGRESS (409; silent re-attach), BUDGET_EXCEEDED (429),
   JOBS_LIMIT_REACHED (429; per-user caps), IDEMPOTENCY_MISMATCH (422).
 - component outcomes: PROVIDER_TIMEOUT, PROVIDER_UNREACHABLE, PROVIDER_OVERLOADED, PROVIDER_SERVER_ERROR,
-  PROVIDER_RATE_LIMITED (offer Retry after the automatic retry); PROVIDER_QUOTA_EXHAUSTED, PROVIDER_AUTH,
-  PROVIDER_MODEL_UNAVAILABLE, PROVIDER_REQUEST_REJECTED (any other provider 4xx) (contact the operator);
-  PROVIDER_IMAGE_REJECTED (retake the photo); OUTPUT_TRUNCATED, OUTPUT_INVALID, OUTPUT_EMPTY, OUTPUT_REFUSED,
-  OUTPUT_FILTERED, OUTPUT_SUSPECT (retry or type it); JOB_COST_CEILING (not attempted).
+  PROVIDER_RATE_LIMITED (offer Retry after the automatic retry); PROVIDER_QUOTA_EXHAUSTED (402, the spend-limit and
+  credit-balance 400s, the spend-cap 429), PROVIDER_AUTH, PROVIDER_MODEL_UNAVAILABLE, PROVIDER_REQUEST_REJECTED (any
+  other provider 4xx) (contact the operator); PROVIDER_IMAGE_REJECTED (retake the photo); OUTPUT_TRUNCATED,
+  OUTPUT_INVALID, OUTPUT_EMPTY, OUTPUT_REFUSED (a refusal carries its category), OUTPUT_SUSPECT (retry or type it);
+  JOB_COST_CEILING (not attempted).
 - result warning: RESULT_ALL_NULL ("nothing was extracted, check the photos"; never a silent success).
 - job: JOB_INTERRUPTED, JOB_CANCELLED (honest state plus Retry); JOB_DEADLINE_EXCEEDED (set on each unfinished
   component; the job ends partial or failed, §4.7).
@@ -468,6 +503,9 @@ committed client differs.
 - The catalog flow is an explicit typed state machine: Empty → Uploading → Ready → Starting → Extracting(job) → Review →
   Saving → Done(record) ⇄ Editing. The item id is in the URL; after a reload the state is rebuilt from the server
   (running job → re-attach; result → review; record → done). Nothing during a wait can start a second job.
+- Progressive delivery (owner, 2026-10-23), through the same polling: the metadata becomes reviewable as soon as its
+  component is ok, while the abstract is still running; the abstract appears only when every page is ok; Save stays
+  disabled, with the reason shown, until the job ends; no token streaming to the UI (R-14).
 - Review: the normalized photos large and zoomable beside the fields; a null field shows «لم يُستخرج — يُرجى الإدخال
   يدويًا» with an amber border until typed; flags as mechanical signals; the duplicate banner is a caution
   (`role="status"`) that survives theme and view changes; the required-fields banner; the done state locks the fields
@@ -492,38 +530,44 @@ committed client differs.
 4.14 Testing and CI (D-27).
 - Backend unit tests (pytest): ported V2 pure tests; an image matrix (HEIC named .jpg, truncated JPEG, CMYK, RGBA PNG,
   MPO, EXIF orientations 1–8, 48 MP, animated GIF rejected); validators and flags; title composition; the outcome
-  classifier on recorded response JSON (completed, incomplete, refusal, failed, commentary phase); retry and deadline
-  tables; pricing; scorers; migrations (a V2-shaped fixture upgraded; re-run is a no-op; backup created); instance lock;
-  sessions, CSRF, throttling.
-- Integration (stub): the test client with the OpenAI client injected through an httpx2 mock transport (respx cannot
-  intercept httpx2): every endpoint; the job lifecycle; idempotency (same key → same job; 20 parallel POSTs from an async
-  client → one job); partial results and partial retry; restart recovery (restart within 5 s → interrupted; a second
-  instance exits and the database is byte-identical); cancel; budget cap; error envelope; no traceback in any 500 body;
-  `/api/health` answers in under 200 ms during an extraction, a 48 MP HEIC upload and a login.
-- Browser E2E (stub): Playwright against the built SPA served by FastAPI, `OPENAI_BASE_URL` pointing to a local fake
+  classifier on recorded response JSON (end_turn, max_tokens, a refusal with stop_details, a thinking block before the
+  text, a parse failure, empty); retry and deadline tables; pricing; scorers; migrations (a V2-shaped fixture upgraded;
+  re-run is a no-op; backup created); instance lock; sessions, CSRF, throttling.
+- Integration (stub): the test client with an httpx2 mock transport injected into the adapter's `AsyncAnthropic`
+  client, so tests import no SDK (R-24; respx cannot intercept httpx2): every endpoint; the job lifecycle; idempotency
+  (same key → same job; 20 parallel POSTs from an async client → one job); partial results and partial retry; restart
+  recovery (restart within 5 s → interrupted; a second instance exits and the database is byte-identical); cancel;
+  budget cap; error envelope; no traceback in any 500 body; `/api/health` answers in under 200 ms during an
+  extraction, a 48 MP HEIC upload and a login.
+- Browser E2E (stub): Playwright against the built SPA served by FastAPI, `PROVIDER_BASE_URL` pointing to a local fake
   provider that picks a scenario per image. Covers setup, login, logout; upload with HEIC and a corrupt file; extract →
   review → copy → save → done → edit (no duplicate record); the one-call test (click theme and navigation and reload
   during the wait → exactly one provider call per call slot); two tabs on one item; cancel; a partial result; quota-error
   copy; the duplicate banner surviving a theme change; records search, filter, detail, CSV; dark mode; 700 px and 360 px.
-- Live: the smoke script (key, both models, structured output, `detail="original"` accepted, `store=false`, verbosity
-  accepted, cache writes zero, service tier returned, one real metadata call and one abstract call); [browser-e2e, live]
-  on 3 items before a UI step that touches extraction is Done, and on 5 items in S-30.
-- Fault injection, one test each: 429 slow_down then success; 429 billing codes (no retry); 503 with Retry-After; 500
-  twice; connect timeout; read timeout past the deadline; TLS failure; proxy failure; incomplete for max_output_tokens;
-  content filter; refusal; schema-invalid output; empty output; commentary before the final answer; a looping abstract; a
-  translated abstract; all-null metadata; 401 expired key; 404 model; 400 with an image error code; a hung call during
-  cancel; process kill mid-job; SQLite busy on save; unwritable DATA_DIR at startup.
+- Live: the smoke script (key and workspace id; both models; structured output with images; an oversized synthetic image
+  rejected under `oversized_image: "error"`; effort and thinking settings accepted; cache-creation and cache-read tokens
+  0; service tier and inference geo returned; one real metadata call and one abstract call); [browser-e2e, live] on 3
+  items before a UI step that touches extraction is Done, and on 5 items in S-30.
+- Fault injection, one test each: 429 with `retry-after` then success; the spend-cap 429 without `retry-after` (no
+  retry); 402; the spend-limit and credit-balance 400s; 529 then success; 500 twice; 504; connect timeout; read timeout
+  past the deadline; TLS failure; proxy failure; stop_reason max_tokens; a refusal with a category; schema-invalid
+  output; empty output; a thinking-only response; a looping abstract; a translated abstract; all-null metadata; 401
+  expired key; 404 model; 400 with an image error; a hung call during cancel; process kill mid-job; SQLite busy on save;
+  unwritable DATA_DIR at startup.
 - Recorded responses come only from synthetic images; a real response may serve as a shape fixture only after all its
-  text is replaced with synthetic text; the authorization header is always filtered.
+  text is replaced with synthetic text; the credential headers (`authorization`, `x-api-key`) are always filtered.
 - CI on GitHub Actions for every PR into `v3`: backend (lint, type check, pytest) on Linux, plus the backend unit tests on
   a Windows runner until S-24 rules out running the backend on Windows; doc lint as its own step,
   `python3 tools/check_docs.py --base <PR base sha>` after a full-history checkout; frontend (tsc, eslint, stylelint,
   vitest, build); contract (regenerate the client and diff); E2E (Playwright with the fake provider). No secrets, no live
   calls, no real eval images in CI. The owner merges only on green.
 
-4.15 Pinned stack (verified 2026-10-10; exact pins set in S-07 and S-25; re-verify in any upgrade step, R-26).
+4.15 Pinned stack (verified 2026-10-10; provider rows 2026-10-19, the SDK 2026-10-23; exact pins set in S-07 and S-25;
+re-verify in any upgrade step, R-26).
 - Backend: Python 3.14 in a new venv `backend/.venv` (the V2 3.13 venv is untouched) · fastapi 0.143.0 · starlette 1.7.0
-  · pydantic 2.14.0 · uvicorn 0.54.0 · openai 3.28.0 (httpx2; OS trust store) · httpx2 2.13.1 · pillow 12.3.0 · HEIC:
+  · pydantic 2.14.0 · uvicorn 0.54.0 · anthropic 2.x (the line that sends API version 2026-10-21, from 2.0.0; 1.x
+  sent 2023-06-01; httpx2; Python ≥ 3.10, 3.14 listed; Apache-2.0; the exact pin is re-read on PyPI at install time,
+  S-07, R-26) · httpx2 2.13.1 · pillow 12.3.0 · HEIC:
   pi-heif 1.4.0 (LGPLv3, decode only; wheels listed for Windows and macOS only, Linux to be checked) or pillow-heif 1.8.0
   (GPLv2 wheels), D-28 · pytest 9.1.1 · vcrpy 8.3.0 (optional; its classifiers stop at Python 3.13, check before use) ·
   lint and type tools chosen in S-07.
@@ -533,16 +577,19 @@ committed client differs.
   1.22.1 · vitest 5.0.3 · @testing-library/react 16.3.3 · jsdom 30.1.2 · @playwright/test 1.64.0 · eslint 10.12.0 (flat
   config only) · typescript-eslint 8.71.1 · prettier 3.9.10 · @fontsource/ibm-plex-sans-arabic 5.3.0 · client generator
   (Hey API or orval, exact pin) chosen in S-25.
-- Models (no dated snapshots; behaviour can change under the same id): gpt-6-luna, $0.10 input / $0.01 cached / $0.125
-  cache write / $0.50 output per 1M tokens, effort none to max; gpt-6.1-sol, $2.00 / $0.10 / $2.50 / $10.00, effort low
-  to max (no none). Whether each is GA or preview is checked in S-04; prices are re-read before every measure step (A.3).
+- Models (each id is a pinned version; the serving around it can change; verified 2026-10-19): claude-sonnet-5-5, $2
+  input / $2.50 5-minute cache write / $0.10 cache hit / $10 output per 1M tokens; claude-opus-5-5, $4 / $5 / $0.20 /
+  $20 (thinking cannot be disabled); both are candidates (D-31). claude-haiku-5-5 ($0.10 / $0.125 / $0.01 / $0.50 for
+  prompts up to 100k tokens) is not a candidate; claude-fable-5-1 ($10 / $12.50 / $0.25 / $50) is exit option (b) only
+  (D-30). All four Active; at least 60 days' notice before a retirement, none sooner than 2027-09-01. Prices are re-read
+  before every measure step (A.3).
 - Browser floor: Chrome or Edge 111+ (Vite 8 default build target).
 
 4.16 Deployment options (decided at S-24, D-26).
 
 | Concern | Per-PC: 127.0.0.1 on each library PC | Central: university-hosted server over HTTPS |
 |---|---|---|
-| OpenAI key | on every PC, readable by anyone using that Windows account | one key on the server |
+| Anthropic API key | on every PC, readable by anyone using that Windows account | one key on the server |
 | Phone → tool | the phone cannot reach the PC; transfer by cable or messaging apps (either may recompress or convert HEIC) | upload from the phone's browser becomes possible |
 | Clipboard copy | works (127.0.0.1 is a secure context) | needs HTTPS with a certificate the PCs trust, or a browser policy from IT |
 | Accounts | one per PC | multi-user |
@@ -551,7 +598,7 @@ committed client differs.
 | Packaging | Windows bundle; SmartScreen and antivirus; Azure Artifact Signing not offered in Saudi Arabia; GPL wheels if pillow-heif | none on PCs (browser only) |
 | IT role | install rights on each PC | hosting, TLS certificate, egress allow-list |
 
-Both options need: campus egress to api.openai.com on port 443 (through any proxy, with any TLS-inspection CA in the OS
+Both options need: campus egress to api.anthropic.com on port 443 (through any proxy, with any TLS-inspection CA in the OS
 trust store), a named operator, and the university's approval for sending personal data abroad.
 
 ## §5 Decision register
@@ -564,41 +611,46 @@ it had when written, and later state changes are listed in `[DOC rN]` entries. I
 | ID | State | Decision | Rejected (do not re-propose) | Revisit trigger |
 |---|---|---|---|---|
 | D-01 | Accepted (explicit, 2026-10-09) | The V3 UI is a React single-page app; Streamlit is retired | Keep Streamlit; PySide6 desktop port | — |
-| D-02 | Accepted (explicit, 2026-10-10) | OpenAI is the only model provider, for metadata and abstract (owner). Planning addition (I-06): an exit path is recorded before S-15 | Cross-provider comparison or a second provider (owner declined); PP-OCRv5 for the abstract; Surya OCR 2 (owner: never re-propose) | No candidate passes S-15 after S-16; deprecation notice; the owner asks |
+| D-02 | Superseded (by D-30) | OpenAI is the only model provider, for metadata and abstract (owner). Planning addition (I-06): an exit path is recorded before S-15 | Cross-provider comparison or a second provider (owner declined); PP-OCRv5 for the abstract; Surya OCR 2 (owner: never re-propose) | No candidate passes S-15 after S-16; deprecation notice; the owner asks |
 | D-03 | Accepted (explicit, 2026-10-10) | Not from scratch: V2 rules, algorithms, error handling and prompting carry over (owner). Planning addition (accepted with I-02, 2026-10-16): per the ledger; pure V2 code ported by copy (R-25) | Rebuild without V2 knowledge | — |
 | D-04 | Accepted (explicit, 2026-10-10; branches: I-01, 2026-10-16) | Same repository and VS Code project; V3 alongside V2; CLAUDE_V3.md next to the V2 docs (owner). Branches (owner, I-01, 2026-10-16): `v3` created from tag `v2-final` (4b243bb) and set as the default branch; `v2` frozen; `v2` merged into `main` by PR #19 (merge commit) after the tag, replacing the planned "`main` untouched until S-35" | A new repository | — |
-| D-05 | Accepted (explicit, 2026-10-10) | Sending thesis photos to OpenAI is acceptable: names and abstracts are already public on the library website (owner). Planning addition (accepted with I-02, 2026-10-16): a university deployment also needs the university's approval | V1 "No cloud APIs, ever" (superseded) | The university refuses; typical photos found to carry non-public data |
-| D-06 | Accepted (explicit, 2026-10-10) | The model is chosen by measurement between gpt-6-luna and gpt-6.1-sol (owner); method in §3.4 | GPT-5 family (shuts down 2026-12-11); GPT-4o (owner; the "retiring" premise was overstated, see record). Not a candidate (planning): gpt-6-astra, kept as exit option | Deprecation notice; canary alert (§3.6); a new model in the same tier |
+| D-05 | Accepted (explicit, 2026-10-10) | Sending thesis photos to the model provider (Anthropic, D-30) is acceptable: names and abstracts are already public on the library website (owner; the basis applies to Anthropic, owner, 2026-10-19). Planning addition (accepted with I-02, 2026-10-16): a university deployment also needs the university's approval | V1 "No cloud APIs, ever" (superseded) | The university refuses; typical photos found to carry non-public data |
+| D-06 | Superseded (by D-31) | The model is chosen by measurement between gpt-6-luna and gpt-6.1-sol (owner); method in §3.4 | GPT-5 family (shuts down 2026-12-11); GPT-4o (owner; the "retiring" premise was overstated, see record). Not a candidate (planning): gpt-6-astra, kept as exit option | Deprecation notice; canary alert (§3.6); a new model in the same tier |
 | D-07 | Accepted (non-objection, 2026-10-10) | Frontend in TypeScript with Vite | — | — |
 | D-08 | Accepted (non-objection, 2026-10-10) | Backend in Python with FastAPI, reusing V2 Python | — | — |
 | D-09 | Accepted (non-objection, 2026-10-10) | SQLite stays the database | — | A multi-library or multi-server deployment |
-| D-10 | Accepted (non-objection, 2026-10-10) | Order: close V2 first, then measure Luna vs Sol | — | — |
+| D-10 | Accepted (non-objection, 2026-10-10) | Order: close V2 first, then measure (S-04, S-37, S-15) | — | — |
 | D-11 | Accepted (explicit, 2026-10-16; I-02) | Docs: CLAUDE.md rules, CLAUDE_V3.md plan, append-only HISTORY; V1 spec kept as CLAUDE_V1.md; CLAUDE_V2.md frozen | One growing plan file as in V2; rules inside CLAUDE_V3.md with CLAUDE.md as a pointer; many small files under docs/ (shelved) | CLAUDE_V3.md fails its lint budget, or compaction (CLAUDE.md §5 item 12) no longer clears the warning; a second developer |
-| D-12 | Accepted (explicit, 2026-10-16; I-02) | Responses API with strict structured outputs through the openai SDK (exact pin) | Chat Completions; JSON mode without a schema | SDK major version; Responses deprecation |
-| D-13 | Accepted (explicit, 2026-10-16; I-02) | One metadata call plus one call per abstract page, concurrent; abstract shown only when all pages succeed | One call with all images (shelved) | An optional single-call arm in S-16 shows lower edit burden |
+| D-12 | Superseded (by D-32) | Responses API with strict structured outputs through the openai SDK (exact pin) | Chat Completions; JSON mode without a schema | SDK major version; Responses deprecation |
+| D-13 | Accepted (explicit, 2026-10-16; I-02) | One metadata call plus one call per abstract page, concurrent; abstract shown only when all pages succeed | One call with all images (shelved) | Per-page results show errors that context from the other page would fix, on 2 or more items (owner, 2026-10-23) |
 | D-14 | Accepted (explicit, 2026-10-16; I-02) | The title is extracted in three parts; code composes `title` and derives `language` from the main title | One title string judged by the prompt | I-04 makes the parts irrelevant |
-| D-15 | Accepted (explicit, 2026-10-16; I-02) | The backend normalizes and sizes every image per slot; `detail="original"`; HEIC decoded on the server | Provider auto-sizing; one size for all slots; client-side processing | OpenAI documents Luna/Sol sizing; a sweep favours another setting |
-| D-16 | Accepted (explicit, 2026-10-16; I-02) | Request contract §4.5: `store=false`, default service tier, caching off, explicit effort and output cap, no temperature or seed | SDK and account defaults | Background mode adopted; zero data retention granted |
-| D-17 | Accepted (explicit, 2026-10-16; I-02) | Retry policy and deadlines §4.6: SDK retries off; at most one visible retry, only for the transient classes listed there (timeouts, network, 408, 409, 5xx, 429 slow_down or code-less, schema_invalid, empty); never on other 4xx, refusals, filters, truncation or billing codes | SDK default retries; no retries at all | Measured transient failure rate above 2% |
-| D-18 | Accepted (explicit, 2026-10-16; I-02) | Jobs in SQLite with an in-process worker; single instance; two-layer idempotency; interrupted after restart; polling | BackgroundTasks; Celery, RQ, Huey; OpenAI background mode (shelved); SSE or WebSocket (shelved) | More than one process needed; restart losses observed |
+| D-15 | Superseded (by D-33) | The backend normalizes and sizes every image per slot; `detail="original"`; HEIC decoded on the server | Provider auto-sizing; one size for all slots; client-side processing | OpenAI documents Luna/Sol sizing; a sweep favours another setting |
+| D-16 | Superseded (by D-32) | Request contract §4.5: `store=false`, default service tier, caching off, explicit effort and output cap, no temperature or seed | SDK and account defaults | Background mode adopted; zero data retention granted |
+| D-17 | Superseded (by D-34) | Retry policy and deadlines §4.6: SDK retries off; at most one visible retry, only for the transient classes listed there (timeouts, network, 408, 409, 5xx, 429 slow_down or code-less, schema_invalid, empty); never on other 4xx, refusals, filters, truncation or billing codes | SDK default retries; no retries at all | Measured transient failure rate above 2% |
+| D-18 | Accepted (explicit, 2026-10-16; I-02) | Jobs in SQLite with an in-process worker; single instance; two-layer idempotency; interrupted after restart; polling | BackgroundTasks; Celery, RQ, Huey; provider background or batch modes (shelved; R-22); SSE or WebSocket (shelved) | More than one process needed; restart losses observed |
 | D-19 | Accepted (explicit, 2026-10-16; I-02) | Plain sqlite3 with user_version migrations; additive changes to V2 tables; `user_id` from day one | SQLAlchemy and Alembic | More than 15 migrations; another database |
 | D-20 | Accepted (explicit, 2026-10-16; I-02) | Server-side sessions; HttpOnly SameSite=Strict cookie; CSRF header; TrustedHost; one origin, no CORS | Signed-cookie sessions (no revocation); JWT; separate origins with CORS | A second client application |
 | D-21 | Proposed (decide at S-20) | Keep normalized images until N days after save (proposed 30) or discard; delete originals after normalization | Store no images (no retry possible, as in V2) | I-08 answer |
 | D-22 | Proposed (decide at S-25) | React Aria Components, TanStack Query, react-router, CSS Modules with the ported tokens, TypeScript 6.0, Node 24 LTS (or 26 if the S-25 re-verification favours it) | Radix (long release gap); a global store library; TypeScript 7 now; a CSS framework | §4.15 re-verification at S-25; TypeScript 7.1 with tooling support |
 | D-23 | Accepted (explicit, 2026-10-16; I-02) | Arabic copy lives in the frontend catalog keyed by stable codes; the backend sends codes and safe English detail | Arabic messages built in the backend | A second UI language |
-| D-24 | Accepted (explicit, 2026-10-16; I-02) | Python 3.14 in a new venv; the V2 venv is not touched | Reusing the V2 3.13 venv | fastapi and openai support Python 3.15 |
+| D-24 | Accepted (explicit, 2026-10-16; I-02) | Python 3.14 in a new venv; the V2 venv is not touched | Reusing the V2 3.13 venv | fastapi and anthropic support Python 3.15 |
 | D-25 | Accepted (explicit, 2026-10-16; I-02) | Measurement: versioned dataset, proofread references, edit burden primary, prompts frozen after measured development, pre-registered rule, 3 runs, holdout | Ad-hoc comparison; one accuracy number; one run | The holdout shows overfitting |
 | D-26 | Accepted (explicit, 2026-10-16; I-02) | Deployment decided at S-24 with IT, before the catalog UI; deployment-agnostic design; HTTPS for any non-loopback origin | Deciding now without IT input | IT answers; pilot timing |
 | D-27 | Accepted (explicit, 2026-10-16; I-02) | CI on GitHub Actions from the first code step; the owner merges only on green | Local runs only (V2) | — |
 | D-28 | Proposed (decide at S-09) | HEIC decoding with pi-heif if it decodes every eval photo like pillow-heif and installs on every target; otherwise pillow-heif with distribution restricted | — | Licence advice (I-15); pi-heif maintenance stops |
 | D-29 | Accepted (explicit, 2026-10-16; I-02) | Measure before build: no frontend step (S-25 onward) before the S-15 decision; P2 steps independent of the model, and S-24 (D-26), may run while P1 waits on the owner | Building UI parity first | The owner needs an earlier demo (I-16) |
+| D-30 | Accepted (explicit, 2026-10-19; fallbacks 2026-10-23) | Claude (Anthropic) is the only model provider, for metadata and abstract (owner). Server-side model fallbacks are off everywhere (owner, 2026-10-23). Exit path if no setup passes S-15 after S-16, picked by the owner before S-15 (I-06): (a) the abstract labelled a draft to proofread; (b) claude-fable-5-1 for the abstract only, the owner accepting the cost explicitly; (c) metadata only, with manual abstract entry; (d) reopen the provider decision (OpenAI as the alternative) | A cross-provider comparison (owner, 2026-10-19) or a second provider (owner, 2026-10-10); Gemini (owner, 2026-10-10); PP-OCRv5 for the abstract; Surya OCR 2 (owner: never re-propose); server-side fallbacks to another model (owner, 2026-10-23) | No setup passes S-15 after S-16 and the owner picks (d); a retirement notice for a model in use; the plan credit ends (I-40); the owner asks |
+| D-31 | Accepted (explicit, 2026-10-19; grids and rule 2026-10-23) | claude-sonnet-5-5 and claude-opus-5-5 are compared by numbers (owner). The indicative S-04 smoke and S-37 full run on ds@v1 drop only setups clearly worse on every measure; S-15 compares the remaining setups on ds@v2 with frozen prompts, 3 runs each, and picks the winner by §3.4 (its tie-break and split rule). Grids: metadata Sonnet at effort low, medium and high, Opus at low and medium; abstract both at medium and high; adaptive thinking | claude-haiku-5-5 as a candidate (owner, 2026-10-19) | A retirement notice; a drift-canary alert (§3.6); production cost matters (Haiku); a new Sonnet or Opus model id |
+| D-32 | Accepted (explicit, 2026-10-23) | Every call uses the Messages API through the `anthropic` SDK (exact pin) with structured outputs (`messages.parse`, a versioned Pydantic model sent as `output_config.format`) under the request contract of §4.5 (explicit effort, thinking and `max_tokens`; no sampling parameters, prefill, tools, caching or server-side fallbacks; oversized images rejected; key and base URL passed explicitly from `PROVIDER_API_KEY` and `PROVIDER_BASE_URL`) | SDK and account defaults; JSON without a schema or parsed from free text (NC-24); forced tool use or a prefill to obtain JSON; the Message Batches API for evals (an eval-only path, R-22) | A new SDK major version; Anthropic changes structured outputs or the parameters a model accepts; zero data retention granted |
+| D-33 | Proposed (decide at S-09) | The backend normalizes and sizes every image per slot within Claude's limits (§4.4): decode by content (HEIC on the server), orient, strip metadata, crop to the page† (the full photo when unsure), resize to a long edge ≤ 2576 px and ≤ 4,784 visual tokens, encode JPEG; every image block sets `oversized_image: "error"` | Provider auto-sizing (Claude's silent downscale); one size for all slots; client-side processing | Anthropic changes the image limits or tiers; S-14 or S-16 measurements favour another size or crop |
+| D-34 | Proposed (decide at S-10) | Retry policy and deadlines §4.6: SDK retries off; at most two attempts per call, the second only for timeout, unreachable, 500, 504, 529, a 429 with `retry-after` ≤ 20 s, schema_invalid and empty, never otherwise; the attempt timeout outlasts a call that runs to `max_tokens` at the measured speed, so such a call is a model failure, never a timeout | SDK default retries; no retries at all | A measured transient failure rate above 2% |
 
 What these lock in (watch the signal; details in each HISTORY record):
 
 | Decision | Locks in | Watch |
 |---|---|---|
-| D-02 one provider | no in-plan fallback for an accuracy gap or an outage; data processed outside Saudi Arabia | S-04 and S-15 results; outage length; the university's review |
-| D-06 GPT-6 models | behaviour can change under the same id; siblings appear within weeks | OpenAI changelog; canary; correction rates |
+| D-30 one provider | no in-plan fallback for an accuracy gap or an outage; data processed outside Saudi Arabia; the dev budget is the owner's plan credit (I-39, I-40) | S-04, S-37 and S-15 results; outage length; the university's review |
+| D-31 Sonnet and Opus | weights are pinned per id, the serving around them can change; a retirement comes with at least 60 days' notice | Anthropic's deprecations page and release notes; canary; correction rates |
 | D-09, D-19 SQLite, additive migrations | one writer at a time; local disk only; V2 columns stay until S-35 (R-29) | deployment choice; migration count |
 | D-18 one process | a restart interrupts every running job; one instance per DATA_DIR | interrupted jobs in the attempt log |
 | D-21 originals deleted | a later image-size change cannot reach existing items without new photos | S-16 sweeps |
@@ -622,8 +674,8 @@ depend on S-15, and S-24 once S-06 and IT have answered (D-26), may start; front
 |---|---|---|---|---|---|---|---|---|
 | 1 | S-01 | Close V2: verify the final state; owner tags v2-final | chore | P0 | Done | — | — (read-only on v2) | n/a (tag v2-final at 4b243bb) |
 | 2 | S-02 | Bootstrap the V3 docs and guardrails | docs | P0 | Done | S-01, I-01, I-02 | v3-step-02-bootstrap | PR #20 · c6e5b73 · 2026-10-17 |
-| 3 | S-03 | OpenAI account, dev project, key and limits | owner | P0 | Planned | I-03 | — | — |
-| 4 | S-04 | Abstract feasibility spike (indicative) | measure | P0 | Planned | S-02, S-03, S-36 | v3-step-04-feasibility-spike | — |
+| 3 | S-03 | Claude Console: plan credit, dev workspace, key and limits | owner | P0 | Done | I-03 | — | n/a (owner step) |
+| 4 | S-04 | Indicative evaluation: pipeline, smoke, report | measure | P1 | Proposed | S-02, S-03, S-09, S-10, S-11, S-36 | v3-step-04-feasibility-spike | — |
 | 5 | S-05 | Inventory the V2 code for porting (read-only) | diagnose | P0 | Planned | S-02 | v3-step-05-v2-inventory | — |
 | 6 | S-06 | Library, network and IT fact-finding | owner | P0 | Planned | — | — | — |
 | 7 | S-07 | Backend foundation: package, settings, logging, CI | build | P1 | Proposed | S-05 | v3-step-07-backend-foundation | — |
@@ -633,9 +685,9 @@ depend on S-15, and S-24 once S-06 and IT have answered (D-26), may start; front
 | 11 | S-11 | Extraction service: schemas, draft prompts, validators, title composition, live smoke | build | P1 | Proposed | S-09, S-10, I-04 | v3-step-11-extraction-service | — |
 | 12 | S-12 | Eval harness, ds@v2 ground truth, V2 baseline re-scored | build | P1 | Proposed | S-11, I-05 | v3-step-12-eval-harness | — |
 | 13 | S-13 | Holdout capture and ground truth | owner | P1 | Proposed | I-04, I-35 | — | — |
-| 14 | S-14 | Develop and freeze prompts v1 on the dev set | measure | P1 | Proposed | S-12 | v3-step-14-prompts-v1 | — |
-| 15 | S-15 | Measure Luna vs Sol; model decision record | measure | P1 | Proposed | S-14, I-06 | v3-step-15-model-decision | — |
-| 16 | S-16 | Bounded tuning round (only if no model passes) | measure | P1 | Proposed | S-15 | v3-step-16-tuning-round | — |
+| 14 | S-14 | Develop and freeze prompts v1 on the dev set | measure | P1 | Proposed | S-12, S-37 | v3-step-14-prompts-v1 | — |
+| 15 | S-15 | Compare the remaining Sonnet and Opus setups on ds@v2; model decision record | measure | P1 | Proposed | S-14, I-06 | v3-step-15-model-decision | — |
+| 16 | S-16 | Bounded tuning round (only if no setup passes) | measure | P1 | Proposed | S-15 | v3-step-16-tuning-round | — |
 | 17 | S-17 | Independent review after P1 (read-only) | diagnose | P1 | Proposed | S-15 | v3-step-17-p1-review | — |
 | 18 | S-18 | App factory, middleware, database layer, migrations, backups, instance lock | build | P2 | Proposed | S-08 | v3-step-18-app-and-db | — |
 | 19 | S-19 | Accounts, sessions, CSRF, throttling | build | P2 | Proposed | S-18, I-07 | v3-step-19-auth | — |
@@ -655,13 +707,14 @@ depend on S-15, and S-24 once S-06 and IT have answered (D-26), may start; front
 | 33 | S-33 | Independent pre-pilot review (read-only) | diagnose | P4 | Proposed | S-32 | v3-step-33-pilot-review | — |
 | 34 | S-34 | Supervised pilot and audit; go or no-go | measure | P4 | Proposed | S-33, I-03, I-20, I-21 | v3-step-34-pilot | — |
 | 35 | S-35 | Cutover: v3 into main; delete RunPod resources; real-data decision; SAIP readiness | chore | P5 | Proposed | S-34, I-13 | v3-step-35-cutover | — |
-| 36 | S-36 | Bind the docs to Claude (Anthropic) as the only model provider | docs | P0 | Planned | S-02 | v3-step-36-claude-provider | — |
+| 36 | S-36 | Bind the docs to Claude (Anthropic) as the only model provider | docs | P0 | In review | S-02 | v3-step-36-claude-provider | — |
+| 37 | S-37 | Full indicative run on all 15 items; statistics; report | measure | P1 | Proposed | S-04 | v3-step-37-full-indicative-run | — |
 
 Phase exit criteria:
-- P0: tag `v2-final`; V3 docs on `v3` with the doc lint passing; deny rules active; spike verdict recorded (go, or the
-  owner's exit decision); inventory done (it stands in for a P0 review); dev project with a hard limit; S-06 questions
-  sent.
-- P1: the model decision record accepted under the pre-registered rule with [eval, live] evidence on ds@v2, or the
+- P0: tag `v2-final`; V3 docs on `v3` with the doc lint passing; deny rules active; inventory done (it stands in for a
+  P0 review); plan credit linked and a dev workspace with a spend limit (S-03); S-06 questions sent.
+- P1: the indicative evaluation reported (S-04 smoke, S-37 full run) and the setups carried to S-14 recorded; the
+  model decision record accepted under the pre-registered rule with [eval, live] evidence on ds@v2, or the
   owner's exit decision; field-contract@v1, prompts v1 and schemas v1 frozen; S-17 review findings recorded as I-rows.
 - P2: every endpoint green at [integration, stub] (the integration suite stands in for a P2 review); a copy of the real
   V2 database migrated losslessly; one live extraction through HTTP recorded.
@@ -671,29 +724,45 @@ Phase exit criteria:
   audit; go or no-go recorded. P5: `main` carries V3; RunPod resources deleted; README current.
 
 Outlines of later steps (non-binding until each gets a full spec in its spec round):
+- S-04: indicative only, on ds@v1 with its known defects flagged ("the beginning, not the basis"; owner, 2026-10-19),
+  after S-09, S-10 and S-11, because rules come first (owner, 2026-10-23; I-41): a runner and the §3.2 scorers it
+  needs, in `backend/evals/` and shared with S-12's harness (never spike-only code), call the S-11 extraction service
+  (R-22), which reaches Claude only through the S-10 adapter (R-24) and uses the S-09 images (the automatic page crop
+  that keeps the full photo when unsure; identical images for every setup); `max_tokens` 16,000 for both call types;
+  JSON only, no plain-text arm; no warm-up call. A smoke of 1 run on item04, item06 and the book among items 13–15 (no
+  abstract page; item11 optional): metadata Sonnet at effort low, medium and high and Opus at low and medium; abstract
+  Sonnet and Opus at medium and high; adaptive thinking; plus a Sonnet abstract arm with `between_tools` (3 calls)
+  that joins S-37 only if thinking clearly adds time and nothing else. The smoke measures the output speed that sets
+  the attempt timeout (§4.6) and shows the owner the crops; report [eval, live]; after it only setups clearly worse on
+  every measure are dropped; stop for the owner's approval. A paid run waits for the §3.4 Console check, in a later
+  credit cycle (I-39). Ledger: L.4 M7, MF-05.
 - S-07: package layout, exact pins and lock; settings that fail fast (env plus a committed settings file); JSON logging
   with redaction [unit]; CI backend job (Linux and Windows) and the doc-lint step.
 - S-08: port language derivation, field validation, duplicate normalization (with the blank guard), CSV export, password
   hashing, the abstract metric and normalizers, the reset script, each with its V2 tests (unchanged where the behaviour is
   unchanged; every change listed); counts match the S-05 inventory [unit]. Later steps use these ports, never re-port.
-- S-09: the §4.4 pipeline and image matrix [unit]; every eval photo normalizes under the patch limit [integration];
-  pi-heif vs pillow-heif parity on every eval photo and installation on Linux and Windows decide D-28.
+- S-09: the §4.4 pipeline (page crop with fallback) and image matrix [unit]; every eval photo normalizes within Claude's
+  image limits (2576 px, 4,784 visual tokens) [integration]; pi-heif vs pillow-heif parity on every eval photo and
+  installation on Linux and Windows decide D-28; the owner decides D-33.
 - S-10: adapter, request contract, outcome classifier, retry and deadline policy, proxy setting, price table; fault
   scenarios on a mock transport [integration, stub]; one live call per model through the adapter with a minimal
-  synthetic input [integration, live] (R-28).
+  synthetic input [integration, live] (R-28); the owner decides D-34.
 - S-11: schemas v1 as drafts (frozen in S-14), draft prompts v0, validators and flags, title composition, extraction
   service; live smoke on both models [integration, live].
 - S-12: runner with manifest check, scorers including edit burden and deletion runs, run records, rescore, report
-  [unit]; owner repairs and proofreads ground truth to ds@v2 (I-05); V2 baseline report on ds@v2 [eval] (no live calls).
+  [unit], on the S-04 runner and scorers where they exist; owner repairs and proofreads ground truth to ds@v2 (I-05);
+  V2 baseline report on ds@v2 [eval] (no live calls).
 - S-13: 10–15 new items photographed by staff (I-35); ground truth per field-contract@v1; stored in the gitignored
   `eval/holdout/` (R-10, I-13); optional PP-OCRv5 baseline (I-19). This outline is the owner checklist; Claude Code
   records the results in §3.1 and its `[DOC rN]` entry.
-- S-14: at most 4 measured iterations on all 15 items with Luna at effort low and one Sol check of the final version,
+- S-14: at most 4 measured iterations on all 15 items, each run on both models (setups chosen from the S-37 report),
   each with a run id and prompt version [eval, live]; ends by freezing prompts v1 and schemas v1.
-- S-15: the §3.4 protocol with numbers fixed in the spec; adjudication → ds@v2.1; decision record with gates and
-  selection numbers [eval, live]; timeouts recalibrated from measured p95; image token counts recorded.
-- S-16: only if no model passes: pre-registered matrix (abstract long edge 3072/4096 × verbosity × effort, optional
-  single-call arm), same gates [eval, live]; a prompt-text cause returns once to S-14; then the exit path.
+- S-15: the §3.4 protocol with numbers fixed in the spec: the Sonnet and Opus setups left after S-37, 3 runs each on
+  ds@v2 with the frozen prompts; adjudication → ds@v2.1; decision record with gates and selection numbers [eval, live];
+  timeouts recalibrated from the measured speed and p95; image token counts recorded.
+- S-16: only if no setup passes: pre-registered matrix (a tighter page crop, two-half tiling of dense abstract pages
+  with both halves in the page's one call (D-13), effort), same gates [eval, live]; a prompt-text cause returns once to
+  S-14; then the exit path (D-30).
 - S-17: a fresh, read-only Opus review of P1 code, eval artifacts and docs; findings become I-rows.
 - S-18: app factory, middleware order, error envelope, global handler, instance lock; migrations on a V2-shaped fixture
   and on a copy of the real database: row counts and JSON byte-equal, backup created, re-run no-op [integration].
@@ -714,9 +783,11 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
 - S-26: setup, login, settings, logout, password change, refresh keeps the session [browser-e2e, stub]; honesty scan of
   the built bundle [unit].
 - S-27: upload slots (desktop and 360 px), extract, honest wait with real stages, cancel, re-attach after reload; the
-  one-call test [browser-e2e, stub]; corrupt-file message in the slot; 3 live items [browser-e2e, live].
+  metadata reviewable while the abstract runs (progressive delivery, §4.13); the one-call test [browser-e2e, stub];
+  corrupt-file message in the slot; 3 live items [browser-e2e, live].
 - S-28: review with null states, flags, large photos and a tall abstract area; copy after edit; duplicate banner survives a theme change;
-  required fields; save; done; edit without a duplicate record; partial retry [browser-e2e, stub]; 3 live items.
+  required fields; Save disabled with its reason until the job ends, the abstract shown only when every page is ok
+  (§4.13); save; done; edit without a duplicate record; partial retry [browser-e2e, stub]; 3 live items.
 - S-29: records table, search, filters, detail, copy, CSV download [browser-e2e, stub]; Excel opens the CSV [manual];
   operator health and usage view with the weekly per-field correction report (§3.6).
 - S-30: eval through the HTTP API equals the service path within noise [eval, live]; holdout check if not done at S-15;
@@ -729,26 +800,34 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
 - S-34: 1–2 librarians for at least one day; items per hour, hands-on minutes, edit burden in the field, failure codes;
   the audit sample (I-21); go or no-go [manual] (pilot telemetry and audit).
 - S-35: merge or reset `main` to V3 per the owner; delete RunPod resources; decide on real data in git history.
+- S-37: indicative only (ds@v1, known defects flagged), after the owner approves the S-04 smoke report: the S-04 setups
+  not dropped (the `between_tools` arm only if it qualified), 3 runs on all 15 items in a randomised interleaved order
+  (seed recorded), through the same `backend/evals/` runner, S-11 extraction service and S-10 adapter as S-04 (R-22,
+  R-24; no spike-only code); statistics per setup and component (the §3.2 metrics, catastrophic pages, run-to-run
+  spread with the §3.4 noise margin; cost reported, never gated); report [eval, live]. Before the run the owner makes
+  the §3.4 Console check (the remaining credit at least twice the expected cost, otherwise it waits for the next credit;
+  I-39). Afterwards only setups clearly worse on every measure are dropped; the rest go to S-14 and S-15. No model
+  decision (D-31: S-15 decides).
 
 ## §7 Open-issue register
 
-Owner queue, in order: I-37 now · S-03 as the Claude Console checklist of the S-36 spec, reported before the S-36 build
-round (owner, 2026-10-19), with I-03 · the Python 3.14 install and I-36 before S-04 · S-06 visit in week 1 ·
-I-04 before S-11 · I-05 and I-35 as soon as I-04 is answered · I-19 (the RunPod volume) with I-35 · I-06 before S-15 · the
-rest when their step is Next.
+Owner queue, in order: I-37 now · the Python 3.14 install and I-36 before S-07 (the first venv) · S-06 visit in week 1
+· I-04 before S-11, which also gates S-04 and S-37 · I-05 and I-35 as soon as I-04 is answered · I-19 (the RunPod
+volume) with I-35 · the §3.4 Console check before the S-04 smoke and again before S-37, and the smoke approval (I-39)
+· I-06 before S-15 · I-03 and I-40 before S-34 · the rest when their step is Next.
 
 Types: question (owner decision), risk, bug, debt. Severity: H = before daily staff use; M = next round; L = tidy.
 Closed issues move to HISTORY as `[I-xx CLOSED]`.
 
 | ID | Type | Sev | Summary | Next action | Blocks |
 |---|---|---|---|---|---|
-| I-03 | question | H | OpenAI account: who owns and pays (pilot vs production); dev and prod projects; hard monthly limits (proposed $20 dev; P0 and P1 are expected to cost about $9 in API calls, budget $15, more if S-16 runs); alert mailbox (address kept outside the repo); key lifetime (proposed 90 days) | owner | S-03, S-34 |
+| I-03 | question | H | Anthropic account: development runs on the owner's Max-plan credit (S-03 done; limits in §4.6). Open: who owns and pays for production (pilot vs production; likely a university-owned Console organization, I-40); prod workspace, limits, alerts (recipient kept outside the repo) and key lifetime; a cost bar before the pilot (cost is report-only until then, §3.4) | owner, before S-34 | S-34 |
 | I-04 | question | H | Field contract v1: title rule; name conventions (spacing, degree suffixes, academic ranks); several supervisors; Arabic or English college and department names on English theses; required fields; maximum abstract pages and bilingual order; student ID line in the abstract header; language rule and whether `language` is needed; whether the title page is required | planning chat walks the owner through eval examples | S-11, S-13 |
 | I-05 | question | H | Ground truth to ds@v2 (owner): item01 college; the four bilingual references; conventions per field-contract@v1; title parts; per-page abstract references proofread against every image (the largest owner task) | start as soon as I-04 is answered | S-12 |
-| I-06 | question | H | Measurement: accept the abstract bar and the 2-point margin; gate numbers and noise floor; the within-margin tie-break and cost cap; the exit path if no model passes (D-02); whether metadata and abstract may use different models | owner, before S-15 | S-15 |
+| I-06 | question | H | Measurement: accept the abstract bar and the 2-point margin; gate numbers and noise floor; which exit path (a)–(d) applies if no setup passes (D-30). Decided (owner, 2026-10-19 and 2026-10-23): the tie-break, cost report-only, the split rule and the catastrophic counts (§3.4) | owner, before S-15 | S-15 |
 | I-07 | question | M | Accounts: single or multiple users; password policy (V2: 6 characters minimum); session idle and absolute expiry | owner | S-19 |
 | I-08 | question | M | Image retention after save (proposed 30 days) and on discard | owner | S-20 |
-| I-09 | question | M | Review and wait UX: processing-location wording (photos sent to OpenAI; abuse-log retention as in §4.10); a manual-entry path when extraction fails; scope of review flags; real stages on the waiting screen | owner | S-27, S-28 |
+| I-09 | question | M | Review and wait UX: processing-location wording (photos sent to Anthropic; retention as in §4.10); a manual-entry path when extraction fails; scope of review flags; real stages on the waiting screen (progressive delivery is decided, §4.13) | owner | S-27, S-28 |
 | I-10 | question | M | Records: keep V2's 13 CSV columns and export-all; re-measure the 0.90 duplicate threshold on V3 data | owner | S-23 |
 | I-11 | question | H | Pilot acceptance numbers (hands-on minutes per item, items per day, p95, floors) and the pilot-minimum list (§1.4) | owner, using S-06 timings | S-25 |
 | I-12 | question | H | Deployment model; how photos get from the phone to the tool and whose phones are used (personal or library-owned); IT and data-protection approvals; the named operator | owner with IT | S-24 |
@@ -756,287 +835,84 @@ Closed issues move to HISTORY as `[I-xx CLOSED]`.
 | I-14 | question | L | Midad: does it import MARC21 or CSV; port the disabled automation scaffold later or not; if it is ported, port 6ca4c4f (the V2 Step 5 fix; on `main`, not in `v2-final`) with it (I-01, 2026-10-16) | ask the Midad administrator (S-06) | — |
 | I-15 | question | M | IP arrangement before accepting university hosting, money or staff time; SAIP filing on the pilot-ready V3; licence inventory (GPL wheels) | owner | S-32 |
 | I-17 | question | L | Visuals: self-host the Aref Ruqaa wordmark font; fix the faint secondary-text contrast; de-decoration | owner | S-25 |
-| I-18 | question | L | Parked ideas: batch or queue UI, born-digital PDF lookup, RAG search, server sync | after the pilot | — |
+| I-18 | question | L | Parked ideas: batch or queue UI; RAG search; server sync; born-digital PDF lookup, the owner's Option B (owner, 2026-10-19 and 2026-10-23): take the abstract from the library's thesis-PDF repository, matched by title and author; PDF text extraction is unreliable for Arabic, so a later design would render the matched abstract page to an image and use the same abstract call; nothing is built now (D-29); the questions for the library come later | after the pilot | — |
 | I-19 | question | H | RunPod: the pod is stopped (owner, 2026-10-16); the volume stays until the holdout decision: delete it once it is decided whether PP-OCRv5 should transcribe the holdout for a V2 baseline (S-13) | owner, with I-35 | — |
 | I-20 | question | H | Operations: named operator; alert mailbox; drift canary schedule and where it runs; runbook owner | owner | S-34 |
 | I-21 | question | M | Pilot audit: who re-checks which sample of approved records against the photos | owner | S-34 |
-| I-22 | risk | H | OpenAI's abstract transcription falls below the V2 bar (dropped lines are the suspected GPT-6.x Arabic failure: one third-party benchmark, Sol only), with no in-plan fallback | S-04, then S-15 gates and the D-02 exit path | — |
+| I-22 | risk | H | Claude's abstract transcription falls below the V2 bar (dropped or rewritten lines), with no in-plan fallback; the only public number is third-party (`[S-36 FINDINGS]` F22: Opus 5.5, 10 real scans, one run), none for Sonnet 5.5 | S-04 and S-37 (indicative), the S-15 gates, S-16, then the D-30 exit path | — |
 | I-23 | risk | H | A broken or too-small ruler picks the wrong model, or prompts overfit the 15 items | proofread ds@v2, adjudication, 3 runs, noise margin, frozen prompts, holdout | — |
 | I-24 | risk | H | V3 never leaves the owner's Mac: deployment undecided; IT and data-protection approvals slow | S-06 in week 1; S-24 before the catalog UI | — |
 | I-25 | risk | H | The throughput goal is missed because of photo transfer, abstract proofreading and seven pastes into Midad | S-06 timings, I-11, timing telemetry | — |
 | I-26 | risk | H | Plausible-looking model errors pass review and reach Midad | large source photos, flags, correction telemetry, pilot audit | — |
-| I-27 | risk | M | The campus network, a proxy or TLS inspection blocks the backend's calls to api.openai.com even when a browser gets through, or cuts long requests (V2's pod proxy cut them at about 120 s) | S-06 item 1; proxy setting; typed PROVIDER_UNREACHABLE | — |
-| I-28 | risk | M | Model behaviour changes under the same id (it happened to gpt-6-luna on 2026-09-25) | fingerprints, drift canary, correction telemetry | — |
+| I-27 | risk | M | The campus network, a proxy or TLS inspection blocks the backend's calls to api.anthropic.com even when a browser gets through, or cuts long requests (V2's pod proxy cut them at about 120 s) | S-06 item 1; proxy setting; typed PROVIDER_UNREACHABLE | — |
+| I-28 | risk | M | Model behaviour changes under the same id through serving changes (the weights are pinned; the router, safety classifiers and sampling can change), or a retirement forces a change (at least 60 days' notice) | fingerprints, drift canary, correction telemetry | — |
 | I-29 | risk | H | Nobody operates the tool: billing, key expiry, deprecation mail, restarts, backups | I-20; health view; runbook | — |
 | I-30 | risk | H | Scope creep delays the measurement and the pilot | D-29; phase gates; §1.4 and §1.5 | — |
 | I-31 | risk | M | Tests pass on stubs while live fails; AI-written code drifts unseen | R-28 live smoke; E2E on the built SPA; CI; reviews S-17 and S-33 | — |
-| I-32 | risk | M | Continuity: personal account, IP entanglement, GPL wheels in a bundle, bus factor of one | I-03, I-15, runbook | — |
+| I-32 | risk | M | Continuity: personal account and plan credit (I-40), IP entanglement, GPL wheels in a bundle, bus factor of one | I-03, I-15, runbook | — |
 | I-33 | debt | M | V2 facts used by the plan are unverified (ledger VC list in HISTORY) | S-05 | — (S-05 resolves it) |
 | I-34 | debt | L | V2 is frozen with known defects (double extraction on interaction, traceback on a corrupt upload, false "local processing" copy, missing edit path); V3 requirements cover them; V2 is not fixed unless I-01 says so | none unless V2 is demoed | — |
 | I-35 | question | H | Holdout: size (proposed 10–15 items), who photographs it on which phones, and whether the library must approve the staff time | owner, as soon as I-04 is answered | S-13 |
-| I-36 | risk | M | The development Mac's disk is nearly full (about 3.6 GiB free; owner, 2026-10-16); the S-04 venv and spike and the S-25 frontend toolchain need space | owner: free space before S-04 and again before S-25 | — |
+| I-36 | risk | M | The development Mac's disk is nearly full (about 3.6 GiB free; owner, 2026-10-16); the backend venv (first created in S-07) and the S-25 frontend toolchain need space | owner: free space before S-07 and again before S-25 | — |
 | I-37 | risk | H | data/library.db (the real V2 records) has no off-machine copy (owner, 2026-10-16); a disk failure or a mistaken delete loses them | owner, now: copy it to a backup outside git and public file-sharing hosts (R-10) | — |
 | I-38 | debt | L | The V2 venv's console scripts (`venv/bin/pytest`, `venv/bin/streamlit`) still name the repo's old location in their first line since the move of 2026-10-16 and fail with "bad interpreter"; run V2 tools as `venv/bin/python -m <module>` (S-05 runs V2's suite this way) | none unless V2 is run | — |
+| I-39 | risk | M | The dev budget is the owner's plan credit: $100 per billing cycle, expiring at the cycle's end with no rollover, while the Console's spend counters reset on the 1st (UTC); a paid run that crosses the expiry or a limit stops mid-run (requests stop; nothing is charged) | each paid run inside one cycle; the §3.4 Console check before every paid run; the evaluation (S-04, S-37) uses a later credit cycle, not the one expiring 2026-11-06 (owner, 2026-10-23; decision 19 cancelled) | — |
+| I-40 | risk | H | The API credit belongs to the owner's personal Max plan and one linked Console organization (only support can change the link): if the plan lapses or the owner leaves, new credits stop; it cannot fund production or a university deployment | I-03 names a production payer and organization before S-34; switching is a new key plus a live smoke, no code change | S-34 |
+| I-42 | debt | L | §4.14 says respx cannot intercept httpx2; that holds only by default: `httpx2.alias_httpx()` at startup lets respx see the SDK's requests (SDK docs, verified 2026-10-23) | correct the §4.14 note in S-10, when the test transport is chosen | — |
 
 ## §8 Glossary
 
 - Item: one thesis or book being catalogued; owns its images, jobs and at most one record. Role: cover, title_page or
   abstract_page (with a page index).
-- Job: one extraction run. Component: its metadata part or abstract part. Attempt: one HTTP call to OpenAI (a row in
-  `provider_calls`); a call has at most two attempts. Outcome: the typed result of an attempt, page or component (§4.6).
+- Job: one extraction run. Component: its metadata part or abstract part. Attempt: one HTTP call to the Anthropic API (a
+  row in `provider_calls`); a call has at most two attempts. Outcome: the typed result of an attempt, page or component
+  (§4.6).
 - Record: the librarian-approved values; `extracted_json` = what the model returned (immutable); `final_json` = what the
   librarian approved.
-- Fingerprint: model requested and returned, effort, verbosity, detail, per-slot long edge and JPEG quality,
-  max_output_tokens, timeouts, prompt and schema versions with SHA-256, SDK version, service tier.
+- Fingerprint: model requested and returned, effort, thinking mode, page crop, per-slot long edge and JPEG quality,
+  max_tokens, timeouts, prompt and schema versions with SHA-256, SDK version, service tier, inference geo.
 - ds@vN, metric@vN: dataset and metric versions. Dev set: the 15 items. Holdout: new items scored only at decision points.
 - Edit burden (§3.2); drift canary (§3.6); correction telemetry: per-field differences between extracted and approved
   values, stored at save.
 - Single-flight: at most one queued or running job per item. Idempotency key: a client id that makes a repeated request return the
   same job or record.
-- Luna, Sol: gpt-6-luna, gpt-6.1-sol. Effort: `reasoning.effort`. Detail: the image `detail` parameter. Patch: the
-  32×32-pixel tile OpenAI documents for sizing patch-based models (whether Luna and Sol use it is undocumented).
+- Sonnet, Opus, Haiku, Fable: the four model ids of §4.15. Effort: `output_config.effort`. Thinking mode: the `thinking`
+  setting (adaptive; Sonnet's `between_tools`). Visual tokens: ⌈w/28⌉ × ⌈h/28⌉ per image. Setup and configuration
+  (§3.4). Indicative evaluation: the S-04 smoke and the S-37 full run on ds@v1.
 - Current truth vs target: built and verified vs planned in §4. "V2 Step N" vs "S-NN": V2 roadmap vs V3 steps.
 
 ## §9 Step specifications
 
-### S-01 — Close V2: verify the final state; owner tags v2-final
-Type: chore · Phase: P0 · Branch: none (read-only on `v2`) · Depends on: — · Decision output: I-01 answered
-
-Goal: V2 ends at a known, tagged commit, so V3 starts from a clean, recoverable base.
-Why now:
-- Observed: the record ends on 2026-09-02 at `v2` HEAD 4b243bb; the V2 Step 5 fix (6ca4c4f) reached `main` but never
-  `v2`; the required-fields work on `fix-empty-field-validation` may never have been committed; `main` holds V1 plus six
-  V2 PRs (#1–#6), #4 and #6 merged there by mistake (K-205).
-- Plausible (unverified): uncommitted work is lost when the owner switches branches to create `v3`.
-Decided (binding for this step):
-- Started with the bootstrap opener (§0); runs on `v2` under the drafts' R-01 to R-12, §4 and §6. Claude Code changes
-  nothing: no doc edit, STATUS or state change (CLAUDE.md §0). The report ends with the Handoff line "r1 · Now S-01
-  (report delivered; STATUS written in S-02) · Next S-02 · owner items due: I-19, I-01, I-16, I-02".
-- No V2 feature work or hotfix unless the owner decides otherwise in I-01. V2 stays runnable as it is.
-- The owner tags `v2-final` on the chosen commit (owner bootstrap checklist, §0). If anything is merged into `v2` after
-  the report, a short follow-up re-runs AC-2 on the new HEAD and re-takes the AC-1 line counts and SHA-256s before
-  tagging.
-Open for proposal: anything else worth recording before the tag.
-Out of scope: merging `v2` into `main`; deleting branches; any code or doc edit.
-Acceptance criteria:
-- AC-1 [static] Report: current branch; `git status`; `git stash list`; untracked files (`git ls-files --others
-  --exclude-standard`); HEAD sha and whether it contains 4b243bb (`git merge-base --is-ancestor`); commits on `v2` after
-  4b243bb (`git log --oneline 4b243bb..origin/v2`); all local and remote branches with their last commit and whether each
-  is merged into `v2`; where `fix-empty-field-validation`, `step-05-health-check-order` (6ca4c4f) and `main` stand; line
-  count and SHA-256 of CLAUDE.md and CLAUDE_V2.md, and whether CLAUDE.md contains "Failure scenarios" (VC-01, VC-23,
-  VC-24, VC-25, VC-26, VC-27).
-- AC-2 [unit] The V2 test suite on `v2` in the V2 venv (its path in the report; the V1 spec describes it). First show by
-  grep that the tests use temporary or copied databases (if any test could open data/library.db, stop before running)
-  and record the SHA-256 and modification time of data/library.db; then run `PYTHONDONTWRITEBYTECODE=1 <venv>/bin/python
-  -m pytest -q -p no:cacheprovider`: count (205 expected; 217 if the required-fields work of VC-01 is on `v2`; VC-09) and
-  failures. data/library.db and `git status --short` are unchanged afterwards, else stop (R-10).
-- AC-3 [static] For each loose end: options (merge, keep as a branch, record as abandoned) with consequences and a
-  recommendation, so the owner can answer I-01.
-Evidence to show: the report; the pytest summary.
-Rollback: nothing to undo.
-Stop conditions: uncommitted changes to tracked files or stashes exist (report and wait; to keep the work without the
-terminal: VS Code "Create Branch..." `wip-v2-<date>`, stage only the files the report lists as work to keep, commit,
-Publish Branch; for every other listed change the report says whether to discard it (Source Control → right-click →
-Discard Changes; never Stash); check out `v2` again, then re-run the S-01 prompt; untracked files are listed but do not
-stop S-01); `v2` has commits after 4b243bb that are not understood (report).
-Touches: nothing.
-STATUS · written 2026-10-16 on v3-step-02-bootstrap, from the S-01 report and its two follow-ups (carried by the S-02 prompt)
-Merged: n/a (tag v2-final at 4b243bb)
-Result: V2 ends at the annotated tag `v2-final` on 4b243bb; `v3` was created from the tag and is the default branch; `v2`
-  was then merged into `main` by PR #19 (merge commit). I-01 answered: option B.
-Evidence: - [static] `v2` = `origin/v2` = 4b243bb, clean, no stashes, no commits after 4b243bb (VC-26); 6ca4c4f only on
-  `main` and step-05-health-check-order, `v2` keeps the old health_check order (VC-25); the required-fields work was never
-  committed, lost (VC-01) — `git status`, `git stash list`, `git log 4b243bb..origin/v2`, `git branch -a --contains 6ca4c4f`
-  - [unit] V2 suite on `v2`: 205 passed (VC-09 breakdown confirmed); data/library.db SHA-256 c265d3bd144d04fd9ba214d5140bbd8352acf05c70c3b14a080c4fd59f46158d
-  and mtime 2026-08-29 16:35:39 unchanged — `PYTHONDONTWRITEBYTECODE=1 venv/bin/python -m pytest -q -p no:cacheprovider`
-  - [static] CLAUDE.md 358 lines, SHA-256 = VC-23, no "Failure scenarios" (VC-27); CLAUDE_V2.md 791 lines, SHA-256 = VC-24
-Not verified: PR states in GitHub's web UI (no gh CLI; PR refs were read with `git ls-remote`).
-Deviations from spec: branch deletion was out of scope, but the owner authorized it (I-01, 2026-10-16): fix-empty-field-validation
-  deleted; the review worktree (repaired after the repo moved out of iCloud to ~/Developer/library-tool on 2026-10-16) and its branch removed.
-Scope proof: S-01 edited no file; `git status --short` on `v2` listed only the untracked drafts folder.
-Current-truth updates: none     Rules/decisions: none     Follow-ups: closed I-01 (in S-02)
-
-### S-02 — Bootstrap the V3 docs and guardrails
-Type: docs · Phase: P0 · Branch: v3-step-02-bootstrap · Depends on: S-01, I-01, I-02 · Decision output: states of the decisions
-marked "decide at S-02"
-
-Goal: the V3 rules and plan are in the repo, load automatically, and are checked mechanically, before any V3 code.
-Why now:
-- Observed: the auto-loaded CLAUDE.md on `v2` says "No cloud APIs, ever" and lists Streamlit, qwen2.5vl:3b and Ollama as
-  "DO NOT CHANGE"; every V3 session would load rules that contradict V3.
-- Observed: V2 lost doc content twice by replacing whole files from stale copies (the Step 19 section in 3ecd15e; the
-  Step 21 STATUS in 9342ab1).
-Decided (binding for this step):
-- Started with the bootstrap opener (§0). The prompt carries S-01's report facts and the owner's I-01, I-16 and I-02
-  answers.
-- First checks: `v2-final` on origin (`git ls-remote origin 'refs/tags/v2-final*'`) is the commit chosen in S-01, and
-  `origin/v3` equals `v2-final^{commit}`; CLAUDE.md and CLAUDE_V2.md have the line counts and SHA-256s that S-01 or
-  its follow-up reported (VC-23, VC-24).
-- Ledger rows (A.1): MF-51 and PM-13 (this step); K-205 and NQ-14 (tag and default branch set by the owner, §0
-  checklist (5)–(6), checked in First checks and AC-5); OD-20 (decision states from I-02).
-- `git mv CLAUDE.md CLAUDE_V1.md` with no content change; then copy exactly the three drafts (CLAUDE.md, CLAUDE_V3.md,
-  CLAUDE_V3_HISTORY.md) into the repo with `cp` (never retype) and show `shasum -a 256` equal to the drafts. They are new
-  files on this branch, so whole-file creation is allowed (CLAUDE.md §5 item 1).
-- Then reconcile in place as r2 (`[DOC r2] S-02 reconciliation: ...`): S-01 → Done with its STATUS from the carried
-  facts ("Merged: n/a (tag v2-final at <sha7>)"); header "Now: S-02 (In progress)" and Next per §6; decision states from
-  I-02, dated with the answer; close I-01, I-02 and I-16 into HISTORY; update the §0 and §7 lines the answers settle
-  (naming, owner queue).
-- Add a 3-line banner at the top of CLAUDE_V2.md: frozen at `v2-final`, not binding for V3, see CLAUDE.md. No other
-  change to CLAUDE_V1.md or CLAUDE_V2.md.
-- `.claude/settings.json` (the owner approves the file; a guardrail against habit, not a security boundary) denies at
-  least `git` commit, push, pull, merge, rebase, reset, revert, checkout, switch, restore, clean, add, rm and
-  cherry-pick; every `git stash` form except `git stash list`; branch deletion, renaming and forcing; tag deletion and
-  option-led tag creation (`-a`, `-s`, `-m`, `-f`, `-d`, `--delete`; a bare `git tag <name>` stays forbidden by R-03
-  only, because no pattern can deny it while `git tag --list` stays allowed); and `Read(./backend/.env)`. Claude Code
-  writes the exact patterns after checking the current Claude Code permissions docs and shows which commands each
-  pattern matches.
-- Doc lint `tools/check_docs.py`, standard library only (any python3 ≥ 3.9); it reads the three docs from the current
-  directory. Conventions: KB = 1,000 bytes; an ID is `[RDSI]-` plus digits, not preceded by a letter, digit or hyphen
-  and not followed by a digit. Checks:
-  1. the three docs exist; the doc set revision (a line starting `Doc set revision: rN`) is the same in both headers and
-     equals the highest N among HISTORY lines starting `## [DOC rN]`; the last non-empty line of CLAUDE_V3.md is exactly
-     `END OF CLAUDE_V3.md`;
-  2. IDs: each R-, D-, S- and I- ID has exactly one definition: a line starting `- R-nn ` in CLAUDE.md; a table line in
-     CLAUDE_V3.md §5 or §7 whose first cell is exactly the ID (`| D-nn |`, `| I-nn |`), or a §6 index line whose second
-     cell is exactly the ID (`| n | S-nn |`); or a HISTORY line starting `## [I-nn CLOSED]` (an issue is a §7 row or
-     closed, never both). A definition whose text after the ID starts with `RETIRED →` is a tombstone: the ID stays
-     defined and is never reused. `[S-nn RECORD]` archives a spec and is not a definition. Every ID cited in any of the three files is defined; each D row has a `## [D-nn]` heading
-     in HISTORY; each S row in state Planned, In progress, In review or Done has a `### S-nn` section in §9 or a
-     `## [S-nn RECORD]` heading (an owner step may keep its `- S-nn:` outline as its checklist instead); each Proposed S
-     row has a `- S-nn:` outline line in §6;
-  3. step and decision states come from the §6 and §5 vocabularies (an Accepted state carries a date); the header's Now
-     and its state match §6; Next is the lowest-# step other than Now that is Proposed or Planned and not of type owner;
-  4. every Done step whose spec is still in §9 has a STATUS (from "STATUS ·" to the next heading) whose "Merged:" value
-     does not start with "—" and which has a "Not verified:" line; neither its Merged: nor its Result: line says
-     "pending merge" or "not started"; at most 15 non-blank lines, not counting lines that start with "Later evidence" or
-     "Correction" and their indented continuation lines; §9 holds at most two Done specs;
-  5. against a base (`--base <ref>`, default `git merge-base HEAD origin/v3`, used in CI; `--base-dir <folder>` in tests;
-     both feed the same comparison): if a doc is absent at the base or the base CLAUDE.md has no "Doc set revision" line,
-     print "bootstrap" and skip this item; otherwise the base HISTORY is a byte prefix of the working HISTORY, every ID
-     defined in any base file is defined in some working file (closing an issue or archiving a spec passes), and if any
-     of the three files changed, the revision went up;
-  6. failures: `(?<![A-Za-z0-9])sk-[A-Za-z0-9_-]{20,}`; a case-insensitive `api_key` set with `=` or `:` to a quoted
-     value not starting with `<`; a host name made of a subdomain plus one of the suffixes proxy.runpod.net,
-     trycloudflare.com, ngrok.io, ngrok.app, ngrok-free.app, loca.lt (the bare suffixes in this line pass); IPv4
-     addresses with a port, except 127.0.0.1. Warnings, which never fail: URL hosts
-     outside the "Documentation domains" line of HISTORY `[DOC r1]` and api.openai.com;
-  7. budgets: CLAUDE.md ≤ 200 lines and ≤ 20 KB; CLAUDE_V3.md warns above 115 KB and fails above 135 KB; lines ≤ 220
-     Unicode characters in CLAUDE_V3.md and HISTORY outside tables and code blocks.
-- Auto memory: list Claude Code's auto-memory notes for this repository; propose deleting or marking [V2-only] notes
-  about RunPod, Ollama, Streamlit and PP-OCRv5; apply the deletions the owner approves.
-Open for proposal: lint design and messages; extra checks; anything in the drafts that conflicts with itself or the repo.
-Out of scope: code outside `tools/`; V2 files beyond the banner; README (S-31).
-Acceptance criteria:
-- AC-1 [static] Before the owner stages anything, `git status --short` shows exactly `R  CLAUDE.md -> CLAUDE_V1.md`,
-  ` M CLAUDE_V2.md` (+3 lines), `?? .claude/` (or `?? .claude/settings.json` if a file under `.claude/` is already
-  tracked), `?? CLAUDE.md`, `?? CLAUDE_V3.md`, `?? CLAUDE_V3_HISTORY.md` and `?? tools/`, plus only untracked entries
-  already listed in S-01's report; `git status --short -uall .claude tools` lists only `.claude/settings.json`, files
-  under `tools/` and `.claude/` entries already listed in S-01's report (the PR will show CLAUDE.md rewritten and
-  CLAUDE_V1.md new; `git log --follow` keeps the V1 history).
-- AC-2 [static] One diff per doc against its draft, captured before the S-02 STATUS is written, shows only the
-  reconciliation edits.
-- AC-3 [static] The doc lint passes; a copy of the working docs in a folder under `tools/`, linted from that folder with
-  `--base-dir <drafts>` (so only the seeded fault differs), fails with the expected item for each of five seeded faults:
-  a deleted definition (items 2 and 5), a dangling reference (2), an edited HISTORY entry (5), a forbidden pattern (6),
-  an ID removed with all its citations (5); no repository or commit is created; the copy is then deleted.
-- AC-4 [static] A general-purpose subagent (fresh context; CLAUDE.md loaded) given only "Read CLAUDE.md and CLAUDE_V3.md
-  fully — expect r2" states, without reading code or HISTORY: the current step and its acceptance criteria; the binding
-  IDs for it; what must not be re-proposed; the open High issues; how to run the doc lint. Its answer is in the report.
-- AC-5 [static] `git remote show origin` shows HEAD branch `v3`; `git commit --dry-run -m test` is refused by the deny
-  rule (if it is not refused, the owner restarts Claude Code in the repo and AC-5 is re-run in a follow-up prompt;
-  R-03 allows this dry run, which creates no commit); the approved auto-memory deletions are applied.
-Evidence to show: the diffs; checksums; lint output (pass and seeded failures); the subagent's answer.
-Rollback: revert the PR; `v2-final` is untouched.
-Stop conditions: CLAUDE.md or CLAUDE_V2.md on the branch differs from what S-01 or its follow-up reported (VC-23,
-VC-24), report before `git mv`; a draft conflicts with itself or the repo: list it as a proposed I-row and continue, unless it changes an
-action of this step (then stop); the lint would need a dependency, stop.
-Touches: root docs, `.claude/settings.json`, `tools/`; outside the repo, only the auto-memory notes the owner approved
-for deletion or marking. Must not touch: anything else. R-12 does not apply to the copies.
-STATUS · written 2026-10-16 on v3-step-02-bootstrap; updated 2026-10-17 (AC-5 completed)
-Merged: PR #20 · c6e5b73 · 2026-10-17
-Result: The V3 rules, plan and records are in the repo at r2 and load automatically; a stdlib doc lint checks them; deny rules guard git habits.
-Evidence: - [static] AC-1 `git status --short`: `R  CLAUDE.md -> CLAUDE_V1.md`, ` M CLAUDE_V2.md` (+3 lines), `??` .claude/, CLAUDE.md,
-  CLAUDE_V3.md, CLAUDE_V3_HISTORY.md, tools/ and nothing else; drafts copied with `cp`, `shasum -a 256` equal; v3-drafts/ deleted
-  - [static] AC-2 one diff per doc against its draft, taken before this STATUS: only the [DOC r2] reconciliation edits
-  - [static] AC-3 `python3 tools/check_docs.py` (python 3.9.6) → PASS, r2, 134 IDs, item 5 "bootstrap"; a copy under tools/ linted
-  with `--base-dir` the drafts failed the five seeded faults in items 2+5, 2, 5, 6 and 5 as expected; copy deleted; no repo or commit
-  - [static] AC-4 a fresh subagent named Now S-02 and its ACs, the binding IDs, the rejected alternatives, the 17 open H issues and the
-  lint command · AC-5 `git remote show origin` → HEAD branch v3; `git commit --dry-run -m test` refused by the deny rule; the approved auto-memory deletions applied (5 files)
-Not verified: `Read(./backend/.env)` not exercised (no such file; R-11).
-Deviations from spec: drafts in the repo (v3-drafts/, owner), deleted after AC-2/AC-3; extra deny patterns; R-12: ~673 changed lines (lint 466), owner-accepted
-Scope proof: `git status --short` → the AC-1 list; untouched: V2 runtime, eval/, CLAUDE_V1.md content (SHA-256 = VC-23)
-Current-truth updates: none (CLAUDE.md §7 and CLAUDE_V3 §4.2 already name tools/check_docs.py and .claude/settings.json)
-Rules/decisions: R-10 exception; D-03, D-04, D-05 clauses; 16 D states (I-02)     Follow-ups: opened I-36, I-37, I-38 · closed I-01, I-02, I-16
-
-### S-03 — OpenAI account, dev project, key and limits (owner)
+### S-03 — Claude Console: plan credit, dev workspace, key and limits (owner)
 Type: owner · Phase: P0 · Branch: — · Depends on: I-03 · Decision output: I-03 (dev part) answered
 
-Goal: a dedicated, budget-capped OpenAI project and key exist, so the spike and the evaluation run safely.
-Checklist (owner, in the browser):
-1. An OpenAI Platform organization with billing; buy at least $5 of credit (Build tier; GPT-6 models are not available on
-   the Free tier).
-2. A project for development and evaluation with a hard monthly spend limit (Project settings → Limits → Spend;
-   "Enforce a hard limit" on; proposed $20) and alerts at 50% and 80% to a mailbox you read.
-3. A project API key with an expiry date (proposed 90 days); note the date for `OPENAI_KEY_EXPIRES`. Keep the key in a
-   password manager until S-04 asks for it; never paste it into a chat, a prompt or a document.
-4. Later, before the pilot: a separate production project with its own key, limit and alerts (I-03).
-Done when: the owner confirms items 1–3 to the planning chat; Claude Code records the result (never the key) at its next
-doc edit.
-
-### S-04 — Abstract feasibility spike (indicative)
-Type: measure · Phase: P0 · Branch: v3-step-04-feasibility-spike · Depends on: S-02, S-03, S-36 · Decision output: go, gray or stop
-
-Goal: learn cheaply, before the ground-truth and build work, whether OpenAI can transcribe this library's Arabic abstract
-pages verbatim, and collect the live facts the adapter needs.
-Why now:
-- Observed: V2 moved the abstract off vision-language models because they rewrote, translated, summarised or looped (V2
-  Steps 10, 18, 20); D-02 puts it back on OpenAI.
-- Observed (third party, 2026-10-07): the only readable public GPT-6.x Arabic OCR comparison found is gpt-6.1-sol at 4.3%
-  CER on 10 pages (8 scans, 2 phone photos; called through OpenRouter, effort low, no `detail`; word recall 0.81–0.87 on 4
-  of 10 pages). A vendor benchmark (2026-10-06) also scores "GPT Astra" and charts Sol and Luna scores that could not be
-  read; no readable number was found for gpt-6-luna.
-Decided (binding for this step):
-- Prerequisite (owner, before the prompt): install Python 3.14 with the python.org macOS installer.
-- Ledger rows (A.1): L.4 M7 (per-page edits measured in AC-1); MF-05 (the spike precedes field-contract@v1 by design and
-  is indicative only).
-- Order: (1) `.gitignore` entries for `backend/.venv`, `backend/.env`, `backend/var/`, `eval/runs/*/raw/`, `eval/holdout/`;
-  `backend/.env.example` (names only); the venv; show `git check-ignore -v backend/.env`; (2) stop with "Owner action: in
-  VS Code copy backend/.env.example to backend/.env, paste the key, save, then reply 'key added'"; (3) live calls. Never
-  read or print backend/.env (R-11).
-- Inputs: the single Arabic abstract pages of items 02, 03, 04 and 10 (V2 PP-OCRv5 accuracy 95.1, 92.7, 80.5, 92.2;
-  mean 90.1%; abstract_acc@v1 on ds@v1); the English abstract page of item 11; cover and title page of items 02 and 13
-  for one metadata call each. The run folder lists the files used; if item10 holds more than one abstract image, use
-  the Arabic page and report the others (VC-19).
-- gpt-6-luna and gpt-6.1-sol at effort low, two runs each (plus one Sol run at medium if Sol at low lands in the gray
-  zone); images prepared as in §4.4 with pi-heif 1.4.0 (pillow-heif if pi-heif fails to install or decode); the request
-  contract of §4.5 with `max_output_tokens` 25,000; schema AbstractPageV1 and a draft MetadataV1; read only `output_parsed`.
-- Score with V2's metric copied unchanged into the spike folder (provenance header; R-25 forbids importing V2 runtime);
-  word recall and deletion runs as defined in §3.2. Redact error bodies before writing them.
-- Code in `backend/spikes/s04/` (script, README, `requirements.txt` with == pins; lockfile tooling is chosen in S-07).
-  Scores, usage and latency go to `eval/runs/spike-s04-<date>/`; raw outputs to its gitignored `raw/` folder (R-10).
-- Budget: under $2 in total (expected; Sol dominates). Stop at $3.
-Open for proposal: script structure; extra checks that cost almost nothing.
-Out of scope: product modules (settings, adapter, pipeline); prompt tuning beyond one sensible prompt per call type; any
-model decision (D-06 needs S-15).
-Acceptance criteria:
-- AC-1 [eval, live] Per page, model and run: abstract_acc@v1, word recall, longest deletion run, output length vs
-  reference, page_status, signs of translation, summary or repetition, latency, tokens (input, cached, cache write,
-  output, reasoning) and cost, next to the V2 score. Labelled indicative: 4 Arabic pages, 2 runs, ds@v1.
-- AC-2 [integration, live] Live facts for both models: structured output with images works; `detail="original"` accepted;
-  `response.model` and `service_tier` returned; whether `text.verbosity` is accepted on an abstract call;
-  `cache_write_tokens` with default caching vs explicit mode without breakpoints; billed image tokens per image size;
-  exact codes of any 4xx; whether each model page carries a preview label.
-- AC-3 [static] Verdict per model on the mean over runs of the 4 Arabic pages: go if ≥ 88.1% (V2 on the same pages − 2.0)
-  and no catastrophic page (§3.4 G-A list, deletion runs included); gray if ≥ 85.0% and < 88.1% (continue only after the
-  owner reviews the per-page diffs and records the D-02 exit path); stop if < 85.0% or any catastrophic page. At least one go
-  → continue; otherwise the owner decides before more P1 work.
-- AC-4 [static] Total spend from the usage fields × the §4.15 prices; the owner's dashboard figure, if given later, is
-  recorded as later evidence.
-Evidence to show: the results table; the live-facts table; total cost; scope proof (Appendix A.2).
-Rollback: delete `backend/spikes/s04/` and the run folder; nothing depends on them.
-Stop conditions: an error class not listed in §4.6 appears, report; spend passes $3, stop; a model is not available to the
-project, stop.
-Touches: `backend/` (new), `.gitignore`, `eval/runs/`. Must not touch: the V2 runtime, `eval/item*/`.
+Goal: the owner's plan credit funds a budget-capped Console workspace and key, so the evaluation runs safely.
+Checklist (owner, in the browser; `[S-36 FINDINGS]` S03-1 to S03-4):
+1. Link the Max plan's monthly API credit to one Console organization (claude.ai → Settings → Billing → API credits; only
+   support can change the link later); check Console → Billing → Promotional credits for the amount and expiry date. Buy
+   no credits and leave auto-reload off, so a used-up credit stops requests instead of charging (R-19).
+2. A workspace for development and evaluation (not the default workspace: it cannot take a spend limit) with a monthly
+   spend limit, and spend alerts to a mailbox you read if the Console offers them (address kept outside the repo).
+3. An API key scoped to that workspace with an expiration (fixed at creation); note the date for the key-expiry
+   setting. Keep the key in a password manager; never paste it into a chat, prompt, document, shell profile or terminal
+   (R-11).
+4. Later, before the pilot: a production payer with its own organization or workspace, key, limit and alerts (I-03,
+   I-40).
+Done when: the owner reports items 1–3 (never the key); Claude Code records them at its next doc edit.
+STATUS · written 2026-10-23 on v3-step-36-claude-provider, from the owner's report (owner, 2026-10-23)
+Merged: n/a (owner step)
+Result: The owner's plan credit funds a Console organization with a dev workspace, spend limits and one workspace key;
+  with no payment method on file, use beyond the credit stops instead of being charged.
+Evidence: - [manual] owner, 2026-10-23: credit linked ($100, granted 2026-10-17, expires 2026-11-06 UTC, no rollover);
+  organization on the Start tier; no payment method, no purchased credits, auto-reload off; workspace `library-tool-dev`
+  with a $80 monthly spend limit; organization spend limit $90; spend counters reset on the 1st (UTC); one personal key
+  scoped to that workspace, expiring 2027-01-19, kept in the owner's password manager
+Not verified: Claude Code saw no Console page and no key (R-11); item 4 is open (I-03, I-40).
+Deviations from spec: none
+Scope proof: owner step; no repository change
+Current-truth updates: §4.6 (cost guards), §7 I-03 and I-39
+Rules/decisions: none     Follow-ups: opened I-39 and I-40 (in S-36)
+Later evidence (r4, 2026-10-23): spend alerts are set on the organization at $45 and $72 (owner, 2026-10-23).
 
 ### S-05 — Inventory the V2 code for porting (read-only)
 Type: diagnose · Phase: P0 · Branch: v3-step-05-v2-inventory · Depends on: S-02 · Decision output: none
@@ -1071,15 +947,16 @@ Type: owner · Phase: P0 · Branch: — · Depends on: — · Decision output: i
 
 Goal: the facts that can stall deployment for weeks are known early, before the deployment decision.
 Checklist (one visit of about an hour, plus three messages):
-1. Network: on a library PC, open https://api.openai.com/v1/models in Edge or Chrome. A JSON error about a missing API key
-   means the API is reachable; a block page, certificate warning or timeout means it is blocked. Click the padlock and
-   note the certificate issuer (not a public authority → TLS inspection). Note whether the browser uses a proxy (Windows
-   Settings → Network → Proxy) and any PAC address. If Command Prompt is available, run
-   `curl.exe -sS https://api.openai.com/v1/models`. If a central server is a candidate, repeat these checks on it.
+1. Network: on a library PC, open https://api.anthropic.com/v1/models in Edge or Chrome. A JSON error (for example about
+   a missing API key) means the API is reachable; a block page, certificate warning or timeout means it is blocked.
+   Click the padlock and note the certificate issuer (not a public authority → TLS inspection). Note whether the browser
+   uses a proxy (Windows Settings → Network → Proxy) and any PAC address. If Command Prompt is available, run
+   `curl.exe -sS https://api.anthropic.com/v1/models`. If a central server is a candidate, repeat these checks on it. If
+   this check was done before 2026-10-23 against the previous provider's host, repeat it.
 2. Publicity: for 5 eval theses, check what the library website shows (author, supervisor, abstract; any student ID).
-3. Approval: send IT or data governance a short description (what is sent, to whom, processed by OpenAI outside Saudi
-   Arabia, `store=false`, abuse-monitoring retention as in §4.10, not used for training) and ask whether a pilot is
-   allowed and which approval it needs.
+3. Approval: send IT or data governance a short description (what is sent, to whom, processed by Anthropic outside
+   Saudi Arabia, deleted within 30 days (flagged content kept up to 2 years, §4.10), not used for training by default)
+   and ask whether a pilot is allowed and which approval it needs.
 4. Capture: watch a librarian photograph 3 items on their own phone and move the photos to a library PC; time each step;
    note the phone model, file format and size, and the transfer method.
 5. Throughput baseline: time one fully manual Midad entry; time the review, proofreading and pasting of 2 saved V2
@@ -1094,51 +971,48 @@ Done when: answers, or "asked, waiting", are given to the planning chat; Claude 
 (people by role, never by name: R-10) and questions in their I-rows at its next doc edit.
 
 ### S-36 — Bind the docs to Claude (Anthropic) as the only model provider
-Type: docs · Phase: P0 · Branch: v3-step-36-claude-provider · Depends on: S-02 · Decision output: the new D-rows B1–B5 of
-HISTORY `[S-36 FINDINGS]` part B (they supersede D-02, D-06, D-12, D-15, D-16 and D-17)
+Type: docs · Phase: P0 · Branch: v3-step-36-claude-provider · Depends on: S-02 · Decision output: D-30 to D-34 (they
+supersede D-02, D-06, D-12, D-15, D-16 and D-17)
 
-Goal: after S-36 the docs bind Claude (Anthropic) everywhere: provider, models, request contract, image limits, errors,
-costs and the owner's Console setup; no binding text still requires OpenAI.
+Goal: after S-36 the docs bind Claude (Anthropic) everywhere: provider, the models compared, request contract, image
+limits, errors, costs and the owner's Console setup; no binding text still requires OpenAI; S-04's evaluation design
+waits for its own spec round.
 Why now:
-- Observed: the owner switched the model provider from OpenAI to Claude and dropped the model comparison (owner,
-  2026-10-19, explicit; decisions a–g in `[DOC r3]`); D-02's revisit trigger "the owner asks" fired (R-08).
+- Observed: the owner switched the model provider from OpenAI to Claude (owner, 2026-10-19, explicit; `[DOC r3]`
+  decision a); D-02's revisit trigger "the owner asks" fired (R-08). The owner then answered the spec-round questions and
+  replaced `[DOC r3]` decisions c and d: Sonnet 5.5 and Opus 5.5 are compared by numbers (owner, 2026-10-19 and
+  2026-10-23; `[DOC r4]`).
 - Observed: 95 lines in CLAUDE.md (6) and CLAUDE_V3.md (89) name OpenAI, its models, API, parameters or prices (AC-2
-  grep at r3; impact map, `[S-36 FINDINGS]` part A); S-03 and S-04, the next steps, would follow them as written.
+  grep at r3; impact map, `[S-36 FINDINGS]` part A); S-04, the next step, would follow them as written.
 - Observed (third party, results 2026-10-07; part C, F22): the only public Claude number on Arabic printed pages is
-  Opus 5.5 on 10 real scans, one run (CER 2.8% normalized, 6.6% raw); there is none for Sonnet 5.5, the default.
+  Opus 5.5 on 10 real scans, one run (CER 2.8% normalized, 6.6% raw); there is none for Sonnet 5.5.
 Decided (binding for this step):
-- The owner decisions a–g of `[DOC r3]`. Prerequisite (owner, before the build round): S-03 done as the Console checklist
-  of part A (rows S03-1 to S03-4) and its results reported; the build prompt carries them and the owner's answers to the
-  questions of the spec-round report (B3–B5 acceptance, R-12, fallbacks, key names, the D-13 trigger).
-- Supersede, never rewrite: D-02 (by B1), D-06 (by B2), D-12 and D-16 (by B3), D-15 (by B4) and D-17 (by B5) become
-  Superseded; B1–B5 get the next free D numbers in that order (30 at r3) and `## [D-nn]` records with Supersedes lines.
-  Every Rejected item of a superseded row reappears in its successor (Surya OCR 2: never re-propose), except items about
-  OpenAI models and APIs, which `[DOC rN]` lists as moot under B1 (the superseded row keeps them). D-05, D-10, D-13,
-  D-18 and D-24 get the wording edits of part A; D-25's row stays and `[DOC rN]` records that the screen, selection and
-  tie-break of its record no longer apply (B2).
-- Exit path (B1; replaces D-02's, chosen before S-15 in I-06): (a) the abstract labelled a draft to proofread;
-  (b) claude-opus-5-5 or claude-fable-5-1 for the abstract only, the owner accepting the cost explicitly; (c) metadata
-  only, with manual abstract entry; (d) reopen the provider decision (OpenAI as the alternative). Rejected: a
-  cross-provider comparison and a multi-model selection run (owner, 2026-10-19); Gemini (owner, 2026-10-10); PP-OCRv5
-  for the abstract; Surya OCR 2 (owner: never re-propose).
-- CLAUDE.md: R-11, R-14, R-19, R-24, R-25, R-32 and the §4 live/stub row as in part A. R-11 adds: the key is never
-  exported in a shell profile or a terminal session, only placed in backend/.env (or the OS keyring) and loaded by the
-  app at runtime; Claude Code would use an `ANTHROPIC_API_KEY` from its environment instead of the owner's subscription
-  once approved, and the plan's API credits do not cover Claude Code (F18, F21).
-- CLAUDE_V3: every part A row is applied, or listed in `[DOC rN]` with the reason it deviates. External facts come only
-  from part C (verified 2026-10-19); a fact added later is verified on Anthropic's pages and dated; unverified stays marked.
-- Two new I-rows (part A, N1 and N2): the credit expires each billing cycle with no rollover; the credit belongs to the
-  owner's personal plan (continuity; production needs another payer, I-03).
-- Doc lint item 6: api.anthropic.com is always allowed next to api.openai.com; the "Documentation domains" lines of every
-  `[DOC rN]` entry are read, so `[DOC r3]` adds hosts without editing `[DOC r1]`; the warning for a missing line names
-  all entries. The S-02 spec keeps its text (Done).
-- Kickoff of the build round: the lint warns on size after this spec, so CLAUDE.md §5 item 12 compacts (S-01 first).
-- Ledger rows: none names S-36; rows homed to the superseded D-rows keep their homes, and `[DOC rN]` records that those
-  homes resolve through B1–B5 and that class RE-VALIDATE now means re-measure with Claude.
-Open for proposal: wording; anything part A missed; provider-neutral setting names (`PROVIDER_API_KEY` and siblings, so
-no environment ever holds an `ANTHROPIC_API_KEY`); how §3.4 keeps a noise margin once selection is gone.
-Out of scope: code, prompts, schemas, the eval set, `.claude/settings.json`; edits to HISTORY entries other than new ones;
-Done specs (S-01, S-02); any model call.
+- The owner decisions a, b, e, f and g of `[DOC r3]` and those of `[DOC r4]` (2026-10-19; 1–23 of 2026-10-23), which
+  replace c and d. S-03 is done (owner, 2026-10-23; results in its STATUS).
+- Decision rows: D-30 (supersedes D-02) and D-31 (supersedes D-06), Accepted; D-32 (supersedes D-12 and D-16),
+  Accepted (decision 1); D-33 (supersedes D-15) and D-34 (supersedes D-17), Proposed (decide at S-09 and at S-10).
+  Each has a `## [D-nn]` record with a Supersedes line; superseded rows keep their text and read "Superseded (by
+  D-nn)". Every Rejected item of a superseded row reappears in its successor (Surya OCR 2: never re-propose), except
+  items about OpenAI models and APIs, which `[DOC r4]` lists as moot under D-30. D-30's exit path (a)–(d) is in its
+  row, (b) now claude-fable-5-1 only and (d) reopening the provider decision; server-side fallbacks join its Rejected
+  list (decision 3). Wording edits: D-05, D-10, D-13 (trigger, decision 5), D-18, D-24 and the lock-in table; D-25's
+  row stays (its record's screen, selection and tie-break are replaced by D-31 and §3.4).
+- CLAUDE.md: R-11 (decision 4), R-14, R-19 (cites D-34), R-24, R-25, R-32 and the §4 live/stub row.
+- CLAUDE_V3: every part A row applied as adjusted by the decisions, or listed in `[DOC r4]` with its reason; §3.4 the
+  S-15 rule (decisions 6–10), cost report-only and the catastrophic counts (8); §4.4 the page crop (15) and a
+  script-mismatch rule that never hides a bilingual thesis's second-language page; §4.5 the D-32 contract; §4.6 the
+  timeout rule (20); §4.13, S-27 and S-28 progressive delivery (12); S-04 back to Proposed with an outline and its §9
+  spec removed; S-37 added; S-14 to S-16 per the decisions; I-03, I-06, I-09, I-18 (13), I-22, I-27, I-28 and I-32
+  updated, I-39, I-40 and I-42 added, I-41 added and closed (S-04 after S-09 to S-11, owner, 2026-10-23); S-06 items 1
+  and 3. External facts come from part C or are verified on Anthropic's
+  pages and dated in `[DOC r4]`; unverified stays marked.
+- Doc lint item 6: api.anthropic.com always allowed next to api.openai.com; every `[DOC rN]` entry's "Documentation
+  domains" line read; the missing-line warning names all entries. The S-02 spec keeps its text (Done).
+- Kickoff: the size warning compacts §9 (CLAUDE.md §5 item 12; S-01 first). Ledger rows: none names S-36; rows homed to
+  the superseded D-rows resolve through D-30 to D-34, and class RE-VALIDATE now means re-measure with Claude.
+Open for proposal: wording; anything part A missed; the minimal script-mismatch rule; the exact catastrophic counts.
+Out of scope: code, prompts, schemas, the eval set, `.claude/settings.json`; S-04's evaluation design (its own spec
+round); edits to HISTORY entries other than new ones; Done specs; any model call.
 Acceptance criteria:
 - AC-1 [static] `python3 tools/check_docs.py` passes with no item 6 warning for a host on any "Documentation domains"
   line; seeded copies under tools/ (deleted afterwards) show: a host listed only in a later `[DOC rN]` line → no warning;
@@ -1147,11 +1021,11 @@ Acceptance criteria:
   verbosity|patch|reasoning\.effort|max_output_tokens|output_parsed|X-Client|cache_write' CLAUDE.md CLAUDE_V3.md` (one
   pattern; the owner's list plus the upper-case and parameter names it misses): every remaining hit is history (a
   Superseded row, a Done spec, exit option (d), a rejected alternative) or is listed in the report with its reason.
-- AC-3 [static] Each superseded row reads "Superseded (by D-nn)"; each B row has a HISTORY record whose Supersedes line
-  names its predecessors; every Rejected item of a predecessor appears in its successor or in the moot list.
-- AC-4 [static] A fresh general-purpose subagent given only "Read CLAUDE.md and CLAUDE_V3.md fully — expect r<N>" (N =
-  the build round's revision) names the provider, the default and escalation models, what S-03 and S-04 do, and finds no
-  instruction that still requires OpenAI; its answer is in the report.
+- AC-3 [static] Each superseded row reads "Superseded (by D-nn)"; each new D row has a HISTORY record whose Supersedes
+  line names its predecessors; every Rejected item of a predecessor appears in its successor or in the moot list.
+- AC-4 [static] A fresh general-purpose subagent given only "Read CLAUDE.md and CLAUDE_V3.md fully — expect r4" names
+  the provider, the models compared, what S-03, S-04 and S-37 do, and finds no instruction that still requires OpenAI;
+  its answer is in the report.
 - AC-5 [static] Changed lines per file against R-12, with the archival moves counted apart.
 Evidence to show: the diffs; lint output with the seeded results; the grep with reasons; the subagent's answer.
 Rollback: revert the PR (docs and the lint only).
@@ -1159,6 +1033,21 @@ Stop conditions: an official page now contradicts a part C fact that a decision 
 needs code, a dependency or a model call; the S-03 results are missing or contradict the checklist.
 Touches: CLAUDE.md, CLAUDE_V3.md, CLAUDE_V3_HISTORY.md, tools/check_docs.py and its seeded test copies (deleted after
 AC-1). Must not touch: everything else.
+STATUS · written 2026-10-23 on v3-step-36-claude-provider
+Merged: — (filled at the next kickoff)
+Result: The docs bind Claude (Anthropic) as the only provider, with Sonnet 5.5 and Opus 5.5 compared by numbers
+  (D-30 to D-34); no binding text requires OpenAI; S-04 follows S-09 to S-11 and its own spec round, then S-37.
+Evidence: - [static] AC-1 `python3 tools/check_docs.py` → PASS (r4, 145 IDs, 0 failures); seeds under tools/ (deleted):
+  later-entry host and api.anthropic.com no warning, unlisted host 1 warning, synthetic sk-ant- string FAIL in item 6
+  - [static] AC-2 the r3 grep: CLAUDE.md 0 hits; CLAUDE_V3.md 25 lines, each history or listed with its reason
+  - [static] AC-3 six rows "Superseded (by D-nn)"; D-30 to D-34 records name their predecessors; Rejected carried or moot
+  - [static] AC-4 fresh subagent, re-run after the follow-up: Claude; Sonnet vs Opus; S-03; S-04 after S-11; S-37; no OpenAI rule
+  - [static] AC-5 1052 changed lines outside the archival moves (169 and 174 apart); deleted outside targeted blocks: 0
+Not verified: Console facts (owner's report); `[DOC r4]`'s unverified facts; AC-4's harness preloaded the r3 CLAUDE.md
+Deviations from spec: R-12 exceeded, an owner exception (2026-10-23) as in S-02; anthropic 2.x line; S-04 after S-11
+Scope proof: `git status --short` → M CLAUDE.md, CLAUDE_V3.md, CLAUDE_V3_HISTORY.md, tools/check_docs.py; nothing else
+Current-truth updates: §4.6, §4.15     Rules/decisions: R-11, R-14, R-19, R-24, R-25, R-32; D-30 to D-34 added, six
+  superseded     Follow-ups: opened I-39, I-40, I-42 · closed I-41
 
 ## Appendix A — Templates
 
@@ -1204,8 +1093,8 @@ A.3 Measurement pre-registration checklist (filled in the spec of every measure 
 versions; configurations and run counts; run order and seed; metric versions and normalizations; which fields each gate
 pools (composed title? language?); how null truths count; denominators (item-runs or field-runs); "pooled" definitions;
 how suspect, infrastructure, configuration and billing outcomes are counted; noise margin and tie-break; gate
-thresholds; stop and abort rules; budget, headroom and key expiry (the owner's dashboard check); the price table
-re-read from OpenAI's pricing page (date); what is reported but not gated.
+thresholds; stop and abort rules; budget, the owner's Console check (credit balance and expiry, workspace spend-limit
+headroom, key expiry); the price table re-read from Anthropic's pricing page (date); what is reported but not gated.
 
 A.4 Issue row: `| I-xx | question|risk|bug|debt | H|M|L | summary | next action | blocks |`. Every finding from Claude Code,
 the planning chat, a review or the owner gets an I-row or a "dismissed: <finding> — <reason>" line in a `[DOC rN]` entry.
