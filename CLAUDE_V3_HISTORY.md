@@ -1859,3 +1859,321 @@ of 2026-10-23 (spend the current credit before it expires) is cancelled; the eva
   is S-04 while its dependencies are open (above); per-page scoring on ds@v1, whose references are one string per item
   and one language on the bilingual items, is for the S-04 spec round; S-04's branch slug still says "spike".
 - Size at the end of the follow-up: CLAUDE_V3.md 116,987 bytes (the item 7 warning above stands).
+
+## [S-03 RECORD] 2026-10-24 — archived verbatim from CLAUDE_V3 §9 at the S-05 build kickoff (r5)
+
+### S-03 — Claude Console: plan credit, dev workspace, key and limits (owner)
+Type: owner · Phase: P0 · Branch: — · Depends on: I-03 · Decision output: I-03 (dev part) answered
+
+Goal: the owner's plan credit funds a budget-capped Console workspace and key, so the evaluation runs safely.
+Checklist (owner, in the browser; `[S-36 FINDINGS]` S03-1 to S03-4):
+1. Link the Max plan's monthly API credit to one Console organization (claude.ai → Settings → Billing → API credits; only
+   support can change the link later); check Console → Billing → Promotional credits for the amount and expiry date. Buy
+   no credits and leave auto-reload off, so a used-up credit stops requests instead of charging (R-19).
+2. A workspace for development and evaluation (not the default workspace: it cannot take a spend limit) with a monthly
+   spend limit, and spend alerts to a mailbox you read if the Console offers them (address kept outside the repo).
+3. An API key scoped to that workspace with an expiration (fixed at creation); note the date for the key-expiry
+   setting. Keep the key in a password manager; never paste it into a chat, prompt, document, shell profile or terminal
+   (R-11).
+4. Later, before the pilot: a production payer with its own organization or workspace, key, limit and alerts (I-03,
+   I-40).
+Done when: the owner reports items 1–3 (never the key); Claude Code records them at its next doc edit.
+STATUS · written 2026-10-23 on v3-step-36-claude-provider, from the owner's report (owner, 2026-10-23)
+Merged: n/a (owner step)
+Result: The owner's plan credit funds a Console organization with a dev workspace, spend limits and one workspace key;
+  with no payment method on file, use beyond the credit stops instead of being charged.
+Evidence: - [manual] owner, 2026-10-23: credit linked ($100, granted 2026-10-17, expires 2026-11-06 UTC, no rollover);
+  organization on the Start tier; no payment method, no purchased credits, auto-reload off; workspace `library-tool-dev`
+  with a $80 monthly spend limit; organization spend limit $90; spend counters reset on the 1st (UTC); one personal key
+  scoped to that workspace, expiring 2027-01-19, kept in the owner's password manager
+Not verified: Claude Code saw no Console page and no key (R-11); item 4 is open (I-03, I-40).
+Deviations from spec: none
+Scope proof: owner step; no repository change
+Current-truth updates: §4.6 (cost guards), §7 I-03 and I-39
+Rules/decisions: none     Follow-ups: opened I-39 and I-40 (in S-36)
+Later evidence (r4, 2026-10-23): spend alerts are set on the organization at $45 and $72 (owner, 2026-10-23).
+
+## [I-37 CLOSED] 2026-10-24 — The real V2 database has an off-machine copy
+
+Row at closing:
+| I-37 | risk | H | data/library.db (the real V2 records) has no off-machine copy (owner, 2026-10-16); a disk failure or a mistaken delete loses them | owner, now: copy it to a backup outside git and public file-sharing hosts (R-10) | — |
+
+Answer (owner, 2026-10-24): an off-machine copy of data/library.db exists in the old project folder on the iCloud-synced
+Desktop, which the owner keeps until the copy is moved elsewhere. By the owner's instruction Claude Code did not open or
+read that copy, so whether it matches the current file is not verified.
+
+## [I-33 CLOSED] 2026-10-24 — V2 facts verified in S-05
+
+Row at closing:
+| I-33 | debt | M | V2 facts used by the plan are unverified (ledger VC list in HISTORY) | S-05 | — (S-05 resolves it) |
+
+Answer (S-05, 2026-10-24): every VC row of the ledger is answered in `[S-05 FINDINGS]` part A (28 confirmed, 4 different,
+3 not found). The facts that change V3 text are corrected in place or raised to the owner (`[DOC r5]`).
+
+## [S-05 FINDINGS] 2026-10-24 — V2 inventory: VC answers, port map, V2 facts for the Claude-era plan
+
+Written by Claude Code in the S-05 build (r5) on v3-step-05-v2-inventory, read-only (R-04). The V2 files on this branch
+are byte-identical to `v2-final` (4b243bb): `git diff --stat v2-final HEAD` outside the V3 docs, tools/ and .claude/ is
+empty, so a file:line below holds for `git show v2-final:<path>`. Real data (R-10): structure, counts and booleans only,
+never field values; URLs and hosts by kind only (R-11). Labels: confirmed = as the ledger or plan states (for an open
+question: found and recorded); different = a ledger or plan statement is wrong, with the real value; not found = absent
+at `v2-final`.
+
+### Part A — VC answers (35 rows: 28 confirmed, 4 different, 3 not found)
+
+| VC | Result | Answer and evidence |
+|---|---|---|
+| VC-01 | not found | The required-fields work (title and author required, whitespace → None, the banner, «بدون عنوان») is not in `v2-final`: no `REQUIRED_FIELDS` or `_render_required_banner` in app.py, no tests/test_required_fields.py, no fix-empty-field-validation branch, no stash (S-01: never committed, lost); `_save_and_continue` saves blank fields unvalidated (app.py:2391-2417) |
+| VC-02 | confirmed | prompts/extraction_prompt.txt: 75 lines, SHA-256 0600e2f015f9be98f1eaafda2daf55dffb2cf1faf3fb0b8417853acb17bcfa8d. Role and three-photo framing (1-7), Saudi header-stack hint (9-23), "Read ALL of the images carefully and extract these fields into one JSON object." (25), the eight keys with where-to-find hints (27-48), strict rules 1-5 (50-63), JSON shape (65-75); S-11 reads it with `git show v2-final:prompts/extraction_prompt.txt` |
+| VC-03 | confirmed | Still present: rule 3 ends "If the abstract page is in Arabic, the abstract value MUST be Arabic; if a page contains both languages, include BOTH verbatim. Transcribe, never rewrite or summarize." (55-60), added by 45da6eb (V2 Step 18). In "ocr" mode the metadata call got no abstract image, so the clause was sent but inert |
+| VC-04 | confirmed | config.py at `v2-final`: `OLLAMA_BASE_URL` (43) and `OCR_BASE_URL` (288) are hard-coded pod-proxy hosts on one pod (ports 11434 and 8000) with no env override; 4b243bb (2026-08-31) moved both to a new pod and kept the previous host as a comment (42); the commented local default (36) and `MIDAD_URL`'s default (338) are loopback. `MODEL_NAME` "qwen3-vl:32b" (57, no override); `OCR_TIMEOUT_SECONDS` 90 (307, env); `OCR_REQUEST_HEADERS` JSON content type plus a browser User-Agent (297-300); `MODEL_TIMEOUT_SECONDS` 360 (89); `MODEL_TEMPERATURE` 0.0 (83); `USE_STRUCTURED_OUTPUT` true (180, env); `USE_STREAMING` true (266, env); `DISABLE_THINKING` true (246, env); `OLLAMA_KEEP_ALIVE` "30m" (154, env); `OLLAMA_NUM_CTX` min(env, 8192) (106); `ABSTRACT_MODE` "ocr" (224, env); `OCR_IMAGE_EDGE_PX` 3200 (80); `MAX_IMAGE_EDGE_PX` 1600 (69); `EXPECTED_FIELDS` title, author, supervisor, year, college, department, abstract, language (356-365); `LANGUAGE_VALUES` arabic, english, mixed (368). Remaining env overrides: OLLAMA_API_KEY (default "ollama", NC-36), OLLAMA_NUM_CTX, OLLAMA_KEEP_ALIVE, USE_STRUCTURED_OUTPUT, ABSTRACT_MODE, DISABLE_THINKING, USE_STREAMING, OCR_TIMEOUT_SECONDS, MIDAD_URL, MIDAD_USERNAME, MIDAD_PASSWORD, MIDAD_HEADLESS. Comments at 12 and 32 promise an OLLAMA_BASE_URL override that does not exist (NC-25) |
+| VC-05 | confirmed | The openai client sends no custom User-Agent: `_build_client` and `warm_up_model` build `OpenAI(base_url, api_key, timeout, max_retries=0)` without `default_headers` (core/extraction.py:401-416, 133-138); the browser User-Agent goes only on the OCR POST (`headers=config.OCR_REQUEST_HEADERS`, 331-336) |
+| VC-06 | confirmed | A whole-item ExtractionError: `_extract_split` assigns `result["abstract"] = transcribe_abstract(...)` with no handler (core/extraction.py:249-250) and `_ocr_one_page` raises on a network error, a non-200 or a bad body (337-356), so call 1's metadata is discarded; app.py catches it and shows the message (app.py:1274-1283). The docstring (297-301) says the abstract stays None, which the code does not do (K-162) |
+| VC-07 | confirmed | `_ensure_warm` runs once per session after the login gate (app.py:3018-3035, 3063-3064, 3082), shows «جارٍ تجهيز النموذج على الخادم… قد يستغرق هذا دقيقة عند أول تشغيل», keeps any failure in `warm_error` and sets `warm_done` regardless (no retry in that session). The catalog view then shows «⚠️ السيرفر غير متاح — يرجى تشغيل الـ pod أولاً.» (3089-3093), but upload and Extract stay enabled; each extraction then fails on its own call |
+| VC-08 | different | `_derive_language` (core/extraction.py:649-734): Arabic letters = `str.isalpha()` characters in U+0600–06FF, 0750–077F, 08A0–08FF, FB50–FDFF, FE70–FEFF; Latin = A–Z, a–z, U+00C0–024F. Each script's share of the Arabic plus Latin letters ≥ 0.15 → "mixed"; otherwise the larger script ("arabic" on a tie, unreachable since a tie is mixed); no Arabic or Latin letter → None (the caller then falls back to the model's value, 606-610, which V3 drops). Letters of other scripts are ignored, not counted; tatweel (U+0640, category Lm) counts as Arabic. §2 and K-61 say "both scripts ≥ 15% of letters" and "Arabic only → arabic": the real denominator excludes other scripts, and a minority under 15% is ignored rather than undefined |
+| VC-09 | confirmed | `PYTHONDONTWRITEBYTECODE=1 venv/bin/python -m pytest --collect-only -q -p no:cacheprovider` → 205 = 8 parse_model_json + 23 normalize_language + 18 validate_and_fill + 15 derive_language + 32 abstract_metric + 40 auth + 24 auth_gate (the ledger's "22 gate + 2 dismiss" are both in tests/test_auth_gate.py) + 31 duplicates + 14 records_export. Streamlit AppTest (dropped, K-234): test_auth_gate.py, 24 items; pure Python: the other 181 (part B) |
+| VC-10 | confirmed | Every listed module and folder exists at `v2-final` with the listed functions; public functions, line counts and dependencies are in part B |
+| VC-11 | confirmed | `preprocess_image` (core/image_processing.py:61-104): `pillow_heif.register_heif_opener()` at import, silently skipped if the plugin is missing (41-46); `Image.open` on the bytes (any format Pillow reads; no allow-list, no pixel limit before decoding beyond Pillow's decompression-bomb default, no decode timeout) (89); `ImageOps.exif_transpose` (176); downscale only, so the long edge ≤ `max_edge_px` (default 1600), LANCZOS, sizes by `round()` (179-195); if `enhance` (default True): CLAHE on the L channel of LAB (clipLimit 2.0, tile 8×8), then Brightness 1.05 and Sharpness 1.3, through OpenCV and numpy (198-224); `convert("RGB")` (alpha dropped, not flattened on white) and JPEG quality 90 with Pillow's default subsampling and no EXIF or ICC argument (227-233); base64 text without a data-URL prefix. `preprocess_for_extraction` (107-152): metadata images 1600 px enhanced; abstract images 3200 px unenhanced in "ocr" mode, else 1600 px enhanced. No unit test; eval/verify_images.py only checks that every photo passes the default path |
+| VC-12 | confirmed | Abstract pages are sent one by one in upload order (`images_b64[2:]`, core/extraction.py:241, 305-308) and joined with "\n\n", then the whole text is trimmed (312); each page text is trimmed and a blank page becomes "" (359), so a blank page vanishes from the join without an error |
+| VC-13 | confirmed | 13 columns in order (core/records_export.py:65-79): رقم السجل (id), تاريخ الإضافة (created_at), العنوان, المؤلف, المشرف, السنة, الكلية, القسم, الملخّص, اللغة, رقم مداد (midad_record_id), الحالة, الخطأ. None → empty cell; status → مُستخرَج / مُرسَل / فشل and language → عربي / إنجليزي / مختلط, unknown codes raw (49-58, 82-95); created_at written as stored ("YYYY-MM-DD HH:MM:SS", local time), no date formatting; U+FEFF prefix, CRLF, stdlib csv (excel dialect). Values come from final_json (app.py:1779-1829); the name library-records-YYYY-MM-DD.csv is set in app.py:2368 |
+| VC-14 | confirmed | core/database.py:27-37 and 48-56, and the real database (copy) holds the same DDL: records (id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')), extracted_json TEXT NOT NULL, final_json TEXT NOT NULL, midad_record_id TEXT, status TEXT NOT NULL, error TEXT) and users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL, display_name TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))), plus sqlite_sequence and sqlite_autoindex_users_1; created_at is "YYYY-MM-DD HH:MM:SS" on every row of both tables. `_connect` (71-82) sets no PRAGMA: journal mode delete, foreign keys off, Python's default 5 s busy timeout |
+| VC-15 | confirmed | core/auth.py:48-59: n = 2^14, r = 8, p = 1, salt 16 bytes (`os.urandom`), dklen 64, maxmem 64 MiB in both `hash_password` (92-100) and `verify_password` (141-149); stored as "scrypt$n$r$p$<salt_b64>$<hash_b64>" (standard base64); verify takes n, r, p from the stored string, dklen = len(expected) and `hmac.compare_digest`, and fails closed on a malformed value or a ValueError |
+| VC-16 | confirmed | core/duplicates.py: `SequenceMatcher(None, a, b).ratio()` (default autojunk, active on strings of 200+ characters) on `normalize()`d text (82-116). `normalize`: NFKC; Arabic-Indic and Persian digits → ASCII; strip U+0610–061A, U+064B–065F, U+0670, U+06D6–06ED and tatweel U+0640; fold أ إ آ ٱ → ا, ة → ه, ى → ي, ؤ → و, ئ → ي; punctuation → space; whitespace collapsed; casefold (K-121 omits NFKC and the ٱ, ؤ, ئ folds). Blank guard: `similarity` is 0.0 and `_similar_enough` False with a blank side; `find_duplicates` returns [] when the normalized title or author is blank (167-169); author compared before title (178-181); threshold 0.90 on both (47) |
+| VC-17 | not found | No lenient scorer: run_eval.py has only exact match after trim + L1 (`_exact_match`, 85-87) and a case-insensitive language check (207-211); the one "lenient" in eval/ is docstring prose (eval/abstract_metric.py:142) |
+| VC-18 | confirmed | `cer_accuracy` (eval/abstract_metric.py:188-200): empty reference → 1.0 if the output is empty too, else 0.0; otherwise 1 − Levenshtein/len(reference), clamped to [0, 1]. `abstract_cer_accuracy` (203-215) normalizes both sides (L1, whitespace collapse, L2) and returns None when both are empty ("correct-empty"). run_eval passes None for a failed item (213-215); items 13–15 (reference null) score None with an empty output and 0.0 ("invented an abstract") otherwise; a missing output against a reference scores 0.0 and counts in the mean, which covers only items with a reference (324-350). K-35 confirmed |
+| VC-19 | different | 48 photos at `v2-final`, not 49: eval/item10/abstractEN.jpg was added in 8a47dba (V2 Step 7) and deleted in cd85237 (V2 Step 20); it survives only in history. All 48 are HEIF (HEVC) named .jpg, 9:16: 32 at 4536×8064, 15 at 3213×5712, 1 at 2268×4032 (item13 cover), 1.04–7.33 MB (`file`, `sips`). Two abstract pages on 01, 05, 06, 08, 09, 12: abstract1.jpg + abstractEN.jpg on 01, 06, 08, 09; abstract1.jpg + abstract2.jpg on 05, 12. expected.json: 'Engilsh' gone, language values lower case, the item01 placeholder gone; still present: item01's college (equal to K-73's value), "MSc" in item05's author, «عبد الله» spaced in item03's author and joined in item04's, English college names on 05, 07, 11, 12. Not in K-73: `year` is a JSON number in 05, 11, 12; every abstract reference is one line (no newline, so no page break); the bilingual references hold Arabic on 01, 09 and English on 06, 08 |
+| VC-20 | confirmed | data/test_cover.png was added in 749803a (2026-06-08) and deleted in 63c1c83 (2026-06-11): not in `v2-final`, retrievable from history. eval/ tracks 83 files: 48 photos, 15 expected.json and 15 actual/ocr.json (real names and abstracts; 7+-digit numbers, likely student-ID lines (unverified), in the references of 01, 02, 03, 04, 10 and V2's outputs of 01, 02, 03, 10), 5 scripts. No other tracked image, database or CSV file; history also keeps eval/item10/abstractEN.jpg |
+| VC-21 | different | Both files are committed (cd85237) but hold no pod or tunnel URL, at `v2-final` or in their one commit: _step20_connectivity.py reads `config.OLLAMA_BASE_URL` (41, 71) and _step20_spotcheck.py contains no URL. K-191 and NC-26 say they carry a pod URL; their removal in S-31 stands (pod-era throwaways). start_services.sh is not in the repository |
+| VC-22 | confirmed | requirements.txt: streamlit==1.58.0, openai==2.41.0, pyperclip==1.11.0, playwright==1.60.0, pillow==12.2.0, pillow-heif==1.3.0, opencv-python-headless==4.13.0.92, requests==2.34.2, pytest==8.3.4; numpy unpinned (transitive; 2.4.6 in the venv). The V2 venv (Homebrew Python 3.13.5, venv/pyvenv.cfg) holds exactly these versions |
+| VC-23 | confirmed | `git show v2-final:CLAUDE.md` and CLAUDE_V1.md: 358 lines, SHA-256 4633c1718d032619d04921c3e9201e5ce7ff6744051c4d4f86b0ff23749a63f0 |
+| VC-24 | confirmed | `git show v2-final:CLAUDE_V2.md`: 791 lines, SHA-256 a2684fc3bdbb577a9ca12f0b0a91d420e7f23a1a25b74fb67c5ed23606d83223; on v3 it differs only by the 3-line banner (S-02) |
+| VC-25 | confirmed | 6ca4c4f is only on main and step-05-health-check-order, not in `v2-final` (`git branch -a --contains 6ca4c4f`, `git merge-base --is-ancestor`) |
+| VC-26 | confirmed | origin/v2 = 4b243bb = `v2-final^{}`, no commits after it; main = 17a9724, the merge of PR #19 from v2; the V2 step branches remain on origin |
+| VC-27 | confirmed | 0 matches for "Failure scenarios" in CLAUDE_V1.md (the V1 CLAUDE.md of `v2-final`) |
+| VC-28 | different | Null flags: `_enter_review` puts "f_<key>" in `null_fields` for each of the seven fields that came back None or blank (app.py:1316-1321); a field shows the empty state (tag «لم يُستخرج», placeholder «لم يُستخرج — يُرجى الإدخال يدويًا», amber border) only while it is in `null_fields` and still blank (1371-1399); in the done state a blank field reads «— لم يُدخَل —» (1412-1423). Copy: `_do_copy` copies the live value with pyperclip (the server's clipboard, NC-13), stores it in `copied_snapshot[key]` and queues the toast «تم النسخ ✓», or «تعذّر النسخ: …» on an exception (2442-2472); the label reads «نُسِخ ✓» while the value is non-blank and equal to the snapshot, so an edit reverts it to «نسخ» (1336-1339); a new extraction (1326) and `_reset` (2420-2439) clear the snapshot. Different from K-134: copying an empty field still shows the success toast |
+| VC-29 | confirmed | `_load_records` (app.py:1779-1829): `get_all_records()` newest first; per row the seven fields and language from final_json (title and author "" when missing; an unreadable final_json reads as {}), plus id, created_at, midad_record_id, status, error and the Arabic date parts; a database error returns ([], message). Status labels: the records script (`LABEL`, app.py:2130) and records_export.STATUS_LABELS. The date formatter lives in app.py (1719-1777): «اليوم» or «أمس» with a 12-hour Arabic-Indic clock and ص/م, otherwise day, Gregorian month name in Arabic and year in Arabic-Indic digits; an unparseable value shows as stored |
+| VC-30 | confirmed | 155 Arabic-bearing string literals in app.py (about 219 phrases once the CSS, markup and script templates are split), in 51 functions and constants; plus 3 OCR error messages in core/extraction.py (339-356) and the CSV headers and labels in core/records_export.py. Inventory method: an `ast` walk of `git show v2-final:app.py` collecting Arabic-bearing constants. Rewrite, never port: the local-processing claims (85, 1173, 1267-1268), the 2–3 minute timing (1173, 1268), the pod banner (3091), the warm-up spinner (3027), «السنة (هجري)» (109, 1620; the year is as printed since V2 Step 18), «≈ محوّل من ميلادي تقريبًا» (1403; never fires), «خطأ غير متوقع: {exc}» (1282, 3034; raw exception text), the upload hint «صيغ JPG وPNG حتى ١٠ ميغابايت» (1114; the uploader takes HEIC and WEBP and Streamlit's default 200 MB) |
+| VC-31 | confirmed | eval/run_eval.py CLI (367-378): `--only ITEM…`, `--rescore` (scores saved artifacts: no model call, no warm-up); the mode comes from the ABSTRACT_MODE env var through config; output eval/itemNN/actual/<mode>.json = {item, abstract_mode, model_name, saved_at (UTC), error, result}, UTF-8 with ensure_ascii off and indent 2, overwritten on every run of that mode (153-177); the report goes to stdout only (259-364). eval/generate_drafts.py (`--force`, `--only`, `--structured`) writes model drafts of the eight fields to expected.json, skipping existing files unless `--force`, after a warm-up and with the draft-only JSON salvage (not ported, K-89) |
+| VC-32 | confirmed | Copy of the real database (deleted afterwards): user_version 0, journal mode delete, UTF-8, 16 pages of 4,096 bytes; tables records (9 rows, ids 1–9), users (1 row) and sqlite_sequence; midad_record_id and error are null on all 9 rows; every extracted_json and final_json is valid JSON with the eight keys; `year_converted` (bool) is in 6 of 9 extracted_json rows and in no final_json row; every row has status "extracted" |
+| VC-33 | not found | No committed Tier 3.5 regression suite: tests/ holds 10 files and the only AppTest file is tests/test_auth_gate.py (V2 Step 23); "Tier 3.5" appears only in CLAUDE_V2.md (Steps 13–17, absorbed into V2 Step 22) |
+| VC-34 | confirmed | DesignV2/ (README.md, Library Tool - Refined.html, brand-refined.css, brand-refined.js, image-slot.js) and design_handoff_accounts/ (README.md, Library Tool - Accounts.html, auth-refined.css, auth-refined.js) are present and every local reference in them resolves; their only external host is one Google Fonts import (DesignV2/brand-refined.css:7). static/fonts/: 12 woff2 files (IBM Plex Sans Arabic 300–700, Arabic and Latin subsets; IBM Plex Mono 500 and 600, Latin), 267,388 bytes (K-148's 284 KB is the on-disk size); no Aref Ruqaa file anywhere in the working tree |
+| VC-35 | confirmed | actual/ocr.json holds one joined abstract per item (`result.abstract`), saved on 2026-07-20 by qwen3-vl:32b in "ocr" mode. Page boundaries are recoverable: each two-page abstract contains exactly one "\n\n" and no single-page abstract contains one, so a split yields as many pages as images (page 1 Arabic and page 2 English on 01, 06, 08, 09; both English on 05, 12). 17 of the 18 abstract pages have a V2 output, 8 of them Arabic (page 1 of 01, 06, 08, 09; 02, 03, 04, 10). item07's July output holds no abstract: result null, error "The model returned an empty response." (call 1 failed, so the OCR never ran) |
+
+### Part B — Port map (AC-2)
+
+Every artefact the ledger marks PORT-CODE, plus the test files and the folders VC-10 lists. Destinations follow §4.2;
+module names marked "proposed" are for the spec round of the step named.
+
+| V2 artefact (lines) | Ledger | Public API | Depends on | V2 tests (collected items) | V3 destination · step | NC items inside; port notes |
+|---|---|---|---|---|---|---|
+| core/extraction.py (734); ported part only: `_validate_and_fill` 567-612, `_clean_text` 615-622, `_derive_language` with `_count_scripts`, `_in_ranges` and the range constants 649-734 | K-59, K-61 (K-66 KEEP-RULE) | ExtractionError, extract_fields, warm_up_model (none ported as is); the ported helpers are private | ported part: config.EXPECTED_FIELDS (→ MetadataV1 keys); file: openai, requests, json, re, time, config | test_derive_language 15 (unchanged); test_validate_and_fill 18 (6 change or drop: year_converted ×5, language fallback ×1; the key set becomes MetadataV1's); test_parse_model_json 8 and test_normalize_language 23 dropped with K-58 and K-60 | backend/libtool/extraction/validators.py (proposed) · S-08 | Not ported: NC-01 (437-440), NC-02 (366-378, 441-442), NC-03 (334), NC-04 (110-161), NC-05 (406-416), NC-06 (438), NC-07 (59-65, 240-241), NC-08 (94-107; silent fallback to inline 105-107), NC-09 (414), NC-10 (469-526), NC-22 (594-598, inside `_validate_and_fill`), NC-24 (190-192), NC-32 (297-301), K-58 (529-564), K-60 (625-646; the fallback call 606-610) |
+| core/image_processing.py (233) | K-69 | ImageProcessingError, preprocess_image, preprocess_for_extraction; private _to_bytes, _correct_orientation, _resize_to_max_edge, _enhance_legibility, _encode_base64_jpeg | Pillow (Image, ImageOps, ImageEnhance), pillow_heif (optional), OpenCV, numpy, base64, io, config | none (eval/verify_images.py only) | backend/libtool/images/ · S-09 | NC-11 (default 1600 px: 63, 180), NC-12 (enhance=True by default: 64), NC-08 (141-143), NC-07 (positional [metadata…, abstract…]: 107-152). Port orient, resize (LANCZOS, never enlarge) and encode; `_enhance_legibility` only behind a pre-registered A/B (OpenCV and numpy would be new dependencies, R-26); part C1 |
+| core/database.py (390) | K-92, K-93, K-100 | DatabaseError, init_db, save_record, update_record_status, get_all_records, account_exists, get_account, create_account, verify_credentials, update_display_name, set_password, change_password; STATUS_EXTRACTED, STATUS_SUBMITTED, STATUS_FAILED; DDL 27-37, 48-56 | sqlite3, config, core.auth | test_auth storage group, 15 (test inventory below); test_auth_gate indirectly | DDL → the user_version 0 baseline in backend/libtool/db/ · S-18; record functions → backend/libtool/records/ · S-23; account functions → backend/libtool/auth/ · S-19 | No NC item. K-101 (no user_id) is superseded by D-19, so test_records_table_untouched_by_auth (it asserts the 7 V2 columns) changes in S-18; K-100's "update_password" is `set_password` plus `change_password`; one connection per call, no PRAGMA (VC-14) |
+| core/auth.py (157) | K-103, K-108 | is_valid_username, is_valid_password, hash_password, verify_password; MIN_PASSWORD_LENGTH 6, USERNAME_PATTERN ^[a-zA-Z0-9._-]{3,}$ | stdlib only (base64, hashlib, hmac, os, re) | test_auth pure group, 25 (11 functions, including test_hash_does_not_contain_the_plaintext and test_auth_module_has_no_database_import) | backend/libtool/auth/passwords.py (proposed) · S-08; used by S-19 | No NC item; part C7 (maxmem) |
+| core/duplicates.py (183) | K-121, K-122, K-123 | normalize, similarity, find_duplicates; DUPLICATE_THRESHOLD 0.90 | stdlib (difflib, re, unicodedata) | test_duplicates 31 (25 functions; its real rows stay under the R-10 exception) | backend/libtool/records/duplicates.py (proposed) · S-08; used by S-23 | No NC item (difflib here is the duplicate rule, not NC-20's abstract metric) |
+| core/records_export.py (115) | K-127 | records_to_csv; BOM, LINE_TERMINATOR, STATUS_LABELS, LANGUAGE_LABELS, COLUMNS | stdlib (csv, io) | test_records_export 14 | backend/libtool/records/export_csv.py (proposed) · S-08; served by S-23 | No NC item; its Arabic headers and labels live in the backend (I-44) |
+| scripts/reset_password.py (116) | K-107 | main (`--show`); private _print_account, _prompt_new_password | argparse, getpass, config, core.auth, core.database (get_account, set_password) | none (test_auth::test_set_password_is_the_admin_reset_path covers `set_password` only) | backend/scripts/reset_password.py · S-19 (moved from S-08: it needs the account storage of S-18 and S-19) | No NC item |
+| eval/abstract_metric.py (215) | K-75, K-77 | strip_combining_marks, fold_arabic_letters, collapse_ws, normalize_basic, normalize_for_scoring, levenshtein, cer_accuracy, abstract_cer_accuracy | stdlib (re, unicodedata) | test_abstract_metric 32 (15 functions) | backend/evals/ scorers · S-08 (proposed: `levenshtein` and `cer_accuracy` in a shared pure module, since S-23's correction telemetry also needs 1 − CER, §3.6; the normalizers stay scoring-only, R-17) | No NC item. `normalize_basic` is trim + L1 without internal whitespace collapse (V2 collapses only the abstract operand), so S-12's field_strict@v1 adds the collapse that §3.2 puts in L1 |
+| eval/run_eval.py (425) | K-79, K-89 | main; CLI `--only`, `--rescore` | abstract_metric, eval_common, core.extraction, core.image_processing, config, difflib, statistics | none | backend/evals/ runner · S-12 (or S-04 if it builds the runner first) | NC-07 (138), NC-04 and NC-21 (warm-up, 395-400), NC-20 (legacy difflib, 90-108), NC-08 (one output file per mode, 175). Carry the ideas (rescore without calls, per-item records, honest denominators), not the layout: V2 overwrote actual/<mode>.json, §3.5 never overwrites |
+| eval/eval_common.py (288) | K-89 | ItemRun, warm_up_model, iter_item_dirs, gather_images, run_item, run_item_draft | config, core.extraction, core.image_processing, openai (local import) | none | backend/evals/ · S-12 (item discovery only; the manifest replaces the name sort) | NC-04 and NC-21 (82-117, 176-288), NC-24 (224-225), NC-01 and NC-06 (230-233). `run_item` sends every image at 1600 px enhanced, unlike run_eval and the app (a K-173 case inside V2's tooling); `gather_images` orders cover, inner, then abstract* by name (abstract1 < abstract2 < abstractEN) |
+| eval/verify_images.py (157) | K-89 | main | Pillow, core.image_processing | none | S-09's "every eval photo normalizes" [integration] | Checks V2's default path only (1600 px enhanced) |
+| eval/generate_drafts.py (162) | K-89 | main | eval_common, config | none | not ported (K-89) | Draft salvage and structured drafts (NC-21) |
+| prompts/extraction_prompt.txt (75; SHA-256 0600e2f0…bcfa8d) | K-36, K-37, K-55 | — | read per call by config.load_extraction_prompt (374-384, UTF-8) | none | S-11 draft prompt v0 (backend/libtool/extraction/prompts/, §4.4) | NC-23 (55-60); the abstract and language keys (K-42), the JSON-only and no-fences rules (51-52, 65-75) and the three-photo framing (3-8) do not fit MetadataV1 under structured outputs. Keep the header-stack hint (9-23), the per-field definitions (28-46), the null rule (53-54), no-translate (55-58), year as printed (36-41, 61-62) |
+| prompts/abstract_prompt.txt (27; SHA-256 c8b65913c380aeeaccb9353115dc78d54bd72de2963118082757cd5324ad67d7) | K-43 | — | config.load_abstract_prompt (387-397) | none | S-11 abstract prompt v0 | Rules 1–5 as written (9-22); rule 6 (23-25) restated for the schema's text field (§4.4); K-43 says 28 lines |
+| eval/item01–15 (83 files) | K-71, K-79, K-80 | — | — | — | stays in eval/ as ds@v1 (§4.2); S-12 adds manifest.json and ds@v2 (I-05) | Parts C4, C5 |
+| tests/ (9 test files, conftest.py) | K-104; "each with its V2 tests" | — | pytest 8.3.4; conftest.py only puts the project root on sys.path | 205 | test inventory below | The AppTest file is dropped (K-234) |
+| DesignV2/ (5 files, 2,407 lines) | K-146 | — | — | — | tokens → frontend/src/styles/ · S-25 (reference only) | brand-refined.css:7 imports Google Fonts: not carried (§4.10: fonts self-hosted, no third-party requests); mock data stays out (K-131) |
+| design_handoff_accounts/ (4 files, 1,145 lines) | K-115 (KEEP-RULE) | — | — | — | reference for S-26 | — |
+| static/fonts/ (12 woff2, 267,388 bytes) | K-148 (KEEP-RULE) | — | — | — | S-25: IBM Plex Sans Arabic from the §4.15 @fontsource pin; IBM Plex Mono from these files or a pinned package | No Aref Ruqaa file (I-17) |
+
+Test inventory (205 collected, 205 passed): S-08 ports 117 items unchanged (abstract_metric 32, derive_language 15,
+duplicates 31, records_export 14, the pure group of test_auth 25) and adapts 18 (validate_and_fill). S-18, S-19 and S-23
+take the 15 storage items of test_auth; three of them are K-104's mechanical rules for S-19
+(test_password_never_stored_in_plaintext, test_returned_account_never_includes_the_password_hash,
+test_only_one_account_per_device), and test_records_table_untouched_by_auth changes in S-18 (D-19). Dropped, 55:
+test_parse_model_json 8 (K-58), test_normalize_language 23 (K-60), test_auth_gate 24 (AppTest; S-26 re-implements its
+behaviours in the browser, including K-104's overclaim scan, test_no_security_overclaim_anywhere).
+
+### Part C — V2 facts that bear on the Claude-era plan
+
+- C1 Images (S-09, D-33). All 48 photos are HEIF and 9:16. Resized to a 2576 px long edge each is 1449 × 2576 px =
+  ⌈1449/28⌉ × ⌈2576/28⌉ = 52 × 92 = 4,784 visual tokens, exactly the high-resolution cap, so for a full photo both
+  limits bind together and any page crop lowers the count; 32 photos have an 8064 px long edge, above the API's 8000 px
+  maximum. V2's per-slot sizes (metadata 1600 px enhanced; abstract 3200 px unenhanced, for PP-OCRv5) do not carry: 3200
+  px is above the 2576 px tier and the OCR resolution sweep (K-50) says nothing about Claude. S-09 ports orientation,
+  downscaling and encoding, and adds what V2 lacked: a type allow-list by content, a pixel limit before decoding, a
+  decode timeout, an explicit metadata strip, alpha flattened on white, the page crop, the token cap and thumbnails. V2
+  skipped HEIF support silently when the plugin was missing; a required decoder checked at startup fits R-23. V2
+  decoded with pillow-heif 1.3.0, the comparison point for D-28.
+- C2 Config by host kind (S-07, S-10). V2's two endpoints were hard-coded pod-proxy hosts without the env override that
+  its comments promise (NC-25); V3 reads PROVIDER_BASE_URL and every tunable from typed settings (R-23). V2's 360 s model
+  timeout and 90 s OCR timeout were tuned to the pod proxy's cut of about 100–120 s (NC-09, K-226); §4.6 derives V3's
+  from measurement (450 s† until S-04). Temperature 0.0 is never sent to Claude (400, §4.5); thinking switches,
+  streaming, keep-alive, context size and the abstract mode are not carried (NC-01, NC-02, NC-06, NC-08, NC-10).
+- C3 Pins (S-07). V3's backend lock shares only Pillow with V2 (12.2.0 there, 12.3.0 in §4.15); pillow-heif 1.3.0 gives
+  way to D-28's choice (pi-heif 1.4.0 or pillow-heif 1.8.0); pytest 8.3.4 becomes 9.1.1; OpenCV and numpy return only if
+  a measured CLAHE A/B is adopted (new dependencies, R-26); openai, requests, streamlit, pyperclip and playwright are not
+  carried. The V2 venv runs Homebrew Python 3.13.5, so the python.org 3.14.9 install leaves it untouched (D-24).
+- C4 Abstract per page (§3.3, §3.4; S-04, S-12, S-37). V2's outputs are joined but recoverable per page (VC-35): B_abs
+  can use the 17 pages with a V2 output and B_abs_ar the 8 Arabic pages once ds@v2 holds per-page references, so the
+  fallback of §3.3 to items 02, 03, 04 and 10 is not needed. The ds@v1 references are not per page: one line per item
+  without a page break, one language on the bilingual items (Arabic on 01 and 09, English on 06 and 08) and two English
+  pages run together on 05 and 12. Per-page scoring, which the catastrophic page-runs of §3.4 need, therefore works on
+  ds@v1 (S-04, S-37) only for the single-page items 02, 03, 04, 07, 10, 11 and the reference-language page of 01, 06,
+  08 and 09; 05 and 12 need a page boundary (for the S-04 spec round). B_meta's subset: the 12 items with valid V2
+  metadata (all but 03, 07 and 12).
+- C5 Dataset (§3.1; I-05). 48 photos at `v2-final` (VC-19); the 49th, item10's abstractEN.jpg, survives in history
+  (8a47dba). Defects beyond §3.1's list: `year` stored as a number in 05, 11 and 12; one-line abstract references.
+  Still present: item01's college and the conventions of K-73.
+- C6 Language rule (§2; I-04). The exact V2 computation is VC-08's answer; §2's wording differs in the denominator and
+  in the minority rule.
+- C7 Passwords (S-08, S-19). V2 hashes at n = 2^14 with maxmem 64 MiB in both functions. §4.10's target (N = 2^17,
+  r = 8) needs 128 MiB, so a port that raises N must raise maxmem in `verify_password` as well, or every new hash fails
+  closed at login (`verify_password` returns False on the ValueError). Existing V2 hashes keep verifying, since the
+  parameters are read from the stored string, and are rehashed on login (§4.10).
+- C8 Ledger statements that are wrong at `v2-final` (the ledger is append-only; every V3 home stands):
+  - K-27, K-33 and the data flow of `[V2 FINAL STATE]`: the shipped upload screen has exactly three single-file slots
+    (cover, title page, one abstract page), all required before Extract is enabled (app.py:69-73, 1134-1139,
+    1161-1176); two abstract pages, and items without an abstract page, reached extract_fields only through
+    eval/run_eval.py.
+  - K-32 and K-157: the «بدون عنوان» / «بدون مؤلف» placeholders and the required-fields banner are not in `v2-final`
+    (VC-01); S-28 and S-29 keep them as V3 requirements.
+  - K-43: abstract_prompt.txt has 27 lines. K-71 and K-34: 48 photos (VC-19). K-72: three references store `year` as a
+    number. K-100: `set_password` and `change_password`, no `update_password`. K-148: 267,388 bytes of fonts (284 KB on
+    disk). K-227 and NC-03: the constant is OCR_REQUEST_HEADERS. K-191 and NC-26: no pod URL in the _step20 files
+    (VC-21). K-134: success toast on an empty copy (VC-28).
+  - K-141 and NC-30: the generic «…تأكد من وضوح الصور» message and the «إدخال البيانات يدويًا» button are not in
+    `v2-final`; the banner shows «⚠️ تعذّر استخراج البيانات:» with the error text and «يمكنك المحاولة مرة أخرى — الصور
+    محفوظة.» (app.py:1098-1103).
+
+### Part D — Runs and precautions
+
+- V2's suite, under this step's exception to R-25. Before running: the tests touch only `tmp_path` databases
+  (tests/test_auth.py:24-28, tests/test_auth_gate.py:41-45; every app or database test takes `temp_db` directly or
+  through `account`, checked with an `ast` walk), and the gate tests skip the warm-up by seeding `warm_done`
+  (tests/test_auth_gate.py:49-52), so no network call. `PYTHONDONTWRITEBYTECODE=1 venv/bin/python -m pytest
+  --collect-only -q -p no:cacheprovider` → 205 collected; the same with `-q` → 205 passed in 12.27 s (the console
+  scripts still fail, I-38). data/library.db before and after: SHA-256
+  c265d3bd144d04fd9ba214d5140bbd8352acf05c70c3b14a080c4fd59f46158d, mtime 2026-08-29 16:35:39, 65,536 bytes, no -wal or
+  -journal file: unchanged, and equal to S-01's values. `git status --short` and the list of ignored files: unchanged.
+- The real database: copied into the session's scratchpad folder outside the repository, opened read-only
+  (`mode=ro&immutable=1`); schema, counts and key names only (VC-14, VC-32); the copy deleted; the original unchanged.
+
+### Conclusion and next steps
+
+- The inputs of the port are confirmed: the pure modules S-08 ports exist as the ledger says, with 117 test items to
+  keep unchanged and 18 to adapt; the reset script belongs to S-19 (outline corrected).
+- Later specs read: C1 for S-09 and D-33; C2 and C3 for S-07 and S-10; C4 for the S-04, S-12 and S-37 spec rounds; C5
+  for I-05; C6 for I-04; C7 for S-08 and S-19.
+- Raised to the owner in the S-05 report: the §3 facts (C4, C5) and the §2 wording (C6); I-43 and I-44 added.
+
+## [I-44 CLOSED] 2026-10-24 — The CSV's Arabic headers are export-format data in the backend
+
+Row at closing (added and closed in the same session, S-05):
+| I-44 | question | L | The CSV export (V2's core/records_export.py, ported in S-08 and served by S-23 per §4.9) keeps the Arabic headers and the status and language labels in the backend, while R-09 and D-23 keep staff-facing Arabic text in the frontend catalog | owner, at the S-23 spec round: treat the CSV's Arabic text as export-format data (as §4.9 plans; recommended) or take it from the catalog | S-23 |
+
+Answer (owner, 2026-10-24): the CSV's Arabic headers and labels are export-format data and may live in the backend;
+R-09 and D-23 cover UI messages, not file formats. The details (the exact headers and how they match Midad's columns)
+are decided at S-23; I-10 carries them, so no open row is kept here.
+
+## [DOC r5] 2026-10-24 — S-05 build: kickoff (S-36 Done; S-03 archived; owner answers); the V2 inventory
+
+- Kickoff (CLAUDE.md §5 items 0, 9 and 12): branch v3-step-05-v2-inventory at cc8a588, equal to `origin/v3`, clean,
+  docs at r4. `git fetch`: S-36's PR #21 is merged into `v3` (merge commit cc8a588, 2026-10-23, naming
+  v3-step-36-claude-provider); no step In progress and no other step In review.
+- State changes:
+  - S-36 In review → Done (Merged: PR #21 · cc8a588 · 2026-10-23).
+  - S-05 Planned → In progress → In review; header Now S-05 (In review), Next S-04 (the lowest-# Proposed or Planned
+    step that is not an owner step; it waits on S-09, S-10 and S-11).
+  - I-33 and I-37 closed (`[I-33 CLOSED]`, `[I-37 CLOSED]`); I-43 (debt) and I-44 (question) added.
+- Archival and compaction (items 9 and 12; the lint warned at 116,987 bytes): with S-36 Done, §9 held two Done specs,
+  S-03 and S-36; item 12 archives every Done spec except the most recent, so `[S-03 RECORD]` (30 lines) moved verbatim,
+  byte-equal to §9 lines 886–915 at cc8a588 (SHA-256 268854d4ee65c59a609177d7ad4f7e7ecd2f5c48995c2be12cd8e66d5fb772b6).
+  CLAUDE_V3.md was 114,366 bytes after the move, under the 115 KB warning, so no further block moved.
+- Owner answers (owner, 2026-10-24), recorded as given:
+  - I-37: an off-machine copy of data/library.db exists in the old project folder on the iCloud-synced Desktop, kept
+    until the copy is moved elsewhere; closed (`[I-37 CLOSED]`). Claude Code did not open or read that copy.
+  - Python 3.14.9 is installed from the python.org macOS installer, with Install Certificates run: recorded in D-24's
+    row, §4.15 and the §7 owner queue. Seen read-only by Claude Code: /Library/Frameworks/Python.framework/Versions/3.14
+    reports Python 3.14.9, and its etc/openssl/cert.pem links to certifi's cacert.pem (both dated 2026-10-24).
+  - I-36 ("disk space has been freed; close it"): not closed. Stop and report under R-06 for this item only, because
+    the premise is not borne out: `df -h` shows 3.8 GiB available on the data volume (98% used), and Foundation's
+    important-usage capacity, which counts purgeable space, shows 4.5 GiB, against about 3.6 GiB on 2026-10-16; there
+    are no local snapshots. The row now records the owner's report and the measurement; the owner decides (report).
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §4.15; D-24 (wording); §6 rows S-05 and S-36; §6 outlines S-08
+  and S-19 (corrected); §7 owner queue; I-04, I-05 and I-36 (updated); I-43 and I-44 (added); I-33 and I-37 (closed);
+  §9 S-03 (archived), S-05 (STATUS) and S-36 (Merged line). This file: `[S-03 RECORD]`, `[I-37 CLOSED]`,
+  `[I-33 CLOSED]`, `[S-05 FINDINGS]` and this entry.
+- Corrected in place (not Done; CLAUDE.md §5 item 7): the S-08 outline no longer ports the reset script, and its test
+  count cites the S-05 port map; the S-19 outline ports the script, because V2's version calls `database.get_account`
+  and `database.set_password`, the account storage V3 builds in S-18 and S-19 (K-107's home "S-08 port" now resolves
+  to S-19). I-04 notes V2's single required abstract page and points at the exact language rule; I-05 adds the year
+  numbers and item10's deleted second abstract image.
+- Ledger: `[S-05 FINDINGS]` part C8 lists the ledger statements that are wrong at `v2-final` (K-27, K-32, K-33, K-34,
+  K-43, K-71, K-72, K-100, K-134, K-141, K-148, K-157, K-191, K-227, NC-03, NC-26, NC-30 and the data flow of
+  `[V2 FINAL STATE]`). The ledger is append-only and no V3 home changes.
+- Raised to the owner in the report, not applied: the §3 facts (`[S-05 FINDINGS]` C4 and C5: 48 photos, the year
+  numbers and one-line references, V2's outputs recoverable per page) and the §2 language wording (C6).
+- Dismissed:
+  - dismissed: porting V2 behaviours that V3 requirements already replace — the success toast on an empty copy and the
+    «عربي» default for a null language (app.py:1310, 2401) (§4.13 copy and null states), raw exception text in
+    «خطأ غير متوقع: …» (R-16), the docstring that says the abstract stays None after an OCR failure (§4.4 partial
+    results), config comments that promise env overrides (R-23), the design bundle's Google Fonts import (§4.10).
+  - dismissed: separate I-rows for the per-step port notes of `[S-05 FINDINGS]` parts B and C (for example `run_item`'s
+    1600 px path, `normalize_basic`'s whitespace, the maxmem of C7) — each names its step, whose spec round greps
+    this file for its ID.
+  - dismissed: the merged step branches still on origin (v3-step-02-bootstrap, v3-step-36-claude-provider) — cosmetic;
+    the owner may delete them on GitHub.
+  - dismissed: the first baseline lint of this session ran on the V2 venv's python3 (the shell had the V2 venv active,
+    I-43) — the lint uses the standard library only and imports nothing from V2; later runs used /usr/bin/python3.
+- Size at the end: CLAUDE_V3.md 117,224 bytes, 2,224 over the item 7 warning: the next kickoff's item 12 archives S-36
+  once S-05 is Done.
+- Follow-up in the same session (the owner's answers to the S-05 report, 2026-10-24; nothing had been committed),
+  recorded as given:
+  1. I-36 stays open. The owner deals with it before the UI phase, not before S-07: S-07 needs well under 1 GB and the
+     measured free space is 3.8–4.5 GiB. Its gate moves from "before S-07" to "before S-24" in the I-36 row and in the
+     §7 owner queue, the only places that stated it: the S-07 outline, S-07's Depends cell and the P0 and P1 exit
+     criteria never named it, and the "before S-07" of `[DOC r4]` stays as history. The Python 3.14.9 prerequisite of
+     S-07 stays as it was (D-24, §4.15 and its own item at the head of the owner queue). Once S-05 merges, S-07 is the
+     first startable step; Next stays S-04 by the §6 rule.
+  2. The §3 eval-set facts are corrected from `[S-05 FINDINGS]` (VC-19, VC-35): §3.1 states 48 photos at `v2-final`,
+     with item10's abstractEN.jpg in git history only; ds@v1's known defects add `year` stored as a number in 05, 11
+     and 12, the one-line abstract references without a page separator and the language each bilingual reference
+     holds; in §3.3, B_abs_ar covers the 8 Arabic pages instead of the 4 single-language Arabic items, B_abs the 17
+     pages with a V2 output and B_meta the 12 items with valid V2 metadata. I-05 lists the new defects; restoring
+     item10's abstractEN.jpg stays an open owner question there.
+  3. §2's language rule is not reworded: one pointer says the exact V2 rule (characters outside Arabic and Latin not
+     counted; a script below 15% ignored) is recorded in `[S-05 FINDINGS]` VC-08 and that the wording is amended under
+     I-04 (field-contract@v1); I-04 carries the same item.
+  4. I-44 is closed (`[I-44 CLOSED]`): the CSV's Arabic headers and labels are export-format data, allowed in the
+     backend; R-09 and D-23 cover UI messages, not file formats; the exact headers and their match to Midad's columns
+     are decided at S-23. Closed rather than kept open: its question is answered, and I-10, which already blocks S-23
+     and tracks the 13 CSV columns, now carries those details, so a second open row would duplicate it. A clarifying
+     clause for R-09 is proposed in the report and not applied.
+  5. The reset-script move from the S-08 to the S-19 outline is confirmed. The S-19 outline now also names the
+     password trap: raising the scrypt cost to §4.10's N=2^17 raises maxmem in `verify_password` with it
+     (`[S-05 FINDINGS]` C7).
+- State changes (follow-up): I-44 added and closed in this session; I-36's gate moves from before S-07 to before S-24.
+- IDs changed (follow-up): CLAUDE_V3 §2 (language row), §3.1, §3.3, §6 outline S-19, §7 owner queue; I-04, I-05,
+  I-10 and I-36 (updated); I-44 (closed); §9 S-05 (STATUS updated). This file: `[I-44 CLOSED]`, placed before this
+  entry as `[I-41 CLOSED]` was in S-36, and this follow-up.
+- Size at the end of the follow-up: CLAUDE_V3.md 118,146 bytes, 3,146 over the item 7 warning: the next kickoff's
+  item 12 archives S-36 once S-05 is Done.
+- Second follow-up in the same session (the owner's answers to the four points flagged in the follow-up report,
+  2026-10-24; nothing had been committed), recorded as given:
+  1. Password trap in S-08 too: the password functions are ported in S-08, so the S-08 outline names the same trap
+     (raising the scrypt cost to §4.10's N=2^17 raises maxmem in `verify_password` with it; V2 passes 64 MiB;
+     `[S-05 FINDINGS]` C7) and adds a test to its scope: a hash made at N=2^17 verifies and a wrong password fails. The
+     S-19 outline keeps a short clause that points to S-08 instead of repeating the trap (Claude Code's choice: one
+     place owns the fix and its test).
+  2. I-36 stays a soft gate exactly as now (owner queue "before S-24"; row "before S-24 and again before S-25"); no
+     Depends or Blocks change.
+  3. R-09 takes the clause proposed in the follow-up report, unchanged: "…lives only in the frontend copy catalog;
+     export file formats (the CSV's Arabic headers and labels) are data owned by the backend export module (owner,
+     2026-10-24)."
+  4. The done Python 3.14.9 item leaves the head of the §7 owner queue, which now starts with the S-06 visit; the
+     install stays recorded in D-24 and §4.15.
+- IDs changed (second follow-up): CLAUDE.md R-09; CLAUDE_V3 §6 outlines S-08 and S-19, §7 owner queue, §9 S-05
+  (STATUS: Rules/decisions names R-09). No state change.
+- Size at the end of the second follow-up: CLAUDE_V3.md 118,328 bytes, 3,328 over the item 7 warning: the next
+  kickoff's item 12 archives S-36 once S-05 is Done. CLAUDE.md 18,630 bytes and 119 lines, inside its budget.

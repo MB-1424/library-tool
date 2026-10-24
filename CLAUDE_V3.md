@@ -1,6 +1,6 @@
 # CLAUDE_V3.md — Library Tool V3 · Plan of record
 
-Doc set revision: r4 · 2026-10-23 · Now: S-36 (In review) · Next: S-04
+Doc set revision: r5 · 2026-10-24 · Now: S-05 (In review) · Next: S-04
 Rules: CLAUDE.md (auto-loaded) · Full records: CLAUDE_V3_HISTORY.md · Frozen: CLAUDE_V2.md, CLAUDE_V1.md
 
 ## §0 How to use this file
@@ -110,7 +110,7 @@ ground-truth update and re-scoring of stored runs; new model runs only if the ex
 | college | As printed, never translated. | cover, title page | text; null if absent | required or optional; Arabic or English name on English theses |
 | department | As printed (below the college), never translated. | cover, title page | text; null if absent | as for college |
 | abstract | The full abstract page or pages transcribed verbatim, top to bottom: header block, body, keywords, in the original language(s). Never translated, summarised, shortened or corrected. One transcription per page, joined in page-index order (abstract_page 0, then 1) with a blank line. Shown only when every page succeeded. | abstract pages | text; empty or null when no abstract page was given | maximum pages (V2: 1–2); order of bilingual pages; keep a student ID line printed in the header |
-| language | Helper derived in code from `title_main`, never asked of the model: letters only; Arabic only → arabic; Latin only → english; both scripts ≥ 15% of letters → mixed; no letters → null (V2 rule, ported; exact computation confirmed in S-05). | derived | arabic, english, mixed or null | rule change; whether the field is still needed (its only consumer is the disabled Midad template choice) |
+| language | Helper derived in code from `title_main`, never asked of the model: letters only; Arabic only → arabic; Latin only → english; both scripts ≥ 15% of letters → mixed; no letters → null (V2 rule, ported; exact computation confirmed in S-05). The exact V2 rule (characters outside Arabic and Latin not counted; a script below 15% ignored) is recorded in `[S-05 FINDINGS]` VC-08; this wording is amended under I-04 (field-contract@v1). | derived | arabic, english, mixed or null | rule change; whether the field is still needed (its only consumer is the disabled Midad template choice) |
 
 General rules: not visible means null, never a guess; values are stored exactly as returned or typed (R-17); a label
 word inside a value is an error that code flags; the model is told to use only what is printed on the pages.
@@ -126,14 +126,16 @@ S-08), which deliberately differs from the scoring normalization of §3.2.
 
 ## §3 Measurement
 
-3.1 Dataset. `eval/item01`–`item15` is the dev set: books, master's and PhD theses, Arabic and English; 49 phone photos
-as recorded (HEIC files named .jpg, up to 4536×8064 px); abstract pages on items 01–12, none on 13–15; two-page abstracts
-on 01, 05, 06, 08, 09, 12 (01, 06, 08, 09 bilingual). This structure accounts for 48 photos; VC-19 settles the
-difference (possibly a second abstract image of item10).
+3.1 Dataset. `eval/item01`–`item15` is the dev set: books, master's and PhD theses, Arabic and English; 48 phone photos
+at `v2-final` (HEIC files named .jpg, 9:16, up to 4536×8064 px); abstract pages on items 01–12, none on 13–15; two-page
+abstracts on 01, 05, 06, 08, 09, 12 (01, 06, 08, 09 bilingual). A 49th photo, item10's second abstract image
+(abstractEN.jpg), was deleted in V2 Step 20 and exists only in git history; whether it returns is an open owner
+question (I-05; `[S-05 FINDINGS]` VC-19).
 - ds@v1 = eval/ at `v2-final`. Known defects: item01's college reference is wrong; the references of 01, 06, 08, 09
-  hold one language of a two-language abstract; conventions unsettled (name spacing, degree suffixes, Arabic or
-  English college and department names, letter case). The abstract references were transcribed with an AI assistant
-  and never fully proofread against the images.
+  hold one language of a two-language abstract (Arabic on 01 and 09, English on 06 and 08); `year` is stored as a
+  number, not a string, in items 05, 11 and 12; every abstract reference is stored as one line, with no page separator;
+  conventions unsettled (name spacing, degree suffixes, Arabic or English college and department names, letter case).
+  The abstract references were transcribed with an AI assistant and never fully proofread against the images.
 - ds@v2 = repaired per field-contract@v1 in S-12: defects fixed; title stored in its three parts; abstract references
   stored per page (`abstract_pages: [{index, lang, text}]`); every abstract page proofread by a person against its
   image (who and when recorded); a model output never becomes ground truth unchecked. `eval/manifest.json` records the
@@ -164,11 +166,12 @@ difference (possibly a second abstract image of item10).
   abstract spread. Latency p50/p95 per item and per call. Cost per item; tokens by type.
 
 3.3 Baseline on the same ruler. V2's committed outputs (`eval/item*/actual/ocr.json`, July 2026; PP-OCRv5 abstracts,
-which were deterministic) are re-scored on ds@v2: B_abs (pooled); B_abs_ar over the Arabic pages whose V2 text can be
-recovered per page (VC-35), otherwise over the single-language Arabic items 02, 03, 04, 10; B_meta. Caveat: in that July
-run metadata came back empty on item07 and all null on items 03 and 12, so B_meta uses only items with valid V2 metadata,
-B_abs only pages with a V2 output (VC-35 checks which have one), and candidates are compared on the same subsets. V2
-headline, history only: abstract accuracy 94.9% mean on single-language items (ds@v1, one run, 2026-09-01).
+which were deterministic) are re-scored on ds@v2: B_abs (pooled); B_abs_ar over the 8 Arabic pages (page 1 of 01, 06,
+08 and 09; the single pages of 02, 03, 04 and 10), since V2's joined outputs split back into pages unambiguously
+(`[S-05 FINDINGS]` VC-35); B_meta. Caveat: in that July run metadata came back empty on item07 and all null on items 03
+and 12, so B_meta uses only the 12 items with valid V2 metadata, B_abs only the 17 pages with a V2 output (all but
+item07's page), and candidates are compared on the same subsets. V2 headline, history only: abstract accuracy 94.9%
+mean on single-language items (ds@v1, one run, 2026-09-01).
 
 3.4 Decision rule (D-31). The owner fixes the numbers and the pre-registration checklist (A.3) in the S-15 spec before
 any run (I-06); the shape, the tie-break and the split rule below are decided (owner, 2026-10-19 and 2026-10-23).
@@ -564,7 +567,8 @@ committed client differs.
 
 4.15 Pinned stack (verified 2026-10-10; provider rows 2026-10-19, the SDK 2026-10-23; exact pins set in S-07 and S-25;
 re-verify in any upgrade step, R-26).
-- Backend: Python 3.14 in a new venv `backend/.venv` (the V2 3.13 venv is untouched) · fastapi 0.143.0 · starlette 1.7.0
+- Backend: Python 3.14 in a new venv `backend/.venv` (the V2 3.13 venv is untouched; 3.14.9 installed from the python.org
+  macOS installer with Install Certificates run, owner, 2026-10-24) · fastapi 0.143.0 · starlette 1.7.0
   · pydantic 2.14.0 · uvicorn 0.54.0 · anthropic 2.x (the line that sends API version 2026-10-21, from 2.0.0; 1.x
   sent 2023-06-01; httpx2; Python ≥ 3.10, 3.14 listed; Apache-2.0; the exact pin is re-read on PyPI at install time,
   S-07, R-26) · httpx2 2.13.1 · pillow 12.3.0 · HEIC:
@@ -633,7 +637,7 @@ it had when written, and later state changes are listed in `[DOC rN]` entries. I
 | D-21 | Proposed (decide at S-20) | Keep normalized images until N days after save (proposed 30) or discard; delete originals after normalization | Store no images (no retry possible, as in V2) | I-08 answer |
 | D-22 | Proposed (decide at S-25) | React Aria Components, TanStack Query, react-router, CSS Modules with the ported tokens, TypeScript 6.0, Node 24 LTS (or 26 if the S-25 re-verification favours it) | Radix (long release gap); a global store library; TypeScript 7 now; a CSS framework | §4.15 re-verification at S-25; TypeScript 7.1 with tooling support |
 | D-23 | Accepted (explicit, 2026-10-16; I-02) | Arabic copy lives in the frontend catalog keyed by stable codes; the backend sends codes and safe English detail | Arabic messages built in the backend | A second UI language |
-| D-24 | Accepted (explicit, 2026-10-16; I-02) | Python 3.14 in a new venv; the V2 venv is not touched | Reusing the V2 3.13 venv | fastapi and anthropic support Python 3.15 |
+| D-24 | Accepted (explicit, 2026-10-16; I-02) | Python 3.14 in a new venv; the V2 venv is not touched. Installed: Python 3.14.9 from the python.org macOS installer, Install Certificates run (owner, 2026-10-24) | Reusing the V2 3.13 venv | fastapi and anthropic support Python 3.15 |
 | D-25 | Accepted (explicit, 2026-10-16; I-02) | Measurement: versioned dataset, proofread references, edit burden primary, prompts frozen after measured development, pre-registered rule, 3 runs, holdout | Ad-hoc comparison; one accuracy number; one run | The holdout shows overfitting |
 | D-26 | Accepted (explicit, 2026-10-16; I-02) | Deployment decided at S-24 with IT, before the catalog UI; deployment-agnostic design; HTTPS for any non-loopback origin | Deciding now without IT input | IT answers; pilot timing |
 | D-27 | Accepted (explicit, 2026-10-16; I-02) | CI on GitHub Actions from the first code step; the owner merges only on green | Local runs only (V2) | — |
@@ -676,7 +680,7 @@ depend on S-15, and S-24 once S-06 and IT have answered (D-26), may start; front
 | 2 | S-02 | Bootstrap the V3 docs and guardrails | docs | P0 | Done | S-01, I-01, I-02 | v3-step-02-bootstrap | PR #20 · c6e5b73 · 2026-10-17 |
 | 3 | S-03 | Claude Console: plan credit, dev workspace, key and limits | owner | P0 | Done | I-03 | — | n/a (owner step) |
 | 4 | S-04 | Indicative evaluation: pipeline, smoke, report | measure | P1 | Proposed | S-02, S-03, S-09, S-10, S-11, S-36 | v3-step-04-feasibility-spike | — |
-| 5 | S-05 | Inventory the V2 code for porting (read-only) | diagnose | P0 | Planned | S-02 | v3-step-05-v2-inventory | — |
+| 5 | S-05 | Inventory the V2 code for porting (read-only) | diagnose | P0 | In review | S-02 | v3-step-05-v2-inventory | — |
 | 6 | S-06 | Library, network and IT fact-finding | owner | P0 | Planned | — | — | — |
 | 7 | S-07 | Backend foundation: package, settings, logging, CI | build | P1 | Proposed | S-05 | v3-step-07-backend-foundation | — |
 | 8 | S-08 | Port the pure V2 core with its tests | build | P1 | Proposed | S-07 | v3-step-08-port-core | — |
@@ -707,7 +711,7 @@ depend on S-15, and S-24 once S-06 and IT have answered (D-26), may start; front
 | 33 | S-33 | Independent pre-pilot review (read-only) | diagnose | P4 | Proposed | S-32 | v3-step-33-pilot-review | — |
 | 34 | S-34 | Supervised pilot and audit; go or no-go | measure | P4 | Proposed | S-33, I-03, I-20, I-21 | v3-step-34-pilot | — |
 | 35 | S-35 | Cutover: v3 into main; delete RunPod resources; real-data decision; SAIP readiness | chore | P5 | Proposed | S-34, I-13 | v3-step-35-cutover | — |
-| 36 | S-36 | Bind the docs to Claude (Anthropic) as the only model provider | docs | P0 | In review | S-02 | v3-step-36-claude-provider | — |
+| 36 | S-36 | Bind the docs to Claude (Anthropic) as the only model provider | docs | P0 | Done | S-02 | v3-step-36-claude-provider | PR #21 · cc8a588 · 2026-10-23 |
 | 37 | S-37 | Full indicative run on all 15 items; statistics; report | measure | P1 | Proposed | S-04 | v3-step-37-full-indicative-run | — |
 
 Phase exit criteria:
@@ -739,8 +743,11 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
 - S-07: package layout, exact pins and lock; settings that fail fast (env plus a committed settings file); JSON logging
   with redaction [unit]; CI backend job (Linux and Windows) and the doc-lint step.
 - S-08: port language derivation, field validation, duplicate normalization (with the blank guard), CSV export, password
-  hashing, the abstract metric and normalizers, the reset script, each with its V2 tests (unchanged where the behaviour is
-  unchanged; every change listed); counts match the S-05 inventory [unit]. Later steps use these ports, never re-port.
+  hashing, the abstract metric and normalizers, each with its V2 tests (unchanged where the behaviour is unchanged; every
+  change listed); counts match the S-05 port map (`[S-05 FINDINGS]` part B: 117 test items unchanged, 18 adapted) [unit].
+  Raising the scrypt cost to §4.10's N=2^17 raises maxmem in `verify_password` with it (V2 passes 64 MiB there, so
+  N=2^17 hashes would fail closed at login; `[S-05 FINDINGS]` C7), with a new test: a hash made at N=2^17 verifies and a
+  wrong password fails [unit]. Later steps use these ports, never re-port.
 - S-09: the §4.4 pipeline (page crop with fallback) and image matrix [unit]; every eval photo normalizes within Claude's
   image limits (2576 px, 4,784 visual tokens) [integration]; pi-heif vs pillow-heif parity on every eval photo and
   installation on Linux and Windows decide D-28; the owner decides D-33.
@@ -766,7 +773,10 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
 - S-17: a fresh, read-only Opus review of P1 code, eval artifacts and docs; findings become I-rows.
 - S-18: app factory, middleware order, error envelope, global handler, instance lock; migrations on a V2-shaped fixture
   and on a copy of the real database: row counts and JSON byte-equal, backup created, re-run no-op [integration].
-- S-19: setup, login, logout, password change, session expiry and revocation, CSRF, TrustedHost, throttle [integration].
+- S-19: setup, login, logout, password change, session expiry and revocation, CSRF, TrustedHost, throttle [integration];
+  V2's password reset script ported (it needs the account storage of S-18 and S-19; moved from S-08 by S-05, confirmed by
+  the owner, 2026-10-24); its N=2^17 hashes come from S-08's password port, which raises maxmem in `verify_password`
+  with the cost and tests it (`[S-05 FINDINGS]` C7).
 - S-20: upload by role with sniffing and normalization; envelope codes for corrupt, HEIC and oversized files; oriented
   thumbnails and full images; retention purge [integration].
 - S-21: job states, claiming, boot id, heartbeat, deadline sweeper, cancel, restart recovery, second-instance exit
@@ -811,10 +821,11 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
 
 ## §7 Open-issue register
 
-Owner queue, in order: I-37 now · the Python 3.14 install and I-36 before S-07 (the first venv) · S-06 visit in week 1
+Owner queue, in order: S-06 visit in week 1
 · I-04 before S-11, which also gates S-04 and S-37 · I-05 and I-35 as soon as I-04 is answered · I-19 (the RunPod
 volume) with I-35 · the §3.4 Console check before the S-04 smoke and again before S-37, and the smoke approval (I-39)
-· I-06 before S-15 · I-03 and I-40 before S-34 · the rest when their step is Next.
+· I-06 before S-15 · I-36 before S-24, the UI phase (owner, 2026-10-24) · I-03 and I-40 before S-34 · the rest when
+their step is Next.
 
 Types: question (owner decision), risk, bug, debt. Severity: H = before daily staff use; M = next round; L = tidy.
 Closed issues move to HISTORY as `[I-xx CLOSED]`.
@@ -822,13 +833,13 @@ Closed issues move to HISTORY as `[I-xx CLOSED]`.
 | ID | Type | Sev | Summary | Next action | Blocks |
 |---|---|---|---|---|---|
 | I-03 | question | H | Anthropic account: development runs on the owner's Max-plan credit (S-03 done; limits in §4.6). Open: who owns and pays for production (pilot vs production; likely a university-owned Console organization, I-40); prod workspace, limits, alerts (recipient kept outside the repo) and key lifetime; a cost bar before the pilot (cost is report-only until then, §3.4) | owner, before S-34 | S-34 |
-| I-04 | question | H | Field contract v1: title rule; name conventions (spacing, degree suffixes, academic ranks); several supervisors; Arabic or English college and department names on English theses; required fields; maximum abstract pages and bilingual order; student ID line in the abstract header; language rule and whether `language` is needed; whether the title page is required | planning chat walks the owner through eval examples | S-11, S-13 |
-| I-05 | question | H | Ground truth to ds@v2 (owner): item01 college; the four bilingual references; conventions per field-contract@v1; title parts; per-page abstract references proofread against every image (the largest owner task) | start as soon as I-04 is answered | S-12 |
+| I-04 | question | H | Field contract v1: title rule; name conventions (spacing, degree suffixes, academic ranks); several supervisors; Arabic or English college and department names on English theses; required fields; maximum abstract pages and bilingual order (V2's upload screen took exactly one abstract page and required it); student ID line in the abstract header; language rule (§2's wording to be amended to the exact V2 rule recorded in `[S-05 FINDINGS]` VC-08: characters outside Arabic and Latin not counted, a script below 15% ignored) and whether `language` is needed; whether the title page is required | planning chat walks the owner through eval examples | S-11, S-13 |
+| I-05 | question | H | Ground truth to ds@v2 (owner): item01 college; the four bilingual references; `year` stored as a number, not a string, in 05, 11 and 12; abstract references stored as one line, without a page separator; conventions per field-contract@v1; title parts; per-page abstract references proofread against every image (the largest owner task); S-05's defects in `[S-05 FINDINGS]` part C5. Open owner question: restore item10's second abstract image (abstractEN.jpg, deleted in V2 Step 20, kept in git history) or keep 48 photos | start as soon as I-04 is answered | S-12 |
 | I-06 | question | H | Measurement: accept the abstract bar and the 2-point margin; gate numbers and noise floor; which exit path (a)–(d) applies if no setup passes (D-30). Decided (owner, 2026-10-19 and 2026-10-23): the tie-break, cost report-only, the split rule and the catastrophic counts (§3.4) | owner, before S-15 | S-15 |
 | I-07 | question | M | Accounts: single or multiple users; password policy (V2: 6 characters minimum); session idle and absolute expiry | owner | S-19 |
 | I-08 | question | M | Image retention after save (proposed 30 days) and on discard | owner | S-20 |
 | I-09 | question | M | Review and wait UX: processing-location wording (photos sent to Anthropic; retention as in §4.10); a manual-entry path when extraction fails; scope of review flags; real stages on the waiting screen (progressive delivery is decided, §4.13) | owner | S-27, S-28 |
-| I-10 | question | M | Records: keep V2's 13 CSV columns and export-all; re-measure the 0.90 duplicate threshold on V3 data | owner | S-23 |
+| I-10 | question | M | Records: keep V2's 13 CSV columns and export-all; the exact Arabic headers and how they match Midad's columns (export-format data in the backend: owner, 2026-10-24, `[I-44 CLOSED]`); re-measure the 0.90 duplicate threshold on V3 data | owner | S-23 |
 | I-11 | question | H | Pilot acceptance numbers (hands-on minutes per item, items per day, p95, floors) and the pilot-minimum list (§1.4) | owner, using S-06 timings | S-25 |
 | I-12 | question | H | Deployment model; how photos get from the phone to the tool and whose phones are used (personal or library-owned); IT and data-protection approvals; the named operator | owner with IT | S-24 |
 | I-13 | question | M | Real thesis data in git: purge the history (eval photos, an old test cover) before sharing the repo with IT, or accept; may new raw eval outputs and the holdout be committed | owner | S-32, S-35 |
@@ -850,15 +861,14 @@ Closed issues move to HISTORY as `[I-xx CLOSED]`.
 | I-30 | risk | H | Scope creep delays the measurement and the pilot | D-29; phase gates; §1.4 and §1.5 | — |
 | I-31 | risk | M | Tests pass on stubs while live fails; AI-written code drifts unseen | R-28 live smoke; E2E on the built SPA; CI; reviews S-17 and S-33 | — |
 | I-32 | risk | M | Continuity: personal account and plan credit (I-40), IP entanglement, GPL wheels in a bundle, bus factor of one | I-03, I-15, runbook | — |
-| I-33 | debt | M | V2 facts used by the plan are unverified (ledger VC list in HISTORY) | S-05 | — (S-05 resolves it) |
 | I-34 | debt | L | V2 is frozen with known defects (double extraction on interaction, traceback on a corrupt upload, false "local processing" copy, missing edit path); V3 requirements cover them; V2 is not fixed unless I-01 says so | none unless V2 is demoed | — |
 | I-35 | question | H | Holdout: size (proposed 10–15 items), who photographs it on which phones, and whether the library must approve the staff time | owner, as soon as I-04 is answered | S-13 |
-| I-36 | risk | M | The development Mac's disk is nearly full (about 3.6 GiB free; owner, 2026-10-16); the backend venv (first created in S-07) and the S-25 frontend toolchain need space | owner: free space before S-07 and again before S-25 | — |
-| I-37 | risk | H | data/library.db (the real V2 records) has no off-machine copy (owner, 2026-10-16); a disk failure or a mistaken delete loses them | owner, now: copy it to a backup outside git and public file-sharing hosts (R-10) | — |
+| I-36 | risk | M | The development Mac's disk is nearly full (about 3.6 GiB free; owner, 2026-10-16); the backend venv (first created in S-07) and the S-25 frontend toolchain need space. The owner reports space freed (2026-10-24); the S-05 kickoff measured 3.8 GiB free (4.5 GiB with purgeable space), so it stays open; the owner deals with it before the UI phase, since S-07 needs well under 1 GB (owner, 2026-10-24) | owner: free space before S-24 and again before S-25 | — |
 | I-38 | debt | L | The V2 venv's console scripts (`venv/bin/pytest`, `venv/bin/streamlit`) still name the repo's old location in their first line since the move of 2026-10-16 and fail with "bad interpreter"; run V2 tools as `venv/bin/python -m <module>` (S-05 runs V2's suite this way) | none unless V2 is run | — |
 | I-39 | risk | M | The dev budget is the owner's plan credit: $100 per billing cycle, expiring at the cycle's end with no rollover, while the Console's spend counters reset on the 1st (UTC); a paid run that crosses the expiry or a limit stops mid-run (requests stop; nothing is charged) | each paid run inside one cycle; the §3.4 Console check before every paid run; the evaluation (S-04, S-37) uses a later credit cycle, not the one expiring 2026-11-06 (owner, 2026-10-23; decision 19 cancelled) | — |
 | I-40 | risk | H | The API credit belongs to the owner's personal Max plan and one linked Console organization (only support can change the link): if the plan lapses or the owner leaves, new credits stop; it cannot fund production or a university deployment | I-03 names a production payer and organization before S-34; switching is a new key plus a live smoke, no code change | S-34 |
 | I-42 | debt | L | §4.14 says respx cannot intercept httpx2; that holds only by default: `httpx2.alias_httpx()` at startup lets respx see the SDK's requests (SDK docs, verified 2026-10-23) | correct the §4.14 note in S-10, when the test transport is chosen | — |
+| I-43 | debt | L | The Claude Code shell starts with VIRTUAL_ENV set to the V2 venv (set outside the repo and the shell profiles; source unverified), so a bare `python3` is V2's Homebrew 3.13.5 (S-05, 2026-10-24) | S-07 creates `backend/.venv` from python3.14 by explicit path and runs every V3 command with that interpreter; the owner may switch off the V2 venv's terminal activation | — |
 
 ## §8 Glossary
 
@@ -882,37 +892,6 @@ Closed issues move to HISTORY as `[I-xx CLOSED]`.
 - Current truth vs target: built and verified vs planned in §4. "V2 Step N" vs "S-NN": V2 roadmap vs V3 steps.
 
 ## §9 Step specifications
-
-### S-03 — Claude Console: plan credit, dev workspace, key and limits (owner)
-Type: owner · Phase: P0 · Branch: — · Depends on: I-03 · Decision output: I-03 (dev part) answered
-
-Goal: the owner's plan credit funds a budget-capped Console workspace and key, so the evaluation runs safely.
-Checklist (owner, in the browser; `[S-36 FINDINGS]` S03-1 to S03-4):
-1. Link the Max plan's monthly API credit to one Console organization (claude.ai → Settings → Billing → API credits; only
-   support can change the link later); check Console → Billing → Promotional credits for the amount and expiry date. Buy
-   no credits and leave auto-reload off, so a used-up credit stops requests instead of charging (R-19).
-2. A workspace for development and evaluation (not the default workspace: it cannot take a spend limit) with a monthly
-   spend limit, and spend alerts to a mailbox you read if the Console offers them (address kept outside the repo).
-3. An API key scoped to that workspace with an expiration (fixed at creation); note the date for the key-expiry
-   setting. Keep the key in a password manager; never paste it into a chat, prompt, document, shell profile or terminal
-   (R-11).
-4. Later, before the pilot: a production payer with its own organization or workspace, key, limit and alerts (I-03,
-   I-40).
-Done when: the owner reports items 1–3 (never the key); Claude Code records them at its next doc edit.
-STATUS · written 2026-10-23 on v3-step-36-claude-provider, from the owner's report (owner, 2026-10-23)
-Merged: n/a (owner step)
-Result: The owner's plan credit funds a Console organization with a dev workspace, spend limits and one workspace key;
-  with no payment method on file, use beyond the credit stops instead of being charged.
-Evidence: - [manual] owner, 2026-10-23: credit linked ($100, granted 2026-10-17, expires 2026-11-06 UTC, no rollover);
-  organization on the Start tier; no payment method, no purchased credits, auto-reload off; workspace `library-tool-dev`
-  with a $80 monthly spend limit; organization spend limit $90; spend counters reset on the 1st (UTC); one personal key
-  scoped to that workspace, expiring 2027-01-19, kept in the owner's password manager
-Not verified: Claude Code saw no Console page and no key (R-11); item 4 is open (I-03, I-40).
-Deviations from spec: none
-Scope proof: owner step; no repository change
-Current-truth updates: §4.6 (cost guards), §7 I-03 and I-39
-Rules/decisions: none     Follow-ups: opened I-39 and I-40 (in S-36)
-Later evidence (r4, 2026-10-23): spend alerts are set on the organization at $45 and $72 (owner, 2026-10-23).
 
 ### S-05 — Inventory the V2 code for porting (read-only)
 Type: diagnose · Phase: P0 · Branch: v3-step-05-v2-inventory · Depends on: S-02 · Decision output: none
@@ -941,6 +920,21 @@ Evidence to show: the findings table; scope proof (docs only).
 Rollback: revert the PR (docs only).
 Stop conditions: a V2 fact contradicts a binding R- entry or an Accepted D- entry, stop and report.
 Touches: CLAUDE_V3.md, CLAUDE_V3_HISTORY.md. Must not touch: everything else.
+STATUS · written 2026-10-24 on v3-step-05-v2-inventory; updated the same day with the owner's answers to the report
+Merged: — (filled at the next kickoff)
+Result: Every V2 fact the port relies on is checked against `v2-final`: 35 VC rows answered (28 confirmed, 4 different,
+  3 not found), a port map for every PORT-CODE artefact, and the V2 facts later specs need (`[S-05 FINDINGS]`).
+Evidence: - [static] AC-1 `[S-05 FINDINGS]` part A, file:line or command output per VC row (K-35, K-100, K-104 too);
+  real-database facts from a deleted copy, schema and counts only (VC-14, VC-32)
+  - [static] AC-2 part B: functions, lines, dependencies, tests (all 205 items), §4.2 destination, NC items per artefact
+  - [static] AC-3 in place: S-08 and S-19 outlines; §2, §3.1, §3.3, I-04, I-05 per the owner; I-43 added, I-44 closed
+  - [unit] V2 suite unchanged in the V2 venv, `PYTHONDONTWRITEBYTECODE=1 venv/bin/python -m pytest -q -p no:cacheprovider`
+  → 205 passed; data/library.db SHA-256 and mtime and `git status --short` unchanged (S-01 AC-2 precautions)
+Not verified: field values in data/library.db and eval/ (never read, R-10); that the owner's off-machine copy matches
+  (not opened, I-37); app.py behaviour in a running browser (read only).
+Deviations from spec: I-36 kept open (R-06; owner: gate before S-24); the reset script moved from S-08 to S-19 (owner-confirmed)
+Scope proof: `git status --short` → M CLAUDE.md, CLAUDE_V3.md, CLAUDE_V3_HISTORY.md; no untracked file; no V2 file changed
+Current-truth updates: §3.1, §3.3 (eval-set facts); §2 pointer     Rules/decisions: R-09 clause; D-24 wording     Follow-ups: opened I-43 · closed I-33, I-37, I-44
 
 ### S-06 — Library, network and IT fact-finding (owner)
 Type: owner · Phase: P0 · Branch: — · Depends on: — · Decision output: inputs to I-03, I-11, I-12, I-14, I-15
@@ -1034,7 +1028,7 @@ needs code, a dependency or a model call; the S-03 results are missing or contra
 Touches: CLAUDE.md, CLAUDE_V3.md, CLAUDE_V3_HISTORY.md, tools/check_docs.py and its seeded test copies (deleted after
 AC-1). Must not touch: everything else.
 STATUS · written 2026-10-23 on v3-step-36-claude-provider
-Merged: — (filled at the next kickoff)
+Merged: PR #21 · cc8a588 · 2026-10-23
 Result: The docs bind Claude (Anthropic) as the only provider, with Sonnet 5.5 and Opus 5.5 compared by numbers
   (D-30 to D-34); no binding text requires OpenAI; S-04 follows S-09 to S-11 and its own spec round, then S-37.
 Evidence: - [static] AC-1 `python3 tools/check_docs.py` → PASS (r4, 145 IDs, 0 failures); seeds under tools/ (deleted):
