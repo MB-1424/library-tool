@@ -2177,3 +2177,305 @@ are decided at S-23; I-10 carries them, so no open row is kept here.
   (STATUS: Rules/decisions names R-09). No state change.
 - Size at the end of the second follow-up: CLAUDE_V3.md 118,328 bytes, 3,328 over the item 7 warning: the next
   kickoff's item 12 archives S-36 once S-05 is Done. CLAUDE.md 18,630 bytes and 119 lines, inside its budget.
+
+## [S-36 RECORD] 2026-10-29 — archived verbatim from CLAUDE_V3 §9 at the S-07 spec kickoff (r6)
+
+### S-36 — Bind the docs to Claude (Anthropic) as the only model provider
+Type: docs · Phase: P0 · Branch: v3-step-36-claude-provider · Depends on: S-02 · Decision output: D-30 to D-34 (they
+supersede D-02, D-06, D-12, D-15, D-16 and D-17)
+
+Goal: after S-36 the docs bind Claude (Anthropic) everywhere: provider, the models compared, request contract, image
+limits, errors, costs and the owner's Console setup; no binding text still requires OpenAI; S-04's evaluation design
+waits for its own spec round.
+Why now:
+- Observed: the owner switched the model provider from OpenAI to Claude (owner, 2026-10-19, explicit; `[DOC r3]`
+  decision a); D-02's revisit trigger "the owner asks" fired (R-08). The owner then answered the spec-round questions and
+  replaced `[DOC r3]` decisions c and d: Sonnet 5.5 and Opus 5.5 are compared by numbers (owner, 2026-10-19 and
+  2026-10-23; `[DOC r4]`).
+- Observed: 95 lines in CLAUDE.md (6) and CLAUDE_V3.md (89) name OpenAI, its models, API, parameters or prices (AC-2
+  grep at r3; impact map, `[S-36 FINDINGS]` part A); S-04, the next step, would follow them as written.
+- Observed (third party, results 2026-10-07; part C, F22): the only public Claude number on Arabic printed pages is
+  Opus 5.5 on 10 real scans, one run (CER 2.8% normalized, 6.6% raw); there is none for Sonnet 5.5.
+Decided (binding for this step):
+- The owner decisions a, b, e, f and g of `[DOC r3]` and those of `[DOC r4]` (2026-10-19; 1–23 of 2026-10-23), which
+  replace c and d. S-03 is done (owner, 2026-10-23; results in its STATUS).
+- Decision rows: D-30 (supersedes D-02) and D-31 (supersedes D-06), Accepted; D-32 (supersedes D-12 and D-16),
+  Accepted (decision 1); D-33 (supersedes D-15) and D-34 (supersedes D-17), Proposed (decide at S-09 and at S-10).
+  Each has a `## [D-nn]` record with a Supersedes line; superseded rows keep their text and read "Superseded (by
+  D-nn)". Every Rejected item of a superseded row reappears in its successor (Surya OCR 2: never re-propose), except
+  items about OpenAI models and APIs, which `[DOC r4]` lists as moot under D-30. D-30's exit path (a)–(d) is in its
+  row, (b) now claude-fable-5-1 only and (d) reopening the provider decision; server-side fallbacks join its Rejected
+  list (decision 3). Wording edits: D-05, D-10, D-13 (trigger, decision 5), D-18, D-24 and the lock-in table; D-25's
+  row stays (its record's screen, selection and tie-break are replaced by D-31 and §3.4).
+- CLAUDE.md: R-11 (decision 4), R-14, R-19 (cites D-34), R-24, R-25, R-32 and the §4 live/stub row.
+- CLAUDE_V3: every part A row applied as adjusted by the decisions, or listed in `[DOC r4]` with its reason; §3.4 the
+  S-15 rule (decisions 6–10), cost report-only and the catastrophic counts (8); §4.4 the page crop (15) and a
+  script-mismatch rule that never hides a bilingual thesis's second-language page; §4.5 the D-32 contract; §4.6 the
+  timeout rule (20); §4.13, S-27 and S-28 progressive delivery (12); S-04 back to Proposed with an outline and its §9
+  spec removed; S-37 added; S-14 to S-16 per the decisions; I-03, I-06, I-09, I-18 (13), I-22, I-27, I-28 and I-32
+  updated, I-39, I-40 and I-42 added, I-41 added and closed (S-04 after S-09 to S-11, owner, 2026-10-23); S-06 items 1
+  and 3. External facts come from part C or are verified on Anthropic's
+  pages and dated in `[DOC r4]`; unverified stays marked.
+- Doc lint item 6: api.anthropic.com always allowed next to api.openai.com; every `[DOC rN]` entry's "Documentation
+  domains" line read; the missing-line warning names all entries. The S-02 spec keeps its text (Done).
+- Kickoff: the size warning compacts §9 (CLAUDE.md §5 item 12; S-01 first). Ledger rows: none names S-36; rows homed to
+  the superseded D-rows resolve through D-30 to D-34, and class RE-VALIDATE now means re-measure with Claude.
+Open for proposal: wording; anything part A missed; the minimal script-mismatch rule; the exact catastrophic counts.
+Out of scope: code, prompts, schemas, the eval set, `.claude/settings.json`; S-04's evaluation design (its own spec
+round); edits to HISTORY entries other than new ones; Done specs; any model call.
+Acceptance criteria:
+- AC-1 [static] `python3 tools/check_docs.py` passes with no item 6 warning for a host on any "Documentation domains"
+  line; seeded copies under tools/ (deleted afterwards) show: a host listed only in a later `[DOC rN]` line → no warning;
+  an unlisted host → one warning; api.anthropic.com → no warning; a synthetic `sk-ant-` string of 24 characters → failure.
+- AC-2 [static] `grep -n -E 'OpenAI|openai|OPENAI|gpt-6|GPT-|Luna|Sol\b|Astra|astra|Responses|store=false|detail|
+  verbosity|patch|reasoning\.effort|max_output_tokens|output_parsed|X-Client|cache_write' CLAUDE.md CLAUDE_V3.md` (one
+  pattern; the owner's list plus the upper-case and parameter names it misses): every remaining hit is history (a
+  Superseded row, a Done spec, exit option (d), a rejected alternative) or is listed in the report with its reason.
+- AC-3 [static] Each superseded row reads "Superseded (by D-nn)"; each new D row has a HISTORY record whose Supersedes
+  line names its predecessors; every Rejected item of a predecessor appears in its successor or in the moot list.
+- AC-4 [static] A fresh general-purpose subagent given only "Read CLAUDE.md and CLAUDE_V3.md fully — expect r4" names
+  the provider, the models compared, what S-03, S-04 and S-37 do, and finds no instruction that still requires OpenAI;
+  its answer is in the report.
+- AC-5 [static] Changed lines per file against R-12, with the archival moves counted apart.
+Evidence to show: the diffs; lint output with the seeded results; the grep with reasons; the subagent's answer.
+Rollback: revert the PR (docs and the lint only).
+Stop conditions: an official page now contradicts a part C fact that a decision rests on (record it and stop); a change
+needs code, a dependency or a model call; the S-03 results are missing or contradict the checklist.
+Touches: CLAUDE.md, CLAUDE_V3.md, CLAUDE_V3_HISTORY.md, tools/check_docs.py and its seeded test copies (deleted after
+AC-1). Must not touch: everything else.
+STATUS · written 2026-10-23 on v3-step-36-claude-provider
+Merged: PR #21 · cc8a588 · 2026-10-23
+Result: The docs bind Claude (Anthropic) as the only provider, with Sonnet 5.5 and Opus 5.5 compared by numbers
+  (D-30 to D-34); no binding text requires OpenAI; S-04 follows S-09 to S-11 and its own spec round, then S-37.
+Evidence: - [static] AC-1 `python3 tools/check_docs.py` → PASS (r4, 145 IDs, 0 failures); seeds under tools/ (deleted):
+  later-entry host and api.anthropic.com no warning, unlisted host 1 warning, synthetic sk-ant- string FAIL in item 6
+  - [static] AC-2 the r3 grep: CLAUDE.md 0 hits; CLAUDE_V3.md 25 lines, each history or listed with its reason
+  - [static] AC-3 six rows "Superseded (by D-nn)"; D-30 to D-34 records name their predecessors; Rejected carried or moot
+  - [static] AC-4 fresh subagent, re-run after the follow-up: Claude; Sonnet vs Opus; S-03; S-04 after S-11; S-37; no OpenAI rule
+  - [static] AC-5 1052 changed lines outside the archival moves (169 and 174 apart); deleted outside targeted blocks: 0
+Not verified: Console facts (owner's report); `[DOC r4]`'s unverified facts; AC-4's harness preloaded the r3 CLAUDE.md
+Deviations from spec: R-12 exceeded, an owner exception (2026-10-23) as in S-02; anthropic 2.x line; S-04 after S-11
+Scope proof: `git status --short` → M CLAUDE.md, CLAUDE_V3.md, CLAUDE_V3_HISTORY.md, tools/check_docs.py; nothing else
+Current-truth updates: §4.6, §4.15     Rules/decisions: R-11, R-14, R-19, R-24, R-25, R-32; D-30 to D-34 added, six
+  superseded     Follow-ups: opened I-39, I-40, I-42 · closed I-41
+
+## [DOC r6] 2026-10-29 — S-07 spec round: kickoff (S-05 Done; S-36 archived); the S-07 spec
+
+- Kickoff (CLAUDE.md §5 items 0, 9 and 12): branch v3-step-07-backend-foundation at 9ee602f, equal to `origin/v3`,
+  clean, docs at r5. `git fetch`: S-05's PR #22 is merged into `v3` as a merge commit (9ee602f, 2026-10-24, naming
+  v3-step-05-v2-inventory; parents cc8a588, the previous `v3` tip, and 57edec3, the S-05 commit); no step In progress
+  and no other step In review.
+- State changes:
+  - S-05 In review → Done (Merged: PR #22 · 9ee602f · 2026-10-24).
+  - S-07 Proposed → Planned (this spec round; the §9 spec replaces its §6 outline). Header: Now S-07 (Planned), Next
+    S-04 (the lowest-# Proposed or Planned step that is not an owner step).
+- Archival and compaction (items 9 and 12; the lint warned at 118,328 bytes): with S-05 Done, §9 held two Done specs,
+  S-05 and S-36; item 12 archives every Done spec except the most recent, so `[S-36 RECORD]` (78 lines) moved verbatim,
+  byte-equal to §9 lines 967–1044 at 9ee602f (SHA-256 2e69e55478b88028160525c8ea87935c100460438999d06d8b2c9f9a1dd8d6c6).
+  CLAUDE_V3.md was 110,588 bytes after the move, under the 115 KB warning, so no further block moved.
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §6 rows S-05 and S-07; §6 outline S-07 (removed: the §9 spec
+  replaces it); §9 S-05 (Merged line), S-36 (archived), S-07 (spec added). This file: `[S-36 RECORD]` and this entry.
+- Read-only checks (no file outside the three docs changed; nothing installed, created or run beyond reads):
+  - Disk: `df -k` on the data volume shows 21,209,596 KiB (about 20 GiB) available, 90% used (3.8 GiB at the S-05
+    kickoff). I-36 stays open as the owner decided (gate before S-24); its row is unchanged.
+  - Interpreters: the framework `python3.14` reports 3.14.9 (built 2026-10-20) with OpenSSL 3.5.9, SQLite 3.50.4 and
+    certifi 2026.10.23; its ensurepip bundles pip 26.2.2. The V2 venv runs Homebrew Python 3.13.5. Also on the Mac:
+    Homebrew uv 0.12.17 (2026-09-18) and Node 24.22.0. VIRTUAL_ENV is in the environment Claude Code inherits from the
+    VS Code extension host, and the workspace settings are empty, so I-43's source stays unverified.
+  - Repository: an unauthenticated GitHub API request for it returns 404 while the owner's git credential lists its
+    branches, so it is private; `gh` is signed in to another account and cannot read it, so the GitHub plan and CI
+    results are not visible to Claude Code. A full-history clone is about 179 MiB, nearly all eval photos.
+- External facts verified on 2026-10-29 (pages read or quoted; PyPI through its JSON API at 11:37 UTC):
+  - Python: https://www.python.org/downloads/release/python-3149/ (2026-10-21; an expedited security release; bundled
+    pip 26.2.2 with certifi 2026.10.19 for the eMudhra/emSign CA incident) and
+    https://www.python.org/downloads/release/python-31410/ (2026-10-25; an expedited security release: the ssl module
+    distrusts the compromised eMudhra intermediate CA keys, CVE-2026-115557; a tarfile filter fix, CVE-2026-114583);
+    3.15.0 was released on 2026-10-09. https://docs.python.org/3.14/library/io.html : `-X warn_default_encoding` or
+    PYTHONWARNDEFAULTENCODING emits an EncodingWarning wherever the locale encoding is used.
+  - uv: https://docs.astral.sh/uv/concepts/projects/layout/ (`uv.lock` is universal across OS, architecture and Python
+    version); https://docs.astral.sh/uv/concepts/projects/config/ (project commands ignore VIRTUAL_ENV with a warning;
+    the project environment is `.venv` beside pyproject.toml); https://docs.astral.sh/uv/pip/environments/ (`uv pip`
+    installs into VIRTUAL_ENV); https://docs.astral.sh/uv/concepts/projects/sync/ (`--locked` fails on a stale lock);
+    https://docs.astral.sh/uv/reference/settings/ (`required-version`; `exclude-newer` by file upload time;
+    `python-downloads = "never"`); https://github.com/astral-sh/uv/blob/main/CHANGELOG.md (0.13.4, 2026-10-20, removed
+    the affected root from uv's certificate store; 0.13.5, 2026-10-21, rejects chains with the compromised
+    intermediate keys).
+  - Other lock tools: https://github.com/jazzband/pip-tools (README: pip-compile must run on each Python environment,
+    the OS included, separately); https://pip.pypa.io/en/stable/cli/pip_lock/ (`pip lock` is experimental; its lock is
+    valid only for the current Python version and platform).
+  - Lint and type: https://docs.astral.sh/ruff/rules/unspecified-encoding/ (PLW1514 is a preview rule);
+    https://docs.astral.sh/ruff/settings/ (`explicit-preview-rules` enables a preview rule only by its full code;
+    `target-version` accepts py314); https://docs.astral.sh/ruff/rules/logging-f-string/ (G004);
+    https://docs.pydantic.dev/latest/integrations/mypy/ (`plugins = ['pydantic.mypy']`);
+    https://docs.pydantic.dev/latest/api/pydantic_core/ (`ValidationError.errors(include_input=False)`);
+    https://pypi.org/project/pyright/ (the wrapper uses Node from PATH, otherwise nodeenv, or its nodejs extra).
+  - GitHub: https://docs.github.com/en/billing/concepts/product-billing/github-actions and
+    https://docs.github.com/en/billing/reference/actions-runner-pricing (private repositories draw on included compute,
+    $12 a month on GitHub Free and $18 on Pro; Linux 2-core $0.006 a minute, Linux 1-core `ubuntu-slim` $0.002, Windows
+    2-core $0.010, macOS $0.062; each job is rounded up to a whole minute; standard runners are free in public
+    repositories; without a payment method, usage stops once the included amount is used; e-mail alerts at 90% and
+    100%); https://docs.github.com/en/get-started/learning-about-github/githubs-plans (Free: private repositories with a
+    limited feature set; Pro adds protected branches in private repositories);
+    https://docs.github.com/en/actions/reference/runners/github-hosted-runners (ubuntu-24.04 = ubuntu-latest,
+    windows-2025 = windows-latest); https://docs.github.com/en/actions/reference/security/secure-use (pin actions to a
+    full-length commit SHA; a read-only GITHUB_TOKEN by default; untrusted input through an environment variable);
+    https://github.com/actions/checkout (one commit by default; `fetch-depth: 0` for all history;
+    `persist-credentials: false`); latest releases: actions/checkout v7.0.1 (2026-07-20), actions/setup-python v7.1.0
+    (2026-10-22), astral-sh/setup-uv v10.3.3 (2026-10-28); https://github.com/actions/python-versions (its manifest
+    has 3.14.9, 3.14.10 and 3.15.0 for Ubuntu 22.04, 24.04 and 26.04 x64 and Windows x64).
+  - Not verified: the owner's GitHub plan; the CI minutes per run (Q9 is an estimate); whether EncodingWarning as an
+    error trips inside third-party packages (the build checks). `[D-27]` states 2,000 minutes, the earlier measure.
+- Pins re-read (R-26) at https://pypi.org/pypi/<name>/json on 2026-10-29 at 11:37 UTC. "Under 7 days" = uploaded after
+  2026-10-22 11:37 UTC (Q4). Python 3.14 = a 3.14 classifier, or wheels usable on 3.14 for macOS arm64, Linux x86_64
+  and Windows amd64 ("the three").
+
+| Package | Proposed pin | Uploaded (UTC) | Python 3.14 | Licence | Note |
+|---|---|---|---|---|---|
+| pydantic | 2.14.1 | 2026-10-11 | yes: pure wheel, classifiers to 3.15 | MIT | §4.15 names 2.14.0 (2026-10-08); 2.14.1 is its patch and pins pydantic-core 2.50.1 |
+| pydantic-core | 2.50.1 | 2026-10-11 | yes: cp314 wheels on the three | MIT | |
+| annotated-types · typing-extensions · typing-inspection | 0.8.0 · 4.16.0 · 0.4.4 | 2026-07-23 · 2026-07-02 · 2026-08-12 | yes: pure | MIT · PSF-2.0 · MIT | pydantic's dependencies |
+| pytest | 9.1.1 | 2026-06-19 | yes: pure, classifiers to 3.15 | MIT | the §4.15 pin; 9.2.0 (2026-10-27) is under 7 days |
+| iniconfig · packaging · pluggy · pygments · colorama (Windows only) | 2.3.1 · 26.3 · 1.7.0 · 2.21.0 · 0.4.6 | 2026-10-06 · 2026-08-04 · 2026-10-15 · 2026-08-17 · 2022-10-25 | yes: pure | MIT · Apache-2.0 OR BSD-2-Clause · MIT · BSD-2-Clause · BSD | pytest's dependencies |
+| ruff | 0.17.1 | 2026-10-15 | yes: binary wheels on the three; target py314 | MIT | 0.17.2 (2026-10-22 18:37) and 0.17.3 (2026-10-27) are under 7 days |
+| mypy | 2.4.0 | 2026-10-01 | yes: cp314 wheels on the three, classifiers to 3.15 | MIT | 2.4.1 (2026-10-28) is under 7 days |
+| librt · ast-serialize | 0.16.0 · 0.13.1 | 2026-09-29 · 2026-10-17 | yes: cp314 wheels on the three | MIT · MIT | new mypy 2.x dependencies from the mypyc project, marked Alpha |
+| mypy-extensions · pathspec | 1.1.0 · 1.1.1 | 2025-04-22 · 2026-04-27 | yes: pure | MIT (repository LICENSE; PyPI states none) · MPL-2.0 | mypy's dependencies |
+| uv | 0.13.5 | 2026-10-22 01:31 | yes: binary wheels on the three | MIT OR Apache-2.0 | the first release with both CA fixes; 0.13.6 (2026-10-27) is under 7 days |
+| pip-tools (alternative) | 7.6.2 | 2026-10-07 | yes: pure | BSD-3-Clause | |
+| basedpyright (alternative) | 1.40.2 | 2026-10-04 | yes: pure, with nodejs-wheel-binaries 24.19.0 (MIT) | MIT | |
+| pyright · ty · pyrefly (alternatives) | 1.1.414 · 0.0.94 · 1.4.0 | 2026-09-10 · 2026-10-28 · 2026-10-15 | wrapper · binary · binary | MIT · MIT · MIT | ty is pre-1.0 |
+| pydantic-settings · python-dotenv (alternatives) | 2.16.2 · 1.2.4 | 2026-10-28 · 2026-10-01 | yes: pure | MIT · BSD-3-Clause | |
+| pip (the ensurepip of 3.14.9) | 26.2.2 | 2026-10-20 | yes | MIT | |
+
+- Later steps' §4.15 pins, re-read for their spec rounds (S-07 installs none of them under Q3's proposal):
+  - S-18: fastapi 0.143.0 (2026-10-08; latest 0.162.0, 2026-10-23; MIT; classifiers to 3.14; depends on
+    opentelemetry-api ≥ 1.44.0, see §4.11); starlette 1.7.0 (2026-09-23; latest 1.10.0; BSD-3-Clause); uvicorn 0.54.0
+    (2026-09-25, the latest; BSD-3-Clause).
+  - S-10: anthropic 2.3.0 is the latest (2026-10-23 23:18; Apache-2.0; classifiers to 3.14; four 2.x releases from
+    2026-10-21 to 2026-10-23; depends on httpx2 ≥ 2.0 and < 3, opentelemetry-api, jiter, docstring-parser, anyio and
+    sniffio); httpx2 2.13.1 (2026-09-23; latest 2.16.0; BSD-3-Clause; depends on truststore ≥ 0.10, which bears on
+    §4.5's TLS trust question); vcrpy 8.3.0 (latest 9.2.0, 2026-10-25, classifiers to 3.15; MIT).
+  - S-09 and D-28: pillow 12.3.0 (2026-07-01; latest 13.0.0, 2026-10-16; MIT-CMU); pi-heif 1.4.0 (the latest;
+    metadata BSD-3-Clause, classifier LGPLv3; classifiers to 3.13; wheels for macOS arm64, Linux x86_64 and Windows
+    amd64); pillow-heif 1.8.0 (latest 1.8.1, 2026-10-11).
+  - D-24's revisit trigger (fastapi and anthropic support Python 3.15): checked, not fired (both list up to 3.14).
+- Owner questions raised in the report, not applied (the build kickoff records the answers in the S-07 spec):
+  - Q1 Python patch: build on the installed 3.14.9, or install 3.14.10 first (recommended; same framework path) and pin
+    it in CI. Also: deny rules for a bare `pip`, `pip3`, `python -m pip`, `python3 -m pip` and `uv pip` in
+    `.claude/settings.json` (recommended; the owner approves that file, S-02).
+  - Q2 Disk: stop when less than 2 GiB is free before the venv is made, or when the venv and the cache growth pass
+    1 GiB (recommended); or a 1 GiB or 3 GiB floor.
+  - Q3 Install scope: only what S-07 imports (recommended), with the anthropic SDK and httpx2 in S-10, fastapi,
+    starlette and uvicorn in S-18, pillow and the HEIC decoder in S-09, each re-read at that step, and §4.15's "exact
+    pins set in S-07 and S-25" becoming "set by the step that first installs each package"; or the whole §4.15
+    backend stack now, the HEIC decoder excepted (D-28).
+  - Q4 Version rule: the latest release at least 7 days old at spec time, unless a newer one fixes a security issue
+    that applies (recommended; the proposed pins above); or the latest release; or §4.15's pins as written.
+  - Q5 Lock tool: uv 0.13.5 in project mode, `backend/pyproject.toml` with a universal `uv.lock` holding hashes,
+    `uv sync --locked`, the uv version enforced by `required-version` and Python downloads off (recommended; never the
+    Homebrew uv 0.12.17); pip-tools 7.6.2 (one lock per OS); `pip lock` (experimental; one platform).
+  - Q6 Lint and type: ruff 0.17.1 for lint and format with mypy 2.4.0 `--strict` and the pydantic plugin
+    (recommended); ruff with basedpyright 1.40.2 (bundles Node); ruff with pyright (Node through npm or nodeenv); ruff
+    with ty 0.0.94 or pyrefly 1.4.0.
+  - Q7 Libraries: none new, that is pydantic, the stdlib `tomllib`, a small `.env` parser and stdlib `logging`
+    (recommended); pydantic-settings 2.16.2 with python-dotenv 1.2.4; a JSON logging library.
+  - Q8 The key before S-10: an optional secret now, loaded only from the environment or `.env` and redacted by value,
+    with `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` and `ANTHROPIC_BASE_URL` refused in `.env` and in the process
+    environment, required from S-10 on (recommended); or no key until S-10.
+  - Q9 CI cost and enforcement: the jobs of the S-07 spec, with superseded runs cancelled and a timeout per job
+    (recommended): about 2 Linux and 3 Windows billed minutes, about $0.04, per run, so GitHub Free's $12 covers about
+    300 runs a month (estimate); or lint and type check on Windows too (the Windows rate is about 1.7 times Linux's,
+    for no new signal). On GitHub Free "merge only on green" stays the owner's practice; GitHub Pro adds protected
+    branches with required checks; a public repository is not proposed before I-13. A blobless clone could replace the
+    179 MiB full-history download.
+  - Q10 R-12: about 830 changed lines estimated, the lock excluded: split, S-07 keeping venv, layout, pins, lock, tools,
+    settings and CI (about 525) and a new step taking JSON logging with redaction (about 350), placed before S-10,
+    which redacts error bodies with it (recommended); or one step as an owner exception.
+  - Q11 File budget: CLAUDE_V3.md ends this round at 118,054 bytes, over the warning; the next kickoff can move only
+    §0's bootstrap opener and owner bootstrap checklist (17 lines, 1,823 bytes; they serve S-01 and S-02 only), which
+    leaves about 116.2 KB, so D-11's trigger "compaction no longer clears the warning" would fire: raise the warning
+    line to 125 KB, the failure line staying at 135 KB (recommended); or keep 115 KB and accept the warning until S-07
+    merges and the next kickoff archives S-05.
+- Dismissed:
+  - dismissed: the lint run at the start of this session used the V2 venv's python3 (I-43) — the lint uses the
+    standard library only; later runs used the framework interpreter by path.
+  - dismissed: updating I-36's numbers — the owner keeps the row (gate before S-24); the measurement is above.
+  - dismissed: an I-row for the Homebrew uv 0.12.17 and the frozen V2 interpreters predating the CA fixes — outside the
+    repository; S-07 never runs them (its Decided list) and Q5 pins uv 0.13.5; raised in the report.
+- Documentation domains: www.python.org, docs.python.org, docs.astral.sh, github.com, pip.pypa.io, docs.pydantic.dev, pypi.org, docs.github.com
+- Size at the end: CLAUDE_V3.md 118,054 bytes, 3,054 over the item 7 warning (Q11). CLAUDE.md 18,630 bytes and 119
+  lines, inside its budget.
+
+## [I-36 CLOSED] 2026-10-29 — The development Mac has room for the V3 toolchain
+
+Row at closing:
+| I-36 | risk | M | The development Mac's disk is nearly full (about 3.6 GiB free; owner, 2026-10-16); the backend venv (first created in S-07) and the S-25 frontend toolchain need space. The owner reports space freed (2026-10-24); the S-05 kickoff measured 3.8 GiB free (4.5 GiB with purgeable space), so it stays open; the owner deals with it before the UI phase, since S-07 needs well under 1 GB (owner, 2026-10-24) | owner: free space before S-24 and again before S-25 | — |
+
+Answer (owner, 2026-10-29, Q2): closed on the S-07 spec round's measurement (about 20 GiB free, 2026-10-29) and a fresh
+`df` at the S-07 build kickoff: 20,014,288 KiB (about 19.1 GiB) free on the data volume, 91% used. S-07 keeps its own
+guard (stop below 2 GiB free, or when the venv and cache growth pass 1 GiB); the build added 252,528 KiB.
+
+## [DOC r7] 2026-10-29 — S-07 build: owner answers Q1–Q11; S-38 split off; the backend foundation
+
+- Kickoff (CLAUDE.md §5 items 0, 9 and 12): branch v3-step-07-backend-foundation at 24084e1 (the committed r6 spec
+  round), equal to its origin branch, clean; `origin/v3` still 9ee602f; docs at r6. No merged step to record; no Done
+  spec beyond the most recent (S-05) to archive. The lint warned at 118,054 bytes against 115 KB; under Q11 the warning
+  line is 125 KB, so no block moved and D-11's trigger did not fire.
+- State changes: S-07 Planned → In progress → In review (title without "logging"); S-38 added (Proposed); S-10's
+  Depends adds S-38; I-36 closed (`[I-36 CLOSED]`); I-45 added; D-24 wording (3.14.10).
+- Owner decisions (owner, 2026-10-29; the answers to `[DOC r6]` Q1–Q11, in substance):
+  - Q1: Python 3.14.10 is installed from the python.org macOS installer at the same framework path, Install
+    Certificates run; the venv and CI use it. `.claude/settings.json` denies a bare `pip`, `pip3`, `python -m pip`,
+    `python3 -m pip` and `uv pip`; uv 0.13.5 reaches the project consistently with them, never the Homebrew uv 0.12.17.
+  - Q2: stop below 2 GiB free before the venv is made, or when the venv and cache growth pass 1 GiB; I-36 closes on the
+    spec round's measurement plus a fresh `df`.
+  - Q3: S-07 installs only what it imports; each later step installs and pins its own packages (anthropic and httpx2
+    in S-10, fastapi in S-18, pillow and HEIC in S-09); §4.15's pins are set by the step that first installs each.
+  - Q4: the latest release at least 7 days old at install time, unless a newer one fixes a security issue that
+    applies; enforced with uv's `exclude-newer`; pins re-read at install time and every change reported.
+  - Q5: uv 0.13.5, its version pinned in the project; one lock with hashes for macOS arm64, Linux x86_64 and Windows
+    amd64; only uv project commands, VIRTUAL_ENV unset (I-43).
+  - Q6: ruff 0.17.1 (lint and format) and mypy 2.4.0 `--strict` with the pydantic plugin; no Node.
+  - Q7: no new library: pydantic, the stdlib `tomllib`, a small tested `.env` reader that never writes `os.environ`.
+  - Q8: `PROVIDER_API_KEY` optional, from the environment or `.env` only, never in a repr, str or CONFIG_INVALID
+    message; `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` and `ANTHROPIC_BASE_URL` refused in both; S-10 makes the key
+    required; tests inject the environment.
+  - Q9: CI as specified; superseded runs cancelled; a timeout per job; a blobless clone only if the lint's `--base`
+    works with it, otherwise the full history; the repository stays private; merging on green stays the owner's
+    practice.
+  - Q10: split under R-12: S-38 "JSON logging with redaction" (build, P1, after S-07, branch v3-step-38-json-logging)
+    takes the logging item, the redaction classes and AC-4's logging part; S-10 depends on S-38.
+  - Q11: the CLAUDE_V3.md warning line is 125 KB in tools/check_docs.py; the failure line stays 135 KB; no other doc
+    names the number (CLAUDE.md §5 item 12 and `[D-11]` do not).
+- Corrected in place (not Done; CLAUDE.md §5 item 7): S-07's title, Goal, Decided (its header; Venv with Q1, Q2 and
+  `--without-pip`; a uv item; Layout; Pins; Settings with Q7 and Q8; the Logging item, now the S-38 outline; CI with
+  Q9), Open for proposal, Out of scope, AC-2, AC-4, AC-7, Rollback, Stop conditions and Touches; the S-09, S-10 and
+  S-18 outlines (Q3); §4.15 (Q1, Q3).
+- Build findings behind two corrections: once the deny rules exist, auto mode refuses every pip invocation, a pathed
+  `backend/.tools/bin/python -m pip --version` included, so on the Mac uv comes from its wheel (downloaded, SHA-256
+  matched against `backend/uv-bootstrap.txt`, binary unpacked) and only CI uses pip; `python -m venv` seeds pip, which
+  `uv sync` keeps, so the venv is made `--without-pip` and holds exactly the lock.
+- Q9 test (a throwaway blobless clone, deleted): with the remote unreachable, as `persist-credentials: false` leaves a
+  private repository, the lint printed "item 5: bootstrap" and passed, since `load_base` reads a failed `git show` as a
+  doc absent at the base (I-45); CI therefore keeps the full history and checks the base docs with `git cat-file -e`.
+- Install-time re-read (2026-10-29 12:41 UTC; 7-day cutoff 2026-10-22 12:41 UTC; https://pypi.org/pypi/<name>/json):
+  the `[DOC r6]` table holds unchanged; no pin is yanked; PyPI lists no advisory for pydantic 2.14.1, pydantic-core
+  2.50.1, pytest 9.1.1, ruff 0.17.1, mypy 2.4.0 or uv 0.13.5; uv.lock resolves the same 17 packages.
+- Verified 2026-10-29: https://code.claude.com/docs/en/permissions (Bash rules match the whole command text; a trailing
+  ` *` also matches the bare command; deny rules apply inside compound commands; only timeout, time, nice, nohup,
+  stdbuf, command, builtin and noglob are stripped, not env; other forms are left to the permission mode);
+  https://docs.astral.sh/uv/concepts/projects/config/ (`tool.uv.package = false` skips building the project); action
+  tags by `git ls-remote`: actions/checkout v7.0.1 = 3d3c42e5aac5ba805825da76410c181273ba90b1, actions/setup-python
+  v7.1.0 = 6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 (lightweight tags). Observed: the 3.14.10 installer ran on
+  2026-10-29, but the cert.pem link that Install Certificates recreates is dated 2026-10-24; ssl loads certifi
+  2026.10.23 (118 CAs). https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax: `shell:
+  bash` runs `bash --noprofile --norc -eo pipefail` (on Windows, Git for Windows' bash); a pwsh step reports the
+  script's last exit code only, so the Windows job runs its steps in bash.
+- IDs changed: CLAUDE.md header, §7. CLAUDE_V3: header; §4.2, §4.3, §4.14, §4.15; D-24; §6 rows S-07, S-10, S-38;
+  §6 outlines S-09, S-10, S-18, S-38; §7 owner queue, I-36 (closed), I-45 (added); §9 S-07 (corrected; STATUS). This
+  file: `[I-36 CLOSED]` and this entry.
+- Dismissed:
+  - dismissed: widening the deny rules (`env … pip …`, `pip3.14`, `python3.14 -m pip`) — the owner named five rules,
+    and auto mode already refused the pathed forms tried; raised in the report.
+- Documentation domains: code.claude.com, docs.astral.sh, pypi.org, github.com
+- Size at the end: CLAUDE_V3.md 122,412 bytes, under the 125 KB warning; CLAUDE.md 19,160 bytes and 124 lines.

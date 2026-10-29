@@ -1,0 +1,49 @@
+"""MF-47: no file under backend/ or .github/ carries a doc lint item 6 pattern (a key, a quoted api_key value, a pod or
+tunnel host, an IP address with a port). The patterns come from tools/check_docs.py, so they have one definition."""
+
+import importlib.util
+from pathlib import Path
+from types import ModuleType
+
+REPO = Path(__file__).resolve().parents[3]
+SKIPPED_DIRS = {".venv", ".tools", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache"}
+
+
+def _lint() -> ModuleType:
+    spec = importlib.util.spec_from_file_location("check_docs", REPO / "tools" / "check_docs.py")
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _findings(text: str, lint: ModuleType) -> list[str]:
+    found = [label for label, pattern in lint.FORBIDDEN if pattern.search(text)]
+    found += ["quoted api_key value" for match in lint.API_KEY_RE.finditer(text) if not match.group(2).startswith("<")]
+    found += ["IP address with a port" for match in lint.IP_PORT_RE.finditer(text) if match.group(1) != "127.0.0.1"]
+    return found
+
+
+def _scanned_files() -> list[Path]:
+    # A .env file may hold the real key, so it is skipped by name and never read (R-11).
+    files: list[Path] = []
+    for root in (REPO / "backend", REPO / ".github"):
+        for folder, dirs, names in root.walk():
+            dirs[:] = [name for name in dirs if name not in SKIPPED_DIRS]
+            files += [folder / name for name in names if name == ".env.example" or not name.startswith(".env")]
+    return files
+
+
+def test_no_item_6_pattern_in_backend_or_github() -> None:
+    lint = _lint()
+    hits: dict[str, list[str]] = {}
+    for path in _scanned_files():
+        found = _findings(path.read_text(encoding="utf-8", errors="replace"), lint)
+        if found:
+            hits[str(path.relative_to(REPO))] = found
+    assert hits == {}
+
+
+def test_scan_detects_a_seeded_key() -> None:
+    assert _findings("key " + "-".join(["sk", "ant", "x" * 24]), _lint()) == ["possible API key"]
