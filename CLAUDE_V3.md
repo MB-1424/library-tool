@@ -1,6 +1,6 @@
 # CLAUDE_V3.md — Library Tool V3 · Plan of record
 
-Doc set revision: r5 · 2026-10-24 · Now: S-05 (In review) · Next: S-04
+Doc set revision: r6 · 2026-10-29 · Now: S-07 (Planned) · Next: S-04
 Rules: CLAUDE.md (auto-loaded) · Full records: CLAUDE_V3_HISTORY.md · Frozen: CLAUDE_V2.md, CLAUDE_V1.md
 
 ## §0 How to use this file
@@ -680,9 +680,9 @@ depend on S-15, and S-24 once S-06 and IT have answered (D-26), may start; front
 | 2 | S-02 | Bootstrap the V3 docs and guardrails | docs | P0 | Done | S-01, I-01, I-02 | v3-step-02-bootstrap | PR #20 · c6e5b73 · 2026-10-17 |
 | 3 | S-03 | Claude Console: plan credit, dev workspace, key and limits | owner | P0 | Done | I-03 | — | n/a (owner step) |
 | 4 | S-04 | Indicative evaluation: pipeline, smoke, report | measure | P1 | Proposed | S-02, S-03, S-09, S-10, S-11, S-36 | v3-step-04-feasibility-spike | — |
-| 5 | S-05 | Inventory the V2 code for porting (read-only) | diagnose | P0 | In review | S-02 | v3-step-05-v2-inventory | — |
+| 5 | S-05 | Inventory the V2 code for porting (read-only) | diagnose | P0 | Done | S-02 | v3-step-05-v2-inventory | PR #22 · 9ee602f · 2026-10-24 |
 | 6 | S-06 | Library, network and IT fact-finding | owner | P0 | Planned | — | — | — |
-| 7 | S-07 | Backend foundation: package, settings, logging, CI | build | P1 | Proposed | S-05 | v3-step-07-backend-foundation | — |
+| 7 | S-07 | Backend foundation: package, settings, logging, CI | build | P1 | Planned | S-05 | v3-step-07-backend-foundation | — |
 | 8 | S-08 | Port the pure V2 core with its tests | build | P1 | Proposed | S-07 | v3-step-08-port-core | — |
 | 9 | S-09 | Image pipeline with fault matrix; HEIC decoder decision | build | P1 | Proposed | S-08 | v3-step-09-image-pipeline | — |
 | 10 | S-10 | Provider adapter: request contract, outcomes, retries, deadlines, pricing | build | P1 | Proposed | S-07 | v3-step-10-provider-adapter | — |
@@ -740,8 +740,6 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
   the attempt timeout (§4.6) and shows the owner the crops; report [eval, live]; after it only setups clearly worse on
   every measure are dropped; stop for the owner's approval. A paid run waits for the §3.4 Console check, in a later
   credit cycle (I-39). Ledger: L.4 M7, MF-05.
-- S-07: package layout, exact pins and lock; settings that fail fast (env plus a committed settings file); JSON logging
-  with redaction [unit]; CI backend job (Linux and Windows) and the doc-lint step.
 - S-08: port language derivation, field validation, duplicate normalization (with the blank guard), CSV export, password
   hashing, the abstract metric and normalizers, each with its V2 tests (unchanged where the behaviour is unchanged; every
   change listed); counts match the S-05 port map (`[S-05 FINDINGS]` part B: 117 test items unchanged, 18 adapted) [unit].
@@ -921,7 +919,7 @@ Rollback: revert the PR (docs only).
 Stop conditions: a V2 fact contradicts a binding R- entry or an Accepted D- entry, stop and report.
 Touches: CLAUDE_V3.md, CLAUDE_V3_HISTORY.md. Must not touch: everything else.
 STATUS · written 2026-10-24 on v3-step-05-v2-inventory; updated the same day with the owner's answers to the report
-Merged: — (filled at the next kickoff)
+Merged: PR #22 · 9ee602f · 2026-10-24
 Result: Every V2 fact the port relies on is checked against `v2-final`: 35 VC rows answered (28 confirmed, 4 different,
   3 not found), a port map for every PORT-CODE artefact, and the V2 facts later specs need (`[S-05 FINDINGS]`).
 Evidence: - [static] AC-1 `[S-05 FINDINGS]` part A, file:line or command output per VC row (K-35, K-100, K-104 too);
@@ -964,84 +962,81 @@ Checklist (one visit of about an hour, plus three messages):
 Done when: answers, or "asked, waiting", are given to the planning chat; Claude Code records facts in §1.2 and §4.16
 (people by role, never by name: R-10) and questions in their I-rows at its next doc edit.
 
-### S-36 — Bind the docs to Claude (Anthropic) as the only model provider
-Type: docs · Phase: P0 · Branch: v3-step-36-claude-provider · Depends on: S-02 · Decision output: D-30 to D-34 (they
-supersede D-02, D-06, D-12, D-15, D-16 and D-17)
+### S-07 — Backend foundation: package, settings, logging, CI
+Type: build · Phase: P1 · Branch: v3-step-07-backend-foundation · Depends on: S-05 · Decision output: none
 
-Goal: after S-36 the docs bind Claude (Anthropic) everywhere: provider, the models compared, request contract, image
-limits, errors, costs and the owner's Console setup; no binding text still requires OpenAI; S-04's evaluation design
-waits for its own spec round.
+Goal: a reproducible Python 3.14 backend package whose settings refuse bad configuration and whose JSON logs never carry
+secrets or thesis content, checked by CI on every PR into `v3`, on Linux and Windows.
 Why now:
-- Observed: the owner switched the model provider from OpenAI to Claude (owner, 2026-10-19, explicit; `[DOC r3]`
-  decision a); D-02's revisit trigger "the owner asks" fired (R-08). The owner then answered the spec-round questions and
-  replaced `[DOC r3]` decisions c and d: Sonnet 5.5 and Opus 5.5 are compared by numbers (owner, 2026-10-19 and
-  2026-10-23; `[DOC r4]`).
-- Observed: 95 lines in CLAUDE.md (6) and CLAUDE_V3.md (89) name OpenAI, its models, API, parameters or prices (AC-2
-  grep at r3; impact map, `[S-36 FINDINGS]` part A); S-04, the next step, would follow them as written.
-- Observed (third party, results 2026-10-07; part C, F22): the only public Claude number on Arabic printed pages is
-  Opus 5.5 on 10 real scans, one run (CER 2.8% normalized, 6.6% raw); there is none for Sonnet 5.5.
+- Observed: S-08 to S-23 build on this package (§4.2, §4.3); V2 hid config errors behind fallbacks and logged no
+  failure (K-163, K-167, K-168); the Claude Code shell's VIRTUAL_ENV is the V2 venv (I-43).
+- Observed (`[DOC r6]`): an October 2026 CA incident brought Python 3.14.9 (pip, certifi), 3.14.10 (ssl distrust) and
+  uv 0.13.4 and 0.13.5; the Mac's Homebrew uv 0.12.17 predates them.
 Decided (binding for this step):
-- The owner decisions a, b, e, f and g of `[DOC r3]` and those of `[DOC r4]` (2026-10-19; 1–23 of 2026-10-23), which
-  replace c and d. S-03 is done (owner, 2026-10-23; results in its STATUS).
-- Decision rows: D-30 (supersedes D-02) and D-31 (supersedes D-06), Accepted; D-32 (supersedes D-12 and D-16),
-  Accepted (decision 1); D-33 (supersedes D-15) and D-34 (supersedes D-17), Proposed (decide at S-09 and at S-10).
-  Each has a `## [D-nn]` record with a Supersedes line; superseded rows keep their text and read "Superseded (by
-  D-nn)". Every Rejected item of a superseded row reappears in its successor (Surya OCR 2: never re-propose), except
-  items about OpenAI models and APIs, which `[DOC r4]` lists as moot under D-30. D-30's exit path (a)–(d) is in its
-  row, (b) now claude-fable-5-1 only and (d) reopening the provider decision; server-side fallbacks join its Rejected
-  list (decision 3). Wording edits: D-05, D-10, D-13 (trigger, decision 5), D-18, D-24 and the lock-in table; D-25's
-  row stays (its record's screen, selection and tie-break are replaced by D-31 and §3.4).
-- CLAUDE.md: R-11 (decision 4), R-14, R-19 (cites D-34), R-24, R-25, R-32 and the §4 live/stub row.
-- CLAUDE_V3: every part A row applied as adjusted by the decisions, or listed in `[DOC r4]` with its reason; §3.4 the
-  S-15 rule (decisions 6–10), cost report-only and the catastrophic counts (8); §4.4 the page crop (15) and a
-  script-mismatch rule that never hides a bilingual thesis's second-language page; §4.5 the D-32 contract; §4.6 the
-  timeout rule (20); §4.13, S-27 and S-28 progressive delivery (12); S-04 back to Proposed with an outline and its §9
-  spec removed; S-37 added; S-14 to S-16 per the decisions; I-03, I-06, I-09, I-18 (13), I-22, I-27, I-28 and I-32
-  updated, I-39, I-40 and I-42 added, I-41 added and closed (S-04 after S-09 to S-11, owner, 2026-10-23); S-06 items 1
-  and 3. External facts come from part C or are verified on Anthropic's
-  pages and dated in `[DOC r4]`; unverified stays marked.
-- Doc lint item 6: api.anthropic.com always allowed next to api.openai.com; every `[DOC rN]` entry's "Documentation
-  domains" line read; the missing-line warning names all entries. The S-02 spec keeps its text (Done).
-- Kickoff: the size warning compacts §9 (CLAUDE.md §5 item 12; S-01 first). Ledger rows: none names S-36; rows homed to
-  the superseded D-rows resolve through D-30 to D-34, and class RE-VALIDATE now means re-measure with Claude.
-Open for proposal: wording; anything part A missed; the minimal script-mismatch rule; the exact catastrophic counts.
-Out of scope: code, prompts, schemas, the eval set, `.claude/settings.json`; S-04's evaluation design (its own spec
-round); edits to HISTORY entries other than new ones; Done specs; any model call.
+- Venv (D-24, I-43, I-36): free disk is measured first, then the venv is made by
+  `/Library/Frameworks/Python.framework/Versions/3.14/bin/python3.14 -m venv backend/.venv`; every backend command is
+  `backend/.venv/bin/python -m <tool>` or a lock-tool project command with VIRTUAL_ENV unset, never a bare `python3`,
+  `pip`, `pytest` or `uv pip`; the V2 venv and the Homebrew interpreters are not run or changed.
+- Layout (§4.2, §4.3), only what S-07 uses: in `backend/`, pyproject.toml and its lock, `.env.example` (names only),
+  `settings.toml` (committed, `settings_version = 1`), `libtool/__init__.py`, `libtool/settings.py`,
+  `libtool/observability/`, `tests/unit/`.
+- Pins (R-26; `[S-05 FINDINGS]` C3): direct dependencies pinned `==` as approved (spec-time re-read in `[DOC r6]`); a
+  committed lock with hashes valid on macOS arm64, Linux x86_64 and Windows amd64; nothing else is installed.
+- Settings (R-23, R-11, R-27): one frozen typed model, unknown keys forbidden, loaded from `settings.toml`, named
+  environment variables and an untracked `backend/.env` (UTF-8; never copied into `os.environ`); secrets only from the
+  environment or `.env`; an unknown key, an invalid or missing value or a wrong `settings_version` stops the load with
+  CONFIG_INVALID naming the setting and the rule, never the value (§4.12). The loader takes its paths and environment
+  as arguments, so tests use temporary files and never read the real `backend/.env`.
+- Logging (§4.11): one JSON object per line (UTC time, level, logger, event, fields), redacted before output by field
+  name at any depth, case-insensitive (removed: `authorization`, `proxy-authorization`, `x-api-key`, `api_key`,
+  `provider_api_key`, `cookie`, `set-cookie`, `token`, `session_token`, `secret`, any name containing `password`;
+  length only: `abstract`, `text`, `author`, `supervisor`, `display_name`, `username`, names starting `title`,
+  `extracted_json`, `final_json`), by type (bytes → length) and by value in every string, message and exception text
+  (the loaded key, lint item 6's `sk-` pattern, `Bearer` tokens, base64 runs of 256 or more characters). Names and
+  abstract text are logged only as named fields; usage fields such as `input_tokens` stay.
+- CI (D-27, §4.14): `.github/workflows/ci.yml` on `pull_request` into `v3`. Job backend-linux (ubuntu-24.04): checkout
+  with `fetch-depth: 0`; the doc lint as its own step, `python3 tools/check_docs.py --base "$BASE_SHA"` with the PR
+  base sha set through `env`; then lint, format check, type check and pytest from the lock. Job backend-windows
+  (windows-2025): pytest on `backend/tests/unit`. Python at the venv's patch; `permissions: contents: read`;
+  `persist-credentials: false`; actions pinned to full commit SHAs; no secret, no live call, no eval image read.
+- UTF-8 (R-27, MF-38): the linter's unspecified-encoding rule is on; pytest runs with `-X warn_default_encoding` and
+  EncodingWarning as an error. No provider call (R-19); not the provider path, so R-28's live smoke does not apply.
+- Ledger (A.1), applied here: K-06, K-18, K-167, K-168, K-185, K-190, K-199, K-213, K-241, NC-25, NC-36, L1, L4 (its
+  config fallback), OD-35, MF-28, MF-38 (lint rule, Windows CI), MF-47 (CI, doc lint, and a unit test that finds no
+  lint item 6 pattern in `backend/` or `.github/`), MF-48, MF-50.
+Open for proposal: owner questions Q1–Q11 in `[DOC r6]` (Python patch, disk threshold, install scope, version rule, lock
+  tool, lint and type tools, libraries, the key before S-10, CI cost and enforcement, R-12 split, file budget); the
+  build kickoff records the answers under Decided.
+Out of scope (home): app factory, middleware, X-Request-ID, DATA_DIR and its log files, instance lock (S-18; K-170 and
+  MF-27 with S-29); provider settings and the §4.6 deadlines, on this validation (S-10; K-56, K-166); attempt log
+  (S-10, S-22; K-163, K-181, MF-26); timing telemetry (S-27; MF-32); V2 ports (S-08, S-23; K-16, K-97); evals (S-04,
+  S-12; K-82); integration, fault and E2E suites (S-10 to S-25; K-83); frontend (S-25; K-148); V2 runtime removal
+  (S-31; K-191, K-223, K-232, NC-26, L2); L4's other parts (S-18, S-20); launcher and OS keyring (S-32).
 Acceptance criteria:
-- AC-1 [static] `python3 tools/check_docs.py` passes with no item 6 warning for a host on any "Documentation domains"
-  line; seeded copies under tools/ (deleted afterwards) show: a host listed only in a later `[DOC rN]` line → no warning;
-  an unlisted host → one warning; api.anthropic.com → no warning; a synthetic `sk-ant-` string of 24 characters → failure.
-- AC-2 [static] `grep -n -E 'OpenAI|openai|OPENAI|gpt-6|GPT-|Luna|Sol\b|Astra|astra|Responses|store=false|detail|
-  verbosity|patch|reasoning\.effort|max_output_tokens|output_parsed|X-Client|cache_write' CLAUDE.md CLAUDE_V3.md` (one
-  pattern; the owner's list plus the upper-case and parameter names it misses): every remaining hit is history (a
-  Superseded row, a Done spec, exit option (d), a rejected alternative) or is listed in the report with its reason.
-- AC-3 [static] Each superseded row reads "Superseded (by D-nn)"; each new D row has a HISTORY record whose Supersedes
-  line names its predecessors; every Rejected item of a predecessor appears in its successor or in the moot list.
-- AC-4 [static] A fresh general-purpose subagent given only "Read CLAUDE.md and CLAUDE_V3.md fully — expect r4" names
-  the provider, the models compared, what S-03, S-04 and S-37 do, and finds no instruction that still requires OpenAI;
-  its answer is in the report.
-- AC-5 [static] Changed lines per file against R-12, with the archival moves counted apart.
-Evidence to show: the diffs; lint output with the seeded results; the grep with reasons; the subagent's answer.
-Rollback: revert the PR (docs and the lint only).
-Stop conditions: an official page now contradicts a part C fact that a decision rests on (record it and stop); a change
-needs code, a dependency or a model call; the S-03 results are missing or contradict the checklist.
-Touches: CLAUDE.md, CLAUDE_V3.md, CLAUDE_V3_HISTORY.md, tools/check_docs.py and its seeded test copies (deleted after
-AC-1). Must not touch: everything else.
-STATUS · written 2026-10-23 on v3-step-36-claude-provider
-Merged: PR #21 · cc8a588 · 2026-10-23
-Result: The docs bind Claude (Anthropic) as the only provider, with Sonnet 5.5 and Opus 5.5 compared by numbers
-  (D-30 to D-34); no binding text requires OpenAI; S-04 follows S-09 to S-11 and its own spec round, then S-37.
-Evidence: - [static] AC-1 `python3 tools/check_docs.py` → PASS (r4, 145 IDs, 0 failures); seeds under tools/ (deleted):
-  later-entry host and api.anthropic.com no warning, unlisted host 1 warning, synthetic sk-ant- string FAIL in item 6
-  - [static] AC-2 the r3 grep: CLAUDE.md 0 hits; CLAUDE_V3.md 25 lines, each history or listed with its reason
-  - [static] AC-3 six rows "Superseded (by D-nn)"; D-30 to D-34 records name their predecessors; Rejected carried or moot
-  - [static] AC-4 fresh subagent, re-run after the follow-up: Claude; Sonnet vs Opus; S-03; S-04 after S-11; S-37; no OpenAI rule
-  - [static] AC-5 1052 changed lines outside the archival moves (169 and 174 apart); deleted outside targeted blocks: 0
-Not verified: Console facts (owner's report); `[DOC r4]`'s unverified facts; AC-4's harness preloaded the r3 CLAUDE.md
-Deviations from spec: R-12 exceeded, an owner exception (2026-10-23) as in S-02; anthropic 2.x line; S-04 after S-11
-Scope proof: `git status --short` → M CLAUDE.md, CLAUDE_V3.md, CLAUDE_V3_HISTORY.md, tools/check_docs.py; nothing else
-Current-truth updates: §4.6, §4.15     Rules/decisions: R-11, R-14, R-19, R-24, R-25, R-32; D-30 to D-34 added, six
-  superseded     Follow-ups: opened I-39, I-40, I-42 · closed I-41
+- AC-1 [static] `backend/.venv/bin/python -c "import sys; print(sys.version, sys.prefix != sys.base_prefix)"` → the
+  approved patch, True; `pyvenv.cfg` names the framework; the V2 venv's `pyvenv.cfg` SHA-256 is unchanged and nothing
+  in `venv/` is newer than the build start; CLAUDE.md §7's backend commands use the venv; free disk before, venv and
+  cache sizes after. [unit] a test asserts Python 3.14 inside a venv.
+- AC-2 [static] direct dependencies pinned as approved; the lock check passes; the installed set equals the lock.
+- AC-3 [unit] each refusal raises CONFIG_INVALID naming the setting, never its value; a valid load passes; `.env` with
+  CRLF, a BOM, comments and quotes parses; `os.environ` is unchanged. [static] no test names the real `backend/.env`.
+- AC-4 [unit] one JSON object per line; no redaction class leaks its synthetic value (secrets built at runtime, so no
+  committed string matches lint item 6); usage fields survive; Arabic values round-trip; the MF-47 scan passes.
+- AC-5 [static] lint, format and type checks clean with no blanket ignore; pytest green with warnings as errors;
+  modules ≤ 400 lines (R-31); changed lines against R-12, the lock excluded.
+- AC-6 [static] the workflow matches the CI item (grep); [manual] the owner reports both jobs green on the PR before
+  merging (Claude Code cannot read this repository's checks), recorded as Later evidence.
+- AC-7 [static] `git status --short` and the untracked files show only Touches; `git check-ignore -v backend/.venv
+  backend/.env` matches both; no `backend/.env` was created or read; the doc lint passes.
+Evidence to show: the AC commands with output; installed versus locked versions; df and du numbers.
+Rollback: revert the PR; delete the untracked `backend/.venv` and, optionally, clean the caches; V2 is untouched.
+Stop conditions: the interpreter is not the approved patch; free disk below the threshold; an approved version yanked,
+  under an advisory or without a wheel for one of the three platforms; a command would install outside `backend/.venv`
+  or touch the V2 venv; an unapproved dependency or tool; the work needs `backend/.env`, a real key, a provider call, a
+  CI secret or a later step's module; the diff passes about 600 lines (R-12) without an approved split.
+Touches (expected): backend/ (the Layout item), .github/workflows/ci.yml, .gitignore, CLAUDE.md §7, CLAUDE_V3.md
+  (STATUS, §4 current truth), CLAUDE_V3_HISTORY.md. Must not touch: the §4.2 V2 runtime files, venv/, eval/, data/,
+  tools/check_docs.py, .claude/settings.json (unless Q1 adds deny rules), backend/.env.
 
 ## Appendix A — Templates
 
