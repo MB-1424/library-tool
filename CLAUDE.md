@@ -1,6 +1,6 @@
 # CLAUDE.md — Library Tool · Rules for every session (V3 line)
 
-Doc set revision: r6 · 2026-10-29 · Plan of record: CLAUDE_V3.md · Records: CLAUDE_V3_HISTORY.md
+Doc set revision: r7 · 2026-10-29 · Plan of record: CLAUDE_V3.md · Records: CLAUDE_V3_HISTORY.md
 
 Claude Code loads this file automatically in every session and again after /compact. It holds the rules.
 The plan (field contract, measurement, architecture, decisions, steps, issues) lives in CLAUDE_V3.md.
@@ -109,7 +109,12 @@ Then stop. Do not commit.
 Each step that creates a command adds it here; until then the entry names the step that creates it.
 
 - Doc lint: `python3 tools/check_docs.py` (any python3 ≥ 3.9; created in S-02)
-- Backend tests, lint, type check: not yet available (S-07)
+- Backend setup, once (S-07): from the repo root `/Library/Frameworks/Python.framework/Versions/3.14/bin/python3.14
+  -m venv --without-pip backend/.venv`; put uv 0.13.5 at `backend/.tools/uv` from its macOS wheel after checking the
+  wheel's SHA-256 against `backend/uv-bootstrap.txt` (never pip, never the Homebrew uv); then in `backend/`:
+  `env -u VIRTUAL_ENV .tools/uv sync --locked`
+- Backend checks, in `backend/` (S-07): `.venv/bin/python -m ruff check`, `.venv/bin/python -m ruff format --check`,
+  `.venv/bin/python -m mypy`, `.venv/bin/python -X warn_default_encoding -m pytest`
 - Live smoke: not yet available (S-11)
 - Eval run and rescore: not yet available (the run: S-04, or S-12 if it comes first; rescore: S-12)
 - Frontend dev, tests, build and browser E2E: not yet available (S-25)

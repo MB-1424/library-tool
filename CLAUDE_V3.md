@@ -1,6 +1,6 @@
 # CLAUDE_V3.md — Library Tool V3 · Plan of record
 
-Doc set revision: r6 · 2026-10-29 · Now: S-07 (Planned) · Next: S-04
+Doc set revision: r7 · 2026-10-29 · Now: S-07 (In review) · Next: S-04
 Rules: CLAUDE.md (auto-loaded) · Full records: CLAUDE_V3_HISTORY.md · Frozen: CLAUDE_V2.md, CLAUDE_V1.md
 
 ## §0 How to use this file
@@ -262,12 +262,14 @@ design_handoff_accounts/, requirements.txt and the root leftovers where present 
 _step20_spotcheck.py, Modelfile, start_services.sh; VC-21): frozen reference until S-31 removes it (history stays at v2-final).
 ```
 Pytest is scoped to `backend/`, so V2's root `tests/` never runs in V3 suites; the doc lint runs as its own CI step.
+Built in S-07: in `backend/`, pyproject.toml, uv.lock, uv-bootstrap.txt, .env.example, settings.toml,
+libtool/settings.py, tests/{conftest.py, unit/}; gitignored `.venv/` (Python 3.14.10, no pip) and `.tools/` (uv).
 
 4.3 Backend modules.
 
 | Module | Owns | Must not |
 |---|---|---|
-| settings | every tunable; startup validation (R-23) | let values be hard-coded elsewhere |
+| settings | every tunable; startup validation (R-23); built in S-07: `load_settings` reads settings.toml, named environment variables and backend/.env and raises CONFIG_INVALID listing every problem | let values be hard-coded elsewhere |
 | api | HTTP shape, session dependency, idempotency headers, error envelope | hold business logic or call the provider |
 | extraction | one item: calls, validators, title composition, result | know HTTP or the database (the eval imports it, R-22) |
 | provider | one Messages API call → typed outcome; usage and request ids; retry policy; dated price table | interpret domain meaning |
@@ -563,18 +565,19 @@ committed client differs.
   a Windows runner until S-24 rules out running the backend on Windows; doc lint as its own step,
   `python3 tools/check_docs.py --base <PR base sha>` after a full-history checkout; frontend (tsc, eslint, stylelint,
   vitest, build); contract (regenerate the client and diff); E2E (Playwright with the fake provider). No secrets, no live
-  calls, no real eval images in CI. The owner merges only on green.
+  calls, no real eval images in CI. The owner merges only on green. Built in S-07: `.github/workflows/ci.yml` with
+  the jobs backend-linux and backend-windows of S-07's CI item; the frontend, contract and E2E jobs come with S-25.
 
-4.15 Pinned stack (verified 2026-10-10; provider rows 2026-10-19, the SDK 2026-10-23; exact pins set in S-07 and S-25;
-re-verify in any upgrade step, R-26).
-- Backend: Python 3.14 in a new venv `backend/.venv` (the V2 3.13 venv is untouched; 3.14.9 installed from the python.org
-  macOS installer with Install Certificates run, owner, 2026-10-24) · fastapi 0.143.0 · starlette 1.7.0
-  · pydantic 2.14.0 · uvicorn 0.54.0 · anthropic 2.x (the line that sends API version 2026-10-21, from 2.0.0; 1.x
-  sent 2023-06-01; httpx2; Python ≥ 3.10, 3.14 listed; Apache-2.0; the exact pin is re-read on PyPI at install time,
-  S-07, R-26) · httpx2 2.13.1 · pillow 12.3.0 · HEIC:
+4.15 Pinned stack (verified 2026-10-10; provider rows 2026-10-19, the SDK 2026-10-23; each exact pin is set by the step
+that first installs the package, owner, 2026-10-29; re-verify in any upgrade step, R-26).
+- Backend: Python 3.14 in a new venv `backend/.venv` (the V2 3.13 venv is untouched; 3.14.10 installed from the
+  python.org macOS installer with Install Certificates run, owner, 2026-10-29) · fastapi 0.143.0 · starlette 1.7.0
+  · pydantic 2.14.1 (installed, S-07) · uvicorn 0.54.0 · anthropic 2.x (the line that sends API version 2026-10-21, from
+  2.0.0; 1.x sent 2023-06-01; httpx2; Python ≥ 3.10, 3.14 listed; Apache-2.0; the exact pin is re-read on PyPI at
+  install time, S-10, R-26) · httpx2 2.13.1 · pillow 12.3.0 · HEIC:
   pi-heif 1.4.0 (LGPLv3, decode only; wheels listed for Windows and macOS only, Linux to be checked) or pillow-heif 1.8.0
-  (GPLv2 wheels), D-28 · pytest 9.1.1 · vcrpy 8.3.0 (optional; its classifiers stop at Python 3.13, check before use) ·
-  lint and type tools chosen in S-07.
+  (GPLv2 wheels), D-28 · pytest 9.1.1 (installed, S-07) · vcrpy 8.3.0 (optional; its classifiers stop at Python 3.13,
+  check before use) · ruff 0.17.1 and mypy 2.4.0 (installed, S-07) · uv 0.13.5, the lock tool (S-07).
 - Frontend (re-verified at S-25, D-22): Node 24 LTS (active until 2026-10-20, maintenance to 2028-04-30; Node 26 becomes
   LTS on 2026-10-28) · react 19.3.0 · typescript 6.0.3 (not 7.x: no compiler API yet; typescript-eslint needs < 6.1) ·
   vite 8.3.4 · @vitejs/plugin-react 6.1.2 · react-router 8.4.0 · @tanstack/react-query 5.104.1 · react-aria-components
@@ -637,7 +640,7 @@ it had when written, and later state changes are listed in `[DOC rN]` entries. I
 | D-21 | Proposed (decide at S-20) | Keep normalized images until N days after save (proposed 30) or discard; delete originals after normalization | Store no images (no retry possible, as in V2) | I-08 answer |
 | D-22 | Proposed (decide at S-25) | React Aria Components, TanStack Query, react-router, CSS Modules with the ported tokens, TypeScript 6.0, Node 24 LTS (or 26 if the S-25 re-verification favours it) | Radix (long release gap); a global store library; TypeScript 7 now; a CSS framework | §4.15 re-verification at S-25; TypeScript 7.1 with tooling support |
 | D-23 | Accepted (explicit, 2026-10-16; I-02) | Arabic copy lives in the frontend catalog keyed by stable codes; the backend sends codes and safe English detail | Arabic messages built in the backend | A second UI language |
-| D-24 | Accepted (explicit, 2026-10-16; I-02) | Python 3.14 in a new venv; the V2 venv is not touched. Installed: Python 3.14.9 from the python.org macOS installer, Install Certificates run (owner, 2026-10-24) | Reusing the V2 3.13 venv | fastapi and anthropic support Python 3.15 |
+| D-24 | Accepted (explicit, 2026-10-16; I-02) | Python 3.14 in a new venv; the V2 venv is not touched. Installed: Python 3.14.10 from the python.org macOS installer, Install Certificates run (owner, 2026-10-29; 3.14.9 on 2026-10-24) | Reusing the V2 3.13 venv | fastapi and anthropic support Python 3.15 |
 | D-25 | Accepted (explicit, 2026-10-16; I-02) | Measurement: versioned dataset, proofread references, edit burden primary, prompts frozen after measured development, pre-registered rule, 3 runs, holdout | Ad-hoc comparison; one accuracy number; one run | The holdout shows overfitting |
 | D-26 | Accepted (explicit, 2026-10-16; I-02) | Deployment decided at S-24 with IT, before the catalog UI; deployment-agnostic design; HTTPS for any non-loopback origin | Deciding now without IT input | IT answers; pilot timing |
 | D-27 | Accepted (explicit, 2026-10-16; I-02) | CI on GitHub Actions from the first code step; the owner merges only on green | Local runs only (V2) | — |
@@ -682,10 +685,10 @@ depend on S-15, and S-24 once S-06 and IT have answered (D-26), may start; front
 | 4 | S-04 | Indicative evaluation: pipeline, smoke, report | measure | P1 | Proposed | S-02, S-03, S-09, S-10, S-11, S-36 | v3-step-04-feasibility-spike | — |
 | 5 | S-05 | Inventory the V2 code for porting (read-only) | diagnose | P0 | Done | S-02 | v3-step-05-v2-inventory | PR #22 · 9ee602f · 2026-10-24 |
 | 6 | S-06 | Library, network and IT fact-finding | owner | P0 | Planned | — | — | — |
-| 7 | S-07 | Backend foundation: package, settings, logging, CI | build | P1 | Planned | S-05 | v3-step-07-backend-foundation | — |
+| 7 | S-07 | Backend foundation: package, settings, CI | build | P1 | In review | S-05 | v3-step-07-backend-foundation | — |
 | 8 | S-08 | Port the pure V2 core with its tests | build | P1 | Proposed | S-07 | v3-step-08-port-core | — |
 | 9 | S-09 | Image pipeline with fault matrix; HEIC decoder decision | build | P1 | Proposed | S-08 | v3-step-09-image-pipeline | — |
-| 10 | S-10 | Provider adapter: request contract, outcomes, retries, deadlines, pricing | build | P1 | Proposed | S-07 | v3-step-10-provider-adapter | — |
+| 10 | S-10 | Provider adapter: request contract, outcomes, retries, deadlines, pricing | build | P1 | Proposed | S-07, S-38 | v3-step-10-provider-adapter | — |
 | 11 | S-11 | Extraction service: schemas, draft prompts, validators, title composition, live smoke | build | P1 | Proposed | S-09, S-10, I-04 | v3-step-11-extraction-service | — |
 | 12 | S-12 | Eval harness, ds@v2 ground truth, V2 baseline re-scored | build | P1 | Proposed | S-11, I-05 | v3-step-12-eval-harness | — |
 | 13 | S-13 | Holdout capture and ground truth | owner | P1 | Proposed | I-04, I-35 | — | — |
@@ -713,6 +716,7 @@ depend on S-15, and S-24 once S-06 and IT have answered (D-26), may start; front
 | 35 | S-35 | Cutover: v3 into main; delete RunPod resources; real-data decision; SAIP readiness | chore | P5 | Proposed | S-34, I-13 | v3-step-35-cutover | — |
 | 36 | S-36 | Bind the docs to Claude (Anthropic) as the only model provider | docs | P0 | Done | S-02 | v3-step-36-claude-provider | PR #21 · cc8a588 · 2026-10-23 |
 | 37 | S-37 | Full indicative run on all 15 items; statistics; report | measure | P1 | Proposed | S-04 | v3-step-37-full-indicative-run | — |
+| 38 | S-38 | JSON logging with redaction | build | P1 | Proposed | S-07 | v3-step-38-json-logging | — |
 
 Phase exit criteria:
 - P0: tag `v2-final`; V3 docs on `v3` with the doc lint passing; deny rules active; inventory done (it stands in for a
@@ -748,10 +752,12 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
   wrong password fails [unit]. Later steps use these ports, never re-port.
 - S-09: the §4.4 pipeline (page crop with fallback) and image matrix [unit]; every eval photo normalizes within Claude's
   image limits (2576 px, 4,784 visual tokens) [integration]; pi-heif vs pillow-heif parity on every eval photo and
-  installation on Linux and Windows decide D-28; the owner decides D-33.
+  installation on Linux and Windows decide D-28; the owner decides D-33; S-09 installs and pins pillow and the chosen
+  HEIC decoder itself (owner, 2026-10-29).
 - S-10: adapter, request contract, outcome classifier, retry and deadline policy, proxy setting, price table; fault
   scenarios on a mock transport [integration, stub]; one live call per model through the adapter with a minimal
-  synthetic input [integration, live] (R-28); the owner decides D-34.
+  synthetic input [integration, live] (R-28); the owner decides D-34; S-10 installs and pins anthropic and httpx2
+  itself, re-read at install time (owner, 2026-10-29), and redacts error bodies with S-38's logging.
 - S-11: schemas v1 as drafts (frozen in S-14), draft prompts v0, validators and flags, title composition, extraction
   service; live smoke on both models [integration, live].
 - S-12: runner with manifest check, scorers including edit burden and deletion runs, run records, rescore, report
@@ -770,7 +776,8 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
   S-14; then the exit path (D-30).
 - S-17: a fresh, read-only Opus review of P1 code, eval artifacts and docs; findings become I-rows.
 - S-18: app factory, middleware order, error envelope, global handler, instance lock; migrations on a V2-shaped fixture
-  and on a copy of the real database: row counts and JSON byte-equal, backup created, re-run no-op [integration].
+  and on a copy of the real database: row counts and JSON byte-equal, backup created, re-run no-op [integration];
+  S-18 installs and pins fastapi, starlette and uvicorn itself (owner, 2026-10-29).
 - S-19: setup, login, logout, password change, session expiry and revocation, CSRF, TrustedHost, throttle [integration];
   V2's password reset script ported (it needs the account storage of S-18 and S-19; moved from S-08 by S-05, confirmed by
   the owner, 2026-10-24); its N=2^17 hashes come from S-08's password port, which raises maxmem in `verify_password`
@@ -816,14 +823,23 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
   the §3.4 Console check (the remaining credit at least twice the expected cost, otherwise it waits for the next credit;
   I-39). Afterwards only setups clearly worse on every measure are dropped; the rest go to S-14 and S-15. No model
   decision (D-31: S-15 decides).
+- S-38: JSON logging with redaction, split from S-07 under R-12 (owner, 2026-10-29): `backend/libtool/observability/`
+  writes one JSON object per line (UTC time, level, logger, event, fields), redacted before output by field name at any
+  depth, case-insensitive (removed: `authorization`, `proxy-authorization`, `x-api-key`, `api_key`, `provider_api_key`,
+  `cookie`, `set-cookie`, `token`, `session_token`, `secret`, any name containing `password`; length only: `abstract`,
+  `text`, `author`, `supervisor`, `display_name`, `username`, names starting `title`, `extracted_json`, `final_json`), by
+  type (bytes → length) and by value in every string, message and exception text (the loaded key, lint item 6's `sk-`
+  pattern, `Bearer` tokens, base64 runs of 256 or more characters); names and abstract text only as named fields; usage
+  fields such as `input_tokens` stay; stdlib logging, no new library (owner, 2026-10-29). [unit] one JSON object per
+  line; no redaction class leaks its synthetic value (secrets built at runtime); usage fields survive; Arabic values
+  round-trip. S-10 redacts error bodies with it (§4.5).
 
 ## §7 Open-issue register
 
 Owner queue, in order: S-06 visit in week 1
 · I-04 before S-11, which also gates S-04 and S-37 · I-05 and I-35 as soon as I-04 is answered · I-19 (the RunPod
 volume) with I-35 · the §3.4 Console check before the S-04 smoke and again before S-37, and the smoke approval (I-39)
-· I-06 before S-15 · I-36 before S-24, the UI phase (owner, 2026-10-24) · I-03 and I-40 before S-34 · the rest when
-their step is Next.
+· I-06 before S-15 · I-03 and I-40 before S-34 · the rest when their step is Next.
 
 Types: question (owner decision), risk, bug, debt. Severity: H = before daily staff use; M = next round; L = tidy.
 Closed issues move to HISTORY as `[I-xx CLOSED]`.
@@ -861,12 +877,12 @@ Closed issues move to HISTORY as `[I-xx CLOSED]`.
 | I-32 | risk | M | Continuity: personal account and plan credit (I-40), IP entanglement, GPL wheels in a bundle, bus factor of one | I-03, I-15, runbook | — |
 | I-34 | debt | L | V2 is frozen with known defects (double extraction on interaction, traceback on a corrupt upload, false "local processing" copy, missing edit path); V3 requirements cover them; V2 is not fixed unless I-01 says so | none unless V2 is demoed | — |
 | I-35 | question | H | Holdout: size (proposed 10–15 items), who photographs it on which phones, and whether the library must approve the staff time | owner, as soon as I-04 is answered | S-13 |
-| I-36 | risk | M | The development Mac's disk is nearly full (about 3.6 GiB free; owner, 2026-10-16); the backend venv (first created in S-07) and the S-25 frontend toolchain need space. The owner reports space freed (2026-10-24); the S-05 kickoff measured 3.8 GiB free (4.5 GiB with purgeable space), so it stays open; the owner deals with it before the UI phase, since S-07 needs well under 1 GB (owner, 2026-10-24) | owner: free space before S-24 and again before S-25 | — |
 | I-38 | debt | L | The V2 venv's console scripts (`venv/bin/pytest`, `venv/bin/streamlit`) still name the repo's old location in their first line since the move of 2026-10-16 and fail with "bad interpreter"; run V2 tools as `venv/bin/python -m <module>` (S-05 runs V2's suite this way) | none unless V2 is run | — |
 | I-39 | risk | M | The dev budget is the owner's plan credit: $100 per billing cycle, expiring at the cycle's end with no rollover, while the Console's spend counters reset on the 1st (UTC); a paid run that crosses the expiry or a limit stops mid-run (requests stop; nothing is charged) | each paid run inside one cycle; the §3.4 Console check before every paid run; the evaluation (S-04, S-37) uses a later credit cycle, not the one expiring 2026-11-06 (owner, 2026-10-23; decision 19 cancelled) | — |
 | I-40 | risk | H | The API credit belongs to the owner's personal Max plan and one linked Console organization (only support can change the link): if the plan lapses or the owner leaves, new credits stop; it cannot fund production or a university deployment | I-03 names a production payer and organization before S-34; switching is a new key plus a live smoke, no code change | S-34 |
 | I-42 | debt | L | §4.14 says respx cannot intercept httpx2; that holds only by default: `httpx2.alias_httpx()` at startup lets respx see the SDK's requests (SDK docs, verified 2026-10-23) | correct the §4.14 note in S-10, when the test transport is chosen | — |
 | I-43 | debt | L | The Claude Code shell starts with VIRTUAL_ENV set to the V2 venv (set outside the repo and the shell profiles; source unverified), so a bare `python3` is V2's Homebrew 3.13.5 (S-05, 2026-10-24) | S-07 creates `backend/.venv` from python3.14 by explicit path and runs every V3 command with that interpreter; the owner may switch off the V2 venv's terminal activation | — |
+| I-45 | bug | M | The doc lint reads a failed `git show` of the base as a doc absent at the base, so a shallow or blobless checkout that cannot fetch the base skips item 5 ("bootstrap") and passes; seen in a blobless test clone (S-07, 2026-10-29); CI avoids it with the full history and a `git cat-file -e` check | fix in the next step that touches tools/check_docs.py: item 5 fails when the base ref or a base doc cannot be read, with a seeded test | — |
 
 ## §8 Glossary
 
@@ -962,81 +978,103 @@ Checklist (one visit of about an hour, plus three messages):
 Done when: answers, or "asked, waiting", are given to the planning chat; Claude Code records facts in §1.2 and §4.16
 (people by role, never by name: R-10) and questions in their I-rows at its next doc edit.
 
-### S-07 — Backend foundation: package, settings, logging, CI
+### S-07 — Backend foundation: package, settings, CI
 Type: build · Phase: P1 · Branch: v3-step-07-backend-foundation · Depends on: S-05 · Decision output: none
 
-Goal: a reproducible Python 3.14 backend package whose settings refuse bad configuration and whose JSON logs never carry
-secrets or thesis content, checked by CI on every PR into `v3`, on Linux and Windows.
+Goal: a reproducible Python 3.14 backend package whose settings refuse bad configuration and never show the key,
+checked by CI on every PR into `v3`, on Linux and Windows.
 Why now:
 - Observed: S-08 to S-23 build on this package (§4.2, §4.3); V2 hid config errors behind fallbacks and logged no
   failure (K-163, K-167, K-168); the Claude Code shell's VIRTUAL_ENV is the V2 venv (I-43).
 - Observed (`[DOC r6]`): an October 2026 CA incident brought Python 3.14.9 (pip, certifi), 3.14.10 (ssl distrust) and
   uv 0.13.4 and 0.13.5; the Mac's Homebrew uv 0.12.17 predates them.
-Decided (binding for this step):
-- Venv (D-24, I-43, I-36): free disk is measured first, then the venv is made by
-  `/Library/Frameworks/Python.framework/Versions/3.14/bin/python3.14 -m venv backend/.venv`; every backend command is
-  `backend/.venv/bin/python -m <tool>` or a lock-tool project command with VIRTUAL_ENV unset, never a bare `python3`,
-  `pip`, `pytest` or `uv pip`; the V2 venv and the Homebrew interpreters are not run or changed.
+Decided (binding for this step; the owner's answers to Q1–Q11 of 2026-10-29 are in `[DOC r7]`):
+- Venv (D-24, I-43; Q1, Q2): stop below 2 GiB free; Python 3.14.10 makes the venv by
+  `/Library/Frameworks/Python.framework/Versions/3.14/bin/python3.14 -m venv --without-pip backend/.venv`; every
+  backend command is `backend/.venv/bin/python -m <tool>` or a uv project command with VIRTUAL_ENV unset, never a bare
+  `python3`, `pip`, `pytest` or `uv pip`; the V2 venv and the Homebrew interpreters are not run or changed; stop if the
+  venv, `backend/.tools` and the cache growth pass 1 GiB. `.claude/settings.json` denies a bare `pip`, `pip3`,
+  `python -m pip`, `python3 -m pip` and `uv pip`.
+- uv (Q5): 0.13.5, matched against `backend/uv-bootstrap.txt` (the SHA-256 of every wheel on PyPI). CI installs it with
+  `pip install --require-hashes`; on the Mac, where Claude Code runs no pip, the macOS wheel is downloaded, its SHA-256
+  matched against that file and its `uv` binary unpacked into the gitignored `backend/.tools`. It runs only as
+  `env -u VIRTUAL_ENV backend/.tools/uv` (`lock`, `sync --locked`); `[tool.uv] required-version` refuses any other uv,
+  the Homebrew one included; Python downloads are off.
 - Layout (§4.2, §4.3), only what S-07 uses: in `backend/`, pyproject.toml and its lock, `.env.example` (names only),
   `settings.toml` (committed, `settings_version = 1`), `libtool/__init__.py`, `libtool/settings.py`,
-  `libtool/observability/`, `tests/unit/`.
-- Pins (R-26; `[S-05 FINDINGS]` C3): direct dependencies pinned `==` as approved (spec-time re-read in `[DOC r6]`); a
-  committed lock with hashes valid on macOS arm64, Linux x86_64 and Windows amd64; nothing else is installed.
+  `tests/conftest.py`, `tests/unit/`, `uv-bootstrap.txt`.
+- Pins (R-26; `[S-05 FINDINGS]` C3; Q3, Q4, Q6): only what S-07 imports, pinned `==`: pydantic 2.14.1; dev group
+  pytest 9.1.1, ruff 0.17.1, mypy 2.4.0; `exclude-newer` at install time minus 7 days; a committed lock with hashes
+  valid on macOS arm64, Linux x86_64 and Windows amd64; re-read at install time (`[DOC r7]`); nothing else installed.
 - Settings (R-23, R-11, R-27): one frozen typed model, unknown keys forbidden, loaded from `settings.toml`, named
   environment variables and an untracked `backend/.env` (UTF-8; never copied into `os.environ`); secrets only from the
   environment or `.env`; an unknown key, an invalid or missing value or a wrong `settings_version` stops the load with
   CONFIG_INVALID naming the setting and the rule, never the value (§4.12). The loader takes its paths and environment
   as arguments, so tests use temporary files and never read the real `backend/.env`.
-- Logging (§4.11): one JSON object per line (UTC time, level, logger, event, fields), redacted before output by field
-  name at any depth, case-insensitive (removed: `authorization`, `proxy-authorization`, `x-api-key`, `api_key`,
-  `provider_api_key`, `cookie`, `set-cookie`, `token`, `session_token`, `secret`, any name containing `password`;
-  length only: `abstract`, `text`, `author`, `supervisor`, `display_name`, `username`, names starting `title`,
-  `extracted_json`, `final_json`), by type (bytes → length) and by value in every string, message and exception text
-  (the loaded key, lint item 6's `sk-` pattern, `Bearer` tokens, base64 runs of 256 or more characters). Names and
-  abstract text are logged only as named fields; usage fields such as `input_tokens` stay.
+  Q8: `PROVIDER_API_KEY` is optional until S-10 and held as a secret that no repr, str or error shows;
+  `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` and `ANTHROPIC_BASE_URL` in `.env` or the environment are refused.
+  Q7: no new library; the `.env` reader is small, tested and never writes `os.environ`.
 - CI (D-27, §4.14): `.github/workflows/ci.yml` on `pull_request` into `v3`. Job backend-linux (ubuntu-24.04): checkout
   with `fetch-depth: 0`; the doc lint as its own step, `python3 tools/check_docs.py --base "$BASE_SHA"` with the PR
   base sha set through `env`; then lint, format check, type check and pytest from the lock. Job backend-windows
   (windows-2025): pytest on `backend/tests/unit`. Python at the venv's patch; `permissions: contents: read`;
   `persist-credentials: false`; actions pinned to full commit SHAs; no secret, no live call, no eval image read.
+  Q9: superseded runs are cancelled; each job has a timeout; the PR base's three docs must be readable before the lint
+  (`git cat-file -e`), since it skips its base check without them; uv as above, with pip in CI only.
 - UTF-8 (R-27, MF-38): the linter's unspecified-encoding rule is on; pytest runs with `-X warn_default_encoding` and
   EncodingWarning as an error. No provider call (R-19); not the provider path, so R-28's live smoke does not apply.
 - Ledger (A.1), applied here: K-06, K-18, K-167, K-168, K-185, K-190, K-199, K-213, K-241, NC-25, NC-36, L1, L4 (its
   config fallback), OD-35, MF-28, MF-38 (lint rule, Windows CI), MF-47 (CI, doc lint, and a unit test that finds no
   lint item 6 pattern in `backend/` or `.github/`), MF-48, MF-50.
-Open for proposal: owner questions Q1–Q11 in `[DOC r6]` (Python patch, disk threshold, install scope, version rule, lock
-  tool, lint and type tools, libraries, the key before S-10, CI cost and enforcement, R-12 split, file budget); the
-  build kickoff records the answers under Decided.
+Open for proposal: none; the owner answered Q1–Q11 (2026-10-29), and the answers are under Decided.
 Out of scope (home): app factory, middleware, X-Request-ID, DATA_DIR and its log files, instance lock (S-18; K-170 and
   MF-27 with S-29); provider settings and the §4.6 deadlines, on this validation (S-10; K-56, K-166); attempt log
   (S-10, S-22; K-163, K-181, MF-26); timing telemetry (S-27; MF-32); V2 ports (S-08, S-23; K-16, K-97); evals (S-04,
   S-12; K-82); integration, fault and E2E suites (S-10 to S-25; K-83); frontend (S-25; K-148); V2 runtime removal
-  (S-31; K-191, K-223, K-232, NC-26, L2); L4's other parts (S-18, S-20); launcher and OS keyring (S-32).
+  (S-31; K-191, K-223, K-232, NC-26, L2); L4's other parts (S-18, S-20); launcher and OS keyring (S-32); JSON logging
+  with redaction (S-38; Q10); the later steps' packages (S-09, S-10, S-18; Q3).
 Acceptance criteria:
 - AC-1 [static] `backend/.venv/bin/python -c "import sys; print(sys.version, sys.prefix != sys.base_prefix)"` → the
   approved patch, True; `pyvenv.cfg` names the framework; the V2 venv's `pyvenv.cfg` SHA-256 is unchanged and nothing
   in `venv/` is newer than the build start; CLAUDE.md §7's backend commands use the venv; free disk before, venv and
   cache sizes after. [unit] a test asserts Python 3.14 inside a venv.
-- AC-2 [static] direct dependencies pinned as approved; the lock check passes; the installed set equals the lock.
+- AC-2 [static] direct dependencies pinned as approved; the lock check passes; the installed set equals the lock; the
+  install-time re-read matches the spec-time table or names each change; uv's wheel matches a listed hash.
 - AC-3 [unit] each refusal raises CONFIG_INVALID naming the setting, never its value; a valid load passes; `.env` with
   CRLF, a BOM, comments and quotes parses; `os.environ` is unchanged. [static] no test names the real `backend/.env`.
-- AC-4 [unit] one JSON object per line; no redaction class leaks its synthetic value (secrets built at runtime, so no
-  committed string matches lint item 6); usage fields survive; Arabic values round-trip; the MF-47 scan passes.
+- AC-4 [unit] the MF-47 scan finds no lint item 6 pattern in `backend/` or `.github/` and detects a seeded synthetic
+  key (built at runtime, so no committed string matches); this AC's logging part moved to S-38.
 - AC-5 [static] lint, format and type checks clean with no blanket ignore; pytest green with warnings as errors;
   modules ≤ 400 lines (R-31); changed lines against R-12, the lock excluded.
 - AC-6 [static] the workflow matches the CI item (grep); [manual] the owner reports both jobs green on the PR before
   merging (Claude Code cannot read this repository's checks), recorded as Later evidence.
 - AC-7 [static] `git status --short` and the untracked files show only Touches; `git check-ignore -v backend/.venv
-  backend/.env` matches both; no `backend/.env` was created or read; the doc lint passes.
+  backend/.tools backend/.env` matches all three; no `backend/.env` was created or read; the doc lint passes.
 Evidence to show: the AC commands with output; installed versus locked versions; df and du numbers.
-Rollback: revert the PR; delete the untracked `backend/.venv` and, optionally, clean the caches; V2 is untouched.
+Rollback: revert the PR; delete the untracked `backend/.venv` and `backend/.tools` and, optionally, clean the uv cache;
+  V2 is untouched.
 Stop conditions: the interpreter is not the approved patch; free disk below the threshold; an approved version yanked,
   under an advisory or without a wheel for one of the three platforms; a command would install outside `backend/.venv`
   or touch the V2 venv; an unapproved dependency or tool; the work needs `backend/.env`, a real key, a provider call, a
-  CI secret or a later step's module; the diff passes about 600 lines (R-12) without an approved split.
-Touches (expected): backend/ (the Layout item), .github/workflows/ci.yml, .gitignore, CLAUDE.md §7, CLAUDE_V3.md
-  (STATUS, §4 current truth), CLAUDE_V3_HISTORY.md. Must not touch: the §4.2 V2 runtime files, venv/, eval/, data/,
-  tools/check_docs.py, .claude/settings.json (unless Q1 adds deny rules), backend/.env.
+  CI secret or a later step's module; the diff passes about 600 lines (R-12, the lock excluded).
+Touches (expected): backend/ (the Layout item), .github/workflows/ci.yml, .gitignore, .claude/settings.json (Q1),
+  tools/check_docs.py (Q11), CLAUDE.md §7, CLAUDE_V3.md (STATUS, §4 current truth), CLAUDE_V3_HISTORY.md. Must not
+  touch: the §4.2 V2 runtime files, venv/, eval/, data/, backend/.env.
+STATUS · written 2026-10-29 on v3-step-07-backend-foundation
+Merged: — (filled at the next kickoff)
+Result: The backend has a Python 3.14.10 venv synced from one universal, hash-checked lock, typed settings that refuse
+  bad configuration and never show the key, and a CI workflow for every PR into `v3` on Linux and Windows.
+Evidence: - [static] AC-1 3.14.10 venv from the framework, no pip; V2 venv unchanged; 19.05 GiB free before; venv,
+  `.tools` and cache growth 252,528 KiB · AC-2 16 installed = the lock's macOS set; `uv lock --check`; re-read unchanged
+  - [unit] AC-3, AC-4 `.venv/bin/python -X warn_default_encoding -m pytest` → 25 passed (14 refusals; the MF-47 scan)
+  - [static] AC-5 `ruff check`, `ruff format --check`, `mypy` (strict) clean, no ignore · AC-6 the workflow as specified
+  - [static] AC-7 only Touches changed; check-ignore matches .venv, .tools and .env; doc lint PASS at r7
+Not verified: both CI jobs, and so Windows (the owner reports the PR run, AC-6 [manual]); that Install Certificates ran
+  for 3.14.10 (its link is dated 2026-10-24); the deny rules outside auto mode.
+Deviations from spec: R-12 exceeded (see the report; owner decision); corrected in place to Q1–Q11 and two build
+  findings, the pip-free uv bootstrap on the Mac and the venv made `--without-pip` (`[DOC r7]`)
+Scope proof: `git status --short` → the Touches only; untouched: V2 runtime, venv/, eval/, data/; no backend/.env
+Current-truth updates: §4.2, §4.3, §4.14, §4.15     Rules/decisions: D-24 wording     Follow-ups: opened I-45 · closed I-36
 
 ## Appendix A — Templates
 

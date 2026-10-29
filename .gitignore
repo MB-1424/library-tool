@@ -17,3 +17,10 @@ __pycache__/
 .DS_Store
 .vscode/
 .idea/
+
+# V3 backend (S-07): the project venv, uv's binary, local secrets (R-11) and tool caches
+backend/.venv/
+backend/.tools/
+backend/.env
+.mypy_cache/
+.ruff_cache/

@@ -53,7 +53,12 @@
       "Bash(git tag -d*)",
       "Bash(git tag --delete*)",
       "Read(./backend/.env)",
-      "Read(/backend/.env)"
+      "Read(/backend/.env)",
+      "Bash(pip *)",
+      "Bash(pip3 *)",
+      "Bash(python -m pip *)",
+      "Bash(python3 -m pip *)",
+      "Bash(uv pip *)"
     ]
   }
 }

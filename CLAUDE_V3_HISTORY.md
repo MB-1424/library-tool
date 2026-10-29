@@ -2405,3 +2405,77 @@ Current-truth updates: §4.6, §4.15     Rules/decisions: R-11, R-14, R-19, R-24
 - Documentation domains: www.python.org, docs.python.org, docs.astral.sh, github.com, pip.pypa.io, docs.pydantic.dev, pypi.org, docs.github.com
 - Size at the end: CLAUDE_V3.md 118,054 bytes, 3,054 over the item 7 warning (Q11). CLAUDE.md 18,630 bytes and 119
   lines, inside its budget.
+
+## [I-36 CLOSED] 2026-10-29 — The development Mac has room for the V3 toolchain
+
+Row at closing:
+| I-36 | risk | M | The development Mac's disk is nearly full (about 3.6 GiB free; owner, 2026-10-16); the backend venv (first created in S-07) and the S-25 frontend toolchain need space. The owner reports space freed (2026-10-24); the S-05 kickoff measured 3.8 GiB free (4.5 GiB with purgeable space), so it stays open; the owner deals with it before the UI phase, since S-07 needs well under 1 GB (owner, 2026-10-24) | owner: free space before S-24 and again before S-25 | — |
+
+Answer (owner, 2026-10-29, Q2): closed on the S-07 spec round's measurement (about 20 GiB free, 2026-10-29) and a fresh
+`df` at the S-07 build kickoff: 20,014,288 KiB (about 19.1 GiB) free on the data volume, 91% used. S-07 keeps its own
+guard (stop below 2 GiB free, or when the venv and cache growth pass 1 GiB); the build added 252,528 KiB.
+
+## [DOC r7] 2026-10-29 — S-07 build: owner answers Q1–Q11; S-38 split off; the backend foundation
+
+- Kickoff (CLAUDE.md §5 items 0, 9 and 12): branch v3-step-07-backend-foundation at 24084e1 (the committed r6 spec
+  round), equal to its origin branch, clean; `origin/v3` still 9ee602f; docs at r6. No merged step to record; no Done
+  spec beyond the most recent (S-05) to archive. The lint warned at 118,054 bytes against 115 KB; under Q11 the warning
+  line is 125 KB, so no block moved and D-11's trigger did not fire.
+- State changes: S-07 Planned → In progress → In review (title without "logging"); S-38 added (Proposed); S-10's
+  Depends adds S-38; I-36 closed (`[I-36 CLOSED]`); I-45 added; D-24 wording (3.14.10).
+- Owner decisions (owner, 2026-10-29; the answers to `[DOC r6]` Q1–Q11, in substance):
+  - Q1: Python 3.14.10 is installed from the python.org macOS installer at the same framework path, Install
+    Certificates run; the venv and CI use it. `.claude/settings.json` denies a bare `pip`, `pip3`, `python -m pip`,
+    `python3 -m pip` and `uv pip`; uv 0.13.5 reaches the project consistently with them, never the Homebrew uv 0.12.17.
+  - Q2: stop below 2 GiB free before the venv is made, or when the venv and cache growth pass 1 GiB; I-36 closes on the
+    spec round's measurement plus a fresh `df`.
+  - Q3: S-07 installs only what it imports; each later step installs and pins its own packages (anthropic and httpx2
+    in S-10, fastapi in S-18, pillow and HEIC in S-09); §4.15's pins are set by the step that first installs each.
+  - Q4: the latest release at least 7 days old at install time, unless a newer one fixes a security issue that
+    applies; enforced with uv's `exclude-newer`; pins re-read at install time and every change reported.
+  - Q5: uv 0.13.5, its version pinned in the project; one lock with hashes for macOS arm64, Linux x86_64 and Windows
+    amd64; only uv project commands, VIRTUAL_ENV unset (I-43).
+  - Q6: ruff 0.17.1 (lint and format) and mypy 2.4.0 `--strict` with the pydantic plugin; no Node.
+  - Q7: no new library: pydantic, the stdlib `tomllib`, a small tested `.env` reader that never writes `os.environ`.
+  - Q8: `PROVIDER_API_KEY` optional, from the environment or `.env` only, never in a repr, str or CONFIG_INVALID
+    message; `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` and `ANTHROPIC_BASE_URL` refused in both; S-10 makes the key
+    required; tests inject the environment.
+  - Q9: CI as specified; superseded runs cancelled; a timeout per job; a blobless clone only if the lint's `--base`
+    works with it, otherwise the full history; the repository stays private; merging on green stays the owner's
+    practice.
+  - Q10: split under R-12: S-38 "JSON logging with redaction" (build, P1, after S-07, branch v3-step-38-json-logging)
+    takes the logging item, the redaction classes and AC-4's logging part; S-10 depends on S-38.
+  - Q11: the CLAUDE_V3.md warning line is 125 KB in tools/check_docs.py; the failure line stays 135 KB; no other doc
+    names the number (CLAUDE.md §5 item 12 and `[D-11]` do not).
+- Corrected in place (not Done; CLAUDE.md §5 item 7): S-07's title, Goal, Decided (its header; Venv with Q1, Q2 and
+  `--without-pip`; a uv item; Layout; Pins; Settings with Q7 and Q8; the Logging item, now the S-38 outline; CI with
+  Q9), Open for proposal, Out of scope, AC-2, AC-4, AC-7, Rollback, Stop conditions and Touches; the S-09, S-10 and
+  S-18 outlines (Q3); §4.15 (Q1, Q3).
+- Build findings behind two corrections: once the deny rules exist, auto mode refuses every pip invocation, a pathed
+  `backend/.tools/bin/python -m pip --version` included, so on the Mac uv comes from its wheel (downloaded, SHA-256
+  matched against `backend/uv-bootstrap.txt`, binary unpacked) and only CI uses pip; `python -m venv` seeds pip, which
+  `uv sync` keeps, so the venv is made `--without-pip` and holds exactly the lock.
+- Q9 test (a throwaway blobless clone, deleted): with the remote unreachable, as `persist-credentials: false` leaves a
+  private repository, the lint printed "item 5: bootstrap" and passed, since `load_base` reads a failed `git show` as a
+  doc absent at the base (I-45); CI therefore keeps the full history and checks the base docs with `git cat-file -e`.
+- Install-time re-read (2026-10-29 12:41 UTC; 7-day cutoff 2026-10-22 12:41 UTC; https://pypi.org/pypi/<name>/json):
+  the `[DOC r6]` table holds unchanged; no pin is yanked; PyPI lists no advisory for pydantic 2.14.1, pydantic-core
+  2.50.1, pytest 9.1.1, ruff 0.17.1, mypy 2.4.0 or uv 0.13.5; uv.lock resolves the same 17 packages.
+- Verified 2026-10-29: https://code.claude.com/docs/en/permissions (Bash rules match the whole command text; a trailing
+  ` *` also matches the bare command; deny rules apply inside compound commands; only timeout, time, nice, nohup,
+  stdbuf, command, builtin and noglob are stripped, not env; other forms are left to the permission mode);
+  https://docs.astral.sh/uv/concepts/projects/config/ (`tool.uv.package = false` skips building the project); action
+  tags by `git ls-remote`: actions/checkout v7.0.1 = 3d3c42e5aac5ba805825da76410c181273ba90b1, actions/setup-python
+  v7.1.0 = 6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 (lightweight tags). Observed: the 3.14.10 installer ran on
+  2026-10-29, but the cert.pem link that Install Certificates recreates is dated 2026-10-24; ssl loads certifi
+  2026.10.23 (118 CAs). https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax: `shell:
+  bash` runs `bash --noprofile --norc -eo pipefail` (on Windows, Git for Windows' bash); a pwsh step reports the
+  script's last exit code only, so the Windows job runs its steps in bash.
+- IDs changed: CLAUDE.md header, §7. CLAUDE_V3: header; §4.2, §4.3, §4.14, §4.15; D-24; §6 rows S-07, S-10, S-38;
+  §6 outlines S-09, S-10, S-18, S-38; §7 owner queue, I-36 (closed), I-45 (added); §9 S-07 (corrected; STATUS). This
+  file: `[I-36 CLOSED]` and this entry.
+- Dismissed:
+  - dismissed: widening the deny rules (`env … pip …`, `pip3.14`, `python3.14 -m pip`) — the owner named five rules,
+    and auto mode already refused the pathed forms tried; raised in the report.
+- Documentation domains: code.claude.com, docs.astral.sh, pypi.org, github.com
+- Size at the end: CLAUDE_V3.md 122,412 bytes, under the 125 KB warning; CLAUDE.md 19,160 bytes and 124 lines.

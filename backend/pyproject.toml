@@ -1,0 +1,53 @@
+# Library Tool V3 backend (CLAUDE_V3.md 4.2). Exact pins only (R-26); each later step adds the packages it imports.
+[project]
+name = "libtool"
+version = "0.1.0"
+description = "Library Tool V3 backend"
+requires-python = "==3.14.*"
+dependencies = ["pydantic==2.14.1"]
+
+[dependency-groups]
+dev = ["mypy==2.4.0", "pytest==9.1.1", "ruff==0.17.1"]
+
+[tool.uv]
+# uv itself comes hash-checked from uv-bootstrap.txt; any other uv, the Homebrew one included, refuses to run.
+required-version = "==0.13.5"
+package = false
+# The framework interpreter only (D-24): never a uv-managed or downloaded Python.
+python-preference = "only-system"
+python-downloads = "never"
+# Version rule (owner, 2026-10-29): nothing uploaded in the 7 days before the S-07 install.
+exclude-newer = "2026-10-22T12:46:00Z"
+
+[tool.ruff]
+target-version = "py314"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "S", "RUF", "DTZ", "G", "LOG", "PLW1514"]
+# PLW1514 (a text-mode open without an explicit encoding, R-27) is a preview rule; only explicitly named ones run.
+preview = true
+explicit-preview-rules = true
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["libtool", "tests"]
+
+[tool.pydantic-mypy]
+init_forbid_extra = true
+init_typed = true
+warn_required_dynamic_aliases = true
+
+[tool.pytest.ini_options]
+minversion = "9.1"
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = ["-ra", "--strict-config", "--strict-markers"]
+# Every warning fails the run; with -X warn_default_encoding that includes EncodingWarning (R-27, tests/conftest.py).
+filterwarnings = ["error"]
+xfail_strict = true

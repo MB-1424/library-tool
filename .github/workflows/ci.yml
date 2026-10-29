@@ -1,0 +1,75 @@
+# CI for every PR into v3 (D-27, CLAUDE_V3.md 4.14): no secrets, no live calls; the owner merges only on green.
+name: ci
+
+on:
+  pull_request:
+    branches: [v3]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  backend-linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+    steps:
+      # Full history: the doc lint reads the docs at the PR base, and without them it would skip that check (item 5).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14.10"
+      - name: Doc lint
+        run: |
+          for doc in CLAUDE.md CLAUDE_V3.md CLAUDE_V3_HISTORY.md; do git cat-file -e "$BASE_SHA:$doc"; done
+          python3 tools/check_docs.py --base "$BASE_SHA"
+      - name: Install uv and the locked environment
+        working-directory: backend
+        run: |
+          python -m pip install --disable-pip-version-check --require-hashes --only-binary :all: --no-deps -r uv-bootstrap.txt
+          python -m venv --without-pip .venv
+          uv sync --locked
+      - name: Lint
+        working-directory: backend
+        run: .venv/bin/python -m ruff check
+      - name: Format check
+        working-directory: backend
+        run: .venv/bin/python -m ruff format --check
+      - name: Type check
+        working-directory: backend
+        run: .venv/bin/python -m mypy
+      - name: Tests
+        working-directory: backend
+        run: .venv/bin/python -X warn_default_encoding -m pytest
+
+  backend-windows:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    defaults:
+      run:
+        # bash stops at the first failing command; the default pwsh checks only the last one.
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14.10"
+      - name: Install uv and the locked environment
+        working-directory: backend
+        run: |
+          python -m pip install --disable-pip-version-check --require-hashes --only-binary :all: --no-deps -r uv-bootstrap.txt
+          python -m venv --without-pip .venv
+          uv sync --locked
+      - name: Unit tests
+        working-directory: backend
+        run: .venv/Scripts/python -X warn_default_encoding -m pytest tests/unit

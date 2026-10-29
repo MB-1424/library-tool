@@ -2,7 +2,8 @@
 """Doc lint for the V3 doc set: CLAUDE.md, CLAUDE_V3.md and CLAUDE_V3_HISTORY.md.
 
 The seven checks are specified in the S-02 spec ("Doc lint"; archived in CLAUDE_V3_HISTORY.md as [S-02 RECORD]), with
-item 6 as amended in S-36; the item numbers in the output match that list.
+item 6 as amended in S-36 and item 7's warning line raised to 125 KB in S-07 (owner, 2026-10-29); the item numbers in
+the output match that list.
 Standard library only, any python3 >= 3.9. The docs are read from the current directory.
 
 Usage:
@@ -431,8 +432,8 @@ def check_budgets(texts: Dict[str, str], report: Report) -> None:
     plan_bytes = len(texts[PLAN].encode("utf-8"))
     if plan_bytes > 135 * KB:
         report.fail(7, f"{PLAN} is {plan_bytes:,} bytes (fails above 135 KB)")
-    elif plan_bytes > 115 * KB:
-        report.warn(7, f"{PLAN} is {plan_bytes:,} bytes (over the 115 KB budget: compact at the next kickoff, "
+    elif plan_bytes > 125 * KB:
+        report.warn(7, f"{PLAN} is {plan_bytes:,} bytes (over the 125 KB budget: compact at the next kickoff, "
                        f"CLAUDE.md §5 item 12)")
     for doc in (PLAN, HISTORY):
         for number, line in outside_code(texts[doc].splitlines()):
