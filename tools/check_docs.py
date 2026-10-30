@@ -2,8 +2,8 @@
 """Doc lint for the V3 doc set: CLAUDE.md, CLAUDE_V3.md and CLAUDE_V3_HISTORY.md.
 
 The seven checks are specified in the S-02 spec ("Doc lint"; archived in CLAUDE_V3_HISTORY.md as [S-02 RECORD]), with
-item 6 as amended in S-36 and item 7's warning line raised to 125 KB in S-07 (owner, 2026-10-29); the item numbers in
-the output match that list.
+item 6 as amended in S-36, item 7's warning line raised to 125 KB in S-07 (owner, 2026-10-29) and item 5's bootstrap skip
+removed in S-08: an unreadable base fails (I-45; owner, 2026-10-30); the item numbers in the output match that list.
 Standard library only, any python3 >= 3.9. The docs are read from the current directory.
 
 Usage:
@@ -337,35 +337,55 @@ def check_status(texts: Dict[str, str], defs: Definitions, report: Report) -> No
             report.fail(4, f"{doc_id} STATUS has {counted_lines(block)} counted lines (maximum 15)")
 
 
-def load_base(args: argparse.Namespace, report: Report) -> Optional[Dict[str, Optional[str]]]:
-    """The base docs for item 5 (None for a doc absent at the base), or None if the base cannot be read."""
+def load_base(args: argparse.Namespace, report: Report) -> Optional[Dict[str, str]]:
+    """The three base docs for item 5, or None after failing item 5 when the base ref or any base doc is unreadable.
+
+    Every base on the v3 line holds the doc set (S-02 on), so a doc that cannot be read means a wrong base or a broken
+    checkout, such as a blobless clone that cannot fetch the blob (I-45); it fails, never counts as absent (S-08).
+    """
+    hint = "pass --base <ref> or --base-dir <folder>"
     if args.base_dir:
         folder = Path(args.base_dir)
-        return {doc: (folder / doc).read_text(encoding="utf-8") if (folder / doc).is_file() else None for doc in DOCS}
+        missing = [doc for doc in DOCS if not (folder / doc).is_file()]
+        if missing:
+            report.fail(5, f"cannot read the base: {', '.join(missing)} missing in {folder}; {hint}")
+            return None
+        return {doc: (folder / doc).read_text(encoding="utf-8") for doc in DOCS}
     ref = args.base
     try:
         if ref is None:
             ref = subprocess.run(["git", "merge-base", "HEAD", "origin/v3"], check=True, capture_output=True,
-                                 text=True).stdout.strip()
-        base: Dict[str, Optional[str]] = {}
+                                 encoding="utf-8").stdout.strip()
+        if subprocess.run(["git", "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"],
+                          capture_output=True).returncode != 0:
+            report.fail(5, f"cannot read the base ref {ref}: it does not resolve to a commit; {hint}")
+            return None
+        base: Dict[str, str] = {}
+        unreadable: List[str] = []
         for doc in DOCS:
             shown = subprocess.run(["git", "show", f"{ref}:./{doc}"], capture_output=True)
-            base[doc] = shown.stdout.decode("utf-8") if shown.returncode == 0 else None
+            if shown.returncode == 0:
+                base[doc] = shown.stdout.decode("utf-8")
+            else:
+                reason = shown.stderr.decode("utf-8", "replace").strip().splitlines()
+                unreadable.append(f"{doc} ({reason[0] if reason else 'git show failed'})")
+        if unreadable:
+            report.fail(5, f"cannot read the base at {ref}: {'; '.join(unreadable)}; {hint}")
+            return None
         return base
     except (OSError, subprocess.CalledProcessError) as error:
-        report.fail(5, f"cannot read the base ({error}); pass --base <ref> or --base-dir <folder>")
+        report.fail(5, f"cannot read the base ({error}); {hint}")
         return None
 
 
 def check_base(texts: Dict[str, str], defs: Definitions, args: argparse.Namespace, report: Report) -> None:
     """Item 5: HISTORY only grows, no defined ID disappears, and any doc change raises the revision."""
-    base = load_base(args, report)
-    if base is None:
+    base_texts = load_base(args, report)
+    if base_texts is None:
         return
-    if any(base[doc] is None for doc in DOCS) or revision(base[RULES] or "") is None:
-        print("item 5: bootstrap (the base has no V3 doc set); skipped")
+    if revision(base_texts[RULES]) is None:
+        report.fail(5, f"the base {RULES} has no line starting 'Doc set revision: rN'")
         return
-    base_texts = {doc: base[doc] or "" for doc in DOCS}
     old, new = base_texts[HISTORY].encode("utf-8"), texts[HISTORY].encode("utf-8")
     if not new.startswith(old):
         first = next((n for n, (a, b) in enumerate(zip(base_texts[HISTORY].splitlines(), texts[HISTORY].splitlines()), 1)

@@ -28,6 +28,10 @@ select = ["E", "W", "F", "I", "B", "UP", "S", "RUF", "DTZ", "G", "LOG", "PLW1514
 # PLW1514 (a text-mode open without an explicit encoding, R-27) is a preview rule; only explicitly named ones run.
 preview = true
 explicit-preview-rules = true
+# RUF001-RUF003 read these Arabic characters as Latin look-alikes; only they are allowed, every other script stays
+# checked (owner, 2026-10-30): alef, heh, the Arabic-Indic digits 0, 1, 5 and 7, the Arabic decimal separator and the
+# extended Arabic-Indic digit 0.
+allowed-confusables = ["ا", "ه", "٠", "١", "٥", "٧", "٫", "۰"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101"]
@@ -36,7 +40,7 @@ explicit-preview-rules = true
 python_version = "3.14"
 strict = true
 plugins = ["pydantic.mypy"]
-files = ["libtool", "tests"]
+files = ["libtool", "evals", "tests"]
 
 [tool.pydantic-mypy]
 init_forbid_extra = true
