@@ -1,6 +1,6 @@
 # CLAUDE_V3.md — Library Tool V3 · Plan of record
 
-Doc set revision: r10 · 2026-10-30 · Now: S-08 (In review) · Next: S-04
+Doc set revision: r11 · 2026-10-30 · Now: S-09 (Planned) · Next: S-04
 Rules: CLAUDE.md (auto-loaded) · Full records: CLAUDE_V3_HISTORY.md · Frozen: CLAUDE_V2.md, CLAUDE_V1.md
 
 ## §0 How to use this file
@@ -687,8 +687,8 @@ depend on S-15, and S-24 once S-06 and IT have answered (D-26), may start; front
 | 5 | S-05 | Inventory the V2 code for porting (read-only) | diagnose | P0 | Done | S-02 | v3-step-05-v2-inventory | PR #22 · 9ee602f · 2026-10-24 |
 | 6 | S-06 | Library, network and IT fact-finding | owner | P0 | Planned | — | — | — |
 | 7 | S-07 | Backend foundation: package, settings, CI | build | P1 | Done | S-05 | v3-step-07-backend-foundation | PR #23 · 10d4388 · 2026-10-29 |
-| 8 | S-08 | Port the pure V2 core with its tests | build | P1 | In review | S-07 | v3-step-08-port-core | — |
-| 9 | S-09 | Image pipeline with fault matrix; HEIC decoder decision | build | P1 | Proposed | S-08 | v3-step-09-image-pipeline | — |
+| 8 | S-08 | Port the pure V2 core with its tests | build | P1 | Done | S-07 | v3-step-08-port-core | PR #24 · 63e88be · 2026-10-30 |
+| 9 | S-09 | Image pipeline with fault matrix; HEIC decoder decision | build | P1 | Planned | S-08 | v3-step-09-image-pipeline | — |
 | 10 | S-10 | Provider adapter: request contract, outcomes, retries, deadlines, pricing | build | P1 | Proposed | S-07, S-38 | v3-step-10-provider-adapter | — |
 | 11 | S-11 | Extraction service: schemas, draft prompts, validators, title composition, live smoke | build | P1 | Proposed | S-09, S-10, I-04 | v3-step-11-extraction-service | — |
 | 12 | S-12 | Eval harness, ds@v2 ground truth, V2 baseline re-scored | build | P1 | Proposed | S-11, I-05 | v3-step-12-eval-harness | — |
@@ -748,10 +748,6 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
   timeout (§4.6) and shows the owner the crops; report [eval, live]; after it only setups clearly worse on
   every measure are dropped; stop for the owner's approval. A paid run waits for the §3.4 Console check, in a later
   credit cycle (I-39). Ledger: L.4 M7, MF-05.
-- S-09: the §4.4 pipeline (page crop with fallback) and image matrix [unit]; every eval photo normalizes within Claude's
-  image limits (2576 px, 4,784 visual tokens) [integration]; pi-heif vs pillow-heif parity on every eval photo and
-  installation on Linux and Windows decide D-28; the owner decides D-33; S-09 installs and pins pillow and the chosen
-  HEIC decoder itself (owner, 2026-10-29).
 - S-10: adapter, request contract, outcome classifier, retry and deadline policy, proxy setting, price table; fault
   scenarios on a mock transport [integration, stub]; one live call per model through the adapter with a minimal
   synthetic input [integration, live] (R-28); the owner decides D-34; S-10 installs and pins anthropic and httpx2
@@ -886,7 +882,7 @@ Closed issues move to HISTORY as `[I-xx CLOSED]`.
 | I-40 | risk | H | The API credit belongs to the owner's personal Max plan and one linked Console organization (only support can change the link): if the plan lapses or the owner leaves, new credits stop; it cannot fund production or a university deployment | I-03 names a production payer and organization before S-34; switching is a new key plus a live smoke, no code change | S-34 |
 | I-42 | debt | L | §4.14 says respx cannot intercept httpx2; that holds only by default: `httpx2.alias_httpx()` at startup lets respx see the SDK's requests (SDK docs, verified 2026-10-23) | correct the §4.14 note in S-10, when the test transport is chosen | — |
 | I-46 | question | L | V2's database holds `language` values V3 never writes: `mixed` on 1 final_json row (2 extracted_json rows), and `arabic` on 2 final_json rows (3 extracted) whose titles are in Latin script (V2's model judgment before its Step 19, K-41); R-17 keeps stored values, so the records list, the edit screen and the CSV need a rule for showing and editing them (counts from a deleted copy, `[DOC r8]`) | owner, at the S-23 spec round | S-23 |
-| I-47 | debt | L | Lint item 4 now fails any Done spec left in §9 (S-08; owner, 2026-10-30), so its STATUS checks (a filled Merged line, a Not verified line, at most 15 lines) run only on a doc set that already fails, and a STATUS archived to HISTORY with "Merged: —" would pass unseen; checking each `[S-xx RECORD]` added since the base would keep that guard | owner, when a step next touches tools/check_docs.py | — |
+| I-47 | debt | L | Lint item 4 now fails any Done spec left in §9 (S-08; owner, 2026-10-30), so its STATUS checks (a filled Merged line, a Not verified line, at most 15 lines) run only on a doc set that already fails, and a STATUS archived to HISTORY with "Merged: —" would pass unseen; checking each `[S-xx RECORD]` added since the base would keep that guard | S-09's build (owner, 2026-10-30): item 4 also checks each `[S-xx RECORD]` added since the base, with a test that fails first on the r10 lint | — |
 
 ## §8 Glossary
 
@@ -939,100 +935,118 @@ Checklist (one visit of about an hour, plus three messages):
 Done when: answers, or "asked, waiting", are given to the planning chat; Claude Code records facts in §1.2 and §4.16
 (people by role, never by name: R-10) and questions in their I-rows at its next doc edit.
 
-### S-08 — Port the pure V2 core with its tests
-Type: build · Phase: P1 · Branch: v3-step-08-port-core · Depends on: S-07 · Decision output: none
+### S-09 — Image pipeline with fault matrix; HEIC decoder decision
+Type: build · Phase: P1 · Branch: v3-step-09-image-pipeline · Depends on: S-08 · Decision output: D-28 (owner, at the
+round-1 kickoff: Q1 of `[DOC r11]`); D-33 (owner, after round 3's evidence and before the merge)
 
-Goal: the pure rules later steps rely on (language, metadata validation, duplicates, CSV export, password hashing, the
-abstract metric) run in the V3 backend with V2's tests, each change listed and tested, and the lint fails on an unreadable
-base; built in two rounds on this branch (S1 of `[DOC r9]`).
+Goal: every photo uploaded for a role (§2) becomes an upright, metadata-free JPEG that Claude reads without resizing,
+cropped to the page only when the crop is sure, or is refused with a typed error; the owner decides the HEIC decoder and
+the sizing on that evidence; built in rounds on this branch (R-12; Q6).
 Why now:
-- Observed: S-09 to S-23 build on these modules (§4.3); `[S-05 FINDINGS]` part B maps them and their 135 V2 test items.
-- Observed (`[DOC r8]`): V2's `mixed` values are exactly its stored titles holding both scripts (the parallel line); a
-  hash made at N=2^17 fails V2's verify (C7: ValueError at maxmem 64 and 128 MiB); the lint passes on an unreadable base.
-Decided (binding for this step; owner, 2026-10-29, and S1–S7 of 2026-10-30 in `[DOC r9]`, where no other source is cited):
-- Rounds (S1): round 1 builds the ports kept as V2, the shared edit-distance module, passwords with the trap and the I-45
-  fix (AC-1, AC-2's round-1 items, AC-5, AC-6, AC-8); after its commit the owner opens a Draft PR and CI must be green.
-  Round 2 builds the language rule and metadata validation (AC-1, AC-2's round-2 items, AC-3, AC-4, AC-7, AC-8); CI is
-  green again, then the merge. S-09 waits for both. Each round reports its R-12 count at its end (S2; R1-1).
-- Paths and lint (S7): `libtool/records/{duplicates, export_csv}.py`, `libtool/auth/passwords.py`,
-  `libtool/domain/edit_distance.py` (Levenshtein and `cer_accuracy`, which S-23's telemetry reuses, MF-15),
-  `backend/evals/abstract_metric.py` (the scoring normalizers), `libtool/extraction/{language, validators}.py`; ruff's
-  `allowed-confusables` holds the flagged Arabic characters, the rules staying on for every other script; 0.90 and 70%†
-  stay module constants until S-23 and S-11 wire them into settings (R-23).
-- Ports (R-25, R-26): copied from `v2-final`, each file headed by its V2 path and `v2-final`; no V2 file imported, run
-  or changed; stdlib only; S-07's gates (ruff, format, mypy --strict, pytest with `-X warn_default_encoding`, R-27;
-  modules ≤ 400 lines, R-31); no provider call (R-19), so R-28's live smoke does not apply. Later steps never re-port.
-- Kept as V2 (VC-13, VC-16, VC-18): duplicates (its own normalizer, 0.90 on title AND author, author first, the blank
-  guard; §2; K-68, K-121 to K-123); CSV export (13 Arabic-headed columns, BOM, CRLF, stdlib quoting, its labels with
-  `mixed` kept for V2 rows, R-17; K-16, K-127, I-44); the metric (L1, L2 for scoring only, R-17; Levenshtein;
-  `cer_accuracy` and its empty semantics; `abstract_acc@v1`, §3.2; K-35, K-75, K-77, K-89; never NC-20's difflib).
-- Language (§2; K-28, K-41, K-61, M3, OD-01, OD-33): the binary rule replaces V2's (VC-08); V2's letter sets and counting
-  are kept (tatweel counts as Arabic); `mixed`, the 15% rule and the model fallback are not carried (K-42, K-60); one
-  result holds the language, the deciding step and the conflict (S7), and S-11 tests MetadataV1 against the validator's
-  key list (K-70).
-- Validation (K-59; §4.4): MetadataV1's 8 keys plus `language`; missing → null, extras dropped, trim, blank → null; a
-  literal `year` (R-17); no `year_converted` (NC-22, K-62, K-63); no ExtractionError or JSON parser (K-58; K-66 is S-10's).
-- Passwords (§4.10; K-103, K-104, K-108, MF-36, C7, VC-15): N=2^17, r=8, p=1 (OWASP's minimum) with maxmem 256 MiB in
-  both functions; V2's format, salt, key length, constant-time compare, fail-closed parsing, username and length rules
-  (I-07 at S-19); V2's own hashes (n=2^14) keep verifying.
-- Tests (part B: 117 unchanged, 18 adapted): 101 V2 items unchanged (metric 32, duplicates 31, export 14, passwords 24:
-  bodies and parameters as at `v2-final`; imports, the header and mypy's annotations may differ); 29 adapted (language
-  15: 14 keep input and expected value, the bilingual title now expects null; validation 13: the V3 name and keys, a
-  TypeError for a non-dict; the passwords purity test: V3 module names); 5 dropped (test_year_converted_flag_is_always_false
-  ×4, NC-22; test_language_is_normalised, K-60); new: the language steps, the 70% edge, `language_conflict`, the trap.
-  Round 1 carries 102 of the 135 items (metric, duplicates, export, passwords), round 2 the other 33.
-- I-45 (B4, S5): item 5 fails whenever the base ref or a base doc is unreadable, naming which; the bootstrap path is
-  removed; the test runs first against the r8 lint (R-28).
-Open for proposal: none (the owner answered Q1–Q10 of `[DOC r8]` on 2026-10-30; `[DOC r9]`).
-Out of scope (home): flags, title composition, page joining, typed outcomes (S-11; K-52, K-64, K-66, K-158); the runner
-  and other §3.2 metrics (S-12; K-38, K-78, K-89's runner, K-91, MF-08, MF-11); accounts, the reset script, rehash on
-  login, K-104's storage tests (S-19; K-10, K-105, K-107, K-110, OD-10); records, required fields, the duplicate check,
-  the CSV route, telemetry (S-23; K-13, K-32, K-97, K-124, K-128, OD-31, OD-32); the review UI (S-28; K-65, K-125, K-126,
-  K-157); V2's stored language values (I-46); the open field-contract items (I-04; OD-02 to OD-06, OD-34).
+- Observed: S-04, S-11 and S-20 need normalized images (§4.4); the 48 eval photos are HEIF named .jpg, 9:16, up to
+  4536×8064 px, beyond the API's 8000 px (`[S-05 FINDINGS]` VC-19, C1); V2 had no type allow-list, pixel limit, decode
+  timeout, explicit metadata strip, alpha flattening, crop, token cap, thumbnail or unit test (VC-11, C1).
+- Observed (`[DOC r11]`): D-28's revisit trigger fired (pi-heif discontinued at 1.4.0; its wheels bundle libheif 1.23.0,
+  affected by CVE-2026-84383); PyPI lists 39 advisories against Pillow 12.3.0, all fixed in 13.0.0; inner.jpg is the
+  title page on all 15 items, and white title pages on light surfaces will often leave the crop unsure.
+Decided (binding for this step; the round-1 kickoff records the owner's answers to Q1–Q6 of `[DOC r11]`):
+- Pipeline (§4.4; R-18, R-23, R-32): pure functions in `backend/libtool/images/`, every parameter in a required
+  `[images]` table of settings.toml (no code default):
+  1. Sniff JPEG (MPO included), PNG, WEBP or HEIF by content, never by name or MIME type (K-34, K-143); anything else
+     → IMAGE_UNSUPPORTED_TYPE; undecodable → IMAGE_UNREADABLE (K-67, H2; §4.12).
+  2. Open with those formats only; the header's pixel count against `max_pixels` (64 MP†) before any pixel data is
+     decoded → IMAGE_TOO_MANY_PIXELS; Pillow's and the decoder's own limits stay on; the primary image only (MPO frame
+     0; other multi-frame files refused; embedded HEIF thumbnails, depth and auxiliary images unused).
+  3. EXIF orientation applied once (a HEIF's own transform never doubles it); 8-bit RGB, alpha flattened on white; no
+     metadata (EXIF, GPS, XMP, ICC, comments) in any output; no enhancement (K-51, NC-12).
+  4. The page crop (below), then a downscale, never enlarging, to the largest size Claude's published rule leaves
+     unresized (⌈w/28⌉·28 and ⌈h/28⌉·28 within the edge target, ⌈w/28⌉ × ⌈h/28⌉ within the token target, the short
+     edge rounded half to even; `[DOC r11]`), so `oversized_image: "error"` (§4.5) never fires; targets per slot
+     (`title_page`, `cover`, `abstract_page`), each its own setting (NC-11), ≤ 2576 px and 4,784 tokens† (Q3).
+  5. JPEG at quality 90† and a thumbnail of about 480 px† from the normalized image; explicit checks, never `assert`
+     (long edge, tokens, base64 ≤ 10 MB as the API counts it, RGB, no metadata), a breach being a bug (INTERNAL).
+  6. An async entry point runs the work in a worker thread under `decode_timeout_s`† → IMAGE_DECODE_TIMEOUT, logged by
+     stdlib logging (the thread cannot be stopped; S-38 formats the line).
+- Result per image: role, JPEG and thumbnail bytes and sizes, visual tokens, the crop box or the fallback reason, the
+  source's format, size, bytes and SHA-256 (kept once the original is deleted), timings: the image part of §8's
+  fingerprint (MF-10). File storage, the body cap and HTTP statuses are S-20's.
+- Page crop (owner decision 15, `[DOC r4]`; D-33): automatic, axis-aligned, with a margin†; the full photo whenever the
+  crop is unsure (no page edge on every side, an area or aspect outside page-like bounds†, or content outside the box);
+  it never cuts printed content; deterministic; a setting turns it off. Method and any new library: Q2 (R-26).
+- V2 (K-69; R-25): its orientation, never-enlarging LANCZOS downscale and quality-90 JPEG are copied from
+  `v2-final:core/image_processing.py` under its header with their changes listed (Claude's rule, alpha on white, bytes,
+  no metadata); its enhancement (NC-12), positional slots (NC-07) and 1600/3200 px sizes (NC-11) are not carried.
+- Pins (R-26; Q4 of `[DOC r6]`, re-read at install time, every change reported): pillow 13.0.0 and the Q1 decoder;
+  `exclude-newer` moved to install time minus 7 days; one lock for the three platforms.
+- D-28 (Q1): the chosen decoder installs from the lock on macOS and in both CI jobs and decodes every eval photo upright
+  at the size `sips` reports; D-28's parity run (sizes and pixel SHA-256 per photo against pillow-heif in a throwaway
+  environment outside the repository) only if Q1 keeps pi-heif.
+- D-33 waits for evidence: Proposed through every round; round 3 gives the owner the per-photo table and the contact
+  sheet (Q4), and the owner decides before the merge; built as D-33 proposes with its † values in settings, so a
+  changed value, target or crop is a follow-up round here; the D-33 row changes only with the owner's answer.
+- I-47 (owner, 2026-10-30): lint item 4 also checks each `[S-xx RECORD]` added since the base (Merged filled, a Not
+  verified line, at most 15 counted lines), with tests that fail first on the r10 lint (R-28).
+- Tests: synthetic images made in the tests (R-10), HEIC encoded at test time (a decode-only decoder needs a small
+  committed synthetic file and the command that made it); the eval-photo check is a `backend/evals/` script run on the
+  Mac, never in pytest or CI (§4.14).
+- Rounds (Q6; each reports its R-12 count at its end, never a stop): 1: pins, settings, sniff and decode with their
+  [unit] matrix; 2: sizing, encoding, thumbnail, the per-slot pipeline, the eval-photo check without the crop, I-47; 3:
+  the crop, the timeout, the check with the crop and the contact sheet. A Draft PR after round 1; CI green each round.
+- Ledger (A.1), applied here: K-33 (roles, not positions), K-34, K-49 (token check), K-50 (sizes †; S-14, S-16), K-51,
+  K-67, K-69, K-89 (eval-photo check), K-143, K-183 (bytes reported), NC-07, NC-11, NC-12, H2 (typed errors; envelope
+  S-20), MF-24 (its 30,000-patch check is now the token check), MF-25 and NQ-10 (Q1), PM-14 (oversized images).
+Open for proposal: module names; the crop method within Q2 and its † bounds; JPEG subsampling; settings_version; the
+  contact sheet's form.
+Out of scope (home): upload route, body cap, storage, served images, retention (S-20; K-142, OD-07, D-21); image blocks,
+  request contract (S-10, S-11); prompts, validators, flags, partial results (S-08, S-11; K-39, K-40, K-52, K-53, K-55,
+  K-59, K-64, K-70, K-158, K-162, K-175, NC-02, NC-23, NC-32, MF-23); enhancement, tiling, deskew (measured A/B only,
+  §4.4 step 5; S-16); the S-04 crop inspection (S-04); licence advice (I-15).
 Acceptance criteria:
-- AC-1 [static] (each round) each port's diff against `git show v2-final:<path>` holds only its header, imports, mypy's
-  type arguments and its listed changes; no V2 module imported; stdlib imports only.
-- AC-2 [unit] the 135 V2 items: 101 unchanged and 29 adapted pass, 5 dropped by name; collected counts per file (round
-  1: metric 32, duplicates 31, export 14, passwords 25; round 2: language 15, validation 18).
-- AC-3 [unit] (round 2) language: each step as §2 says; exactly 70% decides, just below does not; digits, punctuation and other
-  scripts ignored; `language_conflict` only when title and college with department give different scripts; null when
-  nothing decides; never `mixed`.
-- AC-4 [unit] (round 2) validation: the 9 keys; missing → null; extras dropped; trim and blank → null; literal `year`; no
-  `year_converted`; `language` by §2; a non-dict raises TypeError.
-- AC-5 [unit] (round 1) passwords: a new hash starts `scrypt$131072$8$1$`, verifies, and a wrong password fails; a hash at V2's
-  n=2^14 verifies; a new hash checked with V2's 64 MiB maxmem fails closed (the trap, kept as a test).
-- AC-6 [unit] (round 1) I-45: the new tests fail on the r8 lint (output recorded), then pass: an unresolvable `--base`
-  and a base missing a doc fail item 5; an unchanged readable base passes.
-- AC-7 [static] (round 2) the built rule reproduces `[DOC r8]`'s counts on a deleted copy of data/library.db and on the 15 ds@v1
-  references (R-10: counts only; the database's SHA-256 and mtime unchanged).
-- AC-8 [static] (each round) ruff, format and mypy clean, no blanket ignore; modules ≤ 400 lines; the round's changed
-  lines against R-12, counted as R-12 says; `git status --short` only Touches; doc lint PASS.
-Evidence to show: the AC commands with output; per-port diff summaries; collected items per file and category.
-Rollback: revert the PR (code, tests and docs only; no data, schema, settings or CI change).
-Stop conditions: a port needs a dependency, a V2 import, a provider call or a settings change (S7 keeps 0.90 and 70%† as
-  constants); an unchanged V2 test fails (report the difference; never edit the test to pass); AC-7's counts differ
-  unexplained; real data would enter a fixture, log, test or doc beyond R-10's exception. R-12 is never a stop
-  condition: each round reports its count at the end (R1-1).
-Touches (expected): round 1: backend/libtool/{records, auth, domain}/ and backend/evals/ (new) with their tests in
-  backend/tests/unit/, backend/pyproject.toml (mypy's files; `allowed-confusables`), tools/check_docs.py and its test,
-  CLAUDE.md (header; R-12 and §5 items 9 and 12: S1, S2, S6); round 2: backend/libtool/extraction/ (new) with its tests;
-  both: CLAUDE_V3.md (STATUS; §2, §3.2, §4.2 to §4.4, §4.10 current truth), CLAUDE_V3_HISTORY.md. Must not touch: the
-  §4.2 V2 runtime files, venv/, eval/, data/, backend/.env, .github/, backend/uv.lock, settings.py and settings.toml (S7).
-STATUS · written 2026-10-30 on v3-step-08-port-core · rounds 1 and 2
-Merged: — (filled at the next kickoff)
-Result: V2's duplicate check, CSV export, abstract metric, password hashing (now at N=2^17) and metadata validation run
-  in the V3 backend with V2's tests; §2's binary language rule replaces V2's; the doc lint fails on an unreadable base.
-Evidence: - [static] AC-1 each port's diff vs `git show v2-final:<path>` holds only listed kinds; AST: V2's bodies unchanged
-  but `_SCRYPT_N`, `_MAXMEM` and the replaced language rule and validator (`[DOC r9]`, `[DOC r10]`)
-  - [unit] AC-2 135 V2 items: 101 unchanged and 29 adapted pass, 5 dropped by name; AC-3 to AC-6 and the item 4 tests
-  pass · `.venv/bin/python -X warn_default_encoding -m pytest` → 177 passed · [static] AC-7 the built rule reproduces
-  `[DOC r8]`'s counts (a deleted copy of data/library.db; the 15 references: 15 at step 1, 0 conflicts); AC-8 ruff,
-  format and mypy clean, doc lint PASS · [manual] round 1: CI green on PR #24 (2026-10-30)
-Not verified: CI for round 2 (the owner reports both jobs green); I-45's blobless-clone case itself
-Deviations from spec: R-12 per round (S2): round 1 742 (owner exception, R1-1), round 2 436; ruff layout, three
-  type-ignores and a multiplication sign and six en dashes written in ASCII in ported comments (`[DOC r9]`, `[DOC r10]`)
-Scope proof: `git status --short` → the Touches only; V2 runtime, venv/, eval/, data/, .github/, backend/.env intact
-Current-truth updates: §3.2, §4.2, §4.3, §4.4, §4.10     Rules/decisions: R-12; §5 items 9, 12; D-14     Follow-ups: closed I-45 · opened I-47
+- AC-1 [static] (round 1) pillow 13.0.0 and the Q1 decoder pinned `==`, nothing else new; `uv lock --check`; the
+  install-time re-read equals `[DOC r11]`'s table or names each change; `exclude-newer` at install time minus 7 days.
+- AC-2 [unit] (round 1) accepted by content: JPEG, MPO (frame 0), PNG (RGBA, LA, P with transparency, 16-bit), WEBP,
+  HEIC named .jpg; GIF (animated or not), TIFF, BMP, AVIF, random bytes → IMAGE_UNSUPPORTED_TYPE; truncated JPEG,
+  corrupt HEIC → IMAGE_UNREADABLE; a header over `max_pixels` → IMAGE_TOO_MANY_PIXELS with no pixel data decoded, per
+  format; 48 MP accepted; CMYK and alpha correct in RGB; EXIF orientations 1–8 upright; a HEIF rotated once.
+- AC-3 [unit] (round 1) the `[images]` settings load; a target above the tier, a quality out of range, a missing or
+  unknown key → CONFIG_INVALID naming the setting.
+- AC-4 [unit] (round 2) Claude's examples reproduce (1075×1520 → 924×1307 at 1568/1568; 3840×2160 → 2576×1449 and
+  1920×1080 unchanged at 2576/4784); 4536×8064, 3213×5712, 2268×4032 → 1449×2576, 4,784 tokens; smaller images
+  unchanged; slot targets honoured; JPEG, RGB, base64 ≤ 10 MB, no EXIF, GPS, XMP, ICC or comment in its bytes;
+  thumbnail long edge about 480 px; the same input, the same bytes.
+- AC-5 [unit] (round 3) synthetic crops: a dark page on a light surface and a white page with a shadowed edge cropped
+  with their margin; a tilted page, facing pages, a full-frame page, text at the edge and no page fall back with their
+  reasons; no case cuts drawn text; crop off → the full photo.
+- AC-6 [unit] (round 3) a decode slower than `decode_timeout_s` → IMAGE_DECODE_TIMEOUT within the timeout, one log record.
+- AC-7 [integration] (rounds 2, 3) the `backend/evals/` check on the 48 eval photos by role (cover.jpg → cover,
+  inner.jpg → title_page, abstract*.jpg → abstract_page): each decodes upright at `sips`'s size and normalizes within
+  2576 px, 4,784 tokens and 10 MB; per photo the original and normalized size, tokens, crop or fallback reason, bytes,
+  time; counts per role. [static] no test or CI step reads eval/.
+- AC-8 (D-28) [static] the decoder installs from the lock on macOS; [manual] the owner reports both CI jobs green; if Q1
+  keeps pi-heif, the parity table with equal sizes and pixel SHA-256 on every photo.
+- AC-9 (D-33) [static] (round 3) the contact sheet is in the Q4 folder; `git check-ignore` matches it; git lists none of
+  its files.
+- AC-10 [unit] (round 2) I-47: the new tests fail on the r10 lint (output recorded), then pass: a record new since the
+  base with "Merged: —", no Not verified line or 16 counted lines fails item 4; one already in the base is not
+  re-checked; the repository's `[S-08 RECORD]` passes.
+- AC-11 [static] (each round) ruff, format and mypy clean, no blanket ignore; modules ≤ 400 lines; pytest with
+  `-X warn_default_encoding` green; the round's R-12 count; `git status --short` only Touches; doc lint PASS.
+Evidence to show: the AC commands with output; installed vs locked versions; the per-photo table; the contact sheet's
+  path (its content never in git or a doc, R-10).
+Rollback: revert the PR; `uv sync --locked` restores the venv; delete the gitignored contact-sheet folder; no data,
+  schema or CI change.
+Stop conditions: Pillow 13.0.0 or the Q1 decoder yanked, without a wheel for one of the three platforms, under an
+  advisory that applies at install time, or failing or warning with the other (pytest turns warnings into errors; no
+  blanket filter); an eval photo that fails to decode, decodes at another size or orientation than `sips` reports, or
+  cannot be normalized within the limits (reported, never special-cased); a crop that needs a library Q2 did not
+  approve or cuts print the fallback misses; work that needs a provider call, a route, storage, a CI change, a V2
+  import, or real data in git, a fixture, a log or a doc (R-10, R-19, R-25). R-12 is never a stop condition.
+Touches (expected): round 1: backend/pyproject.toml, backend/uv.lock, backend/libtool/settings.py, backend/settings.toml,
+  backend/libtool/images/ (new), backend/tests/unit/test_settings.py and new image tests; round 2: images/, tests,
+  backend/evals/, tools/check_docs.py, backend/tests/unit/test_check_docs.py; round 3: images/, tests, backend/evals/,
+  .gitignore (Q4), CLAUDE.md §7; each round: CLAUDE.md header, CLAUDE_V3.md (STATUS; D-28 per Q1; §4.2 to §4.4, §4.14,
+  §4.15 current truth), CLAUDE_V3_HISTORY.md. Must not touch: the §4.2 V2 runtime files, venv/, eval/ (read only, but
+  for Q4's gitignored folder), data/, backend/.env, .github/, .claude/settings.json.
 
 ## Appendix A — Templates
 
