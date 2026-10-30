@@ -2,8 +2,9 @@
 """Doc lint for the V3 doc set: CLAUDE.md, CLAUDE_V3.md and CLAUDE_V3_HISTORY.md.
 
 The seven checks are specified in the S-02 spec ("Doc lint"; archived in CLAUDE_V3_HISTORY.md as [S-02 RECORD]), with
-item 6 as amended in S-36, item 7's warning line raised to 125 KB in S-07 (owner, 2026-10-29) and item 5's bootstrap skip
-removed in S-08: an unreadable base fails (I-45; owner, 2026-10-30); the item numbers in the output match that list.
+item 6 as amended in S-36, item 7's warning line raised to 125 KB in S-07 (owner, 2026-10-29), and in S-08 item 5's
+bootstrap skip removed (an unreadable base fails, I-45) and item 4 tightened to no Done spec in §9 (owner, 2026-10-30);
+the item numbers in the output match that list.
 Standard library only, any python3 >= 3.9. The docs are read from the current directory.
 
 Usage:
@@ -303,7 +304,8 @@ def field_text(block: List[str], label: str) -> Optional[str]:
 
 
 def check_status(texts: Dict[str, str], defs: Definitions, report: Report) -> None:
-    """Item 4: every Done spec still in §9 has a complete, short STATUS; §9 holds at most two Done specs."""
+    """Item 4: §9 holds no Done spec, since CLAUDE.md §5 item 9 archives it at the kickoff that sets the step Done
+    (owner, 2026-10-30); a Done spec found there is also checked for a complete, short STATUS."""
     plan_lines = texts[PLAN].splitlines()
     plan = sections(plan_lines)
     numbers = [number for number, _ in plan.get("§9", [])]
@@ -318,8 +320,8 @@ def check_status(texts: Dict[str, str], defs: Definitions, report: Report) -> No
         elif current:
             specs[current].append(line)
     done = [doc_id for doc_id in specs if doc_id in defs.steps and defs.steps[doc_id][1][5] == "Done"]
-    if len(done) > 2:
-        report.fail(4, f"§9 holds {len(done)} Done specs ({', '.join(done)}); archive all but two (CLAUDE.md §5 item 9)")
+    if done:
+        report.fail(4, f"§9 holds the Done spec of {', '.join(done)}; archive it at the kickoff (CLAUDE.md §5 item 9)")
     for doc_id in done:
         block = status_block(specs[doc_id])
         if block is None:

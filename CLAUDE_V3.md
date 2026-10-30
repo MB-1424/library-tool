@@ -1,6 +1,6 @@
 # CLAUDE_V3.md — Library Tool V3 · Plan of record
 
-Doc set revision: r9 · 2026-10-30 · Now: S-08 (In progress) · Next: S-04
+Doc set revision: r10 · 2026-10-30 · Now: S-08 (In review) · Next: S-04
 Rules: CLAUDE.md (auto-loaded) · Full records: CLAUDE_V3_HISTORY.md · Frozen: CLAUDE_V2.md, CLAUDE_V1.md
 
 ## §0 How to use this file
@@ -17,9 +17,13 @@ Rules: CLAUDE.md (auto-loaded) · Full records: CLAUDE_V3_HISTORY.md · Frozen: 
   spec: prompt "now S-NN: write the spec"; Claude Code reconciles (CLAUDE.md §5 item 0), drafts the spec from the §6
   outline, the prompt's goal and decided items, and every HISTORY ledger row whose V3 home names the step or the §4 part
   it builds (grep HISTORY for the step ID and those § numbers; each row is cited under Decided, Open for proposal, or Out
-  of scope with a reason), fills Touches, Rollback and Stop conditions from the code, sets the step Planned and stops; the owner commits
-  the spec. (2) A build round: prompt "now S-NN: build"; Claude Code implements, writes the STATUS and stops; the owner
-  commits and merges.
+  of scope with a reason), fills Touches, Rollback and Stop conditions from the code, estimates each build round's
+  changed lines with the docs included and plans the rounds (R-12), sets the step Planned and stops; the owner commits
+  the spec. (2) One or more build rounds, as the spec plans them: prompt "now S-NN: build" ("round k of n" when there are
+  several); Claude Code implements, writes the STATUS ("round k of n, In progress" until the last round, then In review)
+  and stops; a round runs to its end and reports its R-12 count, never stopping or moving work over it (owner,
+  2026-10-30). The owner commits each round; after the first, the owner opens the PR into `v3` (a Draft while rounds
+  remain) and CI must be green; after the last, the owner merges on green.
 - The planning chat never edits these docs. It trusts only the revision, Now and Next from Claude Code's latest report
   and text Claude Code quoted; otherwise it asks Claude Code to quote the block. The owner replaces the copies in the
   claude.ai Project when S-02 merges (removing the old V1 `CLAUDE.md` and the CLAUDE_V2 copies) and at each phase exit.
@@ -140,8 +144,9 @@ question (I-05; `[S-05 FINDINGS]` VC-19).
   (أ إ آ → ا), kept on ؤ and ئ; NFC; whitespace collapsed. L2 (abstract only): ى → ي and ة → ه.
 - `field_strict@v1`: exact match after L1. `field_lenient@v1`: strict plus field folds (tatweel, dash forms, digit
   script, punctuation, letter case). Both are reported per field.
-- `abstract_acc@v1`: accuracy = 1 − CER on L1+L2 text, clamped to [0, 1]; V2's metric code ported unchanged (empty-text
-  semantics confirmed in S-05). "Pooled" = total edits over total reference characters.
+- `abstract_acc@v1`: accuracy = 1 − CER on L1+L2 text, clamped to [0, 1]; V2's metric code ported unchanged in S-08
+  (backend/evals/abstract_metric.py, Levenshtein and 1 − CER in libtool/domain/edit_distance.py; empty-text semantics
+  confirmed in S-05). "Pooled" = total edits over total reference characters.
 - `longest_deletion_run@v1`: the longest run of consecutive reference words deleted in a word-level Levenshtein alignment
   (substitutions do not count); it detects dropped lines. `word_recall@v1` (diagnostic): share of reference word tokens
   (after L1+L2, whitespace split, as a multiset) present in the output; a single character error makes a word "missing",
@@ -252,6 +257,9 @@ _step20_spotcheck.py, Modelfile, start_services.sh; VC-21): frozen reference unt
 Pytest is scoped to `backend/`, so V2's root `tests/` never runs in V3 suites; the doc lint runs as its own CI step.
 Built in S-07: in `backend/`, pyproject.toml, uv.lock, uv-bootstrap.txt, .env.example, settings.toml,
 libtool/settings.py, tests/{conftest.py, unit/}; gitignored `.venv/` (Python 3.14.10, no pip) and `.tools/` (uv).
+Built in S-08: libtool/{records, auth, domain, extraction}/ and evals/, V2's pure core ported with its tests
+(`[S-05 FINDINGS]` part B), in tests/unit/test_{duplicates, export_csv, abstract_metric, passwords, language,
+validators}.py.
 
 4.3 Backend modules.
 
@@ -259,12 +267,13 @@ libtool/settings.py, tests/{conftest.py, unit/}; gitignored `.venv/` (Python 3.1
 |---|---|---|
 | settings | every tunable; startup validation (R-23); built in S-07: `load_settings` reads settings.toml, named environment variables and backend/.env and raises CONFIG_INVALID listing every problem | let values be hard-coded elsewhere |
 | api | HTTP shape, session dependency, idempotency headers, error envelope | hold business logic or call the provider |
-| extraction | one item: calls, validators, title composition, result | know HTTP or the database (the eval imports it, R-22) |
+| extraction | one item: calls, validators, title composition, result; built in S-08: §2's language rule (`derive_language`) and metadata validation (`validate_metadata`) | know HTTP or the database (the eval imports it, R-22) |
 | provider | one Messages API call → typed outcome; usage and request ids; retry policy; dated price table | interpret domain meaning |
 | images | sniff → decode → orient → normalize → thumbnail → store; limits | trust file extensions or MIME types |
 | jobs | job states, claiming, heartbeat, deadlines, cancel, restart recovery, retention purge | call the provider outside the worker |
-| records | save, edit with revisions, search, duplicates, CSV export, correction telemetry | change `extracted_json` after creation |
-| auth | accounts, sessions, CSRF, throttling, password hashing | expose password hashes |
+| records | save, edit with revisions, search, duplicates, CSV export, correction telemetry; built in S-08: duplicates and the CSV export, pure | change `extracted_json` after creation |
+| auth | accounts, sessions, CSRF, throttling, password hashing; built in S-08: password hashing (`passwords`) | expose password hashes |
+| domain | pure logic shared by the app and the eval tooling; built in S-08: Levenshtein and 1 − CER (`edit_distance`) | import other libtool modules or tooling |
 | db | connections, PRAGMAs, migrations, backups, instance lock | run on a network share |
 | observability | request ids, JSON logs, redaction, attempt-log writer | log image bytes, abstract text, names, passwords or keys |
 
@@ -310,7 +319,9 @@ with a per-library export stays possible.
   page_partly_illegible, abstract_empty (no_text, or null or blank text, on an uploaded abstract page). A repetition or
   abstract_empty flag makes the page outcome `suspect`: its text stays in the job result for diagnosis and is never
   shown. abstract_script_mismatch is shown beside the text and never hides a page on its own: a bilingual thesis prints
-  its abstract pages in two languages (items 01, 06, 08 and 09), so a second-language page is expected.
+  its abstract pages in two languages (items 01, 06, 08 and 09), so a second-language page is expected. Built in S-08:
+  trim, blank → null, exact keys and the language derivation (`validate_metadata`, `derive_language`); the flags and the
+  title composition come with S-11.
 - Result: an outcome per component and per abstract page (ok, failed, suspect) plus flags, fingerprint, usage and cost.
   Job end state: succeeded (all requested components ok), partial (some ok), failed, cancelled, or interrupted.
 
@@ -439,7 +450,8 @@ committed client differs.
   no self-registration; in single-account mode the one account has role admin (setup creates it so; the migration gives
   the V2 account role admin); V2's password reset script is ported. Passwords: stdlib scrypt N=2^17, r=8, p=1, maxmem 256 MiB;
   V2's self-describing hash format; rehash on login when below target; constant-time compare; throttle after 5 failures
-  per username in 15 minutes.
+  per username in 15 minutes. Built in S-08: the hashing at that cost (libtool/auth/passwords.py; V2's n=2^14 hashes
+  still verify); rehash on login and the throttle come with S-19.
 - Sessions: server-side table; a 32-byte random token of which only the SHA-256 is stored; cookie HttpOnly,
   SameSite=Strict, Path=/, Secure over HTTPS; idle and absolute expiry (proposed 8 h and 7 days, I-07); revoked on logout
   and password change. A page refresh never logs out and never loses a job.
@@ -675,7 +687,7 @@ depend on S-15, and S-24 once S-06 and IT have answered (D-26), may start; front
 | 5 | S-05 | Inventory the V2 code for porting (read-only) | diagnose | P0 | Done | S-02 | v3-step-05-v2-inventory | PR #22 · 9ee602f · 2026-10-24 |
 | 6 | S-06 | Library, network and IT fact-finding | owner | P0 | Planned | — | — | — |
 | 7 | S-07 | Backend foundation: package, settings, CI | build | P1 | Done | S-05 | v3-step-07-backend-foundation | PR #23 · 10d4388 · 2026-10-29 |
-| 8 | S-08 | Port the pure V2 core with its tests | build | P1 | In progress | S-07 | v3-step-08-port-core | — |
+| 8 | S-08 | Port the pure V2 core with its tests | build | P1 | In review | S-07 | v3-step-08-port-core | — |
 | 9 | S-09 | Image pipeline with fault matrix; HEIC decoder decision | build | P1 | Proposed | S-08 | v3-step-09-image-pipeline | — |
 | 10 | S-10 | Provider adapter: request contract, outcomes, retries, deadlines, pricing | build | P1 | Proposed | S-07, S-38 | v3-step-10-provider-adapter | — |
 | 11 | S-11 | Extraction service: schemas, draft prompts, validators, title composition, live smoke | build | P1 | Proposed | S-09, S-10, I-04 | v3-step-11-extraction-service | — |
@@ -874,6 +886,7 @@ Closed issues move to HISTORY as `[I-xx CLOSED]`.
 | I-40 | risk | H | The API credit belongs to the owner's personal Max plan and one linked Console organization (only support can change the link): if the plan lapses or the owner leaves, new credits stop; it cannot fund production or a university deployment | I-03 names a production payer and organization before S-34; switching is a new key plus a live smoke, no code change | S-34 |
 | I-42 | debt | L | §4.14 says respx cannot intercept httpx2; that holds only by default: `httpx2.alias_httpx()` at startup lets respx see the SDK's requests (SDK docs, verified 2026-10-23) | correct the §4.14 note in S-10, when the test transport is chosen | — |
 | I-46 | question | L | V2's database holds `language` values V3 never writes: `mixed` on 1 final_json row (2 extracted_json rows), and `arabic` on 2 final_json rows (3 extracted) whose titles are in Latin script (V2's model judgment before its Step 19, K-41); R-17 keeps stored values, so the records list, the edit screen and the CSV need a rule for showing and editing them (counts from a deleted copy, `[DOC r8]`) | owner, at the S-23 spec round | S-23 |
+| I-47 | debt | L | Lint item 4 now fails any Done spec left in §9 (S-08; owner, 2026-10-30), so its STATUS checks (a filled Merged line, a Not verified line, at most 15 lines) run only on a doc set that already fails, and a STATUS archived to HISTORY with "Merged: —" would pass unseen; checking each `[S-xx RECORD]` added since the base would keep that guard | owner, when a step next touches tools/check_docs.py | — |
 
 ## §8 Glossary
 
@@ -940,7 +953,7 @@ Decided (binding for this step; owner, 2026-10-29, and S1–S7 of 2026-10-30 in 
 - Rounds (S1): round 1 builds the ports kept as V2, the shared edit-distance module, passwords with the trap and the I-45
   fix (AC-1, AC-2's round-1 items, AC-5, AC-6, AC-8); after its commit the owner opens a Draft PR and CI must be green.
   Round 2 builds the language rule and metadata validation (AC-1, AC-2's round-2 items, AC-3, AC-4, AC-7, AC-8); CI is
-  green again, then the merge. S-09 waits for both. Each round stays within R-12, counted as R-12 says (S2).
+  green again, then the merge. S-09 waits for both. Each round reports its R-12 count at its end (S2; R1-1).
 - Paths and lint (S7): `libtool/records/{duplicates, export_csv}.py`, `libtool/auth/passwords.py`,
   `libtool/domain/edit_distance.py` (Levenshtein and `cer_accuracy`, which S-23's telemetry reuses, MF-15),
   `backend/evals/abstract_metric.py` (the scoring normalizers), `libtool/extraction/{language, validators}.py`; ruff's
@@ -998,27 +1011,28 @@ Evidence to show: the AC commands with output; per-port diff summaries; collecte
 Rollback: revert the PR (code, tests and docs only; no data, schema, settings or CI change).
 Stop conditions: a port needs a dependency, a V2 import, a provider call or a settings change (S7 keeps 0.90 and 70%† as
   constants); an unchanged V2 test fails (report the difference; never edit the test to pass); AC-7's counts differ
-  unexplained; real data would enter a fixture, log, test or doc beyond R-10's exception; a round's diff passes about 600
-  lines (R-12).
+  unexplained; real data would enter a fixture, log, test or doc beyond R-10's exception. R-12 is never a stop
+  condition: each round reports its count at the end (R1-1).
 Touches (expected): round 1: backend/libtool/{records, auth, domain}/ and backend/evals/ (new) with their tests in
   backend/tests/unit/, backend/pyproject.toml (mypy's files; `allowed-confusables`), tools/check_docs.py and its test,
   CLAUDE.md (header; R-12 and §5 items 9 and 12: S1, S2, S6); round 2: backend/libtool/extraction/ (new) with its tests;
   both: CLAUDE_V3.md (STATUS; §2, §3.2, §4.2 to §4.4, §4.10 current truth), CLAUDE_V3_HISTORY.md. Must not touch: the
   §4.2 V2 runtime files, venv/, eval/, data/, backend/.env, .github/, backend/uv.lock, settings.py and settings.toml (S7).
-STATUS · written 2026-10-30 on v3-step-08-port-core · round 1 of 2, In progress
-Merged: — (filled at the kickoff after round 2's merge)
-Result: Round 1: V2's duplicate check, CSV export and abstract metric run in the V3 backend with their V2 tests
-  unchanged; passwords hash at N=2^17 with the maxmem trap pinned by tests; the doc lint fails on an unreadable base.
-Evidence: - [static] AC-1 every port's diff vs `git show v2-final:<path>` holds only listed kinds; an AST check finds every
-  V2 function body unchanged and only `_SCRYPT_N` and `_MAXMEM` changed (`[DOC r9]`)
-  - [unit] AC-2 round 1's 102 V2 items pass (101 unchanged, 1 adapted) plus 6 new; AC-5 the three trap tests pass; AC-6
-  the I-45 tests failed on the r8 lint (2 failed, 1 passed), then pass · `.venv/bin/python -X warn_default_encoding -m
-  pytest` → 133 passed · [static] AC-8 ruff, format and mypy (strict) clean; modules ≤ 194 lines; doc lint PASS
-Not verified: round 2's AC-3, AC-4 and AC-7; both CI jobs on the Draft PR (the owner reports them); I-45's blobless-clone
-  case itself (the tests take the same failed `git show` path through an unresolvable ref).
-Deviations from spec: R-12 exceeded in round 1 (owner decision); ruff format's layout and three type-ignores (`[DOC r9]`)
-Scope proof: `git status --short` → round 1's Touches only; V2 runtime, venv/, eval/, data/, .github/, backend/.env intact
-Current-truth updates: at round 2     Rules/decisions: R-12; §5 items 9, 12; D-14 wording     Follow-ups: closed I-45
+STATUS · written 2026-10-30 on v3-step-08-port-core · rounds 1 and 2
+Merged: — (filled at the next kickoff)
+Result: V2's duplicate check, CSV export, abstract metric, password hashing (now at N=2^17) and metadata validation run
+  in the V3 backend with V2's tests; §2's binary language rule replaces V2's; the doc lint fails on an unreadable base.
+Evidence: - [static] AC-1 each port's diff vs `git show v2-final:<path>` holds only listed kinds; AST: V2's bodies unchanged
+  but `_SCRYPT_N`, `_MAXMEM` and the replaced language rule and validator (`[DOC r9]`, `[DOC r10]`)
+  - [unit] AC-2 135 V2 items: 101 unchanged and 29 adapted pass, 5 dropped by name; AC-3 to AC-6 and the item 4 tests
+  pass · `.venv/bin/python -X warn_default_encoding -m pytest` → 177 passed · [static] AC-7 the built rule reproduces
+  `[DOC r8]`'s counts (a deleted copy of data/library.db; the 15 references: 15 at step 1, 0 conflicts); AC-8 ruff,
+  format and mypy clean, doc lint PASS · [manual] round 1: CI green on PR #24 (2026-10-30)
+Not verified: CI for round 2 (the owner reports both jobs green); I-45's blobless-clone case itself
+Deviations from spec: R-12 per round (S2): round 1 742 (owner exception, R1-1), round 2 436; ruff layout, three
+  type-ignores and a multiplication sign and six en dashes written in ASCII in ported comments (`[DOC r9]`, `[DOC r10]`)
+Scope proof: `git status --short` → the Touches only; V2 runtime, venv/, eval/, data/, .github/, backend/.env intact
+Current-truth updates: §3.2, §4.2, §4.3, §4.4, §4.10     Rules/decisions: R-12; §5 items 9, 12; D-14     Follow-ups: closed I-45 · opened I-47
 
 ## Appendix A — Templates
 
@@ -1058,7 +1072,9 @@ Scope proof: `git status --short`, `git diff --name-only <step base>`, `git ls-f
 Current-truth updates: <sections changed>
 Rules/decisions: R-.. / D-.. added or changed     Follow-ups: opened I-.. · closed I-..
 ```
-Later evidence is appended ("Later evidence (rN, date): ..."); a false statement gets "Correction (rN, date)".
+Later evidence is appended ("Later evidence (rN, date): ..."); a false statement gets "Correction (rN, date)". CI is
+evidenced by the owner's report alone: a manual AC reads "the owner reports both jobs green", and Later evidence records
+"CI green" with the PR and date; step output is asked for only when a job is red (owner, 2026-10-30).
 
 A.3 Measurement pre-registration checklist (filled in the spec of every measure step before any run): datasets and
 versions; configurations and run counts; run order and seed; metric versions and normalizations; which fields each gate

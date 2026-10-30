@@ -2877,3 +2877,56 @@ CI keeps its full-history checkout and its `git cat-file -e` check.
   - dismissed: tightening lint item 4 from "at most two Done specs in §9" to none, after S6 — the owner reworded items 9
     and 12 only; the check still passes and is looser than the rule; raised in the report.
 - Size at the end: CLAUDE_V3.md 118,515 bytes, under the 125 KB warning; CLAUDE.md 19,424 bytes and 124 lines.
+
+## [DOC r10] 2026-10-30 — S-08 build, round 2 of 2: owner rules R1-1 to R1-3; the language rule and validation
+
+- Kickoff (CLAUDE.md §5 items 0, 9 and 12): branch v3-step-08-port-core at 6889b8c (round 1's commit), equal to its
+  origin branch, clean, docs at r9; `git fetch`: `origin/v3` still 10d4388; round 1's PR is #24 (`git ls-remote` gives
+  `refs/pull/24/head` = 6889b8c), open, not merged. No step is Done, so nothing is archived; S-08 stays In progress
+  until its STATUS is written, then In review.
+- Round 1's Later evidence: CI green on backend-linux and backend-windows for the round-1 commit on PR #24 (owner,
+  2026-10-30).
+- Owner answers to the round-1 report (owner, 2026-10-30), in substance:
+  - R1-1: round 1's 742 counted lines are accepted as an owner exception. Owner rule: a round never stops, splits or
+    moves work mid-round because of R-12; an overage is reported at the end of the round for the owner to decide, never
+    a stop condition ("nothing must be interrupted, moved or stopped during the work"). R-12 is estimated in the spec
+    round with the docs included, so splits are planned before any building. R-12 reworded in CLAUDE.md; S-08's stop
+    condition on R-12 removed (no other live spec had one).
+  - R1-2: doc-lint item 4 tightened to "no Done spec in §9", with a test (it guards §5 item 9); R-12's "a step may take
+    several rounds on its branch" stays general; §0's work-flow text updated for several build rounds per step and R1-1.
+  - R1-3: a green CI on the PR is the owner's evidence; no screenshots of step output unless a job is red. A manual AC
+    for CI reads "the owner reports both jobs green", and Later evidence records "CI green" with the PR and date only.
+    No live template or AC asked the owner for step output (only S-07's archived AC-6 did); A.2 now states the rule.
+- Corrected in place (not Done; CLAUDE.md §5 item 7): §0's work-flow bullet; the S-08 spec's Rounds bullet and its stop
+  conditions (R-12 is never a stop condition); A.2's evidence rule for CI.
+- Lint item 4 (R1-2): `check_status` fails when §9 holds a Done spec, naming it; the module docstring records the
+  change. Tests first (backend/tests/unit/test_check_docs.py): on round 1's lint the "Done spec left in §9" test failed,
+  the lint printing "r1 · 2 IDs defined · 0 failures · 1 warnings → PASS" (1 failed, 4 passed); after the change, 5
+  passed.
+- Build round 2 (S-08 STATUS):
+  - libtool/extraction/language.py: V2's letter sets, `_in_ranges` and `_count_scripts` (core/extraction.py lines
+    649–666, 675–677, 680–696), byte-equal but for six en dashes on five comment lines written as hyphens (ruff's
+    ambiguous-Unicode rule allows only the flagged Arabic characters); new: §2's rule, `DECIDING_SHARE` 0.70 (a
+    constant until S-11, R-23), `LanguageResult` (language, deciding step, conflict; S7) and `derive_language`.
+    libtool/extraction/validators.py: V2's `_clean_text` (lines 615–622) byte-equal; `validate_metadata` adapted from
+    `_validate_and_fill` (MetadataV1's 8 keys plus `language`, a TypeError for a non-dict) with `METADATA_KEYS`, the
+    list S-11's MetadataV1 is tested against (K-70). An AST comparison finds the three V2 functions and both letter-set
+    constants unchanged.
+  - Tests: test_language.py (V2's 15 items adapted, 11 new) and test_validators.py (13 adapted; 5 dropped by name:
+    test_year_converted_flag_is_always_false ×4 and test_language_is_normalised; 3 new). With round 1: 101 unchanged,
+    29 adapted and 5 dropped, as the spec says; 177 tests pass.
+  - AC-7 with the built rule, on a copy of data/library.db (SHA-256, mtime and size unchanged; the copy deleted) and the
+    15 ds@v1 references, counts only: `[DOC r8]`'s counts reproduced exactly (V2's records: 7 at step 1 and 2 at step 2
+    on the whole title, 9 at step 1 on its first line, 0 conflicts; the references: 15 at step 1, 15 equal to the
+    reference language, 0 conflicts).
+  - R-12 (S2; reported at the round's end, never a stop, R1-1): round 2 counts 436 lines (full count 597);
+    round 1 counted 742.
+- Current-truth updates (item 10): §3.2 (the metric's modules), §4.2 (built in S-08), §4.3 (records, auth and
+  extraction; a new domain row), §4.4 (the validators built), §4.10 (the hashing built).
+- State changes: S-08 In progress → In review (both rounds); I-47 added (proposed, R-07).
+- IDs changed: CLAUDE.md header, R-12. CLAUDE_V3: header; §0 (work flow); §3.2; §4.2; §4.3; §4.4; §4.10; §6 row S-08;
+  §7 I-47 (added); §9 S-08 (Rounds bullet, stop conditions, STATUS); A.2. This file: this entry.
+- Dismissed:
+  - dismissed: moving lint item 4's STATUS checks onto In-review specs or new records now — beyond R1-2's ask; proposed
+    as I-47 instead.
+- Size at the end: CLAUDE_V3.md 120,848 bytes, under the 125 KB warning; CLAUDE.md 19,598 bytes and 124 lines.
