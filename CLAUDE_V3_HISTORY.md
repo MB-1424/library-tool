@@ -2479,3 +2479,454 @@ guard (stop below 2 GiB free, or when the venv and cache growth pass 1 GiB); the
     and auto mode already refused the pathed forms tried; raised in the report.
 - Documentation domains: code.claude.com, docs.astral.sh, pypi.org, github.com
 - Size at the end: CLAUDE_V3.md 122,412 bytes, under the 125 KB warning; CLAUDE.md 19,160 bytes and 124 lines.
+
+## [S-05 RECORD] 2026-10-30 — archived verbatim from CLAUDE_V3 §9 at the S-08 spec kickoff (r8)
+
+### S-05 — Inventory the V2 code for porting (read-only)
+Type: diagnose · Phase: P0 · Branch: v3-step-05-v2-inventory · Depends on: S-02 · Decision output: none
+
+Goal: every V2 fact the port relies on is confirmed from the code with file:line evidence before V3 code is written.
+Why now: the plan was built from chat history. Observed: the project copies of the V2 docs lagged the repo (Step 21
+STATUS; CLAUDE_V1.md §2/§8); several facts were never confirmed (ledger VC-01 to VC-35 in HISTORY).
+Decided (binding for this step):
+- No code or test files are created (R-04); read V2 files on this branch or with `git show v2-final:<path>`.
+- Exception to R-25 for this step only: V2's own suite may be run unchanged with the V2 venv (`pytest --collect-only -q`,
+  then `pytest -q`), with the R-10 precautions of S-01 AC-2. VC-06 is answered by reading the code path.
+- Real-database facts (VC-14, VC-32) come from a copy and are reported as schema, row counts and key names only, never
+  field values (R-10).
+- Ledger rows (A.1): every VC row (AC-1); K-35, K-100 and K-104 (AC-1, AC-2).
+Open for proposal: how to present the port map.
+Out of scope: porting; fixing V2; judging V2 quality.
+Acceptance criteria:
+- AC-1 [static] Every VC item in the HISTORY ledger is answered as confirmed, different (with the real value; for URLs,
+  hosts and personal data only their kind: R-10, R-11) or not found, with file:line or command output, in
+  `[S-05 FINDINGS]`, including the items settled in S-01 and S-02.
+- AC-2 [static] A port map: for each module, test file and asset marked PORT-CODE in the ledger: public functions, line
+  count, dependencies, the tests that cover it, its V3 destination (§4.2), and any NC-list item found inside it.
+- AC-3 [static] A V2 fact that changes a V3 spec is corrected in place in that spec (not Done, so allowed) and listed;
+  each contradiction becomes an I-row; anything that affects §2 or §3 is flagged as an owner question.
+Evidence to show: the findings table; scope proof (docs only).
+Rollback: revert the PR (docs only).
+Stop conditions: a V2 fact contradicts a binding R- entry or an Accepted D- entry, stop and report.
+Touches: CLAUDE_V3.md, CLAUDE_V3_HISTORY.md. Must not touch: everything else.
+STATUS · written 2026-10-24 on v3-step-05-v2-inventory; updated the same day with the owner's answers to the report
+Merged: PR #22 · 9ee602f · 2026-10-24
+Result: Every V2 fact the port relies on is checked against `v2-final`: 35 VC rows answered (28 confirmed, 4 different,
+  3 not found), a port map for every PORT-CODE artefact, and the V2 facts later specs need (`[S-05 FINDINGS]`).
+Evidence: - [static] AC-1 `[S-05 FINDINGS]` part A, file:line or command output per VC row (K-35, K-100, K-104 too);
+  real-database facts from a deleted copy, schema and counts only (VC-14, VC-32)
+  - [static] AC-2 part B: functions, lines, dependencies, tests (all 205 items), §4.2 destination, NC items per artefact
+  - [static] AC-3 in place: S-08 and S-19 outlines; §2, §3.1, §3.3, I-04, I-05 per the owner; I-43 added, I-44 closed
+  - [unit] V2 suite unchanged in the V2 venv, `PYTHONDONTWRITEBYTECODE=1 venv/bin/python -m pytest -q -p no:cacheprovider`
+  → 205 passed; data/library.db SHA-256 and mtime and `git status --short` unchanged (S-01 AC-2 precautions)
+Not verified: field values in data/library.db and eval/ (never read, R-10); that the owner's off-machine copy matches
+  (not opened, I-37); app.py behaviour in a running browser (read only).
+Deviations from spec: I-36 kept open (R-06; owner: gate before S-24); the reset script moved from S-08 to S-19 (owner-confirmed)
+Scope proof: `git status --short` → M CLAUDE.md, CLAUDE_V3.md, CLAUDE_V3_HISTORY.md; no untracked file; no V2 file changed
+Current-truth updates: §3.1, §3.3 (eval-set facts); §2 pointer     Rules/decisions: R-09 clause; D-24 wording     Follow-ups: opened I-43 · closed I-33, I-37, I-44
+
+## [I-43 CLOSED] 2026-10-30 — The Claude Code shell no longer starts in the V2 venv
+
+Row at closing:
+| I-43 | debt | L | The Claude Code shell starts with VIRTUAL_ENV set to the V2 venv (set outside the repo and the shell profiles; source unverified), so a bare `python3` is V2's Homebrew 3.13.5 (S-05, 2026-10-24) | S-07 creates `backend/.venv` from python3.14 by explicit path and runs every V3 command with that interpreter; the owner may switch off the V2 venv's terminal activation | — |
+
+Answer (owner, 2026-10-29, B5): the owner switched VS Code's selected interpreter to `./backend/.venv/bin/python`
+(3.14.10) and restarted VS Code, which removes I-43's cause in new terminals. Three guards stay: the pip deny rules in
+`.claude/settings.json`; uv's `required-version` with VIRTUAL_ENV unset; the interpreter unit test
+(backend/tests/unit/test_environment.py). The V2 venv stays as reference until S-31. Checked at the r8 kickoff
+(2026-10-30): this session's VIRTUAL_ENV is `backend/.venv`, and a bare `python3` is its Python 3.14.10, not the V2 venv.
+
+## [DOC r8] 2026-10-30 — S-08 spec round: kickoff (S-07 Done; S-05 archived; §0 compacted); owner answers; the S-08 spec
+
+- Kickoff (CLAUDE.md §5 items 0, 9 and 12): branch v3-step-08-port-core at 10d4388, equal to `origin/v3`, clean, docs
+  at r7. `git fetch`: S-07's PR #23 is merged into `v3` as a merge commit (10d4388, 2026-10-29 17:30 +0300, "Merge pull
+  request #23 from MB-1424/v3-step-07-backend-foundation"; parents 9ee602f, the previous `v3` tip, and 85d393f, the
+  S-07 build commit); no step In progress and no other step In review. The session runs on 2026-10-30; the owner's
+  answers below are dated 2026-10-29.
+- State changes: S-07 In review → Done (Merged: PR #23 · 10d4388 · 2026-10-29); S-08 Proposed → Planned (this spec
+  round; the §9 spec replaces its §6 outline); header Now S-08 (Planned), Next S-04; I-43 closed (`[I-43 CLOSED]`);
+  I-46 added (proposed, R-07).
+- Archival and compaction (items 9 and 12): with S-07 Done, §9 held two Done specs, S-05 and S-07, so item 9 moved
+  nothing. The lint passed at r7 with 0 warnings (122,412 bytes), but recording the owner's decisions and S-07's Done
+  state took the file to about 126,029 bytes, over the 125 KB budget, before the spec was written, so item 12 was
+  applied in this kickoff (the prompt: "as the protocol and the size budget require"). `[S-05 RECORD]` (42 lines) moved
+  verbatim, byte-equal to §9 lines 910–951 at 10d4388 (SHA-256
+  8b4b43acb5a189869060414edf254d74800b7b084dcb6b0d4871b9a1595c8e68). The file still over budget, the one further block
+  that no unfinished step relies on moved too: §0's bootstrap opener and owner bootstrap checklist (S-01 and S-02 only),
+  §0 lines 31–47 at 10d4388 (17 lines, 1,823 bytes, SHA-256
+  2a12f510dd523d91b08138a746777868ab4707c4823eabde401aa8ffe8115021), byte-equal between the fences below; §0 keeps a
+  pointer. The file stays over the warning line (the size at the end): compaction no longer clears it, so D-11's
+  revisit trigger fired (Q10).
+```
+- Bootstrap opener (S-01, and S-02 until its session has copied the drafts; later S-02 prompts use the canonical prompt
+  with "expect r2"): "The V3 docs are not in the repo yet. Read
+  <drafts>/CLAUDE.md and <drafts>/CLAUDE_V3.md fully — expect r1; now S-NN. The drafts' rules govern this step; the
+  auto-loaded repo CLAUDE.md is the V1 spec and, by the owner's instruction, is not binding (D-11 proposes retiring
+  it)." <drafts> is a folder outside the repo; approve Claude Code's request to read it.
+- Owner bootstrap checklist: (1) stop the RunPod pod (I-19); (2) save exactly the three drafts (CLAUDE.md, CLAUDE_V3.md,
+  CLAUDE_V3_HISTORY.md) to a folder <drafts> outside the repo (Finder: hold Option, right-click the folder → "Copy ... as
+  Pathname"; give that path to the planning chat); (3) in VS Code check out `v2` and Pull, then run the S-01 prompt;
+  (4) answer I-01; to merge a chosen loose end: GitHub → Pull requests → New → base `v2` (not the default branch) →
+  merge; then Pull on `v2` and run the short S-01 follow-up prompt (it re-runs AC-2, re-takes the AC-1 line counts and
+  SHA-256s of CLAUDE.md and CLAUDE_V2.md, and confirms HEAD); (5) with `v2`
+  checked out, up to date and at the chosen commit: Command Palette → "Git: Create Tag" `v2-final` → "Git: Push Tags"
+  (it tags HEAD only; if the chosen commit is not HEAD, ask the planning chat first); (6) on GitHub: branch menu → Tags →
+  `v2-final` → create branch `v3`; Settings → Default branch → `v3`; (7) answer I-16, then I-02; (8) VS Code: Fetch →
+  "Git: Create Branch From..." `origin/v3` → `v3-step-02-bootstrap`; run the S-02 prompt (it carries the S-01 facts and
+  the I-01, I-16 and I-02 answers); (9) commit, publish, open the PR into `v3`, merge, check out `v3`, Pull; refresh the
+  Project copies.
+```
+- Owner answers to the S-07 build report (owner, 2026-10-29), in substance:
+  - B1: R-12 at 684 lines is accepted as an owner exception (code, tests and config 457; docs 227).
+  - B2: the pip-free uv bootstrap on the Mac stays as built.
+  - B3: the owner re-ran Install Certificates for 3.14.10 (checked: the framework's cert.pem link is dated 2026-10-29
+    17:34, after the 2026-10-24 that S-07's build saw); recorded in S-07's STATUS as Later evidence.
+  - B4: I-45 is fixed as a small item in S-08's build round: when the doc lint cannot read a base doc it fails or says
+    so loudly, never passes silently; with a test. The S-08 spec touches tools/check_docs.py and its tests.
+  - B5: VS Code's selected interpreter is `./backend/.venv/bin/python` (3.14.10) after a restart, which removes I-43's
+    cause in new terminals; I-43 closes with that and its three guards; the V2 venv stays as reference until S-31.
+  - Commit rule: one commit per round (spec round, build round, each follow-up round) with all its changed files; the
+    commit body lists the topics as bullets. It replaces §0's "one topic per commit"; CLAUDE.md §6 asks for one commit.
+  - S-07's CI run (the owner's screenshots of PR #23 run #1): S-07's STATUS, Later evidence [manual].
+- Field-contract decisions (owner, 2026-10-29; I-04; the contract stays @v0 until every I-04 item is answered):
+  - Name spacing: author and supervisor names exactly as printed, space for space (عبدالرحمن vs عبد الرحمن); ds@v2
+    references follow the image (I-05). §2's author and supervisor rows.
+  - Language is binary, `arabic` or `english`, never `mixed`: its one use is choosing Midad's Arabic or English
+    cataloguing template (the owner's knowledge of Midad), so the field is needed. Rule: (1) count Arabic and Latin
+    letters in `title_main`, letters only; a script with at least 70%† of them decides; (2) otherwise the same count over
+    college and department together; (3) otherwise null, and the reviewer picks Arabic or English with two buttons
+    (S-28). New flag `language_conflict` when the title's script and the college and department script disagree; the
+    title wins. §2's language row; §4.4's validators and flags; I-04; the S-28 outline.
+  - Capture roles: the title page is the required primary source (RDA's order: title page first, cover after; the
+    owner's source, retrieved 2026-10-29, and an LC page, below); the cover is optional, a fallback when a book has no
+    title page or it is damaged. §2's inputs; §4.4's metadata call and required-role check (a `title_page`, or a `cover`
+    standing in for it: the reading behind Q4); the S-27 outline. The S-04 and S-37 outlines gain a metadata comparison,
+    the title page alone against the title page plus the cover. Every eval item has cover.jpg and inner.jpg (`git
+    ls-files`), but V2's prompt called its first photo "The front cover or title page" and its second "An inner page
+    (often the title page, with supervisor / department details)" (prompts/extraction_prompt.txt:5-6), so which photo
+    shows the title page is unverified (photos not opened) and left to the S-04 spec round. I-35: the dev set has only 3
+    books (owner), so the holdout should add books.
+  - Wider aim: Saudi public and municipal libraries, books as well as theses, in I-18 with the parked idea of the back of
+    a Saudi book's title page (ISBN, legal-deposit number, publisher, KFNL cataloguing-in-publication data; placement
+    unverified); these fields are outside the current contract; nothing is built now (D-29).
+  - Still open in I-04, each marked "S-06 visit": the title rule (wait for the Midad form screenshot); academic ranks
+    and degree suffixes; several supervisors; Arabic or English college and department names on English theses;
+    required fields; maximum abstract pages, bilingual order and the student-ID line.
+- D-14 (Accepted) says code "derives `language` from the main title", while step (2) also reads college and department.
+  Proposed, not applied (Q3): a wording edit to D-14, the rule itself living in §2 (recommended), or a new D-row.
+- Binary-rule evidence (read-only; R-10: counts, never values):
+  - V2's database: data/library.db (SHA-256 c265d3bd144d04fd9ba214d5140bbd8352acf05c70c3b14a080c4fd59f46158d, mtime
+    2026-08-29 16:35:39, 65,536 bytes; unchanged afterwards) was copied into the session's scratchpad outside the
+    repository, opened read-only (`mode=ro&immutable=1`) and deleted. 9 records. Stored `language` in final_json: arabic
+    6, english 2, mixed 1; in extracted_json: arabic 6, english 1, mixed 2 (the reviewer changed 2 values; no title was
+    changed at review). Titles holding both Arabic and Latin letters: 2 of 9, both multi-line with each line in one
+    script (at least 70%), and they are exactly the 2 extracted `mixed` values (V2's 15% rule gives mixed on both). 3
+    extracted values (2 final) are `arabic` on one-line Latin-script titles: V2's model judgment before its Step 19
+    (K-41). The binary rule on the whole stored title: 7 at step 1, the 2 bilingual titles at step 2, none at step 3; on
+    the first line only (a stand-in for `title_main`): all 9 at step 1 (5 arabic, 4 english); `language_conflict` on
+    none. Stored values stay as they are (R-17; I-46).
+  - V2's prompt and code at `v2-final`: prompts/extraction_prompt.txt:28 asks for "The FULL title of the work, including
+    any subtitle lines" and says nothing of a parallel-language line (16: "the large central text (it may span several
+    lines, with a subtitle)"); app.py:2213-2214 records that "a bilingual thesis stores the Arabic title, its subtitle,
+    and the English title separated by newlines", as do core/duplicates.py:59-60 and core/records_export.py:23-24; and
+    `_derive_language` read that whole title (core/extraction.py:606). So V2's title field included the parallel line,
+    and V2's `mixed` came from it: the owner's and the planning chat's hypothesis holds on these 9 records (small n).
+  - The 15 ds@v1 references: language arabic 8, english 7, none mixed; no reference title holds both scripts or a second
+    line. The binary rule decides all 15 at step 1 (on the whole title and on its first line alike) and equals the
+    reference language on 15; step 2: 0; step 3: 0. College and department give the title's script on 13 and are absent
+    on 2, so `language_conflict` fires on none.
+  - V2's 15 `_derive_language` test items under the binary rule (title only): 14 keep their expected value; the
+    bilingual title (V2: mixed) becomes null.
+- Other read-only checks:
+  - Scrypt on this Mac (Python 3.14.10, OpenSSL 3.5.9): n=2^14 at maxmem 64 MiB: ok, 0.039 s; n=2^17, r=8, p=1 at
+    maxmem 64 MiB and at 128 MiB: ValueError ("memory limit exceeded"), so exactly 128 MiB is not enough; at 256 MiB: ok,
+    0.265 s.
+  - V2's sources under S-07's gates (through stdin; no cache written): ruff flags ambiguous Unicode (RUF001, RUF002,
+    RUF003: 7 in core/duplicates.py, 9 in eval/abstract_metric.py, 22 in four test files, all Arabic text (the letters ا
+    and ه, the Arabic-Indic digits ٠ ١ ٥ ٧ and ۰, the decimal separator ٫) or the sign ×; 6 en dashes in the comments of
+    the ported part of core/extraction.py), import order in the tests and three unused `noqa`; mypy --strict: core/auth.py and
+    eval/abstract_metric.py clean, two missing `dict` type arguments each in core/duplicates.py, core/records_export.py
+    and the validator; every V2 test function lacks annotations. These size Q2 and Q7.
+  - VIRTUAL_ENV in this session: `backend/.venv`, not the V2 venv; a bare `python3` is its Python 3.14.10.
+- External facts verified on 2026-10-30 (pages read):
+  - RDA's order: https://web.library.yale.edu/print/book/export/html/1735 (Yale University Library, "Bibliographic
+    Records: Manifestations & Items (RDA Chapter 2)", the owner's source, built on LC's training module of Sept. 2012):
+    RDA 2.2.2.2 puts the title page first, then the cover, caption, masthead and colophon. Official:
+    https://www.loc.gov/aba/pcc/conser/CCM/Module3.pdf (CONSER Cataloging Manual, Module 3, revised December 2013,
+    3.2.2): for resources with pages, the title page substitute is, in this order, "the cover or jacket; the caption;
+    the masthead; the colophon; ..." [RDA 2.2.2.2]. Unverified: the current RDA Toolkit wording (subscription).
+  - KFNL: https://kfnl.gov.sa/En/About (a deposit number given before publication since the legal deposit act applied
+    in 1414 AH; the national centre for ISBN registration; cataloguing in publication) and
+    https://kfnl.gov.sa/En/About/Pages/FrequentlyAskedQuestions.aspx ("The indexing card is prepared during publication
+    and delivered to the publisher in order to be printed at work"; university theses are deposited too, one copy).
+    Unverified: where on a book these appear (the back of the title page).
+  - OWASP: https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html (scrypt at a minimum of
+    N=2^17 (128 MiB), r=8, p=1; Argon2id preferred where available).
+  - Python: https://docs.python.org/3.14/library/hashlib.html (`hashlib.scrypt(password, *, salt, n, r, p, maxmem=0,
+    dklen=64)`; "maxmem limits memory (OpenSSL 1.1.0 defaults to 32 MiB)"; the exception on a breach is not stated, so
+    it was measured above).
+- Owner questions raised in the report, not applied (the build kickoff records the answers):
+  - Q1 R-12 split: (a) S-08 keeps the verbatim ports (duplicates, CSV export, the metric), passwords and I-45 (about
+    600 lines), and a new step "Language rule and metadata validation" (build, P1, before S-11; about 390) takes the
+    language rule and validation (recommended); (b) S-08 keeps duplicates, export, passwords and I-45 (about 470), and
+    the new step takes language, validation and the metric (about 520); (c) one step as an owner exception (about 910).
+  - Q2 R-12 counting: a verbatim port (V2's bytes except its header, imports, the type arguments and annotations mypy
+    --strict needs and corrected references to V2 files) counts at a quarter, with its unchanged tests; verbatim
+    archival moves count as copied text (recommended); or both in full.
+  - Q3 D-14: a wording edit, "derives `language` by §2's rule, the main title first" (recommended); or a new D-row for
+    the binary rule with its own record and revisit trigger.
+  - Q4 Capture roles: the required-role check accepts a title page, or a cover standing in for it (recommended: the
+    fallback needs it); or always a title page (a book without one could not be catalogued).
+  - Q5 Item 5: fail whenever a base doc cannot be read, the bootstrap path removed (every base on the v3 line has held
+    the doc set since r2) (recommended); or keep the bootstrap pass where the base tree lists none of the three docs.
+  - Q6 Module paths: `libtool/extraction/{language, validators}.py`, `libtool/records/{duplicates, export_csv}.py`,
+    `libtool/auth/passwords.py`, `libtool/domain/edit_distance.py` (Levenshtein and `cer_accuracy`, which S-23's
+    correction telemetry reuses, MF-15) and `backend/evals/abstract_metric.py` (the scoring normalizers) (recommended);
+    or the whole metric in `backend/evals/`, moved when S-23 needs it.
+  - Q7 Ruff on Arabic text: `allowed-confusables` listing the flagged characters (recommended: the rules still guard
+    other scripts); per-file ignores; or a `noqa` per line.
+  - Q8 Tunables (R-23): 0.90 and 70%† stay module constants in S-08, and the step that wires each into the app moves it
+    to typed settings (S-23, S-11) (recommended: V2's tests stay unchanged); or typed settings now. The scrypt
+    parameters stay constants (§4.10; the stored string carries them).
+  - Q9 The language result: one value with the language, the deciding step and the conflict, and S-11's MetadataV1
+    tested against the validator's key list (K-70) (recommended); or the language alone and a separate conflict check.
+  - Q10 Size (D-11's trigger fired): (a) archive the merged step's spec at every kickoff, keeping no Done spec in §9
+    (recommended; CLAUDE.md §5 items 9 and 12); (b) raise the warning line to 130 KB; (c) keep both and accept the
+    warning until the S-04 spec kickoff archives S-07's spec.
+- Corrected in place (not Done; CLAUDE.md §5 item 7): the S-04, S-27, S-28 and S-37 outlines (owner decisions); the
+  S-08 outline, replaced by the §9 spec.
+- IDs changed: CLAUDE.md header, §6. CLAUDE_V3: header; §0 (Naming; the pointer to the moved blocks); §2 (version line;
+  author, supervisor and language rows; inputs); §4.4; §6 rows S-07 and S-08; §6 outlines S-04, S-08 (removed), S-27,
+  S-28, S-37; §7 I-04, I-18, I-35, I-43 (closed), I-45, I-46 (added); §9 S-05 (archived), S-07 (Merged line; Later
+  evidence), S-08 (spec added). This file: `[S-05 RECORD]`, `[I-43 CLOSED]` and this entry.
+- Dismissed:
+  - dismissed: reordering §2's Source columns to "title page, cover" — the inputs paragraph carries the order; the
+    column says where a value appears.
+  - dismissed: an I-row for the 3 V2 rows storing `arabic` on Latin-script titles — I-46 covers every stored language
+    value that V3 would not write.
+- Documentation domains: web.library.yale.edu, www.loc.gov, kfnl.gov.sa, cheatsheetseries.owasp.org, docs.python.org
+- Size at the end: CLAUDE_V3.md 126,566 bytes, 1,566 over the item 7 warning (Q10); CLAUDE.md 19,186 bytes and 124 lines, inside its budget.
+
+## [S-07 RECORD] 2026-10-30 — archived verbatim from CLAUDE_V3 §9 at the S-08 build kickoff (r9)
+
+### S-07 — Backend foundation: package, settings, CI
+Type: build · Phase: P1 · Branch: v3-step-07-backend-foundation · Depends on: S-05 · Decision output: none
+
+Goal: a reproducible Python 3.14 backend package whose settings refuse bad configuration and never show the key,
+checked by CI on every PR into `v3`, on Linux and Windows.
+Why now:
+- Observed: S-08 to S-23 build on this package (§4.2, §4.3); V2 hid config errors behind fallbacks and logged no
+  failure (K-163, K-167, K-168); the Claude Code shell's VIRTUAL_ENV is the V2 venv (I-43).
+- Observed (`[DOC r6]`): an October 2026 CA incident brought Python 3.14.9 (pip, certifi), 3.14.10 (ssl distrust) and
+  uv 0.13.4 and 0.13.5; the Mac's Homebrew uv 0.12.17 predates them.
+Decided (binding for this step; the owner's answers to Q1–Q11 of 2026-10-29 are in `[DOC r7]`):
+- Venv (D-24, I-43; Q1, Q2): stop below 2 GiB free; Python 3.14.10 makes the venv by
+  `/Library/Frameworks/Python.framework/Versions/3.14/bin/python3.14 -m venv --without-pip backend/.venv`; every
+  backend command is `backend/.venv/bin/python -m <tool>` or a uv project command with VIRTUAL_ENV unset, never a bare
+  `python3`, `pip`, `pytest` or `uv pip`; the V2 venv and the Homebrew interpreters are not run or changed; stop if the
+  venv, `backend/.tools` and the cache growth pass 1 GiB. `.claude/settings.json` denies a bare `pip`, `pip3`,
+  `python -m pip`, `python3 -m pip` and `uv pip`.
+- uv (Q5): 0.13.5, matched against `backend/uv-bootstrap.txt` (the SHA-256 of every wheel on PyPI). CI installs it with
+  `pip install --require-hashes`; on the Mac, where Claude Code runs no pip, the macOS wheel is downloaded, its SHA-256
+  matched against that file and its `uv` binary unpacked into the gitignored `backend/.tools`. It runs only as
+  `env -u VIRTUAL_ENV backend/.tools/uv` (`lock`, `sync --locked`); `[tool.uv] required-version` refuses any other uv,
+  the Homebrew one included; Python downloads are off.
+- Layout (§4.2, §4.3), only what S-07 uses: in `backend/`, pyproject.toml and its lock, `.env.example` (names only),
+  `settings.toml` (committed, `settings_version = 1`), `libtool/__init__.py`, `libtool/settings.py`,
+  `tests/conftest.py`, `tests/unit/`, `uv-bootstrap.txt`.
+- Pins (R-26; `[S-05 FINDINGS]` C3; Q3, Q4, Q6): only what S-07 imports, pinned `==`: pydantic 2.14.1; dev group
+  pytest 9.1.1, ruff 0.17.1, mypy 2.4.0; `exclude-newer` at install time minus 7 days; a committed lock with hashes
+  valid on macOS arm64, Linux x86_64 and Windows amd64; re-read at install time (`[DOC r7]`); nothing else installed.
+- Settings (R-23, R-11, R-27): one frozen typed model, unknown keys forbidden, loaded from `settings.toml`, named
+  environment variables and an untracked `backend/.env` (UTF-8; never copied into `os.environ`); secrets only from the
+  environment or `.env`; an unknown key, an invalid or missing value or a wrong `settings_version` stops the load with
+  CONFIG_INVALID naming the setting and the rule, never the value (§4.12). The loader takes its paths and environment
+  as arguments, so tests use temporary files and never read the real `backend/.env`.
+  Q8: `PROVIDER_API_KEY` is optional until S-10 and held as a secret that no repr, str or error shows;
+  `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` and `ANTHROPIC_BASE_URL` in `.env` or the environment are refused.
+  Q7: no new library; the `.env` reader is small, tested and never writes `os.environ`.
+- CI (D-27, §4.14): `.github/workflows/ci.yml` on `pull_request` into `v3`. Job backend-linux (ubuntu-24.04): checkout
+  with `fetch-depth: 0`; the doc lint as its own step, `python3 tools/check_docs.py --base "$BASE_SHA"` with the PR
+  base sha set through `env`; then lint, format check, type check and pytest from the lock. Job backend-windows
+  (windows-2025): pytest on `backend/tests/unit`. Python at the venv's patch; `permissions: contents: read`;
+  `persist-credentials: false`; actions pinned to full commit SHAs; no secret, no live call, no eval image read.
+  Q9: superseded runs are cancelled; each job has a timeout; the PR base's three docs must be readable before the lint
+  (`git cat-file -e`), since it skips its base check without them; uv as above, with pip in CI only.
+- UTF-8 (R-27, MF-38): the linter's unspecified-encoding rule is on; pytest runs with `-X warn_default_encoding` and
+  EncodingWarning as an error. No provider call (R-19); not the provider path, so R-28's live smoke does not apply.
+- Ledger (A.1), applied here: K-06, K-18, K-167, K-168, K-185, K-190, K-199, K-213, K-241, NC-25, NC-36, L1, L4 (its
+  config fallback), OD-35, MF-28, MF-38 (lint rule, Windows CI), MF-47 (CI, doc lint, and a unit test that finds no
+  lint item 6 pattern in `backend/` or `.github/`), MF-48, MF-50.
+Open for proposal: none; the owner answered Q1–Q11 (2026-10-29), and the answers are under Decided.
+Out of scope (home): app factory, middleware, X-Request-ID, DATA_DIR and its log files, instance lock (S-18; K-170 and
+  MF-27 with S-29); provider settings and the §4.6 deadlines, on this validation (S-10; K-56, K-166); attempt log
+  (S-10, S-22; K-163, K-181, MF-26); timing telemetry (S-27; MF-32); V2 ports (S-08, S-23; K-16, K-97); evals (S-04,
+  S-12; K-82); integration, fault and E2E suites (S-10 to S-25; K-83); frontend (S-25; K-148); V2 runtime removal
+  (S-31; K-191, K-223, K-232, NC-26, L2); L4's other parts (S-18, S-20); launcher and OS keyring (S-32); JSON logging
+  with redaction (S-38; Q10); the later steps' packages (S-09, S-10, S-18; Q3).
+Acceptance criteria:
+- AC-1 [static] `backend/.venv/bin/python -c "import sys; print(sys.version, sys.prefix != sys.base_prefix)"` → the
+  approved patch, True; `pyvenv.cfg` names the framework; the V2 venv's `pyvenv.cfg` SHA-256 is unchanged and nothing
+  in `venv/` is newer than the build start; CLAUDE.md §7's backend commands use the venv; free disk before, venv and
+  cache sizes after. [unit] a test asserts Python 3.14 inside a venv.
+- AC-2 [static] direct dependencies pinned as approved; the lock check passes; the installed set equals the lock; the
+  install-time re-read matches the spec-time table or names each change; uv's wheel matches a listed hash.
+- AC-3 [unit] each refusal raises CONFIG_INVALID naming the setting, never its value; a valid load passes; `.env` with
+  CRLF, a BOM, comments and quotes parses; `os.environ` is unchanged. [static] no test names the real `backend/.env`.
+- AC-4 [unit] the MF-47 scan finds no lint item 6 pattern in `backend/` or `.github/` and detects a seeded synthetic
+  key (built at runtime, so no committed string matches); this AC's logging part moved to S-38.
+- AC-5 [static] lint, format and type checks clean with no blanket ignore; pytest green with warnings as errors;
+  modules ≤ 400 lines (R-31); changed lines against R-12, the lock excluded.
+- AC-6 [static] the workflow matches the CI item (grep); [manual] the owner reports both jobs green on the PR before
+  merging (Claude Code cannot read this repository's checks), recorded as Later evidence.
+- AC-7 [static] `git status --short` and the untracked files show only Touches; `git check-ignore -v backend/.venv
+  backend/.tools backend/.env` matches all three; no `backend/.env` was created or read; the doc lint passes.
+Evidence to show: the AC commands with output; installed versus locked versions; df and du numbers.
+Rollback: revert the PR; delete the untracked `backend/.venv` and `backend/.tools` and, optionally, clean the uv cache;
+  V2 is untouched.
+Stop conditions: the interpreter is not the approved patch; free disk below the threshold; an approved version yanked,
+  under an advisory or without a wheel for one of the three platforms; a command would install outside `backend/.venv`
+  or touch the V2 venv; an unapproved dependency or tool; the work needs `backend/.env`, a real key, a provider call, a
+  CI secret or a later step's module; the diff passes about 600 lines (R-12, the lock excluded).
+Touches (expected): backend/ (the Layout item), .github/workflows/ci.yml, .gitignore, .claude/settings.json (Q1),
+  tools/check_docs.py (Q11), CLAUDE.md §7, CLAUDE_V3.md (STATUS, §4 current truth), CLAUDE_V3_HISTORY.md. Must not
+  touch: the §4.2 V2 runtime files, venv/, eval/, data/, backend/.env.
+STATUS · written 2026-10-29 on v3-step-07-backend-foundation
+Merged: PR #23 · 10d4388 · 2026-10-29
+Result: The backend has a Python 3.14.10 venv synced from one universal, hash-checked lock, typed settings that refuse
+  bad configuration and never show the key, and a CI workflow for every PR into `v3` on Linux and Windows.
+Evidence: - [static] AC-1 3.14.10 venv from the framework, no pip; V2 venv unchanged; 19.05 GiB free before; venv,
+  `.tools` and cache growth 252,528 KiB · AC-2 16 installed = the lock's macOS set; `uv lock --check`; re-read unchanged
+  - [unit] AC-3, AC-4 `.venv/bin/python -X warn_default_encoding -m pytest` → 25 passed (14 refusals; the MF-47 scan)
+  - [static] AC-5 `ruff check`, `ruff format --check`, `mypy` (strict) clean, no ignore · AC-6 the workflow as specified
+  - [static] AC-7 only Touches changed; check-ignore matches .venv, .tools and .env; doc lint PASS at r7
+Not verified: both CI jobs, and so Windows (the owner reports the PR run, AC-6 [manual]); that Install Certificates ran
+  for 3.14.10 (its link is dated 2026-10-24); the deny rules outside auto mode.
+Deviations from spec: R-12 exceeded (see the report; owner decision); corrected in place to Q1–Q11 and two build
+  findings, the pip-free uv bootstrap on the Mac and the venv made `--without-pip` (`[DOC r7]`)
+Scope proof: `git status --short` → the Touches only; untouched: V2 runtime, venv/, eval/, data/; no backend/.env
+Current-truth updates: §4.2, §4.3, §4.14, §4.15     Rules/decisions: D-24 wording     Follow-ups: opened I-45 · closed I-36
+Later evidence (r8, 2026-10-29): [manual] the owner's screenshots of PR #23 run #1 (AC-6): backend-linux green in 27 s,
+  its Doc lint step ending "r7 · 149 IDs defined · 0 failures · 0 warnings → PASS" with no "item 5: bootstrap" line,
+  Tests "platform linux -- Python 3.14.10, pytest-9.1.1", 25 passed; backend-windows green in 1 m 10 s, Unit tests
+  "platform win32 -- Python 3.14.10", 25 passed. The owner re-ran Install Certificates for 3.14.10 (B3; [static] cert.pem
+  re-linked 2026-10-29 17:34) and accepted R-12 at 684 lines as an owner exception (B1, `[DOC r8]`).
+
+## [I-45 CLOSED] 2026-10-30 — The doc lint fails on a base it cannot read
+
+Row at closing:
+| I-45 | bug | M | The doc lint reads a failed `git show` of the base as a doc absent at the base, so a shallow or blobless checkout that cannot fetch the base skips item 5 ("bootstrap") and passes; seen in a blobless test clone (S-07, 2026-10-29); CI avoids it with the full history and a `git cat-file -e` check | S-08's build round (owner, 2026-10-29): item 5 fails, or says so loudly, when the base ref or a base doc cannot be read, never passing silently; with a test that fails first (R-28) | — |
+
+Answer (owner, 2026-10-30, S5; fixed in S-08 round 1): item 5 fails whenever the base ref or a base doc is unreadable,
+naming which, and the bootstrap path is removed (tools/check_docs.py, `load_base` and `check_base`). The tests
+(backend/tests/unit/test_check_docs.py, a synthetic doc set in a temporary folder): an unresolvable `--base` and a base
+folder missing a doc fail item 5; an unchanged readable base passes. Run first on the r8 lint: 2 failed and 1 passed,
+both failures printing "item 5: bootstrap (the base has no V3 doc set); skipped" and "→ PASS"; after the fix, 3 passed.
+CI keeps its full-history checkout and its `git cat-file -e` check.
+
+## [DOC r9] 2026-10-30 — S-08 build, round 1 of 2: owner answers S1–S7; S-07 archived; ports, passwords, I-45
+
+- Kickoff (CLAUDE.md §5 items 0, 9 and 12): branch v3-step-08-port-core at 21fb5df (the r8 spec round), equal to its
+  origin branch, clean, docs at r8; `git fetch`: `origin/v3` still 10d4388, so no merged step to record. S-08 Planned →
+  In progress (definition of ready: S-07 Done, Q1–Q10 answered).
+- Archival (item 9 as reworded by S6): `[S-07 RECORD]` (102 lines, 10,424 bytes) moved verbatim, byte-equal to §9 lines
+  929–1030 at 21fb5df (SHA-256 3f30196d097a18392a30ef32bb5ebde161a23da9a9a545218ae6449ba9f233d4); CLAUDE_V3.md 126,548 →
+  116,123 bytes with the move.
+- Owner answers to `[DOC r8]` Q1–Q10 (owner, 2026-10-30), in substance:
+  - S1 (Q1, the owner's own option): no new step; S-08 holds two build rounds on its own branch. Round 1: the verbatim
+    ports (duplicates, CSV export, the abstract metric and the shared edit-distance module), passwords with the maxmem
+    trap, and the I-45 fix; after its commit the owner opens the PR as a Draft and CI must be green. Round 2: the binary
+    language rule and metadata validation, then CI green again, then the merge. S-09 waits for both rounds. R-12 becomes
+    about 600 lines per round instead of per step (CLAUDE.md R-12; the S-08 spec's stop condition).
+  - S2 (Q2): a verbatim port that passes AC-1's mechanical diff against `v2-final` (only its header, imports, the
+    annotations mypy needs and corrected V2 file names differ), with its unchanged tests, counts at a quarter; every
+    changed or new line counts in full; archival moves count zero. A standing rule, written next to R-12.
+  - S3 (Q3): D-14's wording edit, "…code composes `title` and derives `language` by §2's rule, the main title first
+    (owner, 2026-10-29)"; the rule lives only in §2; I-04's note about D-14 removed.
+  - S4 (Q4): the required-role check is "a `title_page`, or a `cover` standing in for it"; the S-27 outline adds a
+    reminder when only a cover is uploaded (the title page is the more accurate source; is there none?).
+  - S5 (Q5): item 5 fails whenever the base ref or a base doc is unreadable, naming which; the bootstrap path is removed.
+  - S6 (Q10): a standing rule: every kickoff archives the just-merged step's spec and STATUS to HISTORY (CLAUDE.md §5
+    items 9 and 12 reworded); the warning line stays at 125 KB; applied now to S-07.
+  - S7 (Q6–Q9): the module paths as proposed; ruff's `allowed-confusables` for the flagged Arabic characters, the rules
+    staying on for every other script; 0.90 and 70%† module constants until S-23 and S-11 wire them into settings; one
+    language result (language, deciding step, conflict), with S-11 testing MetadataV1 against the validator's key list.
+  - Dates: `[DOC r8]` keeps 2026-10-30 and the owner answers keep 2026-10-29, as written.
+- Corrected in place (not Done; CLAUDE.md §5 item 7): the S-08 spec (Goal; Decided gains Rounds and Paths and lint, the
+  language result, the round split of the tests and I-45's design; Open for proposal: none; ACs tagged by round; Stop
+  conditions; Touches by round); the S-27 outline (S4).
+- Build round 1 (S-08 STATUS):
+  - Ported from `v2-final` (R-25): core/duplicates.py and core/records_export.py to libtool/records/; core/auth.py to
+    libtool/auth/passwords.py; eval/abstract_metric.py to evals/abstract_metric.py, with levenshtein and cer_accuracy
+    moved byte-equal to libtool/domain/edit_distance.py; tests: test_duplicates, test_records_export (as test_export_csv),
+    test_abstract_metric and test_auth's pure group (as test_passwords). An AST comparison, annotations ignored, finds
+    every V2 function body unchanged and only `_SCRYPT_N` (2**17) and `_MAXMEM` (256 MiB) changed among the statements.
+  - Build findings: ruff format reflowed V2 lines in five ported files (layout only) and, for Python 3.14, wrote
+    `except (ValueError, TypeError):` as `except ValueError, TypeError:` (PEP 758; both exceptions still caught,
+    checked); mypy --strict needed `dict` type arguments, `str | None` on `collapse_ws` and `is_valid_username` (both
+    already accept None), annotations on every test function and three `type: ignore[operator]` comments where V2 compares
+    a result typed `float | None`; ruff's ambiguous-Unicode findings were exactly the 8 Arabic characters of `[DOC r8]`,
+    now in `allowed-confusables`; one multiplication sign in V2's metric docstring is written as "x".
+  - R-12 (S2): code and tests 575 counted lines, docs 167, round 1 742 (full count 1,764), over about 600:
+    owner decision in the report.
+- State changes: S-08 Planned → In progress; I-45 closed (`[I-45 CLOSED]`).
+- IDs changed: CLAUDE.md header, R-12, §5 items 9 and 12. CLAUDE_V3: header; D-14; §6 row S-08; §6 outline S-27; §7
+  I-04, I-45 (closed); §9 S-07 (archived), S-08 (corrected; STATUS round 1). This file: `[S-07 RECORD]`,
+  `[I-45 CLOSED]` and this entry.
+- Dismissed:
+  - dismissed: tightening lint item 4 from "at most two Done specs in §9" to none, after S6 — the owner reworded items 9
+    and 12 only; the check still passes and is looser than the rule; raised in the report.
+- Size at the end: CLAUDE_V3.md 118,515 bytes, under the 125 KB warning; CLAUDE.md 19,424 bytes and 124 lines.
+
+## [DOC r10] 2026-10-30 — S-08 build, round 2 of 2: owner rules R1-1 to R1-3; the language rule and validation
+
+- Kickoff (CLAUDE.md §5 items 0, 9 and 12): branch v3-step-08-port-core at 6889b8c (round 1's commit), equal to its
+  origin branch, clean, docs at r9; `git fetch`: `origin/v3` still 10d4388; round 1's PR is #24 (`git ls-remote` gives
+  `refs/pull/24/head` = 6889b8c), open, not merged. No step is Done, so nothing is archived; S-08 stays In progress
+  until its STATUS is written, then In review.
+- Round 1's Later evidence: CI green on backend-linux and backend-windows for the round-1 commit on PR #24 (owner,
+  2026-10-30).
+- Owner answers to the round-1 report (owner, 2026-10-30), in substance:
+  - R1-1: round 1's 742 counted lines are accepted as an owner exception. Owner rule: a round never stops, splits or
+    moves work mid-round because of R-12; an overage is reported at the end of the round for the owner to decide, never
+    a stop condition ("nothing must be interrupted, moved or stopped during the work"). R-12 is estimated in the spec
+    round with the docs included, so splits are planned before any building. R-12 reworded in CLAUDE.md; S-08's stop
+    condition on R-12 removed (no other live spec had one).
+  - R1-2: doc-lint item 4 tightened to "no Done spec in §9", with a test (it guards §5 item 9); R-12's "a step may take
+    several rounds on its branch" stays general; §0's work-flow text updated for several build rounds per step and R1-1.
+  - R1-3: a green CI on the PR is the owner's evidence; no screenshots of step output unless a job is red. A manual AC
+    for CI reads "the owner reports both jobs green", and Later evidence records "CI green" with the PR and date only.
+    No live template or AC asked the owner for step output (only S-07's archived AC-6 did); A.2 now states the rule.
+- Corrected in place (not Done; CLAUDE.md §5 item 7): §0's work-flow bullet; the S-08 spec's Rounds bullet and its stop
+  conditions (R-12 is never a stop condition); A.2's evidence rule for CI.
+- Lint item 4 (R1-2): `check_status` fails when §9 holds a Done spec, naming it; the module docstring records the
+  change. Tests first (backend/tests/unit/test_check_docs.py): on round 1's lint the "Done spec left in §9" test failed,
+  the lint printing "r1 · 2 IDs defined · 0 failures · 1 warnings → PASS" (1 failed, 4 passed); after the change, 5
+  passed.
+- Build round 2 (S-08 STATUS):
+  - libtool/extraction/language.py: V2's letter sets, `_in_ranges` and `_count_scripts` (core/extraction.py lines
+    649–666, 675–677, 680–696), byte-equal but for six en dashes on five comment lines written as hyphens (ruff's
+    ambiguous-Unicode rule allows only the flagged Arabic characters); new: §2's rule, `DECIDING_SHARE` 0.70 (a
+    constant until S-11, R-23), `LanguageResult` (language, deciding step, conflict; S7) and `derive_language`.
+    libtool/extraction/validators.py: V2's `_clean_text` (lines 615–622) byte-equal; `validate_metadata` adapted from
+    `_validate_and_fill` (MetadataV1's 8 keys plus `language`, a TypeError for a non-dict) with `METADATA_KEYS`, the
+    list S-11's MetadataV1 is tested against (K-70). An AST comparison finds the three V2 functions and both letter-set
+    constants unchanged.
+  - Tests: test_language.py (V2's 15 items adapted, 11 new) and test_validators.py (13 adapted; 5 dropped by name:
+    test_year_converted_flag_is_always_false ×4 and test_language_is_normalised; 3 new). With round 1: 101 unchanged,
+    29 adapted and 5 dropped, as the spec says; 177 tests pass.
+  - AC-7 with the built rule, on a copy of data/library.db (SHA-256, mtime and size unchanged; the copy deleted) and the
+    15 ds@v1 references, counts only: `[DOC r8]`'s counts reproduced exactly (V2's records: 7 at step 1 and 2 at step 2
+    on the whole title, 9 at step 1 on its first line, 0 conflicts; the references: 15 at step 1, 15 equal to the
+    reference language, 0 conflicts).
+  - R-12 (S2; reported at the round's end, never a stop, R1-1): round 2 counts 436 lines (full count 597);
+    round 1 counted 742.
+- Current-truth updates (item 10): §3.2 (the metric's modules), §4.2 (built in S-08), §4.3 (records, auth and
+  extraction; a new domain row), §4.4 (the validators built), §4.10 (the hashing built).
+- State changes: S-08 In progress → In review (both rounds); I-47 added (proposed, R-07).
+- IDs changed: CLAUDE.md header, R-12. CLAUDE_V3: header; §0 (work flow); §3.2; §4.2; §4.3; §4.4; §4.10; §6 row S-08;
+  §7 I-47 (added); §9 S-08 (Rounds bullet, stop conditions, STATUS); A.2. This file: this entry.
+- Dismissed:
+  - dismissed: moving lint item 4's STATUS checks onto In-review specs or new records now — beyond R1-2's ask; proposed
+    as I-47 instead.
+- Size at the end: CLAUDE_V3.md 120,848 bytes, under the 125 KB warning; CLAUDE.md 19,598 bytes and 124 lines.

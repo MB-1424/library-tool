@@ -1,6 +1,6 @@
 # CLAUDE.md — Library Tool · Rules for every session (V3 line)
 
-Doc set revision: r7 · 2026-10-29 · Plan of record: CLAUDE_V3.md · Records: CLAUDE_V3_HISTORY.md
+Doc set revision: r10 · 2026-10-30 · Plan of record: CLAUDE_V3.md · Records: CLAUDE_V3_HISTORY.md
 
 Claude Code loads this file automatically in every session and again after /compact. It holds the rules.
 The plan (field contract, measurement, architecture, decisions, steps, issues) lives in CLAUDE_V3.md.
@@ -33,7 +33,7 @@ The plan (field contract, measurement, architecture, decisions, steps, issues) l
 - R-09 English for docs, code, comments, commits, PR texts and prompts for Claude Code. Model prompt files are English and may quote printed Arabic words. Staff-facing UI text is Arabic and lives only in the frontend copy catalog; export file formats (the CSV's Arabic headers and labels) are data owned by the backend export module (owner, 2026-10-24). [V1 §9]
 - R-10 Real data: never write to a real database (data/library.db or a production DATA_DIR); tests, browser runs and experiments use copies or synthetic data. Real thesis content may be committed only inside eval/: the V2 dataset with its ds@v2 references and V2's committed outputs (V2 owner decisions). New raw outputs with real text and the holdout's images and references stay gitignored (eval/runs/<run_id>/raw/, eval/holdout/) until the owner answers I-13 (scores, fingerprints and image SHA-256s are committed). Never put real content in fixtures, cassettes, logs, CI artifacts or docs, and never move it through public file-sharing hosts; doc examples use synthetic names. Exception (owner, 2026-10-16): the real thesis content already in V2's tests and data is public library data and is kept as is; S-08 ports V2's tests with that data unchanged; the exception covers only that existing content. Docs, commits and PR texts name people by role ("the operator", "proofreader A"), never by name, e-mail address or phone number; who-is-who stays outside the repo. [V2 Step 11 rule]
 - R-11 Secrets: apart from the owner's password manager, the Anthropic API key exists only as `PROVIDER_API_KEY` in an untracked backend/.env or the OS keyring, loaded by the app and passed to the SDK explicitly. It is never exported in a shell profile or a terminal session, and never named `ANTHROPIC_API_KEY` in any environment Claude Code runs in: Claude Code and the SDK both read that name from the environment, Claude Code would then use the key instead of the owner's subscription, and the plan's API credit does not cover Claude Code. Never in code, docs, logs, prompts, the frontend bundle, fixtures, cassettes or error messages; never print it; never read backend/.env (code loads it at runtime). Docs name config keys, never values. No live URLs, non-loopback IP addresses or host IDs in docs. [V1 §5; V2 Step 21 note; owner, 2026-10-19 and 2026-10-23]
-- R-12 Keep a step's diff under about 600 changed lines and within one session. Excluded: lockfiles, generated code, eval/runs/ artifacts and doc files copied from approved drafts; verbatim V2 ports with a provenance header, and their unchanged V2 tests, count at a quarter. If more is needed, propose a split first.
+- R-12 Each round (a build or follow-up round; a step may take several rounds on its branch) aims at under about 600 changed lines and one session. The spec round estimates every round's lines, docs included, and plans any split before building; a round never stops, splits or moves work because of R-12: its count is reported at the end of the round and the owner decides (owner, 2026-10-30). Excluded: lockfiles, generated code, eval/runs/ artifacts, doc files copied from approved drafts and verbatim archival moves. Counting (owner, 2026-10-30): a verbatim V2 port that passes the mechanical diff against `v2-final` (only its header, imports, the annotations mypy needs and corrected V2 file names differ) counts at a quarter, with its unchanged V2 tests; every changed or new line counts in full.
 
 ## 2. Product rules
 
@@ -86,10 +86,10 @@ The evidence type must match the claim. Component tests never count as [browser-
 6. HISTORY is append-only: new entries go at the end; a correction is a new entry (`[CORRECTION rN]`).
 7. Text of a step that is not Done may be corrected in place (list it in the `[DOC rN]` entry). Done text is never rewritten: append "Correction (rN, date): was → is; source".
 8. Run the doc lint; it must pass. Spec and STATUS edits ride in the step's own PR; the PR is the revert unit.
-9. Archival, at every kickoff reconciliation: move Done step specs beyond the two most recent from CLAUDE_V3 §9 to HISTORY verbatim as `[S-## RECORD]`; the index row stays.
+9. Archival, at every kickoff reconciliation (owner, 2026-10-30): move the spec and STATUS of the step that item 0 sets Done (merged, or a finished owner step) from CLAUDE_V3 §9 to HISTORY verbatim as `[S-## RECORD]`; the index row stays.
 10. When writing a step's STATUS, move its durable facts into the topical sections (CLAUDE_V3 §2, §3, §4) and list them under "Current-truth updates".
 11. Scope: the edits this protocol requires (revision headers, STATUS and its current-truth moves (item 10), CLAUDE_V3 §6 and header states, archival and compaction (items 9, 12), recorded owner answers, `[DOC rN]`) are always in scope; a step's Touches and Must-not-touch lists govern everything else.
-12. Size: when the lint warns that CLAUDE_V3.md is over its budget, the next kickoff, after item 0 has set the merged step Done, compacts it: archive every Done spec except the most recent (item 9); if the file is still over budget, move further blocks that no unfinished step relies on, largest first, verbatim into a HISTORY entry, leaving a one-line pointer; list the moves in `[DOC rN]`. Never paraphrase a moved block or rewrite from a copy.
+12. Size: when the lint warns that CLAUDE_V3.md is over its budget, the next kickoff, after item 9, moves blocks that no unfinished step relies on, largest first, verbatim into a HISTORY entry, leaving a one-line pointer; list the moves in `[DOC rN]`. Never paraphrase a moved block or rewrite from a copy.
 
 ## 6. Report format (end of every task)
 
@@ -99,7 +99,7 @@ The evidence type must match the claim. Component tests never count as [browser-
 - Not verified: what and why ("none" only if true).
 - Flagged: anything you disagreed with, found suspicious or out of scope (as proposed I-rows), and any doc-vs-code mismatch.
 - Owner decisions needed: each with options, consequences and your recommendation.
-- For the owner: the commits to make (whole files, in order, each with its title per CLAUDE_V3 §0; a rename staged by `git mv` goes in the first commit) and a ready-to-paste PR title and body.
+- For the owner: the round's one commit (all its changed files, whole; its title per CLAUDE_V3 §0; its body listing the topics as bullets; a rename staged by `git mv` goes in it) and a ready-to-paste PR title and body.
 - Handoff: rN · Now S-xx (state) · Next S-yy · owner items due: I-…
 
 Then stop. Do not commit.
