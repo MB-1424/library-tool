@@ -1,6 +1,6 @@
 # CLAUDE.md — Library Tool · Rules for every session (V3 line)
 
-Doc set revision: r7 · 2026-10-29 · Plan of record: CLAUDE_V3.md · Records: CLAUDE_V3_HISTORY.md
+Doc set revision: r8 · 2026-10-30 · Plan of record: CLAUDE_V3.md · Records: CLAUDE_V3_HISTORY.md
 
 Claude Code loads this file automatically in every session and again after /compact. It holds the rules.
 The plan (field contract, measurement, architecture, decisions, steps, issues) lives in CLAUDE_V3.md.
@@ -99,7 +99,7 @@ The evidence type must match the claim. Component tests never count as [browser-
 - Not verified: what and why ("none" only if true).
 - Flagged: anything you disagreed with, found suspicious or out of scope (as proposed I-rows), and any doc-vs-code mismatch.
 - Owner decisions needed: each with options, consequences and your recommendation.
-- For the owner: the commits to make (whole files, in order, each with its title per CLAUDE_V3 §0; a rename staged by `git mv` goes in the first commit) and a ready-to-paste PR title and body.
+- For the owner: the round's one commit (all its changed files, whole; its title per CLAUDE_V3 §0; its body listing the topics as bullets; a rename staged by `git mv` goes in it) and a ready-to-paste PR title and body.
 - Handoff: rN · Now S-xx (state) · Next S-yy · owner items due: I-…
 
 Then stop. Do not commit.

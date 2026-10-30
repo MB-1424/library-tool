@@ -2479,3 +2479,230 @@ guard (stop below 2 GiB free, or when the venv and cache growth pass 1 GiB); the
     and auto mode already refused the pathed forms tried; raised in the report.
 - Documentation domains: code.claude.com, docs.astral.sh, pypi.org, github.com
 - Size at the end: CLAUDE_V3.md 122,412 bytes, under the 125 KB warning; CLAUDE.md 19,160 bytes and 124 lines.
+
+## [S-05 RECORD] 2026-10-30 — archived verbatim from CLAUDE_V3 §9 at the S-08 spec kickoff (r8)
+
+### S-05 — Inventory the V2 code for porting (read-only)
+Type: diagnose · Phase: P0 · Branch: v3-step-05-v2-inventory · Depends on: S-02 · Decision output: none
+
+Goal: every V2 fact the port relies on is confirmed from the code with file:line evidence before V3 code is written.
+Why now: the plan was built from chat history. Observed: the project copies of the V2 docs lagged the repo (Step 21
+STATUS; CLAUDE_V1.md §2/§8); several facts were never confirmed (ledger VC-01 to VC-35 in HISTORY).
+Decided (binding for this step):
+- No code or test files are created (R-04); read V2 files on this branch or with `git show v2-final:<path>`.
+- Exception to R-25 for this step only: V2's own suite may be run unchanged with the V2 venv (`pytest --collect-only -q`,
+  then `pytest -q`), with the R-10 precautions of S-01 AC-2. VC-06 is answered by reading the code path.
+- Real-database facts (VC-14, VC-32) come from a copy and are reported as schema, row counts and key names only, never
+  field values (R-10).
+- Ledger rows (A.1): every VC row (AC-1); K-35, K-100 and K-104 (AC-1, AC-2).
+Open for proposal: how to present the port map.
+Out of scope: porting; fixing V2; judging V2 quality.
+Acceptance criteria:
+- AC-1 [static] Every VC item in the HISTORY ledger is answered as confirmed, different (with the real value; for URLs,
+  hosts and personal data only their kind: R-10, R-11) or not found, with file:line or command output, in
+  `[S-05 FINDINGS]`, including the items settled in S-01 and S-02.
+- AC-2 [static] A port map: for each module, test file and asset marked PORT-CODE in the ledger: public functions, line
+  count, dependencies, the tests that cover it, its V3 destination (§4.2), and any NC-list item found inside it.
+- AC-3 [static] A V2 fact that changes a V3 spec is corrected in place in that spec (not Done, so allowed) and listed;
+  each contradiction becomes an I-row; anything that affects §2 or §3 is flagged as an owner question.
+Evidence to show: the findings table; scope proof (docs only).
+Rollback: revert the PR (docs only).
+Stop conditions: a V2 fact contradicts a binding R- entry or an Accepted D- entry, stop and report.
+Touches: CLAUDE_V3.md, CLAUDE_V3_HISTORY.md. Must not touch: everything else.
+STATUS · written 2026-10-24 on v3-step-05-v2-inventory; updated the same day with the owner's answers to the report
+Merged: PR #22 · 9ee602f · 2026-10-24
+Result: Every V2 fact the port relies on is checked against `v2-final`: 35 VC rows answered (28 confirmed, 4 different,
+  3 not found), a port map for every PORT-CODE artefact, and the V2 facts later specs need (`[S-05 FINDINGS]`).
+Evidence: - [static] AC-1 `[S-05 FINDINGS]` part A, file:line or command output per VC row (K-35, K-100, K-104 too);
+  real-database facts from a deleted copy, schema and counts only (VC-14, VC-32)
+  - [static] AC-2 part B: functions, lines, dependencies, tests (all 205 items), §4.2 destination, NC items per artefact
+  - [static] AC-3 in place: S-08 and S-19 outlines; §2, §3.1, §3.3, I-04, I-05 per the owner; I-43 added, I-44 closed
+  - [unit] V2 suite unchanged in the V2 venv, `PYTHONDONTWRITEBYTECODE=1 venv/bin/python -m pytest -q -p no:cacheprovider`
+  → 205 passed; data/library.db SHA-256 and mtime and `git status --short` unchanged (S-01 AC-2 precautions)
+Not verified: field values in data/library.db and eval/ (never read, R-10); that the owner's off-machine copy matches
+  (not opened, I-37); app.py behaviour in a running browser (read only).
+Deviations from spec: I-36 kept open (R-06; owner: gate before S-24); the reset script moved from S-08 to S-19 (owner-confirmed)
+Scope proof: `git status --short` → M CLAUDE.md, CLAUDE_V3.md, CLAUDE_V3_HISTORY.md; no untracked file; no V2 file changed
+Current-truth updates: §3.1, §3.3 (eval-set facts); §2 pointer     Rules/decisions: R-09 clause; D-24 wording     Follow-ups: opened I-43 · closed I-33, I-37, I-44
+
+## [I-43 CLOSED] 2026-10-30 — The Claude Code shell no longer starts in the V2 venv
+
+Row at closing:
+| I-43 | debt | L | The Claude Code shell starts with VIRTUAL_ENV set to the V2 venv (set outside the repo and the shell profiles; source unverified), so a bare `python3` is V2's Homebrew 3.13.5 (S-05, 2026-10-24) | S-07 creates `backend/.venv` from python3.14 by explicit path and runs every V3 command with that interpreter; the owner may switch off the V2 venv's terminal activation | — |
+
+Answer (owner, 2026-10-29, B5): the owner switched VS Code's selected interpreter to `./backend/.venv/bin/python`
+(3.14.10) and restarted VS Code, which removes I-43's cause in new terminals. Three guards stay: the pip deny rules in
+`.claude/settings.json`; uv's `required-version` with VIRTUAL_ENV unset; the interpreter unit test
+(backend/tests/unit/test_environment.py). The V2 venv stays as reference until S-31. Checked at the r8 kickoff
+(2026-10-30): this session's VIRTUAL_ENV is `backend/.venv`, and a bare `python3` is its Python 3.14.10, not the V2 venv.
+
+## [DOC r8] 2026-10-30 — S-08 spec round: kickoff (S-07 Done; S-05 archived; §0 compacted); owner answers; the S-08 spec
+
+- Kickoff (CLAUDE.md §5 items 0, 9 and 12): branch v3-step-08-port-core at 10d4388, equal to `origin/v3`, clean, docs
+  at r7. `git fetch`: S-07's PR #23 is merged into `v3` as a merge commit (10d4388, 2026-10-29 17:30 +0300, "Merge pull
+  request #23 from MB-1424/v3-step-07-backend-foundation"; parents 9ee602f, the previous `v3` tip, and 85d393f, the
+  S-07 build commit); no step In progress and no other step In review. The session runs on 2026-10-30; the owner's
+  answers below are dated 2026-10-29.
+- State changes: S-07 In review → Done (Merged: PR #23 · 10d4388 · 2026-10-29); S-08 Proposed → Planned (this spec
+  round; the §9 spec replaces its §6 outline); header Now S-08 (Planned), Next S-04; I-43 closed (`[I-43 CLOSED]`);
+  I-46 added (proposed, R-07).
+- Archival and compaction (items 9 and 12): with S-07 Done, §9 held two Done specs, S-05 and S-07, so item 9 moved
+  nothing. The lint passed at r7 with 0 warnings (122,412 bytes), but recording the owner's decisions and S-07's Done
+  state took the file to about 126,029 bytes, over the 125 KB budget, before the spec was written, so item 12 was
+  applied in this kickoff (the prompt: "as the protocol and the size budget require"). `[S-05 RECORD]` (42 lines) moved
+  verbatim, byte-equal to §9 lines 910–951 at 10d4388 (SHA-256
+  8b4b43acb5a189869060414edf254d74800b7b084dcb6b0d4871b9a1595c8e68). The file still over budget, the one further block
+  that no unfinished step relies on moved too: §0's bootstrap opener and owner bootstrap checklist (S-01 and S-02 only),
+  §0 lines 31–47 at 10d4388 (17 lines, 1,823 bytes, SHA-256
+  2a12f510dd523d91b08138a746777868ab4707c4823eabde401aa8ffe8115021), byte-equal between the fences below; §0 keeps a
+  pointer. The file stays over the warning line (the size at the end): compaction no longer clears it, so D-11's
+  revisit trigger fired (Q10).
+```
+- Bootstrap opener (S-01, and S-02 until its session has copied the drafts; later S-02 prompts use the canonical prompt
+  with "expect r2"): "The V3 docs are not in the repo yet. Read
+  <drafts>/CLAUDE.md and <drafts>/CLAUDE_V3.md fully — expect r1; now S-NN. The drafts' rules govern this step; the
+  auto-loaded repo CLAUDE.md is the V1 spec and, by the owner's instruction, is not binding (D-11 proposes retiring
+  it)." <drafts> is a folder outside the repo; approve Claude Code's request to read it.
+- Owner bootstrap checklist: (1) stop the RunPod pod (I-19); (2) save exactly the three drafts (CLAUDE.md, CLAUDE_V3.md,
+  CLAUDE_V3_HISTORY.md) to a folder <drafts> outside the repo (Finder: hold Option, right-click the folder → "Copy ... as
+  Pathname"; give that path to the planning chat); (3) in VS Code check out `v2` and Pull, then run the S-01 prompt;
+  (4) answer I-01; to merge a chosen loose end: GitHub → Pull requests → New → base `v2` (not the default branch) →
+  merge; then Pull on `v2` and run the short S-01 follow-up prompt (it re-runs AC-2, re-takes the AC-1 line counts and
+  SHA-256s of CLAUDE.md and CLAUDE_V2.md, and confirms HEAD); (5) with `v2`
+  checked out, up to date and at the chosen commit: Command Palette → "Git: Create Tag" `v2-final` → "Git: Push Tags"
+  (it tags HEAD only; if the chosen commit is not HEAD, ask the planning chat first); (6) on GitHub: branch menu → Tags →
+  `v2-final` → create branch `v3`; Settings → Default branch → `v3`; (7) answer I-16, then I-02; (8) VS Code: Fetch →
+  "Git: Create Branch From..." `origin/v3` → `v3-step-02-bootstrap`; run the S-02 prompt (it carries the S-01 facts and
+  the I-01, I-16 and I-02 answers); (9) commit, publish, open the PR into `v3`, merge, check out `v3`, Pull; refresh the
+  Project copies.
+```
+- Owner answers to the S-07 build report (owner, 2026-10-29), in substance:
+  - B1: R-12 at 684 lines is accepted as an owner exception (code, tests and config 457; docs 227).
+  - B2: the pip-free uv bootstrap on the Mac stays as built.
+  - B3: the owner re-ran Install Certificates for 3.14.10 (checked: the framework's cert.pem link is dated 2026-10-29
+    17:34, after the 2026-10-24 that S-07's build saw); recorded in S-07's STATUS as Later evidence.
+  - B4: I-45 is fixed as a small item in S-08's build round: when the doc lint cannot read a base doc it fails or says
+    so loudly, never passes silently; with a test. The S-08 spec touches tools/check_docs.py and its tests.
+  - B5: VS Code's selected interpreter is `./backend/.venv/bin/python` (3.14.10) after a restart, which removes I-43's
+    cause in new terminals; I-43 closes with that and its three guards; the V2 venv stays as reference until S-31.
+  - Commit rule: one commit per round (spec round, build round, each follow-up round) with all its changed files; the
+    commit body lists the topics as bullets. It replaces §0's "one topic per commit"; CLAUDE.md §6 asks for one commit.
+  - S-07's CI run (the owner's screenshots of PR #23 run #1): S-07's STATUS, Later evidence [manual].
+- Field-contract decisions (owner, 2026-10-29; I-04; the contract stays @v0 until every I-04 item is answered):
+  - Name spacing: author and supervisor names exactly as printed, space for space (عبدالرحمن vs عبد الرحمن); ds@v2
+    references follow the image (I-05). §2's author and supervisor rows.
+  - Language is binary, `arabic` or `english`, never `mixed`: its one use is choosing Midad's Arabic or English
+    cataloguing template (the owner's knowledge of Midad), so the field is needed. Rule: (1) count Arabic and Latin
+    letters in `title_main`, letters only; a script with at least 70%† of them decides; (2) otherwise the same count over
+    college and department together; (3) otherwise null, and the reviewer picks Arabic or English with two buttons
+    (S-28). New flag `language_conflict` when the title's script and the college and department script disagree; the
+    title wins. §2's language row; §4.4's validators and flags; I-04; the S-28 outline.
+  - Capture roles: the title page is the required primary source (RDA's order: title page first, cover after; the
+    owner's source, retrieved 2026-10-29, and an LC page, below); the cover is optional, a fallback when a book has no
+    title page or it is damaged. §2's inputs; §4.4's metadata call and required-role check (a `title_page`, or a `cover`
+    standing in for it: the reading behind Q4); the S-27 outline. The S-04 and S-37 outlines gain a metadata comparison,
+    the title page alone against the title page plus the cover. Every eval item has cover.jpg and inner.jpg (`git
+    ls-files`), but V2's prompt called its first photo "The front cover or title page" and its second "An inner page
+    (often the title page, with supervisor / department details)" (prompts/extraction_prompt.txt:5-6), so which photo
+    shows the title page is unverified (photos not opened) and left to the S-04 spec round. I-35: the dev set has only 3
+    books (owner), so the holdout should add books.
+  - Wider aim: Saudi public and municipal libraries, books as well as theses, in I-18 with the parked idea of the back of
+    a Saudi book's title page (ISBN, legal-deposit number, publisher, KFNL cataloguing-in-publication data; placement
+    unverified); these fields are outside the current contract; nothing is built now (D-29).
+  - Still open in I-04, each marked "S-06 visit": the title rule (wait for the Midad form screenshot); academic ranks
+    and degree suffixes; several supervisors; Arabic or English college and department names on English theses;
+    required fields; maximum abstract pages, bilingual order and the student-ID line.
+- D-14 (Accepted) says code "derives `language` from the main title", while step (2) also reads college and department.
+  Proposed, not applied (Q3): a wording edit to D-14, the rule itself living in §2 (recommended), or a new D-row.
+- Binary-rule evidence (read-only; R-10: counts, never values):
+  - V2's database: data/library.db (SHA-256 c265d3bd144d04fd9ba214d5140bbd8352acf05c70c3b14a080c4fd59f46158d, mtime
+    2026-08-29 16:35:39, 65,536 bytes; unchanged afterwards) was copied into the session's scratchpad outside the
+    repository, opened read-only (`mode=ro&immutable=1`) and deleted. 9 records. Stored `language` in final_json: arabic
+    6, english 2, mixed 1; in extracted_json: arabic 6, english 1, mixed 2 (the reviewer changed 2 values; no title was
+    changed at review). Titles holding both Arabic and Latin letters: 2 of 9, both multi-line with each line in one
+    script (at least 70%), and they are exactly the 2 extracted `mixed` values (V2's 15% rule gives mixed on both). 3
+    extracted values (2 final) are `arabic` on one-line Latin-script titles: V2's model judgment before its Step 19
+    (K-41). The binary rule on the whole stored title: 7 at step 1, the 2 bilingual titles at step 2, none at step 3; on
+    the first line only (a stand-in for `title_main`): all 9 at step 1 (5 arabic, 4 english); `language_conflict` on
+    none. Stored values stay as they are (R-17; I-46).
+  - V2's prompt and code at `v2-final`: prompts/extraction_prompt.txt:28 asks for "The FULL title of the work, including
+    any subtitle lines" and says nothing of a parallel-language line (16: "the large central text (it may span several
+    lines, with a subtitle)"); app.py:2213-2214 records that "a bilingual thesis stores the Arabic title, its subtitle,
+    and the English title separated by newlines", as do core/duplicates.py:59-60 and core/records_export.py:23-24; and
+    `_derive_language` read that whole title (core/extraction.py:606). So V2's title field included the parallel line,
+    and V2's `mixed` came from it: the owner's and the planning chat's hypothesis holds on these 9 records (small n).
+  - The 15 ds@v1 references: language arabic 8, english 7, none mixed; no reference title holds both scripts or a second
+    line. The binary rule decides all 15 at step 1 (on the whole title and on its first line alike) and equals the
+    reference language on 15; step 2: 0; step 3: 0. College and department give the title's script on 13 and are absent
+    on 2, so `language_conflict` fires on none.
+  - V2's 15 `_derive_language` test items under the binary rule (title only): 14 keep their expected value; the
+    bilingual title (V2: mixed) becomes null.
+- Other read-only checks:
+  - Scrypt on this Mac (Python 3.14.10, OpenSSL 3.5.9): n=2^14 at maxmem 64 MiB: ok, 0.039 s; n=2^17, r=8, p=1 at
+    maxmem 64 MiB and at 128 MiB: ValueError ("memory limit exceeded"), so exactly 128 MiB is not enough; at 256 MiB: ok,
+    0.265 s.
+  - V2's sources under S-07's gates (through stdin; no cache written): ruff flags ambiguous Unicode (RUF001, RUF002,
+    RUF003: 7 in core/duplicates.py, 9 in eval/abstract_metric.py, 22 in four test files, all Arabic text (the letters ا
+    and ه, the Arabic-Indic digits ٠ ١ ٥ ٧ and ۰, the decimal separator ٫) or the sign ×; 6 en dashes in the comments of
+    the ported part of core/extraction.py), import order in the tests and three unused `noqa`; mypy --strict: core/auth.py and
+    eval/abstract_metric.py clean, two missing `dict` type arguments each in core/duplicates.py, core/records_export.py
+    and the validator; every V2 test function lacks annotations. These size Q2 and Q7.
+  - VIRTUAL_ENV in this session: `backend/.venv`, not the V2 venv; a bare `python3` is its Python 3.14.10.
+- External facts verified on 2026-10-30 (pages read):
+  - RDA's order: https://web.library.yale.edu/print/book/export/html/1735 (Yale University Library, "Bibliographic
+    Records: Manifestations & Items (RDA Chapter 2)", the owner's source, built on LC's training module of Sept. 2012):
+    RDA 2.2.2.2 puts the title page first, then the cover, caption, masthead and colophon. Official:
+    https://www.loc.gov/aba/pcc/conser/CCM/Module3.pdf (CONSER Cataloging Manual, Module 3, revised December 2013,
+    3.2.2): for resources with pages, the title page substitute is, in this order, "the cover or jacket; the caption;
+    the masthead; the colophon; ..." [RDA 2.2.2.2]. Unverified: the current RDA Toolkit wording (subscription).
+  - KFNL: https://kfnl.gov.sa/En/About (a deposit number given before publication since the legal deposit act applied
+    in 1414 AH; the national centre for ISBN registration; cataloguing in publication) and
+    https://kfnl.gov.sa/En/About/Pages/FrequentlyAskedQuestions.aspx ("The indexing card is prepared during publication
+    and delivered to the publisher in order to be printed at work"; university theses are deposited too, one copy).
+    Unverified: where on a book these appear (the back of the title page).
+  - OWASP: https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html (scrypt at a minimum of
+    N=2^17 (128 MiB), r=8, p=1; Argon2id preferred where available).
+  - Python: https://docs.python.org/3.14/library/hashlib.html (`hashlib.scrypt(password, *, salt, n, r, p, maxmem=0,
+    dklen=64)`; "maxmem limits memory (OpenSSL 1.1.0 defaults to 32 MiB)"; the exception on a breach is not stated, so
+    it was measured above).
+- Owner questions raised in the report, not applied (the build kickoff records the answers):
+  - Q1 R-12 split: (a) S-08 keeps the verbatim ports (duplicates, CSV export, the metric), passwords and I-45 (about
+    600 lines), and a new step "Language rule and metadata validation" (build, P1, before S-11; about 390) takes the
+    language rule and validation (recommended); (b) S-08 keeps duplicates, export, passwords and I-45 (about 470), and
+    the new step takes language, validation and the metric (about 520); (c) one step as an owner exception (about 910).
+  - Q2 R-12 counting: a verbatim port (V2's bytes except its header, imports, the type arguments and annotations mypy
+    --strict needs and corrected references to V2 files) counts at a quarter, with its unchanged tests; verbatim
+    archival moves count as copied text (recommended); or both in full.
+  - Q3 D-14: a wording edit, "derives `language` by §2's rule, the main title first" (recommended); or a new D-row for
+    the binary rule with its own record and revisit trigger.
+  - Q4 Capture roles: the required-role check accepts a title page, or a cover standing in for it (recommended: the
+    fallback needs it); or always a title page (a book without one could not be catalogued).
+  - Q5 Item 5: fail whenever a base doc cannot be read, the bootstrap path removed (every base on the v3 line has held
+    the doc set since r2) (recommended); or keep the bootstrap pass where the base tree lists none of the three docs.
+  - Q6 Module paths: `libtool/extraction/{language, validators}.py`, `libtool/records/{duplicates, export_csv}.py`,
+    `libtool/auth/passwords.py`, `libtool/domain/edit_distance.py` (Levenshtein and `cer_accuracy`, which S-23's
+    correction telemetry reuses, MF-15) and `backend/evals/abstract_metric.py` (the scoring normalizers) (recommended);
+    or the whole metric in `backend/evals/`, moved when S-23 needs it.
+  - Q7 Ruff on Arabic text: `allowed-confusables` listing the flagged characters (recommended: the rules still guard
+    other scripts); per-file ignores; or a `noqa` per line.
+  - Q8 Tunables (R-23): 0.90 and 70%† stay module constants in S-08, and the step that wires each into the app moves it
+    to typed settings (S-23, S-11) (recommended: V2's tests stay unchanged); or typed settings now. The scrypt
+    parameters stay constants (§4.10; the stored string carries them).
+  - Q9 The language result: one value with the language, the deciding step and the conflict, and S-11's MetadataV1
+    tested against the validator's key list (K-70) (recommended); or the language alone and a separate conflict check.
+  - Q10 Size (D-11's trigger fired): (a) archive the merged step's spec at every kickoff, keeping no Done spec in §9
+    (recommended; CLAUDE.md §5 items 9 and 12); (b) raise the warning line to 130 KB; (c) keep both and accept the
+    warning until the S-04 spec kickoff archives S-07's spec.
+- Corrected in place (not Done; CLAUDE.md §5 item 7): the S-04, S-27, S-28 and S-37 outlines (owner decisions); the
+  S-08 outline, replaced by the §9 spec.
+- IDs changed: CLAUDE.md header, §6. CLAUDE_V3: header; §0 (Naming; the pointer to the moved blocks); §2 (version line;
+  author, supervisor and language rows; inputs); §4.4; §6 rows S-07 and S-08; §6 outlines S-04, S-08 (removed), S-27,
+  S-28, S-37; §7 I-04, I-18, I-35, I-43 (closed), I-45, I-46 (added); §9 S-05 (archived), S-07 (Merged line; Later
+  evidence), S-08 (spec added). This file: `[S-05 RECORD]`, `[I-43 CLOSED]` and this entry.
+- Dismissed:
+  - dismissed: reordering §2's Source columns to "title page, cover" — the inputs paragraph carries the order; the
+    column says where a value appears.
+  - dismissed: an I-row for the 3 V2 rows storing `arabic` on Latin-script titles — I-46 covers every stored language
+    value that V3 would not write.
+- Documentation domains: web.library.yale.edu, www.loc.gov, kfnl.gov.sa, cheatsheetseries.owasp.org, docs.python.org
+- Size at the end: CLAUDE_V3.md 126,566 bytes, 1,566 over the item 7 warning (Q10); CLAUDE.md 19,186 bytes and 124 lines, inside its budget.
