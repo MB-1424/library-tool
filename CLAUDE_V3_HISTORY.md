@@ -2930,3 +2930,656 @@ CI keeps its full-history checkout and its `git cat-file -e` check.
   - dismissed: moving lint item 4's STATUS checks onto In-review specs or new records now — beyond R1-2's ask; proposed
     as I-47 instead.
 - Size at the end: CLAUDE_V3.md 120,848 bytes, under the 125 KB warning; CLAUDE.md 19,598 bytes and 124 lines.
+
+## [S-08 RECORD] 2026-10-30 — archived verbatim from CLAUDE_V3 §9 at the S-09 spec kickoff (r11)
+
+### S-08 — Port the pure V2 core with its tests
+Type: build · Phase: P1 · Branch: v3-step-08-port-core · Depends on: S-07 · Decision output: none
+
+Goal: the pure rules later steps rely on (language, metadata validation, duplicates, CSV export, password hashing, the
+abstract metric) run in the V3 backend with V2's tests, each change listed and tested, and the lint fails on an unreadable
+base; built in two rounds on this branch (S1 of `[DOC r9]`).
+Why now:
+- Observed: S-09 to S-23 build on these modules (§4.3); `[S-05 FINDINGS]` part B maps them and their 135 V2 test items.
+- Observed (`[DOC r8]`): V2's `mixed` values are exactly its stored titles holding both scripts (the parallel line); a
+  hash made at N=2^17 fails V2's verify (C7: ValueError at maxmem 64 and 128 MiB); the lint passes on an unreadable base.
+Decided (binding for this step; owner, 2026-10-29, and S1–S7 of 2026-10-30 in `[DOC r9]`, where no other source is cited):
+- Rounds (S1): round 1 builds the ports kept as V2, the shared edit-distance module, passwords with the trap and the I-45
+  fix (AC-1, AC-2's round-1 items, AC-5, AC-6, AC-8); after its commit the owner opens a Draft PR and CI must be green.
+  Round 2 builds the language rule and metadata validation (AC-1, AC-2's round-2 items, AC-3, AC-4, AC-7, AC-8); CI is
+  green again, then the merge. S-09 waits for both. Each round reports its R-12 count at its end (S2; R1-1).
+- Paths and lint (S7): `libtool/records/{duplicates, export_csv}.py`, `libtool/auth/passwords.py`,
+  `libtool/domain/edit_distance.py` (Levenshtein and `cer_accuracy`, which S-23's telemetry reuses, MF-15),
+  `backend/evals/abstract_metric.py` (the scoring normalizers), `libtool/extraction/{language, validators}.py`; ruff's
+  `allowed-confusables` holds the flagged Arabic characters, the rules staying on for every other script; 0.90 and 70%†
+  stay module constants until S-23 and S-11 wire them into settings (R-23).
+- Ports (R-25, R-26): copied from `v2-final`, each file headed by its V2 path and `v2-final`; no V2 file imported, run
+  or changed; stdlib only; S-07's gates (ruff, format, mypy --strict, pytest with `-X warn_default_encoding`, R-27;
+  modules ≤ 400 lines, R-31); no provider call (R-19), so R-28's live smoke does not apply. Later steps never re-port.
+- Kept as V2 (VC-13, VC-16, VC-18): duplicates (its own normalizer, 0.90 on title AND author, author first, the blank
+  guard; §2; K-68, K-121 to K-123); CSV export (13 Arabic-headed columns, BOM, CRLF, stdlib quoting, its labels with
+  `mixed` kept for V2 rows, R-17; K-16, K-127, I-44); the metric (L1, L2 for scoring only, R-17; Levenshtein;
+  `cer_accuracy` and its empty semantics; `abstract_acc@v1`, §3.2; K-35, K-75, K-77, K-89; never NC-20's difflib).
+- Language (§2; K-28, K-41, K-61, M3, OD-01, OD-33): the binary rule replaces V2's (VC-08); V2's letter sets and counting
+  are kept (tatweel counts as Arabic); `mixed`, the 15% rule and the model fallback are not carried (K-42, K-60); one
+  result holds the language, the deciding step and the conflict (S7), and S-11 tests MetadataV1 against the validator's
+  key list (K-70).
+- Validation (K-59; §4.4): MetadataV1's 8 keys plus `language`; missing → null, extras dropped, trim, blank → null; a
+  literal `year` (R-17); no `year_converted` (NC-22, K-62, K-63); no ExtractionError or JSON parser (K-58; K-66 is S-10's).
+- Passwords (§4.10; K-103, K-104, K-108, MF-36, C7, VC-15): N=2^17, r=8, p=1 (OWASP's minimum) with maxmem 256 MiB in
+  both functions; V2's format, salt, key length, constant-time compare, fail-closed parsing, username and length rules
+  (I-07 at S-19); V2's own hashes (n=2^14) keep verifying.
+- Tests (part B: 117 unchanged, 18 adapted): 101 V2 items unchanged (metric 32, duplicates 31, export 14, passwords 24:
+  bodies and parameters as at `v2-final`; imports, the header and mypy's annotations may differ); 29 adapted (language
+  15: 14 keep input and expected value, the bilingual title now expects null; validation 13: the V3 name and keys, a
+  TypeError for a non-dict; the passwords purity test: V3 module names); 5 dropped (test_year_converted_flag_is_always_false
+  ×4, NC-22; test_language_is_normalised, K-60); new: the language steps, the 70% edge, `language_conflict`, the trap.
+  Round 1 carries 102 of the 135 items (metric, duplicates, export, passwords), round 2 the other 33.
+- I-45 (B4, S5): item 5 fails whenever the base ref or a base doc is unreadable, naming which; the bootstrap path is
+  removed; the test runs first against the r8 lint (R-28).
+Open for proposal: none (the owner answered Q1–Q10 of `[DOC r8]` on 2026-10-30; `[DOC r9]`).
+Out of scope (home): flags, title composition, page joining, typed outcomes (S-11; K-52, K-64, K-66, K-158); the runner
+  and other §3.2 metrics (S-12; K-38, K-78, K-89's runner, K-91, MF-08, MF-11); accounts, the reset script, rehash on
+  login, K-104's storage tests (S-19; K-10, K-105, K-107, K-110, OD-10); records, required fields, the duplicate check,
+  the CSV route, telemetry (S-23; K-13, K-32, K-97, K-124, K-128, OD-31, OD-32); the review UI (S-28; K-65, K-125, K-126,
+  K-157); V2's stored language values (I-46); the open field-contract items (I-04; OD-02 to OD-06, OD-34).
+Acceptance criteria:
+- AC-1 [static] (each round) each port's diff against `git show v2-final:<path>` holds only its header, imports, mypy's
+  type arguments and its listed changes; no V2 module imported; stdlib imports only.
+- AC-2 [unit] the 135 V2 items: 101 unchanged and 29 adapted pass, 5 dropped by name; collected counts per file (round
+  1: metric 32, duplicates 31, export 14, passwords 25; round 2: language 15, validation 18).
+- AC-3 [unit] (round 2) language: each step as §2 says; exactly 70% decides, just below does not; digits, punctuation and other
+  scripts ignored; `language_conflict` only when title and college with department give different scripts; null when
+  nothing decides; never `mixed`.
+- AC-4 [unit] (round 2) validation: the 9 keys; missing → null; extras dropped; trim and blank → null; literal `year`; no
+  `year_converted`; `language` by §2; a non-dict raises TypeError.
+- AC-5 [unit] (round 1) passwords: a new hash starts `scrypt$131072$8$1$`, verifies, and a wrong password fails; a hash at V2's
+  n=2^14 verifies; a new hash checked with V2's 64 MiB maxmem fails closed (the trap, kept as a test).
+- AC-6 [unit] (round 1) I-45: the new tests fail on the r8 lint (output recorded), then pass: an unresolvable `--base`
+  and a base missing a doc fail item 5; an unchanged readable base passes.
+- AC-7 [static] (round 2) the built rule reproduces `[DOC r8]`'s counts on a deleted copy of data/library.db and on the 15 ds@v1
+  references (R-10: counts only; the database's SHA-256 and mtime unchanged).
+- AC-8 [static] (each round) ruff, format and mypy clean, no blanket ignore; modules ≤ 400 lines; the round's changed
+  lines against R-12, counted as R-12 says; `git status --short` only Touches; doc lint PASS.
+Evidence to show: the AC commands with output; per-port diff summaries; collected items per file and category.
+Rollback: revert the PR (code, tests and docs only; no data, schema, settings or CI change).
+Stop conditions: a port needs a dependency, a V2 import, a provider call or a settings change (S7 keeps 0.90 and 70%† as
+  constants); an unchanged V2 test fails (report the difference; never edit the test to pass); AC-7's counts differ
+  unexplained; real data would enter a fixture, log, test or doc beyond R-10's exception. R-12 is never a stop
+  condition: each round reports its count at the end (R1-1).
+Touches (expected): round 1: backend/libtool/{records, auth, domain}/ and backend/evals/ (new) with their tests in
+  backend/tests/unit/, backend/pyproject.toml (mypy's files; `allowed-confusables`), tools/check_docs.py and its test,
+  CLAUDE.md (header; R-12 and §5 items 9 and 12: S1, S2, S6); round 2: backend/libtool/extraction/ (new) with its tests;
+  both: CLAUDE_V3.md (STATUS; §2, §3.2, §4.2 to §4.4, §4.10 current truth), CLAUDE_V3_HISTORY.md. Must not touch: the
+  §4.2 V2 runtime files, venv/, eval/, data/, backend/.env, .github/, backend/uv.lock, settings.py and settings.toml (S7).
+STATUS · written 2026-10-30 on v3-step-08-port-core · rounds 1 and 2
+Merged: PR #24 · 63e88be · 2026-10-30
+Result: V2's duplicate check, CSV export, abstract metric, password hashing (now at N=2^17) and metadata validation run
+  in the V3 backend with V2's tests; §2's binary language rule replaces V2's; the doc lint fails on an unreadable base.
+Evidence: - [static] AC-1 each port's diff vs `git show v2-final:<path>` holds only listed kinds; AST: V2's bodies unchanged
+  but `_SCRYPT_N`, `_MAXMEM` and the replaced language rule and validator (`[DOC r9]`, `[DOC r10]`)
+  - [unit] AC-2 135 V2 items: 101 unchanged and 29 adapted pass, 5 dropped by name; AC-3 to AC-6 and the item 4 tests
+  pass · `.venv/bin/python -X warn_default_encoding -m pytest` → 177 passed · [static] AC-7 the built rule reproduces
+  `[DOC r8]`'s counts (a deleted copy of data/library.db; the 15 references: 15 at step 1, 0 conflicts); AC-8 ruff,
+  format and mypy clean, doc lint PASS · [manual] round 1: CI green on PR #24 (2026-10-30)
+Not verified: CI for round 2 (the owner reports both jobs green); I-45's blobless-clone case itself
+Deviations from spec: R-12 per round (S2): round 1 742 (owner exception, R1-1), round 2 436; ruff layout, three
+  type-ignores and a multiplication sign and six en dashes written in ASCII in ported comments (`[DOC r9]`, `[DOC r10]`)
+Scope proof: `git status --short` → the Touches only; V2 runtime, venv/, eval/, data/, .github/, backend/.env intact
+Current-truth updates: §3.2, §4.2, §4.3, §4.4, §4.10     Rules/decisions: R-12; §5 items 9, 12; D-14     Follow-ups: closed I-45 · opened I-47
+Later evidence (r11, 2026-10-30): CI green on round 2 (owner, 2026-10-30, PR #24)
+
+## [DOC r11] 2026-10-30 — S-09 spec round: kickoff (S-08 Done and archived; I-47 decided); the S-09 spec
+
+- Kickoff (CLAUDE.md §5 items 0, 9 and 12): branch v3-step-09-image-pipeline at 63e88be, equal to `origin/v3` and to its
+  origin branch, clean, docs at r10. `git fetch`: S-08's PR #24 is merged into `v3` as a merge commit (63e88be,
+  2026-10-30 22:32 +0300, "Merge pull request #24 from MB-1424/v3-step-08-port-core"; parents 10d4388, the previous `v3`
+  tip, and 94656a1, round 2's commit); no step In progress and no other step In review.
+- State changes: S-08 In review → Done (Merged: PR #24 · 63e88be · 2026-10-30); S-09 Proposed → Planned (this spec
+  round; the §9 spec replaces its §6 outline); header Now S-09 (Planned), Next S-04.
+- S-08's STATUS before the move: the Merged line filled, and "Later evidence (r11, 2026-10-30): CI green on round 2
+  (owner, 2026-10-30, PR #24)" appended (A.2).
+- Archival (item 9): `[S-08 RECORD]` (95 lines, 9,936 bytes, SHA-256
+  0211884f5db3b277c707741222992c975906a6d0012235234b982be2092f6bd3) moved verbatim; it equals §9 lines 942–1035 at
+  63e88be but for the two kickoff edits above. Item 12: CLAUDE_V3.md was 110,703 bytes after the move, under the
+  warning, so no block moved.
+- Owner decision (owner, 2026-10-30), recorded: I-47 is fixed as a small item in the build of the next step, S-09, with
+  a test that fails first on the r10 lint; it sits in the S-09 spec (Decided, AC-10, Touches) and in I-47's next action.
+- Read-only checks (nothing installed, built or committed; R-10: counts and item numbers only):
+  - The eval photos (`git ls-files`, `file`, `sips -g`): 48, all HEIF (HEVC) named .jpg, 9:16 (32 at 4536×8064, 15 at
+    3213×5712, item13's cover at 2268×4032), 8-bit RGB without alpha; `sips` reports no EXIF orientation on any.
+  - inner.jpg looked at on all 15 items, each beside its cover.jpg (converted by `sips` into the session's scratchpad
+    outside the repository, deleted afterwards): inner.jpg is the title page on 15 of 15: 12 thesis title pages (a
+    white printed page with the university header, title, degree statement, student, supervisor and year) and 3 book
+    title pages (13 and 15 printed, 14 decorated like its cover). The 12 thesis covers repeat their title page in gold
+    on a dark binding; item07's cover carries a college and department header its title page lacks (for S-04's
+    metadata comparison). For the crop: thesis title pages lie on light surfaces; the facing page shows on 05, 06, 07,
+    11 and 12; item10's page is tilted; item13's title page fills the frame; item14's is curved; item15's is tilted
+    under a shadow. Three abstract photos (01, 05, 12): white pages filling most of the frame.
+  - Claude's resize rule (below), run on the eval sizes: 4536×8064, 3213×5712 and 2268×4032 all give 1449×2576 at
+    4,784 visual tokens (`[S-05 FINDINGS]` C1 confirmed). An A4-shaped crop 85% of a photo's width gives 1624×2296 at
+    4,756 tokens, where the same page inside the full photo gets about 1232×1742 px: about 1.7 times the page's pixels
+    for the same token cost.
+- External facts verified on 2026-10-30 (pages read; PyPI through its JSON API at 19:47 UTC; the 7-day cutoff is
+  2026-10-23 19:47 UTC):
+  - https://platform.claude.com/docs/en/build-with-claude/vision.md : JPEG, PNG, GIF and WebP only (an animation: its
+    first frame); 8000 × 8000 px maximum; 10 MB per image base64-encoded on the Claude API; 128 MB per request on the
+    first-party API (`[S-36 FINDINGS]` F4 recorded 32 MB; no binding text cites it); more than 20 images per request
+    tighten the per-image limit; visual tokens ⌈w/28⌉ × ⌈h/28⌉; the high-resolution tier, Claude 4.7 and later models:
+    2,576 px and 4,784 tokens; Claude reads no image metadata; "Consider pre-resizing your images, cropping them, or
+    both"; "Avoid cropping out key visual context solely to enlarge the text"; heavy JPEG compression "can make text
+    difficult to read", so inspect the images actually sent.
+  - https://platform.claude.com/docs/en/build-with-claude/vision-coordinates.md : the resize rule is the largest
+    aspect-preserving size with ⌈w/28⌉·28 and ⌈h/28⌉·28 within the edge limit and ⌈w/28⌉ × ⌈h/28⌉ within the token
+    limit, the short edge rounded half to even, with a reference implementation and examples (1075×1520 → 924×1307 on
+    the standard tier); Claude pads to multiples of 28 itself; `"transformations": {"oversized_image": "error"}` on the
+    image block turns a would-be resize into a 400 `invalid_request_error` (F4's nesting, now read on the page).
+  - https://pypi.org/pypi/<name>/json : the pins below; per-version vulnerabilities: Pillow 12.3.0 lists 55 records,
+    39 distinct advisories, all fixed in 13.0.0 (among them the MPO decompression-bomb bypass, PNG eXIf parsing and
+    JPEG draft decoding); none for Pillow 13.0.0, pillow-heif 1.8.1 or pi-heif 1.4.0. pi-heif's description: a light
+    version "with more permissive license for binary wheels" that "includes only `HEIF` decoder".
+  - https://github.com/bigcat88/pillow_heif/blob/master/CHANGELOG.md : 1.4.0 bundled libheif 1.23.0 and libde265
+    1.1.0; 1.5.0 (2026-07-22): "`pi-heif` package is discontinued, `1.4.0` is its final release"; 1.6.0 removed a
+    conflicting GPLv2 classifier ("the package license is `BSD-3-Clause`") and lists the wheels' bundled licences in
+    LICENSES_bundled.txt; 1.8.0 fixed a segmentation fault on a metadata item type that is not valid UTF-8; 1.8.1
+    (2026-10-11): libheif 1.23.6, x265 4.3, "the last version that supports `Python 3.10` and `Pillow` `11`/`12`"
+    (1.9.0 will require Pillow 13). https://github.com/bigcat88/pillow_heif (README): pi-heif's "prebuilt wheels bundle
+    libheif 1.23.0, which is affected by CVE-2026-84383"; "If you decode untrusted HEIC/HEIF files, migrate to the
+    latest pillow-heif release." https://github.com/bigcat88/pillow_heif/blob/master/LICENSES_bundled.txt : the source
+    is BSD-3-Clause; "License for "pillow-heif" binary wheels: GPLv2, due to base library licenses" (libheif LGPLv3,
+    libde265 LGPLv3, x265 GPLv2, the MinGW-w64 runtime in Windows wheels). The three files, read raw as well: the CVE is
+    "a heap buffer overflow that can be triggered by decoding a crafted HEIC file"; an unreleased 1.9.0 section raises
+    the minimum Pillow to 13.0.0, moves to libheif 1.23.7 (which LICENSES_bundled.txt on master already names) and fixes
+    a Pillow DeprecationWarning (`Image.getdata`, deprecated since Pillow 12.1.0) that saving a YCbCr image emitted.
+  - https://github.com/strukturag/libheif/releases : v1.23.2 fixes CVE-2026-84383 (GHSA-g89c-p67h-r497, a heap buffer
+    overflow through duplicate alpha planes, critical) and other critical out-of-bounds bugs, one with "A working
+    code-execution exploit was confirmed"; v1.23.3 to v1.23.6 list further critical and high fixes.
+  - https://pillow.readthedocs.io/en/stable/releasenotes/13.0.0.html : Python 3.10 dropped; `get_child_images()` moved
+    to `ImageFile`; `Image._show` and `ExifTags.IFD.Makernote` removed; 38 security advisories fixed (2 critical).
+    https://pillow.readthedocs.io/en/stable/reference/Image.html : `Image.open` is lazy (pixel data is read on
+    processing or `load()`); `formats` restricts the formats tried; DecompressionBombError above twice
+    `MAX_IMAGE_PIXELS`.
+  - https://pillow-heif.readthedocs.io/en/latest/options.html : `DISABLE_SECURITY_LIMITS` defaults to False; with
+    THUMBNAILS on, the Pillow plugin may decode an embedded thumbnail for `draft` or `thumbnail()`; DEPTH_IMAGES and
+    AUX_IMAGES default to on.
+  - Unverified: whether pillow-heif 1.8.1 or pi-heif 1.4.0 works with Pillow 13.0.0 without a warning (both predate it;
+    pytest turns warnings into errors; the build's tests show it); what the licences mean for a per-PC bundle or a
+    server; HEVC patent licensing (I-15; not legal advice).
+- Pins (R-26; Q4 of `[DOC r6]`; S-09 installs pillow and the decoder of Q1 only; Python 3.14 = cp314 or abi3 wheels for
+  macOS arm64, Linux x86_64 and Windows amd64, "the three"):
+
+| Package | Pin by the rule | Uploaded (UTC) | Python 3.14 wheels | Licence | Note |
+|---|---|---|---|---|---|
+| pillow | 13.0.0 | 2026-10-16 22:15 | yes, the three (4.9–7.3 MB) | MIT-CMU | latest; §4.15 names 12.3.0 (2026-07-01), with 39 advisories listed, all fixed in 13.0.0; requires Python ≥ 3.11 |
+| pillow-heif (Q1 a) | 1.8.1 | 2026-10-11 11:16 | yes, the three (4.3–6.8 MB) | source BSD-3-Clause; wheels GPLv2 (x265) | latest; libheif 1.23.6; requires pillow ≥ 11.1.0; §4.15 names 1.8.0 (2026-09-22) |
+| pi-heif (Q1 b, c) | 1.4.0 | 2026-06-10 16:02 | yes, the three (1.0–2.5 MB; classifiers stop at 3.13) | metadata BSD-3-Clause, classifier LGPLv3 | final release; libheif 1.23.0 (CVE-2026-84383); requires pillow ≥ 11.1.0 |
+| numpy (Q2 b, c only) | 2.5.4 | 2026-10-10 20:02 | yes, the three (5.5–16.7 MB) | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | latest |
+| opencv-python-headless (Q2 c only) | 5.0.0.93 | 2026-07-02 05:50 | yes, abi3 on the three (43.8–61.2 MB) | Apache 2.0 (metadata) | latest; needs numpy ≥ 2; bundled libraries' licences not checked |
+
+- D-28's revisit trigger "pi-heif maintenance stops" fired (the changelog and README above). R-08 does not apply (D-28
+  lists no rejected alternative); D-28 stays Proposed and goes to the owner as Q1. The pi-heif licence conflict of
+  `[DOC r6]` (metadata BSD-3-Clause, classifier LGPLv3) is the project's source licence against the licence of the
+  libraries its wheels bundle (libheif and libde265, LGPLv3), the split pillow-heif documented in 1.6.0 (source
+  BSD-3-Clause, wheels GPLv2 through x265). For distribution (I-15; not legal advice): a bundle with pi-heif wheels
+  conveys LGPLv3 libraries (their notices and source, kept replaceable); one with pillow-heif wheels also conveys a
+  GPLv2 encoder that V3 never calls; whether a server deployment distributes anything is part of the same question.
+- Owner questions raised in the report, not applied (the round-1 kickoff records the answers in the S-09 spec):
+  - Q1 HEIC decoder (D-28): (a) pillow-heif 1.8.1 now, D-28 Accepted with its fired trigger recorded and no parity
+    run, nothing distributed before licence advice (recommended); (b) D-28 as written: pi-heif 1.4.0 in the lock and a
+    parity run against pillow-heif 1.8.1 in a throwaway environment, decided after round 2; (c) pi-heif 1.4.0 without
+    parity.
+  - Q2 Page crop method (R-26): (a) Pillow alone (recommended); (b) numpy with Pillow; (c) OpenCV headless with numpy;
+    (d) no automatic crop (reverses decision 15 of `[DOC r4]`).
+  - Q3 Per-slot starting targets†: (a) the tier cap, 2576 px and 4,784 tokens, for all three slots, each its own
+    setting (recommended); (b) the cover at a 2048 px edge (1150×2044, 3,066 tokens on a 9:16 photo); (c) other
+    values. D-33 rejected "one size for all slots" (NC-11): (a) keeps three settings whose starting values coincide
+    because the cap binds on every 9:16 photo.
+  - Q4 The contact sheet and per-photo table (R-10): (a) a gitignored `eval/local/` (recommended); (b) a folder outside
+    the repository; (c) a temporary folder deleted after the owner's look.
+  - Q5 Pipeline defaults†: 64 MP, a 20 s decode timeout, JPEG quality 90 with Pillow's default subsampling, a 480 px
+    thumbnail, a 3% crop margin, colour profiles dropped without conversion, AVIF and multi-frame files other than MPO
+    refused: accept all (recommended) or change any.
+  - Q6 Rounds (R-12): (a) three, of about 635, 545 and 530 changed lines with the docs, about 1,710 in all
+    (recommended); (b) two, of about 1,000 and 710, an owner exception; (c) four, of about 450, about 100 more doc lines.
+- Corrected in place (not Done; CLAUDE.md §5 item 7): the S-09 outline, replaced by the §9 spec.
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §6 rows S-08 and S-09; §6 outline S-09 (removed); §7 I-47; §9 S-08
+  (Merged line; Later evidence; archived), S-09 (spec added). This file: `[S-08 RECORD]` and this entry.
+- Dismissed:
+  - dismissed: correcting the S-04 outline's "the spec round checks which photo is the title page" now — outside this
+    round's scope; the S-04 spec round reads the finding above.
+  - dismissed: correcting §4.4's "JPEG ≤ 10 MB" (the limit counts the base64 encoding) and §4.15's "wheels listed for
+    Windows and macOS only, Linux to be checked" now — S-09's build rewrites both as current truth (its Touches).
+  - dismissed: a `[CORRECTION]` entry for `[S-36 FINDINGS]` F4's 32 MB request limit — no binding text cites it; the
+    128 MB on today's page is recorded above.
+- Documentation domains: platform.claude.com, pypi.org, github.com, pillow.readthedocs.io, pillow-heif.readthedocs.io
+- Size at the end: CLAUDE_V3.md 122,248 bytes, under the 125 KB warning; CLAUDE.md 19,598 bytes and 124 lines.
+
+## [DOC r12] 2026-10-31 — S-09 build, round 1 of 3: owner answers Q1–Q6 (D-28 Accepted); pins, settings, sniff, decode
+
+- Kickoff (CLAUDE.md §5 items 0, 9 and 12): branch v3-step-09-image-pipeline at 4dda2ae (the r11 spec round), equal to
+  its origin branch, clean, docs at r11; `git fetch`: `origin/v3` still 63e88be, so no merged step to record and nothing
+  to archive. S-09 Planned → In progress (definition of ready, A.1: S-08 Done; Q1–Q6 answered; every AC tagged; rollback
+  and stop conditions filled in; the ledger rows cited).
+- Owner answers to `[DOC r11]` Q1–Q6 (owner, 2026-10-31), in substance:
+  - Q1 (a): pillow-heif 1.8.1 now. D-28 Accepted with its fired trigger recorded (pi-heif discontinued at 1.4.0; its
+    bundled libheif 1.23.0 has CVE-2026-84383); pi-heif joins D-28's Rejected list with that reason; no parity run;
+    nothing is distributed before licence advice (the wheels are GPLv2; I-15).
+  - Q2 (a): the page crop uses Pillow only, no new library; the full photo whenever the crop is unsure; a stronger
+    method only if S-04 and S-37 show that the crop helps and falls back too often.
+  - Q3 (a): `title_page`, `cover` and `abstract_page` each keep their own setting, all starting at 2576 px and 4,784
+    tokens†; the owner confirms that this keeps D-33's rejection of "one size for all slots".
+  - Q4 (a): the contact sheet and the per-photo table go to a gitignored `eval/local/` folder (R-10).
+  - Q5: the pipeline defaults as proposed: 64 MP†, a decode timeout of 20 s†, JPEG quality 90†, a 480 px thumbnail†, a
+    3% crop margin†; colour profiles dropped without conversion; AVIF and multi-frame files refused, except MPO.
+  - Q6 (a): three rounds as planned, a Draft PR after round 1, CI green each round.
+  - Working rule (owner, 2026-10-31, restating R-12 as worded at r10): this round runs to its end; it never stops,
+    splits, moves work, archives or compacts because of R-12's line count or CLAUDE_V3.md's size; a size warning stays a
+    warning (the lint still passes) and is handled at the next kickoff, never mid-round.
+- State changes: S-09 Planned → In progress; D-28 Proposed → Accepted (explicit, 2026-10-31; S-09 Q1). D-28's row: the
+  decision names pillow-heif, no parity run and no distribution before licence advice; the fired trigger is recorded in
+  the decision text; Rejected: pi-heif with the reason above; Revisit trigger: licence advice (I-15), the fired one
+  removed. D-33 stays Proposed (decided after round 3's evidence).
+- Corrected in place (not Done; CLAUDE.md §5 item 7): the S-09 spec (Decision output; Goal; the Decided header; pipeline
+  items 3, 4 and 6; Page crop; Pins; the D-28 item; the D-33 item; Tests; Rounds; Ledger; Open for proposal; AC-1, AC-8,
+  AC-9; Stop conditions; Touches); §4.4 step 4 (the crop uses Pillow only, Q2; each JPEG ≤ 10 MB once base64-encoded,
+  as the API counts it: the error flagged in `[DOC r11]`); §4.15 (pillow 13.0.0; HEIC: pillow-heif 1.8.1 per D-28, so
+  the pi-heif wheel note flagged in `[DOC r11]` is moot and removed); §4.16's packaging row (pillow-heif's GPLv2 wheels,
+  D-28, no longer "if pillow-heif").
+- Install-time re-read (2026-10-31 06:11 UTC; 7-day cutoff 2026-10-24 06:11 UTC; https://pypi.org/pypi/<name>/json and
+  https://pypi.org/pypi/<name>/<version>/json): `[DOC r11]`'s rows for pillow and pillow-heif hold unchanged. pillow
+  13.0.0 (2026-10-16 22:15) and pillow-heif 1.8.1 (2026-10-11 11:16) are still the latest releases, neither yanked, no
+  advisory listed, cp314 wheels for macOS arm64, Linux x86_64 and Windows amd64, licences as recorded (MIT-CMU;
+  BSD-3-Clause source, GPLv2 wheels). `exclude-newer` moved from 2026-10-22T12:46:00Z to 2026-10-24T06:15:00Z (the lock
+  time minus 7 days). `uv lock` added exactly pillow and pillow-heif (20 packages resolved, every earlier pin unchanged);
+  `uv sync --locked` installed them; `uv lock --check` passes. Installed: libheif 1.23.6 with the x265 encoder and the
+  libde265 1.1.3 decoder (`pillow_heif.libheif_info()`).
+- Build round 1 (S-09 STATUS):
+  - Settings: settings.toml's required `[images]` table (max_pixels 64_000_000, jpeg_quality 90, thumbnail_long_edge_px
+    480; title_page, cover and abstract_page each with max_edge_px 2576 and max_visual_tokens 4784). `ImageSettings` and
+    `SlotTarget` are strict (a string or a float where an integer belongs is refused, R-23), with bounds: max_pixels
+    1,000,000 to 89,478,485 (Pillow's warning line, so an accepted image never trips Pillow's own check), quality 1 to
+    95, thumbnail 64 to 1024 px, a target's edge 28 to 2576 px and its tokens 1 to 4,784. The tier's two numbers are
+    named constants in settings.py (external facts, not tunables). settings_version stays 1 (proposal: no settings
+    file other than the committed one exists to tell apart).
+  - libtool/images/: errors.py (`ImageError` with the three upload codes of §4.12 used so far), sniff.py and decode.py
+    (the module names proposed under "Open for proposal"). `_correct_orientation` is copied from V2's
+    core/image_processing.py at v2-final under its header (R-25), changed to turn the image in place.
+  - Build findings (probed in a scratch script with warnings as errors, then in the tests): neither pillow 13.0.0 nor
+    pillow-heif 1.8.1 warned; no format decodes pixel data in `Image.open` (load spies on JPEG, MPO, PNG, WEBP, HEIF,
+    APNG and animated WEBP); `formats=["JPEG"]` opens an MPO; pillow-heif's plugin accepts a file by its major brand
+    alone (heic, heix, heim, heis, hevc, hevx, hevm, hevs, mif1, msf1), so the sniff also requires an HEVC brand and
+    refuses an AVIF file under mif1; pillow-heif applies irot and imir while decoding and resets the EXIF orientation
+    to 1 (the original kept in its info), so `exif_transpose` cannot turn a HEIF twice; given EXIF bytes with
+    orientation 6, its encoder writes an irot and keeps the EXIF tag, the iPhone-like sample the test uses; a 16-bit
+    grey PNG opens as I;16, which `convert("RGB")` clips to white above 255, so the decoder keeps the high byte, as
+    Pillow does for 16-bit colour; Pillow warns above 89,478,485 pixels and raises DecompressionBombError above twice
+    that.
+  - The eval photos, read only (counts only, R-10): all 48 have the major brand heic (33 also list tmap, the HDR
+    tone-map brand) and open with pillow-heif as one RGB frame at the size `sips` reports, with no orientation; each
+    carries EXIF, XMP and an ICC profile, which the decoder drops.
+  - Tests: test_image_sniff.py (18 cases) and test_image_decode.py (50) for AC-2; test_settings.py gains 14 for AC-3,
+    its earlier cases unchanged (the helper now appends a valid `[images]` table). Each guard was checked by a
+    mutation in a scratch copy outside the repository: dropping the pixel check, the frame check, the orientation, the
+    16-bit scaling, the alpha flattening, the info clearing or the HEVC-brand rule, or turning a HEIF twice, fails 1 to
+    7 cases each; opening with every format instead of the sniffed one fails none (each admitted signature has one
+    Pillow opener), so that guard stays untested.
+  - Deviation: a 16-bit grey PNG's transparent key colour is dropped, not flattened (after the scaling it would match
+    other pixels); a rare case, and the eval set holds no PNG.
+  - R-12 (reported at the round's end, never a stop): code and config 265, tests 450, docs 202; round 1 917
+    counted lines, the full count, with the lockfile excluded and no verbatim V2 port; the spec round estimated 635.
+- Current-truth updates (item 10): §4.2, §4.3 (images), §4.4 (steps 1 and 3 built), §4.14 (the image matrix), §4.15
+  (pillow and pillow-heif installed).
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §4.2; §4.3; §4.4; §4.14; §4.15; §4.16; D-28; §6 row S-09; §9 S-09
+  (corrected; STATUS round 1). This file: this entry.
+- Dismissed:
+  - dismissed: rewording §4.4 step 4's "assert both" to the spec's "explicit checks, never `assert`" now — round 2
+    builds the sizing and writes that step's current truth.
+- Size at the end: CLAUDE_V3.md 125,010 bytes, over the 125 KB warning (the lint warns; the next kickoff compacts,
+  owner, 2026-10-31); CLAUDE.md 19,598 bytes and 124 lines.
+
+## [I-47 CLOSED] 2026-10-31 — Lint item 4 checks the STATUS of each new record
+
+Row at closing:
+| I-47 | debt | L | Lint item 4 now fails any Done spec left in §9 (S-08; owner, 2026-10-30), so its STATUS checks (a filled Merged line, a Not verified line, at most 15 lines) run only on a doc set that already fails, and a STATUS archived to HISTORY with "Merged: —" would pass unseen; checking each `[S-xx RECORD]` added since the base would keep that guard | S-09's build (owner, 2026-10-30): item 4 also checks each `[S-xx RECORD]` added since the base, with a test that fails first on the r10 lint | — |
+
+Answer (owner, 2026-10-30; fixed in S-09 round 2): item 4 also checks the STATUS of each `[S-xx RECORD]` added since
+the base (a filled Merged line, a Not verified line, no "pending merge" or "not started", at most 15 counted lines);
+records already at the base are not checked again (tools/check_docs.py: `record_status_blocks` and
+`check_status_block`; `main` reads the base once for items 4 and 5). The tests (backend/tests/unit/test_check_docs.py,
+synthetic doc sets in a temporary folder): a new record with "Merged: —", without a Not verified line or with 16
+counted lines fails item 4; a complete new record of 15 counted lines passes; a bad record already at the base is not
+checked again; the repository's `[S-08 RECORD]`, read from the working tree, raises no item-4 finding. Run first on
+the r12 lint (unchanged since r10): 3 failed and 8 passed, each failure printing "r2 · 2 IDs defined · 0 failures · 1
+warnings → PASS"; after the fix, 11 passed. On a scratch copy of the real docs with the base at 63e88be and the S-08
+record's Merged line set to "—", the lint printed "FAIL [item 4] [S-08 RECORD] STATUS: the Merged: value is missing
+or starts with '—'"; it runs under the system Python 3.9.6 as well.
+
+## [DOC r13] 2026-10-31 — S-09 build, round 2 of 3: owner answers M1–M4; sizing, encoding, the eval-photo check, I-47
+
+- Kickoff (CLAUDE.md §5 items 0, 9 and 12): branch v3-step-09-image-pipeline at d6f3ab4 (round 1's commit), equal to
+  its origin branch, clean, docs at r12; `git fetch`: `origin/v3` still 63e88be, so no merged step to record and nothing
+  to archive; round 1's Draft PR is #25 (`git ls-remote` gives `refs/pull/25/head` = d6f3ab4). S-09 stays In progress.
+- Round 1's Later evidence: CI green on both jobs on the Draft PR (owner, 2026-10-31); appended to S-09's STATUS.
+- Owner answers to the round-1 report (owner, 2026-10-31), in substance:
+  - M1: round 1's 917 lines are reported and accepted; three rounds kept.
+  - M2: D-28 gains a revisit trigger: pillow-heif maintenance stops, or an advisory applies to its bundled libheif.
+  - M3: CLAUDE_V3.md's size warning stays until S-09 merges: no compaction at the round 2 or round 3 kickoff; the
+    kickoff after the merge archives S-09's spec and STATUS (item 9), which clears it. The size issue proposed in the
+    round-1 report (numbered 48 there) is not added.
+  - M4: accepted as proposed: the module names `errors`, `sniff` and `decode`; `settings_version` 1; the strict settings
+    bounds; the 16-bit grey PNG transparent-key drop. The issue proposed as number 49 (Python warnings into the log
+    through `logging.captureWarnings`) goes into S-38's outline instead of a new issue.
+  - Working rule (owner, 2026-10-31; R-12 as worded at r10): this round runs to its end; it never stops, splits, moves
+    work, archives or compacts because of R-12's line count or CLAUDE_V3.md's size; the size warning stays a warning
+    and is handled at the kickoff after S-09 merges.
+- Corrected in place (not Done; CLAUDE.md §5 item 7): D-28's Revisit trigger (M2); the S-38 outline (M4).
+- Build round 2 (S-09 STATUS):
+  - libtool/images/sizing.py: Claude's reference implementation (`count_image_tokens`, `resized_size`), re-read on the
+    vision-coordinates page on 2026-10-31 and identical to the code `[DOC r11]` ran; its inner `fits` lifted to module
+    level; no default limits. libtool/images/normalize.py: `normalize_image(data, role, settings)` decodes, sizes the
+    image to its slot's own target (`slot_target`), resizing with LANCZOS only when the rule shrinks it, encodes JPEG at
+    `jpeg_quality`, makes the thumbnail from the normalized image and checks its output explicitly (the target by the
+    same `fits`, never enlarged, the thumbnail's edge, base64 ≤ 10,000,000 bytes, RGB, no metadata segment), a breach
+    raising the new `ImageInvariantError` (errors.py). V2's `_resize_to_max_edge` (now the thumbnail) and
+    `_encode_base64_jpeg` are copied under the module's header (R-25) with their changes listed; `Image.LANCZOS` is
+    written `Image.Resampling.LANCZOS`, the name Pillow 13's type hints declare (the old one still runs, untyped).
+  - Verified 2026-10-31 07:02 UTC (pages read raw): https://platform.claude.com/docs/en/build-with-claude/vision.md :
+    8000 x 8000 px per image; 10 MB per image base64-encoded on the Claude API (counted here as 10,000,000 bytes); 128
+    MB per request; over 20 images in a request bring a stricter per-image limit (3,000 px keeps under it); the tier
+    table (high-resolution: Claude 4.7 and later models, 2,576 px and 4,784 tokens) and its sizes.
+    https://platform.claude.com/docs/en/build-with-claude/vision-coordinates.md : the reference implementation, whose
+    comments say the live API resolves an exact .5 tie of the short edge toward the even neighbour.
+  - Finding: the vision page's table lists 2000 x 1500 → 1269 x 952 on the standard tier, where the reference
+    implementation gives 1270 x 952 (1270 / (4/3) = 952.5, a tie rounded to the even 952); both cost 1,564 tokens and fit
+    the limits, so Claude resizes neither; the tests follow the reference and also check that 1269 x 952 fits.
+  - AC-7, `.venv/bin/python -X warn_default_encoding -m evals.image_check` on the Mac (read only; sizes and counts only,
+    R-10): the 48 eval photos, 15 title_page, 15 cover and 18 abstract_page, each decode at the size sips reports, keep
+    their portrait orientation and leave whole as 1449 x 2576 at 4,784 tokens; JPEG 276,544 to 1,222,671 bytes (base64
+    at most 1,630,228); thumbnails 270 x 480; 246 to 1,207 ms per photo (role means 703 to 788 ms); exit 0; 37 s in all;
+    `git status` lists nothing under eval/ before or after. No test or CI step reads eval/ (a grep of backend/tests and
+    .github finds none; pytest collects only tests/).
+  - AC-10: see `[I-47 CLOSED]`.
+  - Tests: test_image_sizing.py (22 cases), test_image_normalize.py (13) and test_check_docs.py (6 new); 300 pass. Each
+    guard was checked by a mutation in a scratch copy outside the repository: dropping the resize, the thumbnail, a
+    slot's own target, the configured quality, the edge check's 28-pixel padding, the target check, the base64 check,
+    the RGB check or the metadata check, or truncating or rounding half up the short edge, fails 1 to 7 cases each. The
+    first pass let truncation through (every documented size is exact or an even-floored tie), so a case derived by
+    hand was added: 1000 x 600 at a 500 px edge → 476 x 286 (476 = 17 x 28; 285.6 rounds to 286).
+  - tools/check_docs.py is 531 lines (501 before this round), above R-31's warning line of about 400 since S-08; raised
+    in the report (R-07), not added as an issue.
+  - R-12 (reported at the round's end, never a stop): code 438, tests 274, docs 151; round 2 863 counted
+    lines, the full count, with no lockfile change and no verbatim V2 port; the spec round estimated 545.
+- Corrected in place (not Done; CLAUDE.md §5 item 7), besides the kickoff's: the S-09 spec's pipeline item 3 (M4) and
+  Open for proposal (decided by M4 and Q5); S-09's STATUS (rounds 1 and 2); §4.4 step 4's "assert both" → "check both",
+  as `[DOC r12]` left it for this round.
+- Current-truth updates (item 10): §4.2, §4.3 (images), §4.4 (steps 4 and 6 built, without the crop and the storage),
+  §4.14 (the sizing and pipeline tests, the eval-photo check, the lint's tests).
+- State changes: I-47 closed (`[I-47 CLOSED]`); D-28's Revisit trigger (M2); S-09 stays In progress (round 2 of 3).
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §4.2; §4.3; §4.4; §4.14; D-28; §6 outline S-38; §7 I-47 (closed);
+  §9 S-09 (corrected; STATUS round 2). This file: `[I-47 CLOSED]` and this entry.
+- Dismissed:
+  - dismissed: adding the eval-photo check's command to CLAUDE.md §7 now — the spec's Touches put §7 in round 3, when
+    the check gains the crop and the contact sheet.
+- Size at the end: CLAUDE_V3.md 126,210 bytes, over the 125 KB warning (kept until S-09 merges: M3); CLAUDE.md
+  19,598 bytes and 124 lines.
+
+## [DOC r14] 2026-10-31 — S-09 build, round 3 of 3: owner answers P1–P2; the crop, the timeout, the contact sheet
+
+- Kickoff (CLAUDE.md §5 items 0, 9 and 12): branch v3-step-09-image-pipeline at 58704ac (round 2's commit), equal to
+  its origin branch and to `refs/pull/25/head`, clean, docs at r13; `git fetch`: `origin/v3` still 63e88be, so no merged
+  step to record and nothing to archive or compact (M3 of `[DOC r13]`). S-09 stays In progress until its STATUS.
+- Round 2's Later evidence: CI green on both jobs on PR #25 (owner, 2026-10-31); appended to S-09's STATUS.
+- Owner answers to the round-2 report (owner, 2026-10-31), in substance:
+  - P1: round 2's 863 lines are reported and accepted; round 3 stays as planned.
+  - P2: repository tooling (tools/) is exempt from the 400-line module rule: tools/check_docs.py stays one
+    standard-library script that runs on any Python 3.9 or later outside the venv; the exemption is written where the
+    rule lives (R-31 and AC-11), so later steps do not flag it again.
+  - Working rule (owner, 2026-10-31; R-12 as worded at r10): the round runs to its end and never stops, splits, moves
+    work, archives or compacts because of R-12's count or CLAUDE_V3.md's size; the size warning is handled at the
+    kickoff after S-09 merges.
+- Corrected in place: R-31 (CLAUDE.md; P2); the S-09 spec's AC-11 (P2; not Done, CLAUDE.md §5 item 7).
+- Build round 3 (S-09 STATUS, now In review for all three rounds):
+  - The page crop, libtool/images/crop.py (`decide_crop`; D-33 as proposed; Pillow only, Q2 (a)): a grey copy whose long
+    edge is 384 px, smoothed (radius 1); Sobel edges of at least `min_edge_contrast` levels, widened by a pixel; each
+    side scanned in from the photo's border for the first line holding one unbroken edge (gaps of up to 3 analysis
+    pixels bridged) over `min_edge_length` of the photo, on maps widened 2 pixels across the edge so a page tilted by
+    about a degree still fits; then `min_area`/`max_area`, `min_aspect`/`max_aspect`, the box widened by `margin`, and
+    no edge on more than `max_outside_edges` of the area outside the box. Otherwise the photo stays whole with a
+    reason: crop off, no page edge (the sides named), page tilted (the best of the turns from 1 to 10 degrees, which
+    only names the reason), page area or aspect out of bounds, content outside the page. All nine values are the new
+    required `[images.crop]` table (enabled, 0.03, 10, 0.5, 0.15, 0.92, 0.5, 1.0, 0.002; †); the analysis size, smoothing,
+    border band, wander and gap are the method's fixed parts, named in the module (S-16 may measure them).
+  - Build findings: Pillow's 3x3 filters leave the outermost pixel ring unfiltered, which reads as an edge, so a 2-pixel
+    band is cleared; summed coverage let aligned text margins pass as edges, so an edge must be unbroken; at the
+    analysis scale, gaps between dense lines close up, so on a page that fills the frame a dense block of evenly spaced
+    lines can read as the page and the box then keeps that printed block and its margin (never cutting a line: any edge
+    outside the box keeps the photo whole); synthetic test pages showed it, none of the 48 eval photos did. The widened
+    edge bands put the box about five analysis pixels beyond the page on each side, plus the margin.
+  - The decode timeout, libtool/images/normalize.py (`normalize_image_async`): `normalize_image` in a worker thread
+    (`asyncio.to_thread`) under `asyncio.wait_for(decode_timeout_s)`, the new required setting (20.0 s†); past it,
+    IMAGE_DECODE_TIMEOUT and one WARNING record from the logger libtool.images.normalize with role, source bytes and
+    the timeout (stdlib logging; S-38 formats it); the thread runs on. `normalize_decoded` now does the crop, sizing and
+    encoding after decoding, so the eval check reuses the decoded photo; the result records the crop decision.
+  - Tests: test_image_crop.py (22 cases: AC-5's dark page and shadowed white page cropped with their margin; the tilted
+    page, facing pages, a full-frame page, aligned lines, text at the edge, no page, a wide page and one nearly filling
+    the frame kept whole with their reasons; no box cuts drawn text; the decision repeats; crop off), test_image_timeout.py
+    (2: a stuck decode ends as IMAGE_DECODE_TIMEOUT in 0.2 s with one log record while the event loop keeps ticking;
+    normal work returns), test_image_normalize.py (2 new: the crop box is what gets sized; crop off sizes the whole
+    photo; its sizing tests now run with the crop off), test_settings.py (6 new refusals); 332 pass. Each round-3 guard
+    was checked by a mutation in a scratch copy: dropping the content-outside, area, aspect or tilt check, the margin,
+    the switch, the crop box in the pipeline, the timeout or its log record fails 1 to 4 cases each; replacing the
+    unbroken-edge rule with a plain count first failed none, so the aligned-lines case was added and now fails it.
+  - AC-7 and AC-9, `.venv/bin/python -X warn_default_encoding -m evals.image_check` on the Mac (counts, sizes and reasons
+    only, R-10): 48 of 48 within every check, exit 0, 42 s; 2 cropped (item05's abstract page to 4536 x 7413, sent as
+    1508 x 2464 at 4,752 tokens; item12's title page to 3201 x 4747, sent as 1568 x 2326 at 4,704 tokens), 46 whole: no
+    page edge 33, content outside the page 12, page tilted 1. By role: title_page 1 cropped, 3 content outside, 11 no
+    edge; cover 5 content outside, 10 no edge; abstract_page 1 cropped, 4 content outside, 12 no edge, 1 tilted. The
+    crop's analysis took 16 to 43 ms a photo. The contact sheet is eval/local/contact_sheet.html with its 144 images
+    in eval/local/contact_sheet/ and the table in eval/local/photos.csv (28 MB in all); `git check-ignore` matches all
+    three (.gitignore's new `eval/local/` line); `git ls-files eval/local` lists nothing; `git status` shows nothing
+    under eval/. The two crops, looked at as small previews: each keeps the whole page and trims the background.
+  - R-12 (reported at the round's end, never a stop): code and config 503, tests 324, docs 127; round 3 954 counted
+    lines, the full count; the spec round estimated 530. With rounds 1 and 2: 917, 863 and 954 (2,734).
+- Current-truth updates (item 10): §4.2, §4.3 (images), §4.4 (the timeout and the crop built), §4.14; CLAUDE.md §7 (the
+  eval-photo check and contact sheet command).
+- State changes: S-09 In progress → In review (rounds 1 to 3; header Now S-09 (In review)). D-33 stays Proposed: the
+  owner decides it after looking at the contact sheet, before the merge.
+- IDs changed: CLAUDE.md header, R-31, §7. CLAUDE_V3: header; §4.2; §4.3; §4.4; §4.14; §6 row S-09; §9 S-09 (AC-11;
+  STATUS, In review). This file: this entry.
+- Dismissed:
+  - dismissed: tightening the box by the widened bands' five analysis pixels — it is what lets a slightly tilted page
+    fit; the owner sees the result on the contact sheet (D-33).
+- Size at the end: CLAUDE_V3.md 127,280 bytes, over the 125 KB warning (kept until S-09 merges: M3 of `[DOC r13]`);
+  CLAUDE.md 19,912 bytes and 126 lines.
+
+## [DOC r15] 2026-10-31 — S-09 build, round 4 (a follow-up round before the merge): the owner's review; the per-side crop
+
+- Kickoff (CLAUDE.md §5 items 0, 9 and 12): branch v3-step-09-image-pipeline at 53e0f5e (round 3's commit), equal to
+  its origin branch and to `refs/pull/25/head`, clean, docs at r14; `git fetch`: `origin/v3` still 63e88be, so no merged
+  step to record and nothing to archive or compact. S-09 In review → In progress for round 4 (header and §6).
+- Round 3's Later evidence: CI green on both jobs on PR #25 (owner, 2026-10-31); appended to S-09's STATUS.
+- Owner answers to the round-3 report (owner, 2026-10-31), in substance:
+  - Round 3's 954 lines are reported and accepted. The concurrent-upload cap proposed in that report is left for S-20's
+    spec round (no outline change now).
+  - The contact-sheet review: the crop is "very good and precise" where it applies; the sizes, JPEG quality and
+    thumbnails are fine. Observation: on real photos of an open thesis or book usually only the outer page edges are
+    clear; the edges on the binding side are not, because the cover and page are lifted there. That is why the
+    four-side rule cropped 2 of 48 photos.
+  - Decision: a per-side crop. Each side is cropped on its own when a straight page edge is clear on that side and
+    nothing printed lies beyond it; a side without a clear edge is left uncropped (the photo's own border). It must work
+    whichever side the binding is on (Arabic theses bind on the right, English on the left). Pillow only (Q2 (a) of
+    `[DOC r11]`, recorded in `[DOC r12]`); it never cuts print; a photo with no clear side stays whole as now. D-33
+    stays Proposed until the owner views the new contact sheet, before the merge.
+  - Working rule (owner, 2026-10-31; R-12 as worded at r10): the round runs to its end and never stops, splits, moves
+    work, archives or compacts because of R-12's count or CLAUDE_V3.md's size; the size warning is handled at the
+    kickoff after S-09 merges.
+- Corrected in place (S-09 not Done, CLAUDE.md §5 item 7): the Decision output line (D-33 after round 4's contact
+  sheet); the Goal (four rounds); Result per image (each side cropped or why not); the Page crop item (the per-side
+  rule); the D-33 item (rounds 3 and 4); the Rounds item (round 4); AC-5 (the per-side cases); AC-7 (sides, reasons,
+  counts per number of sides, the comparison with round 3); AC-9 (cropped sides drawn); Touches (round 4).
+- Build round 4 (S-09 STATUS, now In review for all four rounds):
+  - The per-side crop, libtool/images/crop.py (`decide_crop`; D-33 as proposed, with the decision above; Pillow only):
+    round 3's edge finding stays (the 384 px grey copy, Sobel edges of at least `min_edge_contrast`, on each side the
+    outermost unbroken straight edge over `min_edge_length`, scanned in from the border). Each side is then decided on
+    its own: no edge → kept, "no clear edge"; its cut line (the edge widened by `margin`, a share of the page's width or
+    height as found, the photo's border standing in for a side without an edge) too near the border to check what
+    lies beyond → kept, "edge at the photo's border"; edges on more than `max_edges_beyond` of the strip the cut removes
+    (short of the 2-pixel band next to its line that round 3's box check also left out) → kept, "content beyond the
+    edge"; otherwise cut. A kept side stays at the photo's border. With no side cut the photo stays whole: "page
+    tilted" when no side shows a straight edge and the tilt probe matches, else "no side to crop". Each side's outcome
+    (`SideDecision`: reason, the edge found, the share beyond, a detail) is in the result; `CropDecision.cropped` names
+    the sides cut. "Beyond it" is read as beyond the edge's margin, the strip the cut removes, as round 3 checked the
+    area outside the box with its margin: print inside the margin is kept, never cut.
+  - Settings: `[images.crop]` keeps enabled, margin, min_edge_contrast and min_edge_length; `max_outside_edges` is
+    renamed `max_edges_beyond` (0.002†, now a share of each side's strip); min_area, max_area, min_aspect, max_aspect
+    and their ordering check are removed (a box that keeps the photo's border on a side has no page-like area or
+    aspect to check); each key keeps its bound and has a refusal test; a removed key is refused as unknown.
+  - Tests: test_image_crop.py rewritten, 53 cases over 16 scenes: each side's outcome and reason; the dark page and the
+    shadowed white page cut on four sides with their margin; an open book bound on the right (outer edge and top cut),
+    its mirror bound on the left, three clear sides, one clear side; dense lines flush right ending 10 px from the
+    lifted binding (their ends read as an edge, the binding beyond it keeps the side); facing pages; a 9-degree tilt
+    (whole, "page tilted"); no page; round 3's cases with their changes (facing pages: top and bottom cut, the facing
+    page's print beyond the gutter, the right edge too near the border; the 6-degree tilted page: top and bottom cut,
+    its corners inside the margin; the full-frame page: top and bottom cut to its first and last lines; text at the
+    edge: three sides cut; the wide page: top and bottom; the aligned lines and the page nearly filling the frame stay
+    whole); no box cuts drawn text; the decision repeats; a mirrored photo gets the mirrored decision; crop off.
+    test_settings.py: 5 crop refusals in place of the 2 ordering ones; test_image_normalize.py: the result records the
+    four sides cut. 365 pass. Mutations in a scratch copy, each run against the crop and pipeline tests: ignoring the
+    beyond check, dropping the border check, the margin or the tilt probe, ignoring the switch, a count in place of the
+    unbroken edge, requiring all four sides (round 3's rule), cutting kept sides at their lines, swapping the left and
+    right strips, and the pipeline ignoring the box fail 1 to 16 cases each; measuring beyond on the vertical edges
+    only fails none (no scene has content beyond an edge that shows horizontal edges alone).
+  - AC-7 and AC-9, `.venv/bin/python -X warn_default_encoding -m evals.image_check` on the Mac (counts, sizes and reasons
+    only, R-10): 48 of 48 within every check, exit 0, 40 s. Cut on at least one side: 27 (one side 24, two sides 3);
+    whole 21 (no side to crop). Sides cut: top 22, bottom 7, left 1, right 0. Sides kept: edge at the photo's border
+    61, no clear edge 52, content beyond the edge 49 (9 of them with a share under 0.01). By role: title_page 9 whole,
+    5 on one side, 1 on two; cover 6, 8, 1; abstract_page 6, 11, 1. Round 3 cut 2 photos and kept 46 whole; its two
+    crops are now item05's abstract page cut at the bottom (sent 1495 x 2464 at 4,752 tokens; round 3 1508 x 2464, its
+    other sides already at the border) and item12's title page cut at the top and bottom (1573 x 2324 at 4,731; round
+    3 1568 x 2326). The contact sheet in eval/local/ is regenerated (144 images, 29 MB): each cut side a thick red
+    line, the box a thin red frame, an edge with content beyond it an orange line, each side's outcome in its table;
+    `git check-ignore` matches it (.gitignore:29); `git ls-files eval/local` lists nothing; `git status` shows nothing
+    under eval/. The 30 cut edges were looked at in the sent JPEGs, as bands along each cut side: background and the
+    page or cover edge only; no print is cut.
+  - Calibration, counts only (the scratch copy of the 48 analysis images): at `max_edges_beyond` 0.005, 31 photos and
+    35 sides cut; at 0.01, 33 and 39; 0.002, round 3's value, is kept for the owner's D-33 answer.
+  - R-12 (reported at the round's end, never a stop): code and config 345, tests 250, docs 185; round 4 780 counted
+    lines, the full count. With rounds 1 to 3: 917, 863, 954 and 780 (3,514).
+- Current-truth updates (item 10): §4.3 (images row), §4.4 (step 4; the crop built per side).
+- State changes: S-09 In review → In progress → In review (rounds 1 to 4; header Now S-09 (In review)). D-33 stays
+  Proposed until the owner views round 4's contact sheet, before the merge.
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §4.3; §4.4; §6 row S-09; §9 S-09 (Decision output, Goal, Result per
+  image, Page crop, D-33 item, Rounds, AC-5, AC-7, AC-9, Touches; STATUS, In review). This file: this entry.
+- Dismissed:
+  - dismissed: a kept-area or minimum-trim bound in place of round 3's area bounds — every cut edge spans half the
+    photo and is checked for content beyond, which keeps cuts away from print; the owner judges the result on the
+    contact sheet (D-33).
+- Size at the end: CLAUDE_V3.md 128,712 bytes, over the 125 KB warning (kept until S-09 merges); CLAUDE.md 19,912 bytes
+  and 126 lines.
+
+## [DOC r16] 2026-10-31 — S-09 build, round 5 (the last crop round, before the merge): the verified-edge rule
+
+- Kickoff (CLAUDE.md §5 items 0, 9 and 12): branch v3-step-09-image-pipeline at 7a4c005 (round 4's commit), equal to
+  its origin branch and to `refs/pull/25/head`, clean, docs at r15; `git fetch`: `origin/v3` still 63e88be, so no merged
+  step to record and nothing to archive or compact. S-09 In review → In progress for round 5 (header and §6).
+- Round 4's Later evidence: CI green on both jobs on PR #25 (owner, 2026-10-31); appended to S-09's STATUS. Round 4's
+  780 lines are reported and accepted.
+- Owner answers to the round-4 report (owner, 2026-10-31), in substance:
+  - The review of round 4's contact sheet: the edge finding is right; the sides marked "content beyond" (orange) are
+    correct page edges that should be cut; sides "at the photo's border" with a clear edge (for example item06/inner)
+    should be cut too. The "nothing beyond" test is what blocks them: beyond a real page edge there is almost always
+    something (the cover board, the table, a shadow, the facing page).
+  - Decision: replace "is the strip beyond the edge empty?" with "is this a real page edge?". A side is cut when its
+    straight edge separates a page-like region inside (the page's own paper: light, low texture, just inside the edge)
+    from a region outside that differs from it (darker, coloured or textured: cover, table, shadow, background),
+    whatever lies further out. A line whose two sides are both page-like (a printed rule, a text line, a white facing
+    page across the gutter) is not a page edge and is never cut. This applies to sides at the photo's border too, when
+    such an edge is found. Never cut print; a side without a verified edge keeps the photo's border; a photo with no
+    verified side stays whole. Pillow only (Q2 (a) of `[DOC r11]`).
+  - D-33 stays Proposed until the owner views round 5's contact sheet; after this round the owner decides D-33 whatever
+    the result, and any further crop work waits for S-04 and S-37 to show that the crop helps extraction.
+  - Correction to the round-4 prompt: it cited "N2" for Pillow-only; the source is Q2 (a) of `[DOC r11]` (as `[DOC r15]`
+    already recorded).
+  - Working rule (owner, 2026-10-31; R-12 as worded at r10): the round runs to its end and never stops, splits, moves
+    work, archives or compacts because of R-12's count or CLAUDE_V3.md's size; the size warning is handled at the
+    kickoff after S-09 merges.
+- Corrected in place (S-09 not Done, CLAUDE.md §5 item 7): the Decision output line (D-33 after round 5's contact
+  sheet); the Goal (five rounds); the Page crop item (the verified-edge rule in the owner's words; its "stronger method"
+  clause moved into the D-33 item as "any further crop work waits for S-04 and S-37"); the D-33 item (rounds 3 to 5;
+  the owner decides whatever the result); the Rounds item (round 5); AC-5 (round 5's cases); AC-7 (compared with
+  round 4); AC-9 (each side's outcome drawn; every cut edge looked at); Touches (round 5, tests/unit/crop_scenes.py).
+- Build round 5 (S-09 STATUS, now In review for all five rounds):
+  - The verified-edge rule, libtool/images/crop.py (`decide_crop`; D-33 as proposed, with the decision above; Pillow
+    only): round 3's edge finding stays (the 384 px copy, now RGB with its grey from it; Sobel edges of at least
+    `min_edge_contrast`; unbroken straight edges over `min_edge_length`). Each side now lists its straight edges from
+    the border inward, each a band of consecutive lines whose outer line lies in the photo's outer quarter (followed to
+    its end), and measures 6 analysis pixels just outside and just inside it along the outer line's run: the median
+    grey level, the median colour (red and blue each minus green) and the share of edge pixels (texture). The page's
+    own surface is the median of the photo's middle third: at least `min_paper_light` light, the page is paper,
+    otherwise a cover's board. Per edge, in order: texture outside over `max_outside_texture` → stop ("texture beyond
+    the edge": it may be print); the two sides within `min_light_step` and `min_colour_step` → stop ("same surface on
+    both sides": a printed rule, a line of print, a white facing page); the inside the page's own surface (plain, at
+    most `max_inside_texture`; on paper at most `paper_tolerance` darker than the middle third; on a board closer to
+    it than the outside is) → on paper the outside must be darker by `min_light_step` or more coloured by
+    `min_colour_step`, else stop ("page-like surface beyond": a facing page or a white surface, never cut); then the
+    cut, at the edge widened by `margin` of the photo's width or height, or, when that reaches the border, stop ("edge
+    at the photo's border"); otherwise an outside like the page stops ("page-like surface beyond"), and anything else
+    (a board's rim, a book block, a strip of table) lets the scan go on to the next edge. No edge left → "no verified
+    page edge"; none at all → "no clear edge". Each side records its outcome, the deciding edge and both bands
+    (`SideDecision.inside`, `.outside`).
+  - Settings `[images.crop]`: enabled, margin, min_edge_contrast and min_edge_length kept; added, each with its bound
+    and a refusal test: min_light_step 15, min_colour_step 8, max_inside_texture 0.35, max_outside_texture 0.45,
+    min_paper_light 120, paper_tolerance 45 (†); removed (flagged): max_edges_beyond (round 4's strip test, replaced),
+    refused now as an unknown key; changed (flagged): the margin is a share of the photo's width or height, no longer
+    of the page as found, so each side is decided alone (3% of the photo is about 3% to 3.5% of these pages).
+  - Design findings on the eval photos (measured in a scratch copy, counts and levels only): lines of print inside a
+    page show steps of up to 13 grey levels across them, real edges against light tables 16 to 25; a band of dense
+    print reads darker by 15 to 21 levels, so the inside must be plain; on the English theses (bound on the left) the
+    facing page beyond the binding reads lighter and no more coloured than the page, while tables, boards and shadows
+    beyond a page read darker or more coloured; covers' boards read 40 to 75 levels lighter than their middle just
+    inside their top edge (glare), so a board is matched by being closer to the middle than the outside is; going on
+    past a verified edge too near the border reached the lower edge of a page's print block on one photo (its footer
+    would have been cut), so a verified edge ends the scan; edges are looked for only in the outer quarter.
+  - Tests: test_image_crop.py (84 cases over 25 scenes, the scenes moved to the new tests/unit/crop_scenes.py so each
+    file stays under 400 lines): each side's outcome and reason, the deciding edge and its bands; round 4's 16 scenes,
+    changes explained (the 6-degree tilted page's corner and the aligned bars show as texture beyond, the full-frame
+    page's first and last lines have paper on both sides, so none is cut now; the facing pages' gutter lies beyond the
+    outer quarter); new: a page on its own cover board (the board's edge passed over, the page's cut), on a wooden
+    table, 70 px from the photo's border, a cover above a strip of table and the floor (cut at the board), a book cover
+    with a large picture (whole: its middle reads as the cover's surface), printed rules in a page and a white facing
+    page across the gutter (never cut), a steep shadow inside an edge (read as the edge: cut, the shadow kept) and a
+    gentle deep one (no verified page edge); no box cuts drawn text; the decision repeats; a mirrored photo gets the
+    mirrored decision; crop off. test_settings.py: 6 refusals for the new keys, round 4's key refused. 401 pass.
+    Mutations in a scratch copy, each run against the crop and pipeline tests: ignoring the texture, same-surface or
+    page-beyond stop, the inside's plainness, the paper or board check, paper's darker-or-coloured outside, going on
+    past edges, passing over an edge at the border, the margin, the tilt probe, the switch, the unbroken-edge rule,
+    the outer-quarter limit, the pipeline's box, and swapping inside and outside fail 1 to 45 cases each (16 of 16).
+  - AC-7 and AC-9, `.venv/bin/python -X warn_default_encoding -m evals.image_check` on the Mac (counts, sizes and reasons
+    only, R-10): 48 of 48 within every check, exit 0, 43 s. Cut: 43 photos (one side 15, two 23, three 5), 76 sides
+    (top 40, bottom 31, right 4, left 1); whole: 5 (no side to crop). Sides kept: no clear edge 54, edge at the photo's
+    border 24, page-like surface beyond 16, same surface on both sides 9, texture beyond the edge 7, no verified page
+    edge 6. By role: title_page 3 whole, 3 on one side, 8 on two, 1 on three; cover 2, 3, 8, 2; abstract_page 0, 9, 7,
+    2. Against round 4 (27 cut on 30 sides, 21 whole): every side round 4 cut is still cut, 46 more. The contact sheet
+    in eval/local/ is regenerated: each cut side a thick red line, the box a thin red frame, the edge that kept each
+    other side an orange line, each side's outcome and measures in its table; photos.csv adds each side's outcome and
+    measures; `git check-ignore` matches it (.gitignore:29); `git ls-files eval/local` lists nothing; `git status`
+    shows nothing under eval/. All 76 cut edges were looked at in the sent JPEGs, as a band along each cut side, by
+    photo and side: background (table, shelf, shadow, a hand, a board's rim or a book block) and the page or cover
+    edge only; no print is cut (printed header lines show inside four strips, below the page's edge, kept).
+  - R-12 (reported at the round's end, never a stop): code and config 416, tests 629 (the new crop_scenes.py
+    whole; moving round 4's scenes into it, verbatim but for their names, is about 240 of them), docs 219; round 5
+    1,264 counted lines, the full count. With rounds 1 to 4: 917, 863, 954, 780 and 1,264 (4,778).
+- Current-truth updates (item 10): §4.2 (tests/unit/crop_scenes.py), §4.3 (images row), §4.4 (the crop built at
+  verified page edges).
+- State changes: S-09 In review → In progress → In review (rounds 1 to 5; header Now S-09 (In review)). D-33 stays
+  Proposed until the owner views round 5's contact sheet; the owner decides it then, whatever the result.
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §4.2; §4.3; §4.4; §6 row S-09; §9 S-09 (Decision output, Goal,
+  Page crop, D-33 item, Rounds, AC-5, AC-7, AC-9, Touches; STATUS, In review). This file: this entry.
+- Dismissed:
+  - dismissed: texture alone as a difference beyond a paper edge (the decision's "textured") — print shows as texture,
+    so a textured outside counts only when it is also darker or more coloured, and over `max_outside_texture` it stops
+    the scan; flagged for the owner's D-33 answer.
+  - dismissed: cutting a verified edge whose margin reaches the photo's border by shrinking the margin there — the
+    margin stays one † value; such sides are reported as "edge at the photo's border" (24).
+- Size at the end: CLAUDE_V3.md 130,417 bytes, over the 125 KB warning (kept until S-09 merges); CLAUDE.md 19,912 bytes
+  and 126 lines.

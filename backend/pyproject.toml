@@ -4,7 +4,7 @@ name = "libtool"
 version = "0.1.0"
 description = "Library Tool V3 backend"
 requires-python = "==3.14.*"
-dependencies = ["pydantic==2.14.1"]
+dependencies = ["pillow==13.0.0", "pillow-heif==1.8.1", "pydantic==2.14.1"]
 
 [dependency-groups]
 dev = ["mypy==2.4.0", "pytest==9.1.1", "ruff==0.17.1"]
@@ -16,8 +16,8 @@ package = false
 # The framework interpreter only (D-24): never a uv-managed or downloaded Python.
 python-preference = "only-system"
 python-downloads = "never"
-# Version rule (owner, 2026-10-29): nothing uploaded in the 7 days before the S-07 install.
-exclude-newer = "2026-10-22T12:46:00Z"
+# Version rule (owner, 2026-10-29): nothing uploaded in the 7 days before the latest install (S-09, 2026-10-31).
+exclude-newer = "2026-10-24T06:15:00Z"
 
 [tool.ruff]
 target-version = "py314"

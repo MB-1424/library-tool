@@ -2,9 +2,10 @@
 """Doc lint for the V3 doc set: CLAUDE.md, CLAUDE_V3.md and CLAUDE_V3_HISTORY.md.
 
 The seven checks are specified in the S-02 spec ("Doc lint"; archived in CLAUDE_V3_HISTORY.md as [S-02 RECORD]), with
-item 6 as amended in S-36, item 7's warning line raised to 125 KB in S-07 (owner, 2026-10-29), and in S-08 item 5's
-bootstrap skip removed (an unreadable base fails, I-45) and item 4 tightened to no Done spec in §9 (owner, 2026-10-30);
-the item numbers in the output match that list.
+item 6 as amended in S-36, item 7's warning line raised to 125 KB in S-07 (owner, 2026-10-29), in S-08 item 5's
+bootstrap skip removed (an unreadable base fails, I-45) and item 4 tightened to no Done spec in §9 (owner, 2026-10-30),
+and in S-09 item 4 extended to the STATUS of each [S-xx RECORD] added since the base (I-47); the item numbers in the
+output match that list.
 Standard library only, any python3 >= 3.9. The docs are read from the current directory.
 
 Usage:
@@ -303,9 +304,44 @@ def field_text(block: List[str], label: str) -> Optional[str]:
     return None
 
 
-def check_status(texts: Dict[str, str], defs: Definitions, report: Report) -> None:
+def record_status_blocks(history: str) -> Dict[str, Optional[List[str]]]:
+    """Each `[S-xx RECORD]` in HISTORY with its STATUS block, or None when the record holds no STATUS."""
+    records: Dict[str, List[str]] = {}
+    current: Optional[str] = None
+    for _, line in outside_code(history.splitlines()):
+        if line.startswith("## "):
+            match = S_RECORD_RE.match(line)
+            current = match.group(1) if match else None
+            if current:
+                records[current] = []
+        elif current:
+            records[current].append(line)
+    return {doc_id: status_block(lines) for doc_id, lines in records.items()}
+
+
+def check_status_block(label: str, block: Optional[List[str]], report: Report) -> None:
+    """A STATUS of a Done step: a filled Merged line, a Not verified line and at most 15 counted lines."""
+    if block is None:
+        report.fail(4, f"{label} is Done but has no STATUS")
+        return
+    merged, result = field_text(block, "Merged:"), field_text(block, "Result:")
+    if merged is None or not merged or merged.startswith("—"):
+        report.fail(4, f"{label} STATUS: the Merged: value is missing or starts with '—'")
+    if field_text(block, "Not verified:") is None:
+        report.fail(4, f"{label} STATUS has no 'Not verified:' line")
+    for field, value in (("Merged:", merged), ("Result:", result)):
+        if value and re.search(r"(?i)pending merge|not started", value):
+            report.fail(4, f"{label} STATUS: its {field} line says 'pending merge' or 'not started'")
+    if counted_lines(block) > 15:
+        report.fail(4, f"{label} STATUS has {counted_lines(block)} counted lines (maximum 15)")
+
+
+def check_status(texts: Dict[str, str], defs: Definitions, report: Report,
+                 base_texts: Optional[Dict[str, str]]) -> None:
     """Item 4: §9 holds no Done spec, since CLAUDE.md §5 item 9 archives it at the kickoff that sets the step Done
-    (owner, 2026-10-30); a Done spec found there is also checked for a complete, short STATUS."""
+    (owner, 2026-10-30); a Done spec found there, and the STATUS of each `[S-xx RECORD]` added since the base (I-47),
+    is checked for a complete, short STATUS. Records already at the base are not checked again; without a readable base
+    (item 5 fails) no record counts as new."""
     plan_lines = texts[PLAN].splitlines()
     plan = sections(plan_lines)
     numbers = [number for number, _ in plan.get("§9", [])]
@@ -323,20 +359,12 @@ def check_status(texts: Dict[str, str], defs: Definitions, report: Report) -> No
     if done:
         report.fail(4, f"§9 holds the Done spec of {', '.join(done)}; archive it at the kickoff (CLAUDE.md §5 item 9)")
     for doc_id in done:
-        block = status_block(specs[doc_id])
-        if block is None:
-            report.fail(4, f"{doc_id} is Done but its spec has no STATUS")
-            continue
-        merged, result = field_text(block, "Merged:"), field_text(block, "Result:")
-        if merged is None or not merged or merged.startswith("—"):
-            report.fail(4, f"{doc_id} STATUS: the Merged: value is missing or starts with '—'")
-        if field_text(block, "Not verified:") is None:
-            report.fail(4, f"{doc_id} STATUS has no 'Not verified:' line")
-        for label, value in (("Merged:", merged), ("Result:", result)):
-            if value and re.search(r"(?i)pending merge|not started", value):
-                report.fail(4, f"{doc_id} STATUS: its {label} line says 'pending merge' or 'not started'")
-        if counted_lines(block) > 15:
-            report.fail(4, f"{doc_id} STATUS has {counted_lines(block)} counted lines (maximum 15)")
+        check_status_block(doc_id, status_block(specs[doc_id]), report)
+    if base_texts is not None:
+        at_base = record_status_blocks(base_texts[HISTORY])
+        for doc_id, block in record_status_blocks(texts[HISTORY]).items():
+            if doc_id not in at_base:
+                check_status_block(f"[{doc_id} RECORD]", block, report)
 
 
 def load_base(args: argparse.Namespace, report: Report) -> Optional[Dict[str, str]]:
@@ -380,9 +408,9 @@ def load_base(args: argparse.Namespace, report: Report) -> Optional[Dict[str, st
         return None
 
 
-def check_base(texts: Dict[str, str], defs: Definitions, args: argparse.Namespace, report: Report) -> None:
+def check_base(texts: Dict[str, str], defs: Definitions, base_texts: Optional[Dict[str, str]],
+               report: Report) -> None:
     """Item 5: HISTORY only grows, no defined ID disappears, and any doc change raises the revision."""
-    base_texts = load_base(args, report)
     if base_texts is None:
         return
     if revision(base_texts[RULES]) is None:
@@ -478,11 +506,13 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 1
     texts = {doc: Path(doc).read_text(encoding="utf-8") for doc in DOCS}
     defs = parse_definitions(texts)
+    # Read once: item 4 compares the records with the base's, and item 5 compares the whole docs.
+    base_texts = load_base(args, report)
     check_revision(texts, report)
     check_ids(texts, defs, report)
     check_states(texts, defs, report)
-    check_status(texts, defs, report)
-    check_base(texts, defs, args, report)
+    check_status(texts, defs, report, base_texts)
+    check_base(texts, defs, base_texts, report)
     check_patterns(texts, report)
     check_budgets(texts, report)
 

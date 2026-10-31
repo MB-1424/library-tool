@@ -1,6 +1,7 @@
 """The doc lint's items 4 and 5 on tiny synthetic doc sets in a temporary folder, never the repo's docs. I-45: item 5
 fails, naming what it could not read, when the base ref or a base doc is unreadable. Item 4 fails when §9 still holds a
-Done spec, since CLAUDE.md §5 item 9 archives it at the kickoff that sets the step Done (owner, 2026-10-30)."""
+Done spec, since CLAUDE.md §5 item 9 archives it at the kickoff that sets the step Done (owner, 2026-10-30). I-47: item
+4 also checks the STATUS of each `[S-xx RECORD]` added since the base, so an archived STATUS cannot skip the checks."""
 
 import importlib.util
 from pathlib import Path
@@ -132,3 +133,67 @@ def test_an_archived_done_spec_passes_item_4(
     code, out = _run(tmp_path, monkeypatch, capsys, "--base-dir", str(base), docs=docs)
     assert code == 0, out
     assert "FAIL" not in out
+
+
+def _archived_since_base(record: str) -> tuple[dict[str, str], dict[str, str]]:
+    """The base (r1) still holds S-01's spec in §9; the docs (r2) hold `record` as a new `[S-01 RECORD]` instead."""
+    docs = _with_done_step(archived=True)
+    docs[RULES] = docs[RULES].replace("r1", "r2")
+    docs[PLAN] = docs[PLAN].replace("revision: r1", "revision: r2")
+    record_entry = "\n## [S-01 RECORD] 2026-01-01 — archived\n\n" + record
+    docs[HISTORY] = DOCS[HISTORY] + record_entry + "\n## [DOC r2] 2026-01-02 — x\n"
+    return _with_done_step(archived=False), docs
+
+
+EXTRA_LINES = "".join(f"Evidence {n}: synthetic\n" for n in range(11))  # DONE_SPEC's 4 counted lines + 11 = 15
+BAD_RECORDS = {
+    "Merged: —": DONE_SPEC.replace("Merged: PR #1 · abc1234 · 2026-01-01", "Merged: —"),
+    "no Not verified line": DONE_SPEC.replace("Not verified: none\n", ""),
+    "16 counted lines": DONE_SPEC + EXTRA_LINES + "Evidence 11: synthetic\n",
+}
+
+
+@pytest.mark.parametrize("name", list(BAD_RECORDS))
+def test_a_new_record_with_an_incomplete_status_fails_item_4(
+    name: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    base_docs, docs = _archived_since_base(BAD_RECORDS[name])
+    base = _write(tmp_path / "base", docs=base_docs)
+    code, out = _run(tmp_path, monkeypatch, capsys, "--base-dir", str(base), docs=docs)
+    assert code == 1, out
+    assert "FAIL [item 4] [S-01 RECORD]" in out
+
+
+def test_a_new_record_with_a_complete_status_of_15_lines_passes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    base_docs, docs = _archived_since_base(DONE_SPEC + EXTRA_LINES)
+    base = _write(tmp_path / "base", docs=base_docs)
+    code, out = _run(tmp_path, monkeypatch, capsys, "--base-dir", str(base), docs=docs)
+    assert code == 0, out
+    assert "FAIL" not in out
+
+
+def test_a_record_already_in_the_base_is_not_checked_again(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    docs = _archived_since_base(BAD_RECORDS["Merged: —"])[1]
+    base = _write(tmp_path / "base", docs=docs)
+    code, out = _run(tmp_path, monkeypatch, capsys, "--base-dir", str(base), docs=docs)
+    assert code == 0, out
+    assert "FAIL" not in out
+
+
+def test_the_repositorys_s_08_record_passes_item_4(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # The real record, read from the working tree (no git history: the Windows job's checkout is shallow), checked as a
+    # new record in the synthetic doc set; it cites IDs this set does not define, so only item 4 is asserted.
+    history = (REPO / HISTORY).read_text(encoding="utf-8")
+    start = history.index("## [S-08 RECORD]")
+    record = history[history.index("\n", start) + 1 : history.index("\n## ", start)]
+    base_docs, docs = _archived_since_base(record)
+    base = _write(tmp_path / "base", docs=base_docs)
+    out = _run(tmp_path, monkeypatch, capsys, "--base-dir", str(base), docs=docs)[1]
+    assert "Merged: PR #24" in record
+    assert "[item 4]" not in out

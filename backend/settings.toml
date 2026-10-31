@@ -1,2 +1,41 @@
 # Library Tool V3 backend settings (R-23): committed and versioned. Secrets never go here (R-11).
 settings_version = 1
+
+# Image normalization (S-09; CLAUDE_V3.md 4.4). The values are the plan's starting points (†), to be re-measured.
+[images]
+# The most pixels accepted (64 MP), counted from the file header before any pixel data is decoded.
+max_pixels = 64_000_000
+# The normalized JPEG's quality and its thumbnail's long edge in pixels.
+jpeg_quality = 90
+thumbnail_long_edge_px = 480
+# Seconds the whole normalization may take in its worker thread before IMAGE_DECODE_TIMEOUT (20 s); the thread runs on.
+decode_timeout_s = 20.0
+
+# One target per slot (D-33): the edge limit in pixels and the visual tokens, ceil(w/28) x ceil(h/28), each at or below
+# Claude's high-resolution tier of 2576 px and 4,784 tokens, so Claude never resizes an image.
+[images.title_page]
+max_edge_px = 2576
+max_visual_tokens = 4784
+
+[images.cover]
+max_edge_px = 2576
+max_visual_tokens = 4784
+
+[images.abstract_page]
+max_edge_px = 2576
+max_visual_tokens = 4784
+
+# The page crop (D-33, per side, verified edges; Pillow only): a side is cut only at a straight edge with the page's own
+# surface just inside and a different surface just outside (on paper: darker or more coloured), whatever lies further
+# out; a line with the same surface on both sides, texture beyond it or a page-like surface beyond it is never cut.
+[images.crop]
+enabled = true
+margin = 0.03             # added beyond each cut edge, as a share of the photo's width or height
+min_edge_contrast = 10    # grey levels across a page edge, after smoothing
+min_edge_length = 0.5     # share of the photo's height (vertical edges) or width (horizontal) an edge must span
+min_light_step = 15       # grey levels by which the medians on the two sides of an edge must differ ...
+min_colour_step = 8       # ... or their colour (red and blue each minus green); on paper, how much more coloured
+max_inside_texture = 0.35 # share of the band just inside an edge that may show edges (the page's own surface is plain)
+max_outside_texture = 0.45 # above this share of edges just outside an edge, it may be print: the scan stops there
+min_paper_light = 120     # the page's surface (the plain middle third) at least this light is paper, else a cover board
+paper_tolerance = 45      # on paper, how many grey levels darker than its surface the band inside an edge may be
