@@ -3236,3 +3236,89 @@ Later evidence (r11, 2026-10-30): CI green on round 2 (owner, 2026-10-30, PR #24
     builds the sizing and writes that step's current truth.
 - Size at the end: CLAUDE_V3.md 125,010 bytes, over the 125 KB warning (the lint warns; the next kickoff compacts,
   owner, 2026-10-31); CLAUDE.md 19,598 bytes and 124 lines.
+
+## [I-47 CLOSED] 2026-10-31 — Lint item 4 checks the STATUS of each new record
+
+Row at closing:
+| I-47 | debt | L | Lint item 4 now fails any Done spec left in §9 (S-08; owner, 2026-10-30), so its STATUS checks (a filled Merged line, a Not verified line, at most 15 lines) run only on a doc set that already fails, and a STATUS archived to HISTORY with "Merged: —" would pass unseen; checking each `[S-xx RECORD]` added since the base would keep that guard | S-09's build (owner, 2026-10-30): item 4 also checks each `[S-xx RECORD]` added since the base, with a test that fails first on the r10 lint | — |
+
+Answer (owner, 2026-10-30; fixed in S-09 round 2): item 4 also checks the STATUS of each `[S-xx RECORD]` added since
+the base (a filled Merged line, a Not verified line, no "pending merge" or "not started", at most 15 counted lines);
+records already at the base are not checked again (tools/check_docs.py: `record_status_blocks` and
+`check_status_block`; `main` reads the base once for items 4 and 5). The tests (backend/tests/unit/test_check_docs.py,
+synthetic doc sets in a temporary folder): a new record with "Merged: —", without a Not verified line or with 16
+counted lines fails item 4; a complete new record of 15 counted lines passes; a bad record already at the base is not
+checked again; the repository's `[S-08 RECORD]`, read from the working tree, raises no item-4 finding. Run first on
+the r12 lint (unchanged since r10): 3 failed and 8 passed, each failure printing "r2 · 2 IDs defined · 0 failures · 1
+warnings → PASS"; after the fix, 11 passed. On a scratch copy of the real docs with the base at 63e88be and the S-08
+record's Merged line set to "—", the lint printed "FAIL [item 4] [S-08 RECORD] STATUS: the Merged: value is missing
+or starts with '—'"; it runs under the system Python 3.9.6 as well.
+
+## [DOC r13] 2026-10-31 — S-09 build, round 2 of 3: owner answers M1–M4; sizing, encoding, the eval-photo check, I-47
+
+- Kickoff (CLAUDE.md §5 items 0, 9 and 12): branch v3-step-09-image-pipeline at d6f3ab4 (round 1's commit), equal to
+  its origin branch, clean, docs at r12; `git fetch`: `origin/v3` still 63e88be, so no merged step to record and nothing
+  to archive; round 1's Draft PR is #25 (`git ls-remote` gives `refs/pull/25/head` = d6f3ab4). S-09 stays In progress.
+- Round 1's Later evidence: CI green on both jobs on the Draft PR (owner, 2026-10-31); appended to S-09's STATUS.
+- Owner answers to the round-1 report (owner, 2026-10-31), in substance:
+  - M1: round 1's 917 lines are reported and accepted; three rounds kept.
+  - M2: D-28 gains a revisit trigger: pillow-heif maintenance stops, or an advisory applies to its bundled libheif.
+  - M3: CLAUDE_V3.md's size warning stays until S-09 merges: no compaction at the round 2 or round 3 kickoff; the
+    kickoff after the merge archives S-09's spec and STATUS (item 9), which clears it. The size issue proposed in the
+    round-1 report (numbered 48 there) is not added.
+  - M4: accepted as proposed: the module names `errors`, `sniff` and `decode`; `settings_version` 1; the strict settings
+    bounds; the 16-bit grey PNG transparent-key drop. The issue proposed as number 49 (Python warnings into the log
+    through `logging.captureWarnings`) goes into S-38's outline instead of a new issue.
+  - Working rule (owner, 2026-10-31; R-12 as worded at r10): this round runs to its end; it never stops, splits, moves
+    work, archives or compacts because of R-12's line count or CLAUDE_V3.md's size; the size warning stays a warning
+    and is handled at the kickoff after S-09 merges.
+- Corrected in place (not Done; CLAUDE.md §5 item 7): D-28's Revisit trigger (M2); the S-38 outline (M4).
+- Build round 2 (S-09 STATUS):
+  - libtool/images/sizing.py: Claude's reference implementation (`count_image_tokens`, `resized_size`), re-read on the
+    vision-coordinates page on 2026-10-31 and identical to the code `[DOC r11]` ran; its inner `fits` lifted to module
+    level; no default limits. libtool/images/normalize.py: `normalize_image(data, role, settings)` decodes, sizes the
+    image to its slot's own target (`slot_target`), resizing with LANCZOS only when the rule shrinks it, encodes JPEG at
+    `jpeg_quality`, makes the thumbnail from the normalized image and checks its output explicitly (the target by the
+    same `fits`, never enlarged, the thumbnail's edge, base64 ≤ 10,000,000 bytes, RGB, no metadata segment), a breach
+    raising the new `ImageInvariantError` (errors.py). V2's `_resize_to_max_edge` (now the thumbnail) and
+    `_encode_base64_jpeg` are copied under the module's header (R-25) with their changes listed; `Image.LANCZOS` is
+    written `Image.Resampling.LANCZOS`, the name Pillow 13's type hints declare (the old one still runs, untyped).
+  - Verified 2026-10-31 07:02 UTC (pages read raw): https://platform.claude.com/docs/en/build-with-claude/vision.md :
+    8000 x 8000 px per image; 10 MB per image base64-encoded on the Claude API (counted here as 10,000,000 bytes); 128
+    MB per request; over 20 images in a request bring a stricter per-image limit (3,000 px keeps under it); the tier
+    table (high-resolution: Claude 4.7 and later models, 2,576 px and 4,784 tokens) and its sizes.
+    https://platform.claude.com/docs/en/build-with-claude/vision-coordinates.md : the reference implementation, whose
+    comments say the live API resolves an exact .5 tie of the short edge toward the even neighbour.
+  - Finding: the vision page's table lists 2000 x 1500 → 1269 x 952 on the standard tier, where the reference
+    implementation gives 1270 x 952 (1270 / (4/3) = 952.5, a tie rounded to the even 952); both cost 1,564 tokens and fit
+    the limits, so Claude resizes neither; the tests follow the reference and also check that 1269 x 952 fits.
+  - AC-7, `.venv/bin/python -X warn_default_encoding -m evals.image_check` on the Mac (read only; sizes and counts only,
+    R-10): the 48 eval photos, 15 title_page, 15 cover and 18 abstract_page, each decode at the size sips reports, keep
+    their portrait orientation and leave whole as 1449 x 2576 at 4,784 tokens; JPEG 276,544 to 1,222,671 bytes (base64
+    at most 1,630,228); thumbnails 270 x 480; 246 to 1,207 ms per photo (role means 703 to 788 ms); exit 0; 37 s in all;
+    `git status` lists nothing under eval/ before or after. No test or CI step reads eval/ (a grep of backend/tests and
+    .github finds none; pytest collects only tests/).
+  - AC-10: see `[I-47 CLOSED]`.
+  - Tests: test_image_sizing.py (22 cases), test_image_normalize.py (13) and test_check_docs.py (6 new); 300 pass. Each
+    guard was checked by a mutation in a scratch copy outside the repository: dropping the resize, the thumbnail, a
+    slot's own target, the configured quality, the edge check's 28-pixel padding, the target check, the base64 check,
+    the RGB check or the metadata check, or truncating or rounding half up the short edge, fails 1 to 7 cases each. The
+    first pass let truncation through (every documented size is exact or an even-floored tie), so a case derived by
+    hand was added: 1000 x 600 at a 500 px edge → 476 x 286 (476 = 17 x 28; 285.6 rounds to 286).
+  - tools/check_docs.py is 531 lines (501 before this round), above R-31's warning line of about 400 since S-08; raised
+    in the report (R-07), not added as an issue.
+  - R-12 (reported at the round's end, never a stop): code 438, tests 274, docs 151; round 2 863 counted
+    lines, the full count, with no lockfile change and no verbatim V2 port; the spec round estimated 545.
+- Corrected in place (not Done; CLAUDE.md §5 item 7), besides the kickoff's: the S-09 spec's pipeline item 3 (M4) and
+  Open for proposal (decided by M4 and Q5); S-09's STATUS (rounds 1 and 2); §4.4 step 4's "assert both" → "check both",
+  as `[DOC r12]` left it for this round.
+- Current-truth updates (item 10): §4.2, §4.3 (images), §4.4 (steps 4 and 6 built, without the crop and the storage),
+  §4.14 (the sizing and pipeline tests, the eval-photo check, the lint's tests).
+- State changes: I-47 closed (`[I-47 CLOSED]`); D-28's Revisit trigger (M2); S-09 stays In progress (round 2 of 3).
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §4.2; §4.3; §4.4; §4.14; D-28; §6 outline S-38; §7 I-47 (closed);
+  §9 S-09 (corrected; STATUS round 2). This file: `[I-47 CLOSED]` and this entry.
+- Dismissed:
+  - dismissed: adding the eval-photo check's command to CLAUDE.md §7 now — the spec's Touches put §7 in round 3, when
+    the check gains the crop and the contact sheet.
+- Size at the end: CLAUDE_V3.md 126,210 bytes, over the 125 KB warning (kept until S-09 merges: M3); CLAUDE.md
+  19,598 bytes and 124 lines.

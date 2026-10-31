@@ -16,3 +16,7 @@ class ImageError(Exception):
         self.code = code
         self.detail = detail
         super().__init__(f"{code}: {detail}")
+
+
+class ImageInvariantError(Exception):
+    """A normalized image broke a limit the pipeline guarantees (4.4): a bug, so INTERNAL (4.12), not an ImageError."""
