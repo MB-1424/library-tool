@@ -24,3 +24,6 @@ backend/.tools/
 backend/.env
 .mypy_cache/
 .ruff_cache/
+
+# The D-33 contact sheet and per-photo table (S-09): derivatives of the real eval photos, local only (R-10)
+eval/local/

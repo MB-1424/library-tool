@@ -10,9 +10,9 @@ import re
 import tomllib
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError, field_validator
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError, field_validator, model_validator
 
 # Environment variable -> setting. Only these names are read; backend/.env.example lists the same names (tested).
 ENV_NAMES: Mapping[str, str] = {"PROVIDER_API_KEY": "provider_api_key"}
@@ -53,6 +53,30 @@ class SlotTarget(BaseModel):
     max_visual_tokens: int = Field(ge=1, le=CLAUDE_MAX_VISUAL_TOKENS)
 
 
+class CropSettings(BaseModel):
+    """The page crop (D-33): its switch, margin, and the thresholds and bounds outside which the photo stays whole."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
+
+    enabled: bool
+    margin: float = Field(ge=0, le=0.2)
+    min_edge_contrast: int = Field(ge=1, le=255)
+    min_edge_length: float = Field(gt=0, le=1)
+    min_area: float = Field(gt=0, le=1)
+    max_area: float = Field(gt=0, le=1)
+    min_aspect: float = Field(gt=0, le=10)
+    max_aspect: float = Field(gt=0, le=10)
+    max_outside_edges: float = Field(ge=0, le=1)
+
+    @model_validator(mode="after")
+    def _bounds_are_ordered(self) -> Self:
+        if self.min_area >= self.max_area:
+            raise ValueError("min_area must be below max_area")
+        if self.min_aspect >= self.max_aspect:
+            raise ValueError("min_aspect must be below max_aspect")
+        return self
+
+
 class ImageSettings(BaseModel):
     """The [images] table (S-09; CLAUDE_V3.md 4.4): every image parameter is required; none has a code default."""
 
@@ -62,9 +86,11 @@ class ImageSettings(BaseModel):
     max_pixels: int = Field(ge=1_000_000, le=PILLOW_WARNING_PIXELS)
     jpeg_quality: int = Field(ge=1, le=95)
     thumbnail_long_edge_px: int = Field(ge=64, le=1024)
+    decode_timeout_s: float = Field(gt=0, le=120)
     title_page: SlotTarget
     cover: SlotTarget
     abstract_page: SlotTarget
+    crop: CropSettings
 
 
 class Settings(BaseModel):

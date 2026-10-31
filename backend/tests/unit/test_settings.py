@@ -28,6 +28,7 @@ IMAGES = """
 max_pixels = 64_000_000
 jpeg_quality = 90
 thumbnail_long_edge_px = 480
+decode_timeout_s = 20.0
 [images.title_page]
 max_edge_px = 2576
 max_visual_tokens = 4784
@@ -37,6 +38,16 @@ max_visual_tokens = 4784
 [images.abstract_page]
 max_edge_px = 2576
 max_visual_tokens = 4784
+[images.crop]
+enabled = true
+margin = 0.03
+min_edge_contrast = 10
+min_edge_length = 0.5
+min_area = 0.15
+max_area = 0.92
+min_aspect = 0.5
+max_aspect = 1.0
+max_outside_edges = 0.002
 """
 
 
@@ -62,6 +73,13 @@ def test_committed_settings_file_loads() -> None:
     # One setting per slot (D-33), all three starting at Claude's tier (Q3 of [DOC r11]).
     for slot in (images.title_page, images.cover, images.abstract_page):
         assert slot == SlotTarget(max_edge_px=2576, max_visual_tokens=4784)
+    assert images.decode_timeout_s == 20.0
+    assert (images.crop.enabled, images.crop.margin, images.crop.min_area, images.crop.max_aspect) == (
+        True,
+        0.03,
+        0.15,
+        1.0,
+    )
 
 
 def test_max_pixels_bound_is_pillows_warning_line() -> None:
@@ -104,6 +122,16 @@ def test_max_pixels_bound_is_pillows_warning_line() -> None:
         ("[images]\n", "[images]\ncolour = 1\n", "images.colour: Extra inputs are not permitted"),
         ("[images.cover]\nmax_edge_px = 2576\nmax_visual_tokens = 4784\n", "", "images.cover: Field required"),
         (IMAGES, "", "images: Field required"),
+        (
+            "decode_timeout_s = 20.0",
+            "decode_timeout_s = 0.0",
+            "images.decode_timeout_s: Input should be greater than 0",
+        ),
+        ("margin = 0.03", "margin = 0.5", "images.crop.margin: Input should be less than or equal to 0.2"),
+        ("enabled = true", "enabled = 'yes'", "images.crop.enabled: Input should be a valid boolean"),
+        ("min_area = 0.15", "min_area = 0.95", "images.crop: Value error, min_area must be below max_area"),
+        ("min_aspect = 0.5", "min_aspect = 1.5", "images.crop: Value error, min_aspect must be below max_aspect"),
+        ("[images.crop]\n", "[images.crop]\nborder = 2\n", "images.crop.border: Extra inputs are not permitted"),
     ],
     ids=[
         "edge above the tier",
@@ -119,6 +147,12 @@ def test_max_pixels_bound_is_pillows_warning_line() -> None:
         "unknown key",
         "missing slot",
         "missing table",
+        "timeout of zero",
+        "margin too wide",
+        "switch as text",
+        "area bounds reversed",
+        "aspect bounds reversed",
+        "unknown crop key",
     ],
 )
 def test_image_settings_refusals_name_the_setting(tmp_path: Path, old: str, new: str, expected: str) -> None:

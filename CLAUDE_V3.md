@@ -1,6 +1,6 @@
 # CLAUDE_V3.md — Library Tool V3 · Plan of record
 
-Doc set revision: r13 · 2026-10-31 · Now: S-09 (In progress) · Next: S-04
+Doc set revision: r14 · 2026-10-31 · Now: S-09 (In review) · Next: S-04
 Rules: CLAUDE.md (auto-loaded) · Full records: CLAUDE_V3_HISTORY.md · Frozen: CLAUDE_V2.md, CLAUDE_V1.md
 
 ## §0 How to use this file
@@ -261,7 +261,9 @@ Built in S-08: libtool/{records, auth, domain, extraction}/ and evals/, V2's pur
 (`[S-05 FINDINGS]` part B), in tests/unit/test_{duplicates, export_csv, abstract_metric, passwords, language,
 validators}.py. Built in S-09 round 1: libtool/images/{errors, sniff, decode}.py and settings.toml's `[images]` table,
 with tests/unit/test_image_{sniff, decode}.py; round 2: libtool/images/{sizing, normalize}.py and the eval-photo check
-evals/image_check.py, with tests/unit/test_image_{sizing, normalize}.py.
+evals/image_check.py, with tests/unit/test_image_{sizing, normalize}.py; round 3: libtool/images/crop.py, the timeout
+in normalize.py and evals/contact_sheet.py, with tests/unit/test_image_{crop, timeout}.py; the check writes only the
+gitignored eval/local/.
 
 4.3 Backend modules.
 
@@ -271,7 +273,7 @@ evals/image_check.py, with tests/unit/test_image_{sizing, normalize}.py.
 | api | HTTP shape, session dependency, idempotency headers, error envelope | hold business logic or call the provider |
 | extraction | one item: calls, validators, title composition, result; built in S-08: §2's language rule (`derive_language`) and metadata validation (`validate_metadata`) | know HTTP or the database (the eval imports it, R-22) |
 | provider | one Messages API call → typed outcome; usage and request ids; retry policy; dated price table | interpret domain meaning |
-| images | sniff → decode → orient → normalize → thumbnail → store; limits; built in S-09: `sniff_format` and `decode_image` (pixel limit, orientation, 8-bit RGB, no metadata), `normalize_image` (Claude's size per slot, JPEG, thumbnail) | trust file extensions or MIME types |
+| images | sniff → decode → orient → normalize → thumbnail → store; limits; built in S-09: `sniff_format` and `decode_image` (pixel limit, orientation, 8-bit RGB, no metadata), `normalize_image` (Claude's size per slot, JPEG, thumbnail), `decide_crop` (the page crop), `normalize_image_async` (the decode timeout) | trust file extensions or MIME types |
 | jobs | job states, claiming, heartbeat, deadlines, cancel, restart recovery, retention purge | call the provider outside the worker |
 | records | save, edit with revisions, search, duplicates, CSV export, correction telemetry; built in S-08: duplicates and the CSV export, pure | change `extracted_json` after creation |
 | auth | accounts, sessions, CSRF, throttling, password hashing; built in S-08: password hashing (`passwords`) | expose password hashes |
@@ -309,6 +311,12 @@ with a per-library export stays possible.
   `thumbnail_long_edge_px` (480†), from the normalized image; and checks its output explicitly (the target, never
   enlarged, the thumbnail's edge, base64 ≤ 10,000,000 bytes, RGB, no metadata), a breach being a bug
   (ImageInvariantError, INTERNAL). All 48 eval photos leave as 1449×2576 at 4,784 visual tokens (`[DOC r13]`).
+  Built in S-09 round 3, step 1's timeout and step 4's crop: `normalize_image_async` runs the work in a worker thread
+  under `decode_timeout_s` (20 s†) and ends with IMAGE_DECODE_TIMEOUT and one log record (the thread runs on);
+  `decide_crop` (libtool/images/crop.py, Pillow only) crops to the page, widened by `margin` (3%†), only with an
+  unbroken, straight edge on every side, a page-like area and aspect, and no edge outside the box; otherwise the photo
+  stays whole with its reason (no page edge, page tilted, area or aspect out of bounds, content outside the page); its
+  bounds are `[images.crop]` (†). On the 48 eval photos: 2 cropped, 46 whole (`[DOC r14]`).
 - Calls per item (D-13), run concurrently:
   - Metadata call: the title page first and the cover after it when given (§2's order), each preceded by a text label
     naming its role. Schema MetadataV1: title_main, title_subtitle, title_parallel, author, supervisor, year, college,
@@ -550,8 +558,9 @@ committed client differs.
 4.14 Testing and CI (D-27).
 - Backend unit tests (pytest): ported V2 pure tests; an image matrix (HEIC named .jpg, truncated JPEG, CMYK, RGBA PNG,
   MPO, EXIF orientations 1–8, 48 MP, animated GIF rejected; built in S-09: tests/unit/test_image_{sniff, decode, sizing,
-  normalize}.py; the eval-photo check is the Mac-only script evals/image_check.py, never run by pytest or CI; the doc
-  lint's own tests in tests/unit/test_check_docs.py); validators and flags; title composition; the outcome
+  normalize, crop, timeout}.py; the eval-photo check is the Mac-only script evals/image_check.py, which writes the D-33
+  contact sheet to the gitignored eval/local/ and is never run by pytest or CI; the doc lint's own tests in
+  tests/unit/test_check_docs.py); validators and flags; title composition; the outcome
   classifier on recorded response JSON (end_turn, max_tokens, a refusal with stop_details, a thinking block before the
   text, a parse failure, empty); retry and deadline tables; pricing; scorers; migrations (a V2-shaped fixture upgraded;
   re-run is a no-op; backup created); instance lock; sessions, CSRF, throttling.
@@ -703,7 +712,7 @@ depend on S-15, and S-24 once S-06 and IT have answered (D-26), may start; front
 | 6 | S-06 | Library, network and IT fact-finding | owner | P0 | Planned | — | — | — |
 | 7 | S-07 | Backend foundation: package, settings, CI | build | P1 | Done | S-05 | v3-step-07-backend-foundation | PR #23 · 10d4388 · 2026-10-29 |
 | 8 | S-08 | Port the pure V2 core with its tests | build | P1 | Done | S-07 | v3-step-08-port-core | PR #24 · 63e88be · 2026-10-30 |
-| 9 | S-09 | Image pipeline with fault matrix; HEIC decoder decision | build | P1 | In progress | S-08 | v3-step-09-image-pipeline | — |
+| 9 | S-09 | Image pipeline with fault matrix; HEIC decoder decision | build | P1 | In review | S-08 | v3-step-09-image-pipeline | — |
 | 10 | S-10 | Provider adapter: request contract, outcomes, retries, deadlines, pricing | build | P1 | Proposed | S-07, S-38 | v3-step-10-provider-adapter | — |
 | 11 | S-11 | Extraction service: schemas, draft prompts, validators, title composition, live smoke | build | P1 | Proposed | S-09, S-10, I-04 | v3-step-11-extraction-service | — |
 | 12 | S-12 | Eval harness, ds@v2 ground truth, V2 baseline re-scored | build | P1 | Proposed | S-11, I-05 | v3-step-12-eval-harness | — |
@@ -1047,7 +1056,7 @@ Acceptance criteria:
 - AC-10 [unit] (round 2) I-47: the new tests fail on the r10 lint (output recorded), then pass: a record new since the
   base with "Merged: —", no Not verified line or 16 counted lines fails item 4; one already in the base is not
   re-checked; the repository's `[S-08 RECORD]` passes.
-- AC-11 [static] (each round) ruff, format and mypy clean, no blanket ignore; modules ≤ 400 lines; pytest with
+- AC-11 [static] (each round) ruff, format and mypy clean, no blanket ignore; modules ≤ 400 lines (tools/ exempt, R-31); pytest with
   `-X warn_default_encoding` green; the round's R-12 count; `git status --short` only Touches; doc lint PASS.
 Evidence to show: the AC commands with output; installed vs locked versions; the per-photo table; the contact sheet's
   path (its content never in git or a doc, R-10).
@@ -1065,22 +1074,23 @@ Touches (expected): round 1: backend/pyproject.toml, backend/uv.lock, backend/li
   .gitignore (`eval/local/`), CLAUDE.md §7; each round: CLAUDE.md header, CLAUDE_V3.md (STATUS; §4.2 to §4.4, §4.14,
   §4.15 current truth), CLAUDE_V3_HISTORY.md. Must not touch: the §4.2 V2 runtime files, venv/, eval/ (read only, but
   for the gitignored `eval/local/`), data/, backend/.env, .github/, .claude/settings.json.
-STATUS · written 2026-10-31 on v3-step-09-image-pipeline · round 2 of 3, In progress
+STATUS · written 2026-10-31 on v3-step-09-image-pipeline · rounds 1 to 3, In review
 Merged: —
-Result: an upload becomes a metadata-free JPEG sized per slot by Claude's rule, read unresized, with a thumbnail, or a
-  typed refusal; the 48 eval photos all leave as 1449×2576 at 4,784 tokens; lint item 4 checks new records (I-47).
-Evidence: - [static] AC-1 (round 1) the pins and lock of `[DOC r12]` · [unit] AC-2, AC-3 (round 1); AC-4 the 22 sizing
-  and 13 pipeline cases; AC-10 the 6 record cases, 3 of them failing on the r12 lint ("→ PASS"), then all passing ·
-  [integration] AC-7 `-m evals.image_check` on the Mac: 48 of 48 within every check, exit 0; [static] no test or CI
-  step reads eval/ · [static] AC-11 ruff, format and mypy clean, doc lint PASS, R-12: 863 lines (estimate 545) ·
-  `.venv/bin/python -X warn_default_encoding -m pytest` → 300 passed
-Not verified: CI on round 2 (the owner reports both jobs green); the open-as-sniffed-only guard by a test (no sample
-  tells it apart); upright on the real photos beyond size and orientation (round 3's contact sheet shows them)
-Deviations from spec: AC-11's 400-line module rule misses tools/check_docs.py, 531 lines (501 before; I-47 adds 30)
-Scope proof: `git status --short` → round 2's Touches and the three docs; the V2 runtime, venv/, eval/ (read only),
-  data/, .github/ and backend/.env untouched
-Current-truth updates: §4.2, §4.3, §4.4, §4.14     Rules/decisions: D-28's trigger (M2)     Follow-ups: closed I-47
+Result: an upload becomes an upright, metadata-free JPEG Claude reads unresized, cropped to the page only when sure,
+  with a thumbnail, or a typed refusal; D-33 stays Proposed: the owner decides it from the contact sheet, before merging.
+Evidence: - [static] AC-1 pins and lock (round 1) · [unit] AC-2 68 cases, AC-3 (round 1); AC-4 35, AC-10 6, 3 failing
+  first on the r12 lint (round 2); AC-5 22 crop cases, AC-6 the timeout in 0.2 s with one log record (round 3) ·
+  [integration] AC-7 `-m evals.image_check`: 48 of 48 within every check; with the crop 2 cropped, 46 whole (33 no page
+  edge, 12 content outside, 1 tilted) · [static] AC-9 eval/local/ ignored, no file tracked; AC-11 clean, doc lint PASS;
+  R-12 917, 863, 954 · [manual] AC-8 CI green, rounds 1 and 2 · `.venv/bin/python -X warn_default_encoding -m pytest`
+  → 332 passed
+Not verified: CI on round 3; the crop's effect on extraction (S-04, S-37); the open-as-sniffed-only guard by a test
+Deviations from spec: none
+Scope proof: `git status --short` → the Touches and the three docs; the V2 runtime, venv/, data/, .github/ and
+  backend/.env untouched; eval/ read only but for the gitignored eval/local/
+Current-truth updates: §4.2, §4.3, §4.4, §4.14; CLAUDE.md §7     Rules/decisions: D-28 Accepted; R-31     Follow-ups: closed I-47
 Later evidence (r13, 2026-10-31): CI green on both jobs for round 1's commit on the Draft PR #25 (owner, 2026-10-31)
+Later evidence (r14, 2026-10-31): CI green on both jobs for round 2's commit on PR #25 (owner, 2026-10-31)
 
 ## Appendix A — Templates
 

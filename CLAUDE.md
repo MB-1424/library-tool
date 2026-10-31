@@ -1,6 +1,6 @@
 # CLAUDE.md — Library Tool · Rules for every session (V3 line)
 
-Doc set revision: r13 · 2026-10-31 · Plan of record: CLAUDE_V3.md · Records: CLAUDE_V3_HISTORY.md
+Doc set revision: r14 · 2026-10-31 · Plan of record: CLAUDE_V3.md · Records: CLAUDE_V3_HISTORY.md
 
 Claude Code loads this file automatically in every session and again after /compact. It holds the rules.
 The plan (field contract, measurement, architecture, decisions, steps, issues) lives in CLAUDE_V3.md.
@@ -58,7 +58,7 @@ The plan (field contract, measurement, architecture, decisions, steps, issues) l
 - R-28 A bug fix adds a test that fails before the fix (write and run it first; never stash to show the failure). A UI claim needs browser-e2e evidence, an accuracy claim needs eval evidence, and a step that touches the provider path records one live smoke run before it is Done.
 - R-29 Database changes happen only through numbered migrations, each preceded by an automatic backup. Never drop or retype V2 columns before the cutover step (S-35); after it, only through a migration approved in a decision record. Never edit a real database by hand.
 - R-30 Security defaults: bind to 127.0.0.1 unless deployment settings say otherwise; every /api route needs a session except GET /api/health, GET /api/health/ready, GET /api/config/public, GET /api/auth/state, POST /api/auth/login and POST /api/auth/setup (single-account mode, no user yet, loopback bind only); every non-GET request needs the CSRF header; no CORS; never render model or user text as raw HTML.
-- R-31 Small single-purpose modules (warn above about 400 lines); type hints in Python and strict TypeScript; English comments explain why, not what. [V1 §9]
+- R-31 Small single-purpose modules (warn above about 400 lines; tools/ is exempt: tools/check_docs.py stays one stdlib script for any Python ≥ 3.9 outside the venv, owner, 2026-10-31); type hints in Python and strict TypeScript; English comments explain why, not what. [V1 §9]
 - R-32 Never block the event loop: blocking work (sqlite3 calls, Pillow decoding and resizing, scrypt, file I/O over about 1 MB) runs in sync routes or a worker thread; async code calls the Anthropic API only through `AsyncAnthropic`. /api/health must stay fast during extractions, uploads and logins (tested).
 
 ## 4. Evidence vocabulary
@@ -115,6 +115,8 @@ Each step that creates a command adds it here; until then the entry names the st
   `env -u VIRTUAL_ENV .tools/uv sync --locked`
 - Backend checks, in `backend/` (S-07): `.venv/bin/python -m ruff check`, `.venv/bin/python -m ruff format --check`,
   `.venv/bin/python -m mypy`, `.venv/bin/python -X warn_default_encoding -m pytest`
+- Eval-photo check and D-33 contact sheet (S-09; the Mac only, never CI), in `backend/`:
+  `.venv/bin/python -X warn_default_encoding -m evals.image_check` (writes the gitignored eval/local/)
 - Live smoke: not yet available (S-11)
 - Eval run and rescore: not yet available (the run: S-04, or S-12 if it comes first; rescore: S-12)
 - Frontend dev, tests, build and browser E2E: not yet available (S-25)

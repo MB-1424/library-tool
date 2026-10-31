@@ -1,7 +1,9 @@
-"""The per-slot pipeline (S-09 AC-4): Claude's size for each slot, never enlarging; an RGB JPEG with no metadata within
-10 MB in base64; a thumbnail of about 480 px; the same bytes for the same input; any breach of these is a bug.
+"""The per-slot pipeline (S-09 AC-4, and AC-5's place in it): Claude's size for each slot, never enlarging; an RGB JPEG
+with no metadata within 10 MB in base64; a thumbnail of about 480 px; the same bytes for the same input; any breach of
+these is a bug; the crop box, when there is one, is what gets sized.
 
-The images are synthetic pages made here (R-10); the settings are the committed [images] table.
+The images are synthetic pages made here (R-10); the settings are the committed [images] table. The sizing tests turn
+the crop off, since their full-frame pages of evenly spaced bars can be cropped to the printed block (test_image_crop).
 """
 
 import dataclasses
@@ -12,13 +14,15 @@ import pytest
 from PIL import Image, ImageDraw
 
 from libtool.images import normalize
+from libtool.images.crop import CropFallback
 from libtool.images.decode import DecodedImage, decode_image
 from libtool.images.errors import ImageError, ImageErrorCode, ImageInvariantError
 from libtool.images.normalize import ImageRole, metadata_segments, normalize_image
 from libtool.images.sizing import fits, resized_size
 from libtool.settings import SlotTarget, load_settings
 
-SETTINGS = load_settings(Path(__file__).resolve().parents[2] / "settings.toml", None, {}).images
+COMMITTED = load_settings(Path(__file__).resolve().parents[2] / "settings.toml", None, {}).images
+SETTINGS = COMMITTED.model_copy(update={"crop": COMMITTED.crop.model_copy(update={"enabled": False})})
 JFIF_INFO = {"jfif", "jfif_version", "jfif_unit", "jfif_density"}  # what Pillow reads from the JFIF header alone
 
 
@@ -138,3 +142,27 @@ def test_a_jpeg_above_the_base64_limit_is_a_bug(monkeypatch: pytest.MonkeyPatch)
     monkeypatch.setattr(normalize, "CLAUDE_MAX_BASE64_BYTES", 100)
     with pytest.raises(ImageInvariantError, match="in base64, above 100"):
         normalize_image(_encode(_page(640, 480)), ImageRole.COVER, SETTINGS)
+
+
+def _dark_page_on_a_table() -> Image.Image:
+    photo = Image.new("RGB", (900, 1600), (214, 208, 196))
+    draw = ImageDraw.Draw(photo)
+    draw.rectangle((120, 250, 780, 1350), fill=(38, 44, 70))
+    for top in range(380, 1220, 84):
+        draw.rectangle((200, top, 700, top + 20), fill=(205, 172, 92))
+    return photo
+
+
+def test_a_cropped_page_is_what_gets_sized_and_recorded() -> None:
+    result = normalize_image(_encode(_dark_page_on_a_table(), quality=95), ImageRole.COVER, COMMITTED)
+    assert result.crop.box is not None and result.crop.fallback is None
+    left, top, right, bottom = result.crop.box
+    assert left < 120 and top < 250 and right > 780 and bottom > 1350
+    assert (result.image.width, result.image.height) == resized_size(right - left, bottom - top, 2576, 4784)
+    assert (result.source_width, result.source_height) == (900, 1600)
+
+
+def test_with_the_crop_off_the_whole_photo_is_sized() -> None:
+    result = normalize_image(_encode(_dark_page_on_a_table(), quality=95), ImageRole.COVER, SETTINGS)
+    assert (result.crop.box, result.crop.fallback) == (None, CropFallback.OFF)
+    assert (result.image.width, result.image.height) == (900, 1600)

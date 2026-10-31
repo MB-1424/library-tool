@@ -1,41 +1,40 @@
-"""S-09 AC-7: the eval photos normalized by role, as Claude would receive them; prints sizes, tokens, bytes and times.
+"""S-09 AC-7 and AC-9: the eval photos normalized by role, as Claude would receive them, with the D-33 contact sheet.
 
-Run on the Mac from backend/: `.venv/bin/python -X warn_default_encoding -m evals.image_check`. It reads the real
-photos in eval/ and writes nothing; neither pytest nor CI runs it (4.14), and it prints no image content (R-10). Each
-photo must decode at the size macOS's sips reports, keep its orientation, and normalize within its slot's target and
-10 MB in base64; any other outcome is printed and makes the exit status 1, never special-cased. S-09's round 2 has no
-page crop, so every photo is sent whole.
+Run on the Mac from backend/: `.venv/bin/python -X warn_default_encoding -m evals.image_check`. It reads the real photos
+in eval/ and writes only into the gitignored eval/local/: the per-photo table (photos.csv) and the contact sheet
+(contact_sheet.html with its images in contact_sheet/), all local (R-10). It prints sizes, tokens, bytes, times and crop
+reasons, never image content; neither pytest nor CI runs it (4.14). Each photo must decode at the size macOS's sips
+reports, keep its orientation, and normalize within its slot's target and 10 MB in base64; any other outcome is printed
+and makes the exit status 1, never special-cased.
 """
 
+import csv
 import subprocess
 import sys
+import time
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from evals.contact_sheet import Entry, write_html, write_images
+from libtool.images.decode import decode_image
 from libtool.images.errors import ImageError, ImageInvariantError
-from libtool.images.normalize import CLAUDE_MAX_BASE64_BYTES, ImageRole, NormalizedImage, normalize_image, slot_target
+from libtool.images.normalize import (
+    CLAUDE_MAX_BASE64_BYTES,
+    ImageRole,
+    NormalizedImage,
+    normalize_decoded,
+    slot_target,
+)
 from libtool.images.sizing import fits
 from libtool.settings import ImageSettings, load_settings
 
 BACKEND = Path(__file__).resolve().parents[1]
 EVAL = BACKEND.parent / "eval"
+LOCAL = EVAL / "local"  # gitignored (R-10)
 SIPS = "/usr/bin/sips"  # macOS's own image tool: a decoder independent of Pillow and pillow-heif
 ROLES = {"cover.jpg": ImageRole.COVER, "inner.jpg": ImageRole.TITLE_PAGE}  # and abstract*.jpg: abstract pages
-COLUMNS = (
-    "photo",
-    "role",
-    "source px",
-    "source bytes",
-    "crop",
-    "sent px",
-    "tokens",
-    "JPEG bytes",
-    "base64 bytes",
-    "thumb px",
-    "decode ms",
-    "total ms",
-    "check",
-)
+COLUMNS = ("photo", "role", "source px", "source bytes", "crop", "sent px", "tokens", "JPEG bytes", "base64 bytes",
+           "thumb px", "decode ms", "total ms", "check")  # fmt: skip
 
 
 def role_of(path: Path) -> ImageRole:
@@ -72,6 +71,9 @@ def problems_of(result: NormalizedImage, sips: tuple[int, int], settings: ImageS
         problems.append("outside the slot's target")
     if base64_bytes(result) > CLAUDE_MAX_BASE64_BYTES:
         problems.append("above 10 MB in base64")
+    box = result.crop.box
+    if box is not None and not (0 <= box[0] < box[2] <= result.source_width and 0 <= box[1] < box[3] <= sips[1]):
+        problems.append("the crop box leaves the photo")
     return problems
 
 
@@ -79,15 +81,25 @@ def base64_bytes(result: NormalizedImage) -> int:
     return 4 * ((len(result.image.jpeg) + 2) // 3)
 
 
+def crop_cell(result: NormalizedImage) -> str:
+    box = result.crop.box
+    return f"cropped {box[2] - box[0]}x{box[3] - box[1]}" if box else f"whole: {result.crop.fallback}"
+
+
 def main() -> int:
     settings = load_settings(BACKEND / "settings.toml", None, {}).images
+    sheet = LOCAL / "contact_sheet"
+    sheet.mkdir(parents=True, exist_ok=True)
     rows: list[tuple[str, ...]] = []
+    entries: list[Entry] = []
     by_role: dict[ImageRole, list[NormalizedImage]] = defaultdict(list)
     failed = 0
     for path in sorted(EVAL.glob("item*/*.jpg")):
         role, name = role_of(path), f"{path.parent.name}/{path.name}"
         try:
-            result = normalize_image(path.read_bytes(), role, settings)
+            started = time.perf_counter()
+            decoded = decode_image(path.read_bytes(), settings.max_pixels)
+            result = normalize_decoded(decoded, role, settings, decode_ms=(time.perf_counter() - started) * 1000)
         except (ImageError, ImageInvariantError) as error:
             failed += 1
             rows.append((name, role.value, *[""] * (len(COLUMNS) - 3), f"FAILED: {error}"))
@@ -95,37 +107,32 @@ def main() -> int:
         problems = problems_of(result, sips_size(path), settings)
         failed += bool(problems)
         by_role[role].append(result)
-        rows.append(
-            (
-                name,
-                role.value,
-                f"{result.source_width}x{result.source_height}",
-                f"{result.source_bytes:,}",
-                "whole photo",
-                f"{result.image.width}x{result.image.height}",
-                f"{result.visual_tokens:,}",
-                f"{len(result.image.jpeg):,}",
-                f"{base64_bytes(result):,}",
-                f"{result.thumbnail.width}x{result.thumbnail.height}",
-                f"{result.decode_ms:.0f}",
-                f"{result.total_ms:.0f}",
-                "; ".join(problems) or "ok",
-            )
-        )
+        files = write_images(sheet, f"{path.parent.name}_{path.stem}", decoded.image, result)
+        entries.append(Entry(name, role.value, result, problems, files))
+        rows.append((
+            name, role.value, f"{result.source_width}x{result.source_height}", f"{result.source_bytes:,}",
+            crop_cell(result), f"{result.image.width}x{result.image.height}", f"{result.visual_tokens:,}",
+            f"{len(result.image.jpeg):,}", f"{base64_bytes(result):,}",
+            f"{result.thumbnail.width}x{result.thumbnail.height}", f"{result.decode_ms:.0f}", f"{result.total_ms:.0f}",
+            "; ".join(problems) or "ok",
+        ))  # fmt: skip
     widths = [max(len(row[i]) for row in (COLUMNS, *rows)) for i in range(len(COLUMNS))]
     for row in (COLUMNS, *rows):
         print("  ".join(cell.ljust(width) for cell, width in zip(row, widths, strict=True)).rstrip())
     print()
+    summary = []
     for role in ImageRole:
         results = by_role[role]
-        sizes = Counter(f"{r.image.width}x{r.image.height} at {r.visual_tokens:,} tokens" for r in results)
-        jpeg = sorted(len(r.image.jpeg) for r in results)
+        outcomes = Counter("cropped" if r.crop.box else f"whole ({r.crop.fallback})" for r in results)
         mean_ms = sum(r.total_ms for r in results) / len(results) if results else 0.0
-        print(
-            f"{role.value}: {len(results)} photos; sent {dict(sizes)}; JPEG {jpeg[0] if jpeg else 0:,} to "
-            f"{jpeg[-1] if jpeg else 0:,} bytes; {mean_ms:.0f} ms each on average"
-        )
-    print(f"{len(rows)} photos, {len(rows) - failed} within every check, {failed} not")
+        counts = dict(sorted(outcomes.items()))
+        summary.append(f"{role.value}: {len(results)} photos; {counts}; {mean_ms:.0f} ms average")
+    summary.append(f"{len(rows)} photos, {len(rows) - failed} within every check, {failed} not")
+    print("\n".join(summary))
+    with (LOCAL / "photos.csv").open("w", encoding="utf-8", newline="") as table:
+        csv.writer(table).writerows([COLUMNS, *rows])
+    write_html(LOCAL / "contact_sheet.html", entries, summary)
+    print(f"\nWritten (gitignored): {LOCAL / 'contact_sheet.html'} and {LOCAL / 'photos.csv'}")
     return 1 if failed else 0
 
 

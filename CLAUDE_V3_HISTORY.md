@@ -3322,3 +3322,72 @@ or starts with '—'"; it runs under the system Python 3.9.6 as well.
     the check gains the crop and the contact sheet.
 - Size at the end: CLAUDE_V3.md 126,210 bytes, over the 125 KB warning (kept until S-09 merges: M3); CLAUDE.md
   19,598 bytes and 124 lines.
+
+## [DOC r14] 2026-10-31 — S-09 build, round 3 of 3: owner answers P1–P2; the crop, the timeout, the contact sheet
+
+- Kickoff (CLAUDE.md §5 items 0, 9 and 12): branch v3-step-09-image-pipeline at 58704ac (round 2's commit), equal to
+  its origin branch and to `refs/pull/25/head`, clean, docs at r13; `git fetch`: `origin/v3` still 63e88be, so no merged
+  step to record and nothing to archive or compact (M3 of `[DOC r13]`). S-09 stays In progress until its STATUS.
+- Round 2's Later evidence: CI green on both jobs on PR #25 (owner, 2026-10-31); appended to S-09's STATUS.
+- Owner answers to the round-2 report (owner, 2026-10-31), in substance:
+  - P1: round 2's 863 lines are reported and accepted; round 3 stays as planned.
+  - P2: repository tooling (tools/) is exempt from the 400-line module rule: tools/check_docs.py stays one
+    standard-library script that runs on any Python 3.9 or later outside the venv; the exemption is written where the
+    rule lives (R-31 and AC-11), so later steps do not flag it again.
+  - Working rule (owner, 2026-10-31; R-12 as worded at r10): the round runs to its end and never stops, splits, moves
+    work, archives or compacts because of R-12's count or CLAUDE_V3.md's size; the size warning is handled at the
+    kickoff after S-09 merges.
+- Corrected in place: R-31 (CLAUDE.md; P2); the S-09 spec's AC-11 (P2; not Done, CLAUDE.md §5 item 7).
+- Build round 3 (S-09 STATUS, now In review for all three rounds):
+  - The page crop, libtool/images/crop.py (`decide_crop`; D-33 as proposed; Pillow only, Q2 (a)): a grey copy whose long
+    edge is 384 px, smoothed (radius 1); Sobel edges of at least `min_edge_contrast` levels, widened by a pixel; each
+    side scanned in from the photo's border for the first line holding one unbroken edge (gaps of up to 3 analysis
+    pixels bridged) over `min_edge_length` of the photo, on maps widened 2 pixels across the edge so a page tilted by
+    about a degree still fits; then `min_area`/`max_area`, `min_aspect`/`max_aspect`, the box widened by `margin`, and
+    no edge on more than `max_outside_edges` of the area outside the box. Otherwise the photo stays whole with a
+    reason: crop off, no page edge (the sides named), page tilted (the best of the turns from 1 to 10 degrees, which
+    only names the reason), page area or aspect out of bounds, content outside the page. All nine values are the new
+    required `[images.crop]` table (enabled, 0.03, 10, 0.5, 0.15, 0.92, 0.5, 1.0, 0.002; †); the analysis size, smoothing,
+    border band, wander and gap are the method's fixed parts, named in the module (S-16 may measure them).
+  - Build findings: Pillow's 3x3 filters leave the outermost pixel ring unfiltered, which reads as an edge, so a 2-pixel
+    band is cleared; summed coverage let aligned text margins pass as edges, so an edge must be unbroken; at the
+    analysis scale, gaps between dense lines close up, so on a page that fills the frame a dense block of evenly spaced
+    lines can read as the page and the box then keeps that printed block and its margin (never cutting a line: any edge
+    outside the box keeps the photo whole); synthetic test pages showed it, none of the 48 eval photos did. The widened
+    edge bands put the box about five analysis pixels beyond the page on each side, plus the margin.
+  - The decode timeout, libtool/images/normalize.py (`normalize_image_async`): `normalize_image` in a worker thread
+    (`asyncio.to_thread`) under `asyncio.wait_for(decode_timeout_s)`, the new required setting (20.0 s†); past it,
+    IMAGE_DECODE_TIMEOUT and one WARNING record from the logger libtool.images.normalize with role, source bytes and
+    the timeout (stdlib logging; S-38 formats it); the thread runs on. `normalize_decoded` now does the crop, sizing and
+    encoding after decoding, so the eval check reuses the decoded photo; the result records the crop decision.
+  - Tests: test_image_crop.py (22 cases: AC-5's dark page and shadowed white page cropped with their margin; the tilted
+    page, facing pages, a full-frame page, aligned lines, text at the edge, no page, a wide page and one nearly filling
+    the frame kept whole with their reasons; no box cuts drawn text; the decision repeats; crop off), test_image_timeout.py
+    (2: a stuck decode ends as IMAGE_DECODE_TIMEOUT in 0.2 s with one log record while the event loop keeps ticking;
+    normal work returns), test_image_normalize.py (2 new: the crop box is what gets sized; crop off sizes the whole
+    photo; its sizing tests now run with the crop off), test_settings.py (6 new refusals); 332 pass. Each round-3 guard
+    was checked by a mutation in a scratch copy: dropping the content-outside, area, aspect or tilt check, the margin,
+    the switch, the crop box in the pipeline, the timeout or its log record fails 1 to 4 cases each; replacing the
+    unbroken-edge rule with a plain count first failed none, so the aligned-lines case was added and now fails it.
+  - AC-7 and AC-9, `.venv/bin/python -X warn_default_encoding -m evals.image_check` on the Mac (counts, sizes and reasons
+    only, R-10): 48 of 48 within every check, exit 0, 42 s; 2 cropped (item05's abstract page to 4536 x 7413, sent as
+    1508 x 2464 at 4,752 tokens; item12's title page to 3201 x 4747, sent as 1568 x 2326 at 4,704 tokens), 46 whole: no
+    page edge 33, content outside the page 12, page tilted 1. By role: title_page 1 cropped, 3 content outside, 11 no
+    edge; cover 5 content outside, 10 no edge; abstract_page 1 cropped, 4 content outside, 12 no edge, 1 tilted. The
+    crop's analysis took 16 to 43 ms a photo. The contact sheet is eval/local/contact_sheet.html with its 144 images
+    in eval/local/contact_sheet/ and the table in eval/local/photos.csv (28 MB in all); `git check-ignore` matches all
+    three (.gitignore's new `eval/local/` line); `git ls-files eval/local` lists nothing; `git status` shows nothing
+    under eval/. The two crops, looked at as small previews: each keeps the whole page and trims the background.
+  - R-12 (reported at the round's end, never a stop): code and config 503, tests 324, docs 127; round 3 954 counted
+    lines, the full count; the spec round estimated 530. With rounds 1 and 2: 917, 863 and 954 (2,734).
+- Current-truth updates (item 10): §4.2, §4.3 (images), §4.4 (the timeout and the crop built), §4.14; CLAUDE.md §7 (the
+  eval-photo check and contact sheet command).
+- State changes: S-09 In progress → In review (rounds 1 to 3; header Now S-09 (In review)). D-33 stays Proposed: the
+  owner decides it after looking at the contact sheet, before the merge.
+- IDs changed: CLAUDE.md header, R-31, §7. CLAUDE_V3: header; §4.2; §4.3; §4.4; §4.14; §6 row S-09; §9 S-09 (AC-11;
+  STATUS, In review). This file: this entry.
+- Dismissed:
+  - dismissed: tightening the box by the widened bands' five analysis pixels — it is what lets a slightly tilted page
+    fit; the owner sees the result on the contact sheet (D-33).
+- Size at the end: CLAUDE_V3.md 127,280 bytes, over the 125 KB warning (kept until S-09 merges: M3 of `[DOC r13]`);
+  CLAUDE.md 19,912 bytes and 126 lines.
