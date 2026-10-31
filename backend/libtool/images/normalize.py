@@ -5,8 +5,8 @@
 # quality instead of 90, and refuses a non-RGB image instead of converting it (the decoder already flattened alpha on
 # white); Image.LANCZOS is written Image.Resampling.LANCZOS, the name Pillow 13's type hints declare. The rest of
 # this module is new.
-"""The per-slot pipeline (CLAUDE_V3.md 4.4; S-09): decode, crop to the page when sure, size by Claude's rule, encode
-JPEG, make the thumbnail.
+"""The per-slot pipeline (CLAUDE_V3.md 4.4; S-09): decode, crop each side to the page where sure, size by Claude's rule,
+encode JPEG, make the thumbnail.
 
 `normalize_image` is pure and synchronous like the decoder; `normalize_image_async` runs it in a worker thread, off the
 event loop (R-32), within the decode timeout. Every limit the pipeline promises is checked explicitly on its output; a
@@ -60,7 +60,7 @@ class NormalizedImage:
     """One upload made ready for Claude: the image part of §8's fingerprint (MF-10)."""
 
     role: ImageRole
-    crop: CropDecision  # the box cut from the upright photo, or why the photo stayed whole
+    crop: CropDecision  # the box cut from the upright photo and each side's outcome, or why the photo stayed whole
     image: EncodedImage  # what Claude reads, within the slot's target, so Claude never resizes it
     visual_tokens: int
     thumbnail: EncodedImage

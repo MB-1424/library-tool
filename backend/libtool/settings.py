@@ -10,9 +10,9 @@ import re
 import tomllib
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Literal, Self
+from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError, field_validator
 
 # Environment variable -> setting. Only these names are read; backend/.env.example lists the same names (tested).
 ENV_NAMES: Mapping[str, str] = {"PROVIDER_API_KEY": "provider_api_key"}
@@ -54,7 +54,7 @@ class SlotTarget(BaseModel):
 
 
 class CropSettings(BaseModel):
-    """The page crop (D-33): its switch, margin, and the thresholds and bounds outside which the photo stays whole."""
+    """The page crop (D-33, per side): its switch, margin, and the thresholds a side must pass to be cut."""
 
     model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
 
@@ -62,19 +62,7 @@ class CropSettings(BaseModel):
     margin: float = Field(ge=0, le=0.2)
     min_edge_contrast: int = Field(ge=1, le=255)
     min_edge_length: float = Field(gt=0, le=1)
-    min_area: float = Field(gt=0, le=1)
-    max_area: float = Field(gt=0, le=1)
-    min_aspect: float = Field(gt=0, le=10)
-    max_aspect: float = Field(gt=0, le=10)
-    max_outside_edges: float = Field(ge=0, le=1)
-
-    @model_validator(mode="after")
-    def _bounds_are_ordered(self) -> Self:
-        if self.min_area >= self.max_area:
-            raise ValueError("min_area must be below max_area")
-        if self.min_aspect >= self.max_aspect:
-            raise ValueError("min_aspect must be below max_aspect")
-        return self
+    max_edges_beyond: float = Field(ge=0, le=1)
 
 
 class ImageSettings(BaseModel):

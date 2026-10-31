@@ -1,21 +1,25 @@
-"""The page crop (S-09 AC-5): synthetic scenes made here (R-10), each cropped with its margin or kept whole with its
-reason; no box ever cuts drawn text; the crop setting off keeps every photo whole."""
+"""The page crop (S-09 AC-5), per side: synthetic scenes made here (R-10), each side cut with its margin or kept at the
+photo's border with its reason; open books bound on either side; no box ever cuts drawn text; a mirrored photo gets the
+mirrored decision; the crop setting off keeps every photo whole."""
 
 import hashlib
+import math
 from collections.abc import Callable
 from pathlib import Path
 
 import pytest
-from PIL import Image, ImageChops, ImageDraw
+from PIL import Image, ImageChops, ImageDraw, ImageOps
 
-from libtool.images.crop import CropFallback, decide_crop
+from libtool.images.crop import CropDecision, CropFallback, Side, SideReason, decide_crop
 from libtool.settings import load_settings
 
 CROP = load_settings(Path(__file__).resolve().parents[2] / "settings.toml", None, {}).images.crop
 W, H = 900, 1600  # a 9:16 phone photo, portrait
-INK, GOLD, NAVY, PAPER = (30, 30, 30), (205, 172, 92), (38, 44, 70), (247, 246, 242)
+INK, GOLD, NAVY, PAPER, COVER = (30, 30, 30), (205, 172, 92), (38, 44, 70), (247, 246, 242), (92, 34, 30)
 Box = tuple[int, int, int, int]
-Scene = tuple[Image.Image, Box | None, list[Box]]  # the photo, the page drawn, the text drawn
+Scene = tuple[Image.Image, Box | None, list[Box]]  # the photo, the page drawn (when straight), the text drawn
+LEFT, TOP, RIGHT, BOTTOM = Side
+NO_EDGE, BEYOND, AT_BORDER = SideReason.NO_EDGE, SideReason.CONTENT_BEYOND, SideReason.AT_BORDER
 
 
 def _surface(colour: tuple[int, int, int] = (214, 208, 196)) -> Image.Image:
@@ -27,20 +31,32 @@ def _surface(colour: tuple[int, int, int] = (214, 208, 196)) -> Image.Image:
     return ImageChops.subtract(Image.new("RGB", (W, H), colour), Image.merge("RGB", (shade, shade, shade)))
 
 
-def _lines(draw: ImageDraw.ImageDraw, box: Box, colour: tuple[int, ...], rows: int) -> list[Box]:
-    """Bars of uneven length like lines of text, inside `box`; returns each bar's box."""
+def _lines(
+    draw: ImageDraw.ImageDraw, box: Box, colour: tuple[int, ...], rows: int, *, flush: str = "left"
+) -> list[Box]:
+    """Bars of uneven length like lines of text, inside `box`, flush left or right; returns each bar's box."""
     left, top, right, bottom = box
     step, drawn = (bottom - top) // rows, []
     for row in range(rows):
-        bar = (
-            left,
-            top + row * step + step // 3,
-            right - (row % 3) * (right - left) // 8,
-            top + row * step + step // 2,
-        )
+        short = (row % 3) * (right - left) // 8
+        y0, y1 = top + row * step + step // 3, top + row * step + step // 2
+        bar = (left, y0, right - short, y1) if flush == "left" else (left + short, y0, right, y1)
         draw.rectangle(bar, fill=colour)
         drawn.append(bar)
     return drawn
+
+
+def _mirrored(make: Callable[[], Scene]) -> Callable[[], Scene]:
+    """The scene flipped left to right, with its boxes."""
+
+    def flip(box: Box) -> Box:
+        return W - box[2], box[1], W - box[0], box[3]
+
+    def scene() -> Scene:
+        photo, page, text = make()
+        return ImageOps.mirror(photo), flip(page) if page else None, [flip(bar) for bar in text]
+
+    return scene
 
 
 def _dark_page() -> Scene:
@@ -60,12 +76,42 @@ def _white_page_with_a_shadowed_edge() -> Scene:
     return photo, page, _lines(draw, (190, 330, 710, 1270), INK, 14)
 
 
+def _open_book(top: int, bottom: int, *, text: str = "short lines") -> Scene:
+    """An open book bound on the right, as an Arabic thesis is: the outer (left) edge at x = 120 is straight; the
+    binding side is lifted, so the page's edge there bows out by 200 px, the paper shaded towards it, and the lifted
+    cover runs on beyond the frame. The top and bottom edges are straight where they are in the frame (`top`, `bottom`).
+    """
+    photo = _surface()
+    draw = ImageDraw.Draw(photo)
+    rows = range(max(top, 0), min(bottom, H) + 1, 4)
+    bow = [(600 + 200 * math.sin(math.pi * (y - top) / (bottom - top)), y) for y in rows]
+    draw.rectangle((600, max(top, 0), W, min(bottom, H)), fill=COVER)
+    draw.polygon([(120, max(top, 0)), *bow, (120, min(bottom, H))], fill=PAPER)
+    for step in range(16):  # the paper darkens gently towards the binding (2 levels per 5 px: no edge of its own)
+        level = 247 - 2 * step
+        draw.polygon([(x - 80 + 5 * step, y) for x, y in bow] + bow[::-1], fill=(level, level - 1, level - 5))
+    first, last = max(top, 0) + 100, min(bottom, H) - 100
+    if text == "short lines":  # narrower than half the photo, so no line reads as a page edge
+        return photo, None, _lines(draw, (180, first, 560, last), INK, 14)
+    # Dense lines flush right that end 10 px from where the binding is nearest: their right ends read as an edge, with
+    # the lifted binding beyond it.
+    return photo, None, _lines(draw, (170, first, 590, last), INK, 40, flush="right")
+
+
+def _steeply_tilted_page() -> Scene:
+    photo, layer = _surface(), Image.new("RGBA", (600, 1000), (*NAVY, 255))
+    turned = layer.rotate(9, expand=True, resample=Image.Resampling.BICUBIC)
+    photo.paste(turned, ((W - turned.width) // 2, (H - turned.height) // 2), turned)
+    return photo, None, []
+
+
 def _tilted_page() -> Scene:
     photo, layer = _surface(), Image.new("RGBA", (660, 1100), (*NAVY, 255))
     _lines(ImageDraw.Draw(layer), (80, 130, 580, 970), (*GOLD, 255), 10)
     turned = layer.rotate(6, expand=True, resample=Image.Resampling.BICUBIC)
-    photo.paste(turned, ((W - turned.width) // 2, (H - turned.height) // 2), turned)
-    return photo, None, []
+    corner = ((W - turned.width) // 2, (H - turned.height) // 2)
+    photo.paste(turned, corner, turned)
+    return photo, None, [(*corner, corner[0] + turned.width, corner[1] + turned.height)]  # its corners touch this box
 
 
 def _facing_pages() -> Scene:
@@ -117,20 +163,57 @@ def _page_nearly_filling_the_frame() -> Scene:
     return photo, None, []
 
 
-CROPPED: dict[str, Callable[[], Scene]] = {
-    "dark page on a light surface": _dark_page,
-    "white page with a shadowed edge": _white_page_with_a_shadowed_edge,
+def _binding_right() -> Scene:
+    return _open_book(250, 1700)  # in the frame: the outer edge and the top
+
+
+# Each scene: the sides cut, and the reason each other side keeps the photo's border.
+Expected = tuple[Callable[[], Scene], set[Side], dict[Side, SideReason]]
+SCENES: dict[str, Expected] = {
+    "dark page on a light surface": (_dark_page, {LEFT, TOP, RIGHT, BOTTOM}, {}),
+    "white page with a shadowed edge": (_white_page_with_a_shadowed_edge, {LEFT, TOP, RIGHT, BOTTOM}, {}),
+    "two clear outer edges, bound on the right": (_binding_right, {LEFT, TOP}, {RIGHT: NO_EDGE, BOTTOM: NO_EDGE}),
+    "two clear outer edges, bound on the left": (
+        _mirrored(_binding_right),
+        {RIGHT, TOP},
+        {LEFT: NO_EDGE, BOTTOM: NO_EDGE},
+    ),
+    "three clear sides": (lambda: _open_book(250, 1350), {LEFT, TOP, BOTTOM}, {RIGHT: NO_EDGE}),
+    "one clear side": (lambda: _open_book(-50, 1650), {LEFT}, {TOP: NO_EDGE, RIGHT: NO_EDGE, BOTTOM: NO_EDGE}),
+    "text close to the binding": (
+        lambda: _open_book(250, 1350, text="dense lines"),
+        {LEFT, TOP, BOTTOM},
+        {RIGHT: BEYOND},
+    ),
+    "steeply tilted page": (
+        _steeply_tilted_page,
+        set(),
+        {LEFT: NO_EDGE, TOP: NO_EDGE, RIGHT: NO_EDGE, BOTTOM: NO_EDGE},
+    ),
+    "no page": (_no_page, set(), {LEFT: NO_EDGE, TOP: NO_EDGE, RIGHT: NO_EDGE, BOTTOM: NO_EDGE}),
+    # Round 3's other cases, all kept whole then. Facing pages: the facing page's print lies beyond the gutter, and the
+    # right edge is too near the photo's border to cut; the tilted page (6 degrees): its top and bottom edges read
+    # straight within the widened bands and are cut, its corners inside the margin; the full-frame page: its first and
+    # last lines read as edges with blank paper beyond; the aligned lines still lack an edge on the left and right; text
+    # at the edge and the wide page: their clear sides are cut; the page nearly filling the frame: its edges are too
+    # near the photo's border for a cut.
+    "facing pages": (_facing_pages, {TOP, BOTTOM}, {LEFT: BEYOND, RIGHT: AT_BORDER}),
+    "tilted page": (_tilted_page, {TOP, BOTTOM}, {LEFT: NO_EDGE, RIGHT: NO_EDGE}),
+    "full-frame page": (_full_frame_page, {TOP, BOTTOM}, {LEFT: NO_EDGE, RIGHT: NO_EDGE}),
+    "aligned lines, not an edge": (
+        _aligned_lines,
+        set(),
+        {LEFT: NO_EDGE, TOP: AT_BORDER, RIGHT: NO_EDGE, BOTTOM: AT_BORDER},
+    ),
+    "text at the edge": (_text_at_the_edge, {LEFT, TOP, BOTTOM}, {RIGHT: NO_EDGE}),
+    "wide page": (_wide_page, {TOP, BOTTOM}, {LEFT: AT_BORDER, RIGHT: AT_BORDER}),
+    "page nearly filling the frame": (
+        _page_nearly_filling_the_frame,
+        set(),
+        {LEFT: AT_BORDER, TOP: AT_BORDER, RIGHT: AT_BORDER, BOTTOM: AT_BORDER},
+    ),
 }
-KEPT_WHOLE: dict[str, tuple[Callable[[], Scene], CropFallback, str]] = {
-    "tilted page": (_tilted_page, CropFallback.TILTED, "6 degrees"),
-    "facing pages": (_facing_pages, CropFallback.CONTENT_OUTSIDE, "outside the box"),
-    "full-frame page": (_full_frame_page, CropFallback.NO_EDGE, "left"),
-    "aligned lines, not an edge": (_aligned_lines, CropFallback.NO_EDGE, "none on the left, right"),
-    "text at the edge": (_text_at_the_edge, CropFallback.NO_EDGE, "right"),
-    "no page": (_no_page, CropFallback.NO_EDGE, "left, right, top, bottom"),
-    "wide page": (_wide_page, CropFallback.ASPECT, "1.03"),
-    "page nearly filling the frame": (_page_nearly_filling_the_frame, CropFallback.AREA, "0.97"),
-}
+WHOLE = {"steeply tilted page": CropFallback.TILTED}  # any other scene with no side cut: no side to crop
 
 
 def _keeps(box: Box | None, drawn: list[Box]) -> bool:
@@ -139,12 +222,35 @@ def _keeps(box: Box | None, drawn: list[Box]) -> bool:
     return all(box[0] <= x0 and box[1] <= y0 and box[2] >= x1 and box[3] >= y1 for x0, y0, x1, y1 in drawn)
 
 
-@pytest.mark.parametrize("name", list(CROPPED))
-def test_a_page_with_four_clear_edges_is_cropped_with_its_margin(name: str) -> None:
-    photo, page, text = CROPPED[name]()
+@pytest.mark.parametrize("name", list(SCENES))
+def test_each_side_is_cut_or_kept_at_the_border_with_its_reason(name: str) -> None:
+    make, cut, kept = SCENES[name]
+    decision = decide_crop(make()[0], CROP)
+    assert [side.side for side in decision.sides] == [LEFT, TOP, RIGHT, BOTTOM]
+    assert set(decision.cropped) == cut, [(side.side, side.reason, side.detail) for side in decision.sides]
+    assert {side.side: side.reason for side in decision.sides if side.reason} == kept
+    for (
+        side
+    ) in decision.sides:  # a side with no edge reports none; a strip is measured unless the edge is at the border
+        assert (side.edge is None) == (side.reason is NO_EDGE)
+        assert (side.beyond is None) == (side.reason in (NO_EDGE, AT_BORDER))
+        assert side.beyond is None or (side.beyond > CROP.max_edges_beyond) == (side.reason is BEYOND)
+    if cut:
+        assert decision.box is not None and decision.fallback is None
+        box = dict(zip(Side, decision.box, strict=True))
+        borders = {LEFT: 0, TOP: 0, RIGHT: W, BOTTOM: H}
+        assert all((box[side] == borders[side]) == (side not in cut) for side in Side)  # kept sides: the photo's border
+    else:
+        assert decision.box is None
+        assert decision.fallback == WHOLE.get(name, CropFallback.NO_SIDE)
+
+
+@pytest.mark.parametrize("make", [_dark_page, _white_page_with_a_shadowed_edge])
+def test_a_page_with_four_clear_edges_is_cut_with_its_margin(make: Callable[[], Scene]) -> None:
+    photo, page, text = make()
     assert page is not None
     decision = decide_crop(photo, CROP)
-    assert decision.box is not None and decision.fallback is None, decision.detail
+    assert decision.box is not None, decision.detail
     left, top, right, bottom = decision.box
     margin_x, margin_y = CROP.margin * (page[2] - page[0]), CROP.margin * (page[3] - page[1])
     # The page and its margin on every side, and not much more: the widened edge bands add about five analysis
@@ -155,12 +261,12 @@ def test_a_page_with_four_clear_edges_is_cropped_with_its_margin(name: str) -> N
     assert _keeps(decision.box, text)
 
 
-@pytest.mark.parametrize("name", list(KEPT_WHOLE))
-def test_an_unsure_crop_keeps_the_whole_photo_with_its_reason(name: str) -> None:
-    make, fallback, detail = KEPT_WHOLE[name]
-    decision = decide_crop(make()[0], CROP)
-    assert (decision.box, decision.fallback) == (None, fallback)
-    assert detail in decision.detail
+def test_a_cut_side_of_an_open_book_keeps_its_margin_beyond_the_edge() -> None:
+    decision = decide_crop(_open_book(250, 1350)[0], CROP)
+    assert decision.box is not None
+    # The page found spans x 120 to the photo's right border (the binding side has no edge) and y 250 to 1350.
+    assert decision.box[0] <= 120 - CROP.margin * (W - 120)
+    assert decision.box[1] <= 250 - CROP.margin * 1100 and decision.box[3] >= 1350 + CROP.margin * 1100
 
 
 def test_a_dense_page_filling_the_frame_keeps_every_line() -> None:
@@ -171,15 +277,32 @@ def test_a_dense_page_filling_the_frame_keeps_every_line() -> None:
     assert _keeps(decide_crop(photo, CROP).box, text)
 
 
-@pytest.mark.parametrize("make", [*CROPPED.values(), *(scene for scene, _, _ in KEPT_WHOLE.values())])
-def test_no_box_cuts_drawn_text_and_the_decision_repeats(make: Callable[[], Scene]) -> None:
-    photo, _, text = make()
+@pytest.mark.parametrize("name", list(SCENES))
+def test_no_box_cuts_drawn_text_and_the_decision_repeats(name: str) -> None:
+    photo, _, text = SCENES[name][0]()
     decision = decide_crop(photo, CROP)
     assert _keeps(decision.box, text)
     assert decide_crop(photo, CROP) == decision
 
 
+@pytest.mark.parametrize("name", list(SCENES))
+def test_a_mirrored_photo_gets_the_mirrored_decision(name: str) -> None:
+    # The rule treats left and right alike, so a book bound on either side is cut the same way.
+    photo = SCENES[name][0]()[0]
+    decision, mirrored = decide_crop(photo, CROP), decide_crop(ImageOps.mirror(photo), CROP)
+    assert _outcome(decision, flipped=True) == _outcome(mirrored)
+
+
+def _outcome(decision: CropDecision, *, flipped: bool = False) -> tuple[object, ...]:
+    """The box, fallback and each side's reason; flipped: as they would read on the mirrored photo."""
+    swap = {LEFT: RIGHT, RIGHT: LEFT} if flipped else {}
+    box = decision.box
+    if box is not None and flipped:
+        box = (W - box[2], box[1], W - box[0], box[3])
+    return box, decision.fallback, sorted((swap.get(side.side, side.side), str(side.reason)) for side in decision.sides)
+
+
 def test_the_crop_setting_off_keeps_every_photo_whole() -> None:
     off = CROP.model_copy(update={"enabled": False})
     decision = decide_crop(_dark_page()[0], off)
-    assert (decision.box, decision.fallback) == (None, CropFallback.OFF)
+    assert (decision.box, decision.fallback, decision.sides) == (None, CropFallback.OFF, ())

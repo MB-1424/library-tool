@@ -2,10 +2,10 @@
 
 Run on the Mac from backend/: `.venv/bin/python -X warn_default_encoding -m evals.image_check`. It reads the real photos
 in eval/ and writes only into the gitignored eval/local/: the per-photo table (photos.csv) and the contact sheet
-(contact_sheet.html with its images in contact_sheet/), all local (R-10). It prints sizes, tokens, bytes, times and crop
-reasons, never image content; neither pytest nor CI runs it (4.14). Each photo must decode at the size macOS's sips
-reports, keep its orientation, and normalize within its slot's target and 10 MB in base64; any other outcome is printed
-and makes the exit status 1, never special-cased.
+(contact_sheet.html with its images in contact_sheet/), all local (R-10). It prints sizes, tokens, bytes, times, the
+sides cut and the reason each other side was not, never image content; neither pytest nor CI runs it (4.14). Each photo
+must decode at the size macOS's sips reports, keep its orientation, and normalize within its slot's target and 10 MB in
+base64; any other outcome is printed and makes the exit status 1, never special-cased.
 """
 
 import csv
@@ -16,6 +16,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from evals.contact_sheet import Entry, write_html, write_images
+from libtool.images.crop import Side, SideReason
 from libtool.images.decode import decode_image
 from libtool.images.errors import ImageError, ImageInvariantError
 from libtool.images.normalize import (
@@ -33,8 +34,8 @@ EVAL = BACKEND.parent / "eval"
 LOCAL = EVAL / "local"  # gitignored (R-10)
 SIPS = "/usr/bin/sips"  # macOS's own image tool: a decoder independent of Pillow and pillow-heif
 ROLES = {"cover.jpg": ImageRole.COVER, "inner.jpg": ImageRole.TITLE_PAGE}  # and abstract*.jpg: abstract pages
-COLUMNS = ("photo", "role", "source px", "source bytes", "crop", "sent px", "tokens", "JPEG bytes", "base64 bytes",
-           "thumb px", "decode ms", "total ms", "check")  # fmt: skip
+COLUMNS = ("photo", "role", "source px", "source bytes", "sides cut", "sides not cut", "sent px", "tokens",
+           "JPEG bytes", "base64 bytes", "thumb px", "decode ms", "total ms", "check")  # fmt: skip
 
 
 def role_of(path: Path) -> ImageRole:
@@ -81,9 +82,20 @@ def base64_bytes(result: NormalizedImage) -> int:
     return 4 * ((len(result.image.jpeg) + 2) // 3)
 
 
-def crop_cell(result: NormalizedImage) -> str:
-    box = result.crop.box
-    return f"cropped {box[2] - box[0]}x{box[3] - box[1]}" if box else f"whole: {result.crop.fallback}"
+def sides_cut(result: NormalizedImage) -> str:
+    crop = result.crop
+    return " ".join(crop.cropped) if crop.box else f"none ({crop.fallback})"
+
+
+def sides_not_cut(result: NormalizedImage) -> str:
+    """Each side kept at the photo's border with its reason; content beyond an edge with the share of edges found."""
+    cells = []
+    for side in result.crop.sides:
+        if side.reason is SideReason.CONTENT_BEYOND:
+            cells.append(f"{side.side}: {side.reason} ({side.beyond:.4f})")
+        elif side.reason is not None:
+            cells.append(f"{side.side}: {side.reason}")
+    return "; ".join(cells)
 
 
 def main() -> int:
@@ -111,7 +123,8 @@ def main() -> int:
         entries.append(Entry(name, role.value, result, problems, files))
         rows.append((
             name, role.value, f"{result.source_width}x{result.source_height}", f"{result.source_bytes:,}",
-            crop_cell(result), f"{result.image.width}x{result.image.height}", f"{result.visual_tokens:,}",
+            sides_cut(result), sides_not_cut(result), f"{result.image.width}x{result.image.height}",
+            f"{result.visual_tokens:,}",
             f"{len(result.image.jpeg):,}", f"{base64_bytes(result):,}",
             f"{result.thumbnail.width}x{result.thumbnail.height}", f"{result.decode_ms:.0f}", f"{result.total_ms:.0f}",
             "; ".join(problems) or "ok",
@@ -120,13 +133,8 @@ def main() -> int:
     for row in (COLUMNS, *rows):
         print("  ".join(cell.ljust(width) for cell, width in zip(row, widths, strict=True)).rstrip())
     print()
-    summary = []
-    for role in ImageRole:
-        results = by_role[role]
-        outcomes = Counter("cropped" if r.crop.box else f"whole ({r.crop.fallback})" for r in results)
-        mean_ms = sum(r.total_ms for r in results) / len(results) if results else 0.0
-        counts = dict(sorted(outcomes.items()))
-        summary.append(f"{role.value}: {len(results)} photos; {counts}; {mean_ms:.0f} ms average")
+    summary = [f"{role.value}: {_counts(by_role[role])}" for role in ImageRole]
+    summary.append(f"all roles: {_counts([result for results in by_role.values() for result in results])}")
     summary.append(f"{len(rows)} photos, {len(rows) - failed} within every check, {failed} not")
     print("\n".join(summary))
     with (LOCAL / "photos.csv").open("w", encoding="utf-8", newline="") as table:
@@ -134,6 +142,19 @@ def main() -> int:
     write_html(LOCAL / "contact_sheet.html", entries, summary)
     print(f"\nWritten (gitignored): {LOCAL / 'contact_sheet.html'} and {LOCAL / 'photos.csv'}")
     return 1 if failed else 0
+
+
+def _counts(results: list[NormalizedImage]) -> str:
+    """Photos by the number of sides cut, the sides cut, the reasons for the sides not cut, and the mean time."""
+    by_number = Counter(len(result.crop.cropped) for result in results)
+    cut = Counter(side for result in results for side in result.crop.cropped)
+    sides = {str(side): cut[side] for side in Side}
+    reasons = Counter(str(side.reason) for result in results for side in result.crop.sides if side.reason)
+    mean_ms = sum(result.total_ms for result in results) / len(results) if results else 0.0
+    return (
+        f"{len(results)} photos; by sides cut {dict(sorted(by_number.items()))}; cut {sides}; "
+        f"not cut {dict(sorted(reasons.items()))}; {mean_ms:.0f} ms average"
+    )
 
 
 if __name__ == "__main__":

@@ -14,7 +14,7 @@ import pytest
 from PIL import Image, ImageDraw
 
 from libtool.images import normalize
-from libtool.images.crop import CropFallback
+from libtool.images.crop import CropFallback, Side
 from libtool.images.decode import DecodedImage, decode_image
 from libtool.images.errors import ImageError, ImageErrorCode, ImageInvariantError
 from libtool.images.normalize import ImageRole, metadata_segments, normalize_image
@@ -156,6 +156,7 @@ def _dark_page_on_a_table() -> Image.Image:
 def test_a_cropped_page_is_what_gets_sized_and_recorded() -> None:
     result = normalize_image(_encode(_dark_page_on_a_table(), quality=95), ImageRole.COVER, COMMITTED)
     assert result.crop.box is not None and result.crop.fallback is None
+    assert result.crop.cropped == tuple(Side)  # the result records each side's outcome: all four cut here
     left, top, right, bottom = result.crop.box
     assert left < 120 and top < 250 and right > 780 and bottom > 1350
     assert (result.image.width, result.image.height) == resized_size(right - left, bottom - top, 2576, 4784)

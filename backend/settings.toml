@@ -25,15 +25,11 @@ max_visual_tokens = 4784
 max_edge_px = 2576
 max_visual_tokens = 4784
 
-# The page crop (D-33; Pillow only): the photo stays whole unless a straight page edge shows on every side, the page's
-# area and aspect are page-like, and no edge shows outside the box, so nothing printed is cut.
+# The page crop (D-33, per side; Pillow only): each side is cut only where a straight page edge shows on it and no edge
+# shows in the strip the cut removes, so nothing printed is cut; any other side keeps the photo's border.
 [images.crop]
 enabled = true
-margin = 0.03             # added on each side, as a share of the page box's width and height
+margin = 0.03             # added beyond each cut edge, as a share of the page's width or height as found
 min_edge_contrast = 10    # grey levels across a page edge, after smoothing
 min_edge_length = 0.5     # share of the photo's height (vertical edges) or width (horizontal) an edge must span
-min_area = 0.15           # the page box's share of the photo
-max_area = 0.92
-min_aspect = 0.5          # the page box's width over its height
-max_aspect = 1.0
-max_outside_edges = 0.002 # share of the area outside the box that may show edges
+max_edges_beyond = 0.002  # share of the strip a cut removes that may show edges

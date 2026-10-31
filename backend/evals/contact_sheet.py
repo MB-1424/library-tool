@@ -1,7 +1,8 @@
 """The D-33 contact sheet (S-09 AC-9): one HTML page in the gitignored eval/local/ that shows, for every eval photo, the
-original with its crop box drawn (or the reason it stayed whole), the exact JPEG that would be sent to Claude and its
-thumbnail, grouped by item, with the numbers beside them. Everything it writes derives from the real photos, so it
-stays on this Mac: never in git, a fixture, a log or a doc (R-10). It opens in any browser, without a server.
+original with its crop box and cut sides drawn (or the reason it stayed whole), each side's outcome, the exact JPEG that
+would be sent to Claude and its thumbnail, grouped by item, with the numbers beside them. Everything it writes derives
+from the real photos, so it stays on this Mac: never in git, a fixture, a log or a doc (R-10). It opens in any browser,
+without a server.
 """
 
 import html
@@ -10,9 +11,11 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
+from libtool.images.crop import Side, SideReason
 from libtool.images.normalize import NormalizedImage
 
 PREVIEW_EDGE = 900  # the original's preview: long edge in pixels
+RED, ORANGE = (230, 0, 0), (255, 150, 0)
 STYLE = """
 body { font: 14px -apple-system, "Segoe UI", sans-serif; margin: 24px; color: #222; }
 h2 { margin-top: 40px; border-bottom: 2px solid #ccc; }
@@ -27,6 +30,7 @@ figcaption { color: #555; margin-top: 4px; max-width: 360px; }
 .whole { color: #8a5300; font-weight: 600; }
 .cropped { color: #0a6b2a; font-weight: 600; }
 .failed { color: #b00020; font-weight: 600; }
+.legend span { font-weight: 600; }
 """
 
 
@@ -42,13 +46,27 @@ class Entry:
 
 
 def write_images(folder: Path, stem: str, original: Image.Image, result: NormalizedImage) -> tuple[str, str, str]:
-    """Write the original's preview with the crop box in red, and the exact sent JPEG and thumbnail bytes."""
+    """Write the original's preview with the crop drawn, and the exact sent JPEG and thumbnail bytes.
+
+    The box sent is a thin red frame and each cut side a thick red line along it; an edge found with content beyond it
+    is an orange line across the photo (that side kept at the border).
+    """
     scale = PREVIEW_EDGE / max(original.size)
     size = (round(original.width * scale), round(original.height * scale))
     preview = original.resize(size, Image.Resampling.LANCZOS, reducing_gap=2.0)
+    draw = ImageDraw.Draw(preview)
+    for side in result.crop.sides:
+        if side.reason is SideReason.CONTENT_BEYOND and side.edge is not None:
+            at = round(side.edge * scale)
+            vertical = side.side in (Side.LEFT, Side.RIGHT)
+            draw.line((at, 0, at, size[1]) if vertical else (0, at, size[0], at), fill=ORANGE, width=3)
     if result.crop.box is not None:
-        box = [round(value * scale) for value in result.crop.box]
-        ImageDraw.Draw(preview).rectangle(box, outline=(230, 0, 0), width=4)
+        left, top, right, bottom = (round(value * scale) for value in result.crop.box)
+        draw.rectangle((left, top, right - 1, bottom - 1), outline=RED, width=2)
+        lines = {Side.LEFT: (left, top, left, bottom), Side.TOP: (left, top, right, top)}
+        lines |= {Side.RIGHT: (right - 1, top, right - 1, bottom), Side.BOTTOM: (left, bottom - 1, right, bottom - 1)}
+        for cut in result.crop.cropped:
+            draw.line(lines[cut], fill=RED, width=10)
     names = (f"{stem}_original.jpg", f"{stem}_sent.jpg", f"{stem}_thumbnail.jpg")
     preview.save(folder / names[0], "JPEG", quality=85)
     (folder / names[1]).write_bytes(result.image.jpeg)
@@ -63,7 +81,11 @@ def write_html(path: Path, entries: list[Entry], summary: list[str]) -> None:
         f"<title>S-09 contact sheet</title><style>{STYLE}</style></head><body>",
         "<h1>S-09 contact sheet: what Claude would receive</h1>",
         "<p>Local only: every image here comes from the eval photos (R-10). Click an image to open it at full size."
-        " Red box: the crop sent to Claude. No box: the photo stays whole, for the reason shown.</p>",
+        "</p>",
+        '<p class="legend">Each side is decided on its own. <span style="color:#e60000">Thick red line</span>: a side'
+        " cut, at its page edge plus the margin. Thin red frame: the box sent to Claude; a side without a thick line"
+        ' keeps the photo\'s own border. <span style="color:#e69500">Orange line</span>: an edge found with content'
+        " beyond it, so that side is not cut. No red: the photo is sent whole, for the reason shown.</p>",
         "<ul>" + "".join(f"<li>{html.escape(line)}</li>" for line in summary) + "</ul>",
     ]
     item = None
@@ -83,13 +105,25 @@ def _photo(entry: Entry) -> str:
         crop_text = f'<span class="whole">whole photo: {reason}</span> ({html.escape(crop.detail)})'
     else:
         left, top, right, bottom = crop.box
-        crop_text = f'<span class="cropped">cropped</span> to {right - left}x{bottom - top} at ({left}, {top}); '
+        cut = html.escape(", ".join(crop.cropped))
+        crop_text = f'<span class="cropped">cut on the {cut}</span>: {right - left}x{bottom - top} at ({left}, {top}); '
         crop_text += html.escape(crop.detail)
+    sides = "<br>".join(
+        f"{html.escape(side.side)}: "
+        + (
+            '<span class="cropped">cut</span>'
+            if side.reason is None
+            else f'<span class="whole">{html.escape(side.reason)}</span>'
+        )
+        + f" ({html.escape(side.detail)})"
+        for side in crop.sides
+    )
     check = "; ".join(entry.problems)
     rows = [
         ("role", html.escape(entry.role)),
         ("original", f"{result.source_width}x{result.source_height}, {result.source_bytes:,} bytes"),
         ("crop", crop_text),
+        ("sides", sides or "none decided (the crop is off)"),
         ("sent", f"{result.image.width}x{result.image.height}, {result.visual_tokens:,} visual tokens"),
         ("JPEG", f"{len(result.image.jpeg):,} bytes ({4 * ((len(result.image.jpeg) + 2) // 3):,} in base64)"),
         ("thumbnail", f"{result.thumbnail.width}x{result.thumbnail.height}, {len(result.thumbnail.jpeg):,} bytes"),
@@ -98,7 +132,7 @@ def _photo(entry: Entry) -> str:
     ]
     table = "".join(f"<tr><td>{label}</td><td>{value}</td></tr>" for label, value in rows)
     original, sent, thumbnail = (html.escape(file) for file in entry.files)
-    caption = "original, the crop box in red" if crop.box is not None else "original: sent whole"
+    caption = "original, the crop drawn in red" if crop.box is not None else "original: sent whole"
     return (
         f'<div class="photo"><div><h3>{html.escape(entry.name)}</h3><table class="numbers">{table}</table></div>'
         f'<figure><a href="{original}"><img src="{original}" loading="lazy" alt="original"></a>'

@@ -3391,3 +3391,88 @@ or starts with '—'"; it runs under the system Python 3.9.6 as well.
     fit; the owner sees the result on the contact sheet (D-33).
 - Size at the end: CLAUDE_V3.md 127,280 bytes, over the 125 KB warning (kept until S-09 merges: M3 of `[DOC r13]`);
   CLAUDE.md 19,912 bytes and 126 lines.
+
+## [DOC r15] 2026-10-31 — S-09 build, round 4 (a follow-up round before the merge): the owner's review; the per-side crop
+
+- Kickoff (CLAUDE.md §5 items 0, 9 and 12): branch v3-step-09-image-pipeline at 53e0f5e (round 3's commit), equal to
+  its origin branch and to `refs/pull/25/head`, clean, docs at r14; `git fetch`: `origin/v3` still 63e88be, so no merged
+  step to record and nothing to archive or compact. S-09 In review → In progress for round 4 (header and §6).
+- Round 3's Later evidence: CI green on both jobs on PR #25 (owner, 2026-10-31); appended to S-09's STATUS.
+- Owner answers to the round-3 report (owner, 2026-10-31), in substance:
+  - Round 3's 954 lines are reported and accepted. The concurrent-upload cap proposed in that report is left for S-20's
+    spec round (no outline change now).
+  - The contact-sheet review: the crop is "very good and precise" where it applies; the sizes, JPEG quality and
+    thumbnails are fine. Observation: on real photos of an open thesis or book usually only the outer page edges are
+    clear; the edges on the binding side are not, because the cover and page are lifted there. That is why the
+    four-side rule cropped 2 of 48 photos.
+  - Decision: a per-side crop. Each side is cropped on its own when a straight page edge is clear on that side and
+    nothing printed lies beyond it; a side without a clear edge is left uncropped (the photo's own border). It must work
+    whichever side the binding is on (Arabic theses bind on the right, English on the left). Pillow only (Q2 (a) of
+    `[DOC r11]`, recorded in `[DOC r12]`); it never cuts print; a photo with no clear side stays whole as now. D-33
+    stays Proposed until the owner views the new contact sheet, before the merge.
+  - Working rule (owner, 2026-10-31; R-12 as worded at r10): the round runs to its end and never stops, splits, moves
+    work, archives or compacts because of R-12's count or CLAUDE_V3.md's size; the size warning is handled at the
+    kickoff after S-09 merges.
+- Corrected in place (S-09 not Done, CLAUDE.md §5 item 7): the Decision output line (D-33 after round 4's contact
+  sheet); the Goal (four rounds); Result per image (each side cropped or why not); the Page crop item (the per-side
+  rule); the D-33 item (rounds 3 and 4); the Rounds item (round 4); AC-5 (the per-side cases); AC-7 (sides, reasons,
+  counts per number of sides, the comparison with round 3); AC-9 (cropped sides drawn); Touches (round 4).
+- Build round 4 (S-09 STATUS, now In review for all four rounds):
+  - The per-side crop, libtool/images/crop.py (`decide_crop`; D-33 as proposed, with the decision above; Pillow only):
+    round 3's edge finding stays (the 384 px grey copy, Sobel edges of at least `min_edge_contrast`, on each side the
+    outermost unbroken straight edge over `min_edge_length`, scanned in from the border). Each side is then decided on
+    its own: no edge → kept, "no clear edge"; its cut line (the edge widened by `margin`, a share of the page's width or
+    height as found, the photo's border standing in for a side without an edge) too near the border to check what
+    lies beyond → kept, "edge at the photo's border"; edges on more than `max_edges_beyond` of the strip the cut removes
+    (short of the 2-pixel band next to its line that round 3's box check also left out) → kept, "content beyond the
+    edge"; otherwise cut. A kept side stays at the photo's border. With no side cut the photo stays whole: "page
+    tilted" when no side shows a straight edge and the tilt probe matches, else "no side to crop". Each side's outcome
+    (`SideDecision`: reason, the edge found, the share beyond, a detail) is in the result; `CropDecision.cropped` names
+    the sides cut. "Beyond it" is read as beyond the edge's margin, the strip the cut removes, as round 3 checked the
+    area outside the box with its margin: print inside the margin is kept, never cut.
+  - Settings: `[images.crop]` keeps enabled, margin, min_edge_contrast and min_edge_length; `max_outside_edges` is
+    renamed `max_edges_beyond` (0.002†, now a share of each side's strip); min_area, max_area, min_aspect, max_aspect
+    and their ordering check are removed (a box that keeps the photo's border on a side has no page-like area or
+    aspect to check); each key keeps its bound and has a refusal test; a removed key is refused as unknown.
+  - Tests: test_image_crop.py rewritten, 53 cases over 16 scenes: each side's outcome and reason; the dark page and the
+    shadowed white page cut on four sides with their margin; an open book bound on the right (outer edge and top cut),
+    its mirror bound on the left, three clear sides, one clear side; dense lines flush right ending 10 px from the
+    lifted binding (their ends read as an edge, the binding beyond it keeps the side); facing pages; a 9-degree tilt
+    (whole, "page tilted"); no page; round 3's cases with their changes (facing pages: top and bottom cut, the facing
+    page's print beyond the gutter, the right edge too near the border; the 6-degree tilted page: top and bottom cut,
+    its corners inside the margin; the full-frame page: top and bottom cut to its first and last lines; text at the
+    edge: three sides cut; the wide page: top and bottom; the aligned lines and the page nearly filling the frame stay
+    whole); no box cuts drawn text; the decision repeats; a mirrored photo gets the mirrored decision; crop off.
+    test_settings.py: 5 crop refusals in place of the 2 ordering ones; test_image_normalize.py: the result records the
+    four sides cut. 365 pass. Mutations in a scratch copy, each run against the crop and pipeline tests: ignoring the
+    beyond check, dropping the border check, the margin or the tilt probe, ignoring the switch, a count in place of the
+    unbroken edge, requiring all four sides (round 3's rule), cutting kept sides at their lines, swapping the left and
+    right strips, and the pipeline ignoring the box fail 1 to 16 cases each; measuring beyond on the vertical edges
+    only fails none (no scene has content beyond an edge that shows horizontal edges alone).
+  - AC-7 and AC-9, `.venv/bin/python -X warn_default_encoding -m evals.image_check` on the Mac (counts, sizes and reasons
+    only, R-10): 48 of 48 within every check, exit 0, 40 s. Cut on at least one side: 27 (one side 24, two sides 3);
+    whole 21 (no side to crop). Sides cut: top 22, bottom 7, left 1, right 0. Sides kept: edge at the photo's border
+    61, no clear edge 52, content beyond the edge 49 (9 of them with a share under 0.01). By role: title_page 9 whole,
+    5 on one side, 1 on two; cover 6, 8, 1; abstract_page 6, 11, 1. Round 3 cut 2 photos and kept 46 whole; its two
+    crops are now item05's abstract page cut at the bottom (sent 1495 x 2464 at 4,752 tokens; round 3 1508 x 2464, its
+    other sides already at the border) and item12's title page cut at the top and bottom (1573 x 2324 at 4,731; round
+    3 1568 x 2326). The contact sheet in eval/local/ is regenerated (144 images, 29 MB): each cut side a thick red
+    line, the box a thin red frame, an edge with content beyond it an orange line, each side's outcome in its table;
+    `git check-ignore` matches it (.gitignore:29); `git ls-files eval/local` lists nothing; `git status` shows nothing
+    under eval/. The 30 cut edges were looked at in the sent JPEGs, as bands along each cut side: background and the
+    page or cover edge only; no print is cut.
+  - Calibration, counts only (the scratch copy of the 48 analysis images): at `max_edges_beyond` 0.005, 31 photos and
+    35 sides cut; at 0.01, 33 and 39; 0.002, round 3's value, is kept for the owner's D-33 answer.
+  - R-12 (reported at the round's end, never a stop): code and config 345, tests 250, docs 185; round 4 780 counted
+    lines, the full count. With rounds 1 to 3: 917, 863, 954 and 780 (3,514).
+- Current-truth updates (item 10): §4.3 (images row), §4.4 (step 4; the crop built per side).
+- State changes: S-09 In review → In progress → In review (rounds 1 to 4; header Now S-09 (In review)). D-33 stays
+  Proposed until the owner views round 4's contact sheet, before the merge.
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §4.3; §4.4; §6 row S-09; §9 S-09 (Decision output, Goal, Result per
+  image, Page crop, D-33 item, Rounds, AC-5, AC-7, AC-9, Touches; STATUS, In review). This file: this entry.
+- Dismissed:
+  - dismissed: a kept-area or minimum-trim bound in place of round 3's area bounds — every cut edge spans half the
+    photo and is checked for content beyond, which keeps cuts away from print; the owner judges the result on the
+    contact sheet (D-33).
+- Size at the end: CLAUDE_V3.md 128,712 bytes, over the 125 KB warning (kept until S-09 merges); CLAUDE.md 19,912 bytes
+  and 126 lines.
