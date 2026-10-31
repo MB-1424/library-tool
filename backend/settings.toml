@@ -1,2 +1,24 @@
 # Library Tool V3 backend settings (R-23): committed and versioned. Secrets never go here (R-11).
 settings_version = 1
+
+# Image normalization (S-09; CLAUDE_V3.md 4.4). The values are the plan's starting points (†), to be re-measured.
+[images]
+# The most pixels accepted (64 MP), counted from the file header before any pixel data is decoded.
+max_pixels = 64_000_000
+# The normalized JPEG's quality and its thumbnail's long edge in pixels (the sizing and encoding come in S-09 round 2).
+jpeg_quality = 90
+thumbnail_long_edge_px = 480
+
+# One target per slot (D-33): the edge limit in pixels and the visual tokens, ceil(w/28) x ceil(h/28), each at or below
+# Claude's high-resolution tier of 2576 px and 4,784 tokens (S-09 round 2 sizes the images to them).
+[images.title_page]
+max_edge_px = 2576
+max_visual_tokens = 4784
+
+[images.cover]
+max_edge_px = 2576
+max_visual_tokens = 4784
+
+[images.abstract_page]
+max_edge_px = 2576
+max_visual_tokens = 4784

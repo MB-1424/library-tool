@@ -6,17 +6,48 @@ from collections.abc import Mapping
 from pathlib import Path
 
 import pytest
+from PIL import Image
 
-from libtool.settings import ENV_NAMES, Settings, SettingsError, load_settings, parse_env_file
+from libtool.settings import (
+    ENV_NAMES,
+    PILLOW_WARNING_PIXELS,
+    Settings,
+    SettingsError,
+    SlotTarget,
+    load_settings,
+    parse_env_file,
+)
 
 BACKEND = Path(__file__).resolve().parents[2]
 # A synthetic key, built at runtime so that no committed string matches the doc lint's item 6 pattern (MF-47).
 FAKE_KEY = "-".join(["sk", "ant", "test", "x" * 24])
 V1 = "settings_version = 1\n"
+# A valid [images] table (S-09). _load appends it after the top-level keys: a key below a table header joins that table.
+IMAGES = """
+[images]
+max_pixels = 64_000_000
+jpeg_quality = 90
+thumbnail_long_edge_px = 480
+[images.title_page]
+max_edge_px = 2576
+max_visual_tokens = 4784
+[images.cover]
+max_edge_px = 2576
+max_visual_tokens = 4784
+[images.abstract_page]
+max_edge_px = 2576
+max_visual_tokens = 4784
+"""
 
 
-def _load(tmp_path: Path, toml: str = V1, env: str | None = None, environ: Mapping[str, str] | None = None) -> Settings:
-    (tmp_path / "settings.toml").write_text(toml, encoding="utf-8")
+def _load(
+    tmp_path: Path,
+    toml: str = V1,
+    env: str | None = None,
+    environ: Mapping[str, str] | None = None,
+    images: str = IMAGES,
+) -> Settings:
+    (tmp_path / "settings.toml").write_text(toml + images, encoding="utf-8")
     if env is not None:
         (tmp_path / ".env").write_text(env, encoding="utf-8")
     return load_settings(tmp_path / "settings.toml", tmp_path / ".env", environ or {})
@@ -26,6 +57,76 @@ def test_committed_settings_file_loads() -> None:
     settings = load_settings(BACKEND / "settings.toml", None, {})
     assert settings.settings_version == 1
     assert settings.provider_api_key is None
+    images = settings.images
+    assert (images.max_pixels, images.jpeg_quality, images.thumbnail_long_edge_px) == (64_000_000, 90, 480)
+    # One setting per slot (D-33), all three starting at Claude's tier (Q3 of [DOC r11]).
+    for slot in (images.title_page, images.cover, images.abstract_page):
+        assert slot == SlotTarget(max_edge_px=2576, max_visual_tokens=4784)
+
+
+def test_max_pixels_bound_is_pillows_warning_line() -> None:
+    assert Image.MAX_IMAGE_PIXELS == PILLOW_WARNING_PIXELS
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "expected"),
+    [
+        (
+            "[images.title_page]\nmax_edge_px = 2576",
+            "[images.title_page]\nmax_edge_px = 2577",
+            "images.title_page.max_edge_px: Input should be less than or equal to 2576",
+        ),
+        (
+            "[images.cover]\nmax_edge_px = 2576\nmax_visual_tokens = 4784",
+            "[images.cover]\nmax_edge_px = 2576\nmax_visual_tokens = 4785",
+            "images.cover.max_visual_tokens: Input should be less than or equal to 4784",
+        ),
+        ("jpeg_quality = 90", "jpeg_quality = 0", "images.jpeg_quality: Input should be greater than or equal to 1"),
+        ("jpeg_quality = 90", "jpeg_quality = 96", "images.jpeg_quality: Input should be less than or equal to 95"),
+        ("jpeg_quality = 90", "jpeg_quality = '90'", "images.jpeg_quality: Input should be a valid integer"),
+        ("max_pixels = 64_000_000", "max_pixels = 64", "images.max_pixels: Input should be greater than or equal to"),
+        (
+            "max_pixels = 64_000_000",
+            "max_pixels = 89_478_486",
+            "images.max_pixels: Input should be less than or equal to 89478485",
+        ),
+        (
+            "thumbnail_long_edge_px = 480",
+            "thumbnail_long_edge_px = 4800",
+            "images.thumbnail_long_edge_px: Input should be less than or equal to 1024",
+        ),
+        (
+            "[images.abstract_page]\nmax_edge_px = 2576",
+            "[images.abstract_page]\nmax_edge_px = 2576.0",
+            "images.abstract_page.max_edge_px: Input should be a valid integer",
+        ),
+        ("jpeg_quality = 90\n", "", "images.jpeg_quality: Field required"),
+        ("[images]\n", "[images]\ncolour = 1\n", "images.colour: Extra inputs are not permitted"),
+        ("[images.cover]\nmax_edge_px = 2576\nmax_visual_tokens = 4784\n", "", "images.cover: Field required"),
+        (IMAGES, "", "images: Field required"),
+    ],
+    ids=[
+        "edge above the tier",
+        "tokens above the tier",
+        "quality 0",
+        "quality 96",
+        "quality as text",
+        "max_pixels typo",
+        "max_pixels above Pillow's line",
+        "thumbnail too large",
+        "edge as a float",
+        "missing key",
+        "unknown key",
+        "missing slot",
+        "missing table",
+    ],
+)
+def test_image_settings_refusals_name_the_setting(tmp_path: Path, old: str, new: str, expected: str) -> None:
+    assert old in IMAGES
+    with pytest.raises(SettingsError) as caught:
+        _load(tmp_path, images=IMAGES.replace(old, new, 1))
+    assert caught.value.code == "CONFIG_INVALID"
+    assert expected in str(caught.value)
 
 
 def test_environment_wins_over_env_file(tmp_path: Path) -> None:

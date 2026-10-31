@@ -12,7 +12,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, SecretStr, ValidationError, field_validator
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError, field_validator
 
 # Environment variable -> setting. Only these names are read; backend/.env.example lists the same names (tested).
 ENV_NAMES: Mapping[str, str] = {"PROVIDER_API_KEY": "provider_api_key"}
@@ -20,6 +20,15 @@ ENV_NAMES: Mapping[str, str] = {"PROVIDER_API_KEY": "provider_api_key"}
 SECRET_SETTINGS = frozenset({"provider_api_key"})
 # Claude Code and the Anthropic SDK read these names; the key is only ever PROVIDER_API_KEY (R-11).
 REFUSED_NAMES = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL")
+
+# Claude's high-resolution image tier (Claude 4.7 and later models): the API leaves an image within both limits
+# unresized. External facts, not tunables (Claude's vision documentation, read 2026-10-30: CLAUDE_V3_HISTORY.md
+# [DOC r11]); every slot target must stay at or below them.
+CLAUDE_MAX_EDGE_PX = 2576
+CLAUDE_MAX_VISUAL_TOKENS = 4784
+# Pillow warns above its default MAX_IMAGE_PIXELS and refuses above twice that; a max_pixels at or below it means an
+# accepted image never trips Pillow's own check (tests compare it with PIL.Image.MAX_IMAGE_PIXELS).
+PILLOW_WARNING_PIXELS = 89_478_485
 
 _ENV_LINE = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)")
 
@@ -34,12 +43,37 @@ class SettingsError(Exception):
         super().__init__(f"{self.code}: " + "; ".join(problems))
 
 
+class SlotTarget(BaseModel):
+    """One slot's size target (D-33): the edge and visual-token limits, within Claude's tier."""
+
+    # Strict: a TOML string or float where an integer belongs is refused, never converted (R-23).
+    model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
+
+    max_edge_px: int = Field(ge=28, le=CLAUDE_MAX_EDGE_PX)
+    max_visual_tokens: int = Field(ge=1, le=CLAUDE_MAX_VISUAL_TOKENS)
+
+
+class ImageSettings(BaseModel):
+    """The [images] table (S-09; CLAUDE_V3.md 4.4): every image parameter is required; none has a code default."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
+
+    # The lower bounds refuse typos such as 64 for 64 MP; JPEG quality above 95 only grows the file (Pillow's docs).
+    max_pixels: int = Field(ge=1_000_000, le=PILLOW_WARNING_PIXELS)
+    jpeg_quality: int = Field(ge=1, le=95)
+    thumbnail_long_edge_px: int = Field(ge=64, le=1024)
+    title_page: SlotTarget
+    cover: SlotTarget
+    abstract_page: SlotTarget
+
+
 class Settings(BaseModel):
     """Every tunable of the backend; later steps add their fields here, never as constants elsewhere (4.3)."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     settings_version: Literal[1]
+    images: ImageSettings
     # Optional until S-10 makes it required where provider calls happen (owner, 2026-10-29).
     provider_api_key: SecretStr | None = None
 

@@ -3153,3 +3153,86 @@ Later evidence (r11, 2026-10-30): CI green on round 2 (owner, 2026-10-30, PR #24
     128 MB on today's page is recorded above.
 - Documentation domains: platform.claude.com, pypi.org, github.com, pillow.readthedocs.io, pillow-heif.readthedocs.io
 - Size at the end: CLAUDE_V3.md 122,248 bytes, under the 125 KB warning; CLAUDE.md 19,598 bytes and 124 lines.
+
+## [DOC r12] 2026-10-31 — S-09 build, round 1 of 3: owner answers Q1–Q6 (D-28 Accepted); pins, settings, sniff, decode
+
+- Kickoff (CLAUDE.md §5 items 0, 9 and 12): branch v3-step-09-image-pipeline at 4dda2ae (the r11 spec round), equal to
+  its origin branch, clean, docs at r11; `git fetch`: `origin/v3` still 63e88be, so no merged step to record and nothing
+  to archive. S-09 Planned → In progress (definition of ready, A.1: S-08 Done; Q1–Q6 answered; every AC tagged; rollback
+  and stop conditions filled in; the ledger rows cited).
+- Owner answers to `[DOC r11]` Q1–Q6 (owner, 2026-10-31), in substance:
+  - Q1 (a): pillow-heif 1.8.1 now. D-28 Accepted with its fired trigger recorded (pi-heif discontinued at 1.4.0; its
+    bundled libheif 1.23.0 has CVE-2026-84383); pi-heif joins D-28's Rejected list with that reason; no parity run;
+    nothing is distributed before licence advice (the wheels are GPLv2; I-15).
+  - Q2 (a): the page crop uses Pillow only, no new library; the full photo whenever the crop is unsure; a stronger
+    method only if S-04 and S-37 show that the crop helps and falls back too often.
+  - Q3 (a): `title_page`, `cover` and `abstract_page` each keep their own setting, all starting at 2576 px and 4,784
+    tokens†; the owner confirms that this keeps D-33's rejection of "one size for all slots".
+  - Q4 (a): the contact sheet and the per-photo table go to a gitignored `eval/local/` folder (R-10).
+  - Q5: the pipeline defaults as proposed: 64 MP†, a decode timeout of 20 s†, JPEG quality 90†, a 480 px thumbnail†, a
+    3% crop margin†; colour profiles dropped without conversion; AVIF and multi-frame files refused, except MPO.
+  - Q6 (a): three rounds as planned, a Draft PR after round 1, CI green each round.
+  - Working rule (owner, 2026-10-31, restating R-12 as worded at r10): this round runs to its end; it never stops,
+    splits, moves work, archives or compacts because of R-12's line count or CLAUDE_V3.md's size; a size warning stays a
+    warning (the lint still passes) and is handled at the next kickoff, never mid-round.
+- State changes: S-09 Planned → In progress; D-28 Proposed → Accepted (explicit, 2026-10-31; S-09 Q1). D-28's row: the
+  decision names pillow-heif, no parity run and no distribution before licence advice; the fired trigger is recorded in
+  the decision text; Rejected: pi-heif with the reason above; Revisit trigger: licence advice (I-15), the fired one
+  removed. D-33 stays Proposed (decided after round 3's evidence).
+- Corrected in place (not Done; CLAUDE.md §5 item 7): the S-09 spec (Decision output; Goal; the Decided header; pipeline
+  items 3, 4 and 6; Page crop; Pins; the D-28 item; the D-33 item; Tests; Rounds; Ledger; Open for proposal; AC-1, AC-8,
+  AC-9; Stop conditions; Touches); §4.4 step 4 (the crop uses Pillow only, Q2; each JPEG ≤ 10 MB once base64-encoded,
+  as the API counts it: the error flagged in `[DOC r11]`); §4.15 (pillow 13.0.0; HEIC: pillow-heif 1.8.1 per D-28, so
+  the pi-heif wheel note flagged in `[DOC r11]` is moot and removed); §4.16's packaging row (pillow-heif's GPLv2 wheels,
+  D-28, no longer "if pillow-heif").
+- Install-time re-read (2026-10-31 06:11 UTC; 7-day cutoff 2026-10-24 06:11 UTC; https://pypi.org/pypi/<name>/json and
+  https://pypi.org/pypi/<name>/<version>/json): `[DOC r11]`'s rows for pillow and pillow-heif hold unchanged. pillow
+  13.0.0 (2026-10-16 22:15) and pillow-heif 1.8.1 (2026-10-11 11:16) are still the latest releases, neither yanked, no
+  advisory listed, cp314 wheels for macOS arm64, Linux x86_64 and Windows amd64, licences as recorded (MIT-CMU;
+  BSD-3-Clause source, GPLv2 wheels). `exclude-newer` moved from 2026-10-22T12:46:00Z to 2026-10-24T06:15:00Z (the lock
+  time minus 7 days). `uv lock` added exactly pillow and pillow-heif (20 packages resolved, every earlier pin unchanged);
+  `uv sync --locked` installed them; `uv lock --check` passes. Installed: libheif 1.23.6 with the x265 encoder and the
+  libde265 1.1.3 decoder (`pillow_heif.libheif_info()`).
+- Build round 1 (S-09 STATUS):
+  - Settings: settings.toml's required `[images]` table (max_pixels 64_000_000, jpeg_quality 90, thumbnail_long_edge_px
+    480; title_page, cover and abstract_page each with max_edge_px 2576 and max_visual_tokens 4784). `ImageSettings` and
+    `SlotTarget` are strict (a string or a float where an integer belongs is refused, R-23), with bounds: max_pixels
+    1,000,000 to 89,478,485 (Pillow's warning line, so an accepted image never trips Pillow's own check), quality 1 to
+    95, thumbnail 64 to 1024 px, a target's edge 28 to 2576 px and its tokens 1 to 4,784. The tier's two numbers are
+    named constants in settings.py (external facts, not tunables). settings_version stays 1 (proposal: no settings
+    file other than the committed one exists to tell apart).
+  - libtool/images/: errors.py (`ImageError` with the three upload codes of §4.12 used so far), sniff.py and decode.py
+    (the module names proposed under "Open for proposal"). `_correct_orientation` is copied from V2's
+    core/image_processing.py at v2-final under its header (R-25), changed to turn the image in place.
+  - Build findings (probed in a scratch script with warnings as errors, then in the tests): neither pillow 13.0.0 nor
+    pillow-heif 1.8.1 warned; no format decodes pixel data in `Image.open` (load spies on JPEG, MPO, PNG, WEBP, HEIF,
+    APNG and animated WEBP); `formats=["JPEG"]` opens an MPO; pillow-heif's plugin accepts a file by its major brand
+    alone (heic, heix, heim, heis, hevc, hevx, hevm, hevs, mif1, msf1), so the sniff also requires an HEVC brand and
+    refuses an AVIF file under mif1; pillow-heif applies irot and imir while decoding and resets the EXIF orientation
+    to 1 (the original kept in its info), so `exif_transpose` cannot turn a HEIF twice; given EXIF bytes with
+    orientation 6, its encoder writes an irot and keeps the EXIF tag, the iPhone-like sample the test uses; a 16-bit
+    grey PNG opens as I;16, which `convert("RGB")` clips to white above 255, so the decoder keeps the high byte, as
+    Pillow does for 16-bit colour; Pillow warns above 89,478,485 pixels and raises DecompressionBombError above twice
+    that.
+  - The eval photos, read only (counts only, R-10): all 48 have the major brand heic (33 also list tmap, the HDR
+    tone-map brand) and open with pillow-heif as one RGB frame at the size `sips` reports, with no orientation; each
+    carries EXIF, XMP and an ICC profile, which the decoder drops.
+  - Tests: test_image_sniff.py (18 cases) and test_image_decode.py (50) for AC-2; test_settings.py gains 14 for AC-3,
+    its earlier cases unchanged (the helper now appends a valid `[images]` table). Each guard was checked by a
+    mutation in a scratch copy outside the repository: dropping the pixel check, the frame check, the orientation, the
+    16-bit scaling, the alpha flattening, the info clearing or the HEVC-brand rule, or turning a HEIF twice, fails 1 to
+    7 cases each; opening with every format instead of the sniffed one fails none (each admitted signature has one
+    Pillow opener), so that guard stays untested.
+  - Deviation: a 16-bit grey PNG's transparent key colour is dropped, not flattened (after the scaling it would match
+    other pixels); a rare case, and the eval set holds no PNG.
+  - R-12 (reported at the round's end, never a stop): code and config 265, tests 450, docs 202; round 1 917
+    counted lines, the full count, with the lockfile excluded and no verbatim V2 port; the spec round estimated 635.
+- Current-truth updates (item 10): §4.2, §4.3 (images), §4.4 (steps 1 and 3 built), §4.14 (the image matrix), §4.15
+  (pillow and pillow-heif installed).
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §4.2; §4.3; §4.4; §4.14; §4.15; §4.16; D-28; §6 row S-09; §9 S-09
+  (corrected; STATUS round 1). This file: this entry.
+- Dismissed:
+  - dismissed: rewording §4.4 step 4's "assert both" to the spec's "explicit checks, never `assert`" now — round 2
+    builds the sizing and writes that step's current truth.
+- Size at the end: CLAUDE_V3.md 125,010 bytes, over the 125 KB warning (the lint warns; the next kickoff compacts,
+  owner, 2026-10-31); CLAUDE.md 19,598 bytes and 124 lines.

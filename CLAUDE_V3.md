@@ -1,6 +1,6 @@
 # CLAUDE_V3.md — Library Tool V3 · Plan of record
 
-Doc set revision: r11 · 2026-10-30 · Now: S-09 (Planned) · Next: S-04
+Doc set revision: r12 · 2026-10-31 · Now: S-09 (In progress) · Next: S-04
 Rules: CLAUDE.md (auto-loaded) · Full records: CLAUDE_V3_HISTORY.md · Frozen: CLAUDE_V2.md, CLAUDE_V1.md
 
 ## §0 How to use this file
@@ -259,7 +259,8 @@ Built in S-07: in `backend/`, pyproject.toml, uv.lock, uv-bootstrap.txt, .env.ex
 libtool/settings.py, tests/{conftest.py, unit/}; gitignored `.venv/` (Python 3.14.10, no pip) and `.tools/` (uv).
 Built in S-08: libtool/{records, auth, domain, extraction}/ and evals/, V2's pure core ported with its tests
 (`[S-05 FINDINGS]` part B), in tests/unit/test_{duplicates, export_csv, abstract_metric, passwords, language,
-validators}.py.
+validators}.py. Built in S-09 round 1: libtool/images/{errors, sniff, decode}.py and settings.toml's `[images]` table,
+with tests/unit/test_image_{sniff, decode}.py.
 
 4.3 Backend modules.
 
@@ -269,7 +270,7 @@ validators}.py.
 | api | HTTP shape, session dependency, idempotency headers, error envelope | hold business logic or call the provider |
 | extraction | one item: calls, validators, title composition, result; built in S-08: §2's language rule (`derive_language`) and metadata validation (`validate_metadata`) | know HTTP or the database (the eval imports it, R-22) |
 | provider | one Messages API call → typed outcome; usage and request ids; retry policy; dated price table | interpret domain meaning |
-| images | sniff → decode → orient → normalize → thumbnail → store; limits | trust file extensions or MIME types |
+| images | sniff → decode → orient → normalize → thumbnail → store; limits; built in S-09 round 1: `sniff_format` and `decode_image` (pixel limit, orientation, 8-bit RGB, no metadata) | trust file extensions or MIME types |
 | jobs | job states, claiming, heartbeat, deadlines, cancel, restart recovery, retention purge | call the provider outside the worker |
 | records | save, edit with revisions, search, duplicates, CSV export, correction telemetry; built in S-08: duplicates and the CSV export, pure | change `extracted_json` after creation |
 | auth | accounts, sessions, CSRF, throttling, password hashing; built in S-08: password hashing (`passwords`) | expose password hashes |
@@ -288,10 +289,16 @@ with a per-library export stays possible.
      has an await timeout; a breach is logged (a running thread cannot be stopped).
   2. Request body cap at the API.
   3. Apply EXIF orientation, then strip all metadata (EXIF, GPS, XMP). Convert to 8-bit RGB (alpha flattened on white).
-  4. Crop to the page† (automatic, with a margin; the full photo whenever the crop is unsure; a crop library would be a
-     new dependency, R-26), then resize, never enlarging, so that the long edge ≤ 2576 px and ⌈w/28⌉ × ⌈h/28⌉ ≤ 4,784
+  4. Crop to the page† (automatic, with a margin; the full photo whenever the crop is unsure; Pillow only, no crop
+     library: S-09 Q2), then resize, never enlarging, so that the long edge ≤ 2576 px and ⌈w/28⌉ × ⌈h/28⌉ ≤ 4,784
      visual tokens (Claude's high-resolution tier); per-slot targets† at or below that cap; assert both. The raw photos
-     (up to 8064 px) exceed the API's 8000 px maximum and are never sent unresized; JPEG ≤ 10 MB.
+     (up to 8064 px) exceed the API's 8000 px maximum and are never sent unresized; each JPEG ≤ 10 MB once
+     base64-encoded, as the API counts it (about 7.5 MB of JPEG bytes).
+  Built in S-09 round 1, steps 1 and 3 without the timeout: `sniff_format` reads JPEG (MPO included), PNG and WEBP by
+  their magic bytes and HEIF by an HEVC brand in its ftyp box (AVIF refused); `decode_image` opens the sniffed format
+  alone, checks `max_pixels` (64 MP†) from the header before decoding, keeps an MPO's frame 0 and refuses other
+  multi-frame files; pillow-heif applies a HEIF's own irot and imir and resets its EXIF tag, so the EXIF orientation
+  applies once; 16-bit grey keeps its high byte; alpha is flattened on white; the image's info is cleared.
   5. No enhancement by default; CLAHE or sharpening only as a measured A/B option (V2: it cost OCR accuracy).
   6. Encode JPEG (quality 85–90†); keep the normalized file and a thumbnail of about 480 px; delete the original after
      success, keeping its SHA-256, format, byte size and dimensions.
@@ -535,7 +542,7 @@ committed client differs.
 
 4.14 Testing and CI (D-27).
 - Backend unit tests (pytest): ported V2 pure tests; an image matrix (HEIC named .jpg, truncated JPEG, CMYK, RGBA PNG,
-  MPO, EXIF orientations 1–8, 48 MP, animated GIF rejected); validators and flags; title composition; the outcome
+  MPO, EXIF orientations 1–8, 48 MP, animated GIF rejected; built in S-09 round 1, tests/unit/test_image_{sniff, decode}.py); validators and flags; title composition; the outcome
   classifier on recorded response JSON (end_turn, max_tokens, a refusal with stop_details, a thinking block before the
   text, a parse failure, empty); retry and deadline tables; pricing; scorers; migrations (a V2-shaped fixture upgraded;
   re-run is a no-op; backup created); instance lock; sessions, CSRF, throttling.
@@ -575,9 +582,8 @@ that first installs the package, owner, 2026-10-29; re-verify in any upgrade ste
   python.org macOS installer with Install Certificates run, owner, 2026-10-29) · fastapi 0.143.0 · starlette 1.7.0
   · pydantic 2.14.1 (installed, S-07) · uvicorn 0.54.0 · anthropic 2.x (the line that sends API version 2026-10-21, from
   2.0.0; 1.x sent 2023-06-01; httpx2; Python ≥ 3.10, 3.14 listed; Apache-2.0; the exact pin is re-read on PyPI at
-  install time, S-10, R-26) · httpx2 2.13.1 · pillow 12.3.0 · HEIC:
-  pi-heif 1.4.0 (LGPLv3, decode only; wheels listed for Windows and macOS only, Linux to be checked) or pillow-heif 1.8.0
-  (GPLv2 wheels), D-28 · pytest 9.1.1 (installed, S-07) · vcrpy 8.3.0 (optional; its classifiers stop at Python 3.13,
+  install time, S-10, R-26) · httpx2 2.13.1 · pillow 13.0.0 · HEIC: pillow-heif 1.8.1 (source BSD-3-Clause, binary
+  wheels GPLv2; D-28; both installed, S-09) · pytest 9.1.1 (installed, S-07) · vcrpy 8.3.0 (optional; its classifiers stop at Python 3.13,
   check before use) · ruff 0.17.1 and mypy 2.4.0 (installed, S-07) · uv 0.13.5, the lock tool (S-07).
 - Frontend (re-verified at S-25, D-22): Node 24 LTS (active until 2026-10-20, maintenance to 2028-04-30; Node 26 becomes
   LTS on 2026-10-28) · react 19.3.0 · typescript 6.0.3 (not 7.x: no compiler API yet; typescript-eslint needs < 6.1) ·
@@ -603,7 +609,7 @@ that first installs the package, owner, 2026-10-29; re-verify in any upgrade ste
 | Accounts | one per PC | multi-user |
 | Records and duplicates | separate per PC | shared |
 | Backups and updates | per PC | one place |
-| Packaging | Windows bundle; SmartScreen and antivirus; Azure Artifact Signing not offered in Saudi Arabia; GPL wheels if pillow-heif | none on PCs (browser only) |
+| Packaging | Windows bundle; SmartScreen and antivirus; Azure Artifact Signing not offered in Saudi Arabia; pillow-heif's GPLv2 wheels (D-28, I-15) | none on PCs (browser only) |
 | IT role | install rights on each PC | hosting, TLS certificate, egress allow-list |
 
 Both options need: campus egress to api.anthropic.com on port 443 (through any proxy, with any TLS-inspection CA in the OS
@@ -645,7 +651,7 @@ it had when written, and later state changes are listed in `[DOC rN]` entries. I
 | D-25 | Accepted (explicit, 2026-10-16; I-02) | Measurement: versioned dataset, proofread references, edit burden primary, prompts frozen after measured development, pre-registered rule, 3 runs, holdout | Ad-hoc comparison; one accuracy number; one run | The holdout shows overfitting |
 | D-26 | Accepted (explicit, 2026-10-16; I-02) | Deployment decided at S-24 with IT, before the catalog UI; deployment-agnostic design; HTTPS for any non-loopback origin | Deciding now without IT input | IT answers; pilot timing |
 | D-27 | Accepted (explicit, 2026-10-16; I-02) | CI on GitHub Actions from the first code step; the owner merges only on green | Local runs only (V2) | — |
-| D-28 | Proposed (decide at S-09) | HEIC decoding with pi-heif if it decodes every eval photo like pillow-heif and installs on every target; otherwise pillow-heif with distribution restricted | — | Licence advice (I-15); pi-heif maintenance stops |
+| D-28 | Accepted (explicit, 2026-10-31; S-09 Q1) | HEIC is decoded with pillow-heif (exact pin; 1.8.1 at S-09), with no parity run; its binary wheels are GPLv2 (they bundle the x265 encoder), so nothing is distributed with them before licence advice (I-15) (owner, 2026-10-31). Decided after the trigger "pi-heif maintenance stops" fired (`[DOC r11]`) | pi-heif: discontinued at 1.4.0, its final release, whose bundled libheif 1.23.0 has CVE-2026-84383 (owner, 2026-10-31) | Licence advice (I-15) |
 | D-29 | Accepted (explicit, 2026-10-16; I-02) | Measure before build: no frontend step (S-25 onward) before the S-15 decision; P2 steps independent of the model, and S-24 (D-26), may run while P1 waits on the owner | Building UI parity first | The owner needs an earlier demo (I-16) |
 | D-30 | Accepted (explicit, 2026-10-19; fallbacks 2026-10-23) | Claude (Anthropic) is the only model provider, for metadata and abstract (owner). Server-side model fallbacks are off everywhere (owner, 2026-10-23). Exit path if no setup passes S-15 after S-16, picked by the owner before S-15 (I-06): (a) the abstract labelled a draft to proofread; (b) claude-fable-5-1 for the abstract only, the owner accepting the cost explicitly; (c) metadata only, with manual abstract entry; (d) reopen the provider decision (OpenAI as the alternative) | A cross-provider comparison (owner, 2026-10-19) or a second provider (owner, 2026-10-10); Gemini (owner, 2026-10-10); PP-OCRv5 for the abstract; Surya OCR 2 (owner: never re-propose); server-side fallbacks to another model (owner, 2026-10-23) | No setup passes S-15 after S-16 and the owner picks (d); a retirement notice for a model in use; the plan credit ends (I-40); the owner asks |
 | D-31 | Accepted (explicit, 2026-10-19; grids and rule 2026-10-23) | claude-sonnet-5-5 and claude-opus-5-5 are compared by numbers (owner). The indicative S-04 smoke and S-37 full run on ds@v1 drop only setups clearly worse on every measure; S-15 compares the remaining setups on ds@v2 with frozen prompts, 3 runs each, and picks the winner by §3.4 (its tie-break and split rule). Grids: metadata Sonnet at effort low, medium and high, Opus at low and medium; abstract both at medium and high; adaptive thinking | claude-haiku-5-5 as a candidate (owner, 2026-10-19) | A retirement notice; a drift-canary alert (§3.6); production cost matters (Haiku); a new Sonnet or Opus model id |
@@ -688,7 +694,7 @@ depend on S-15, and S-24 once S-06 and IT have answered (D-26), may start; front
 | 6 | S-06 | Library, network and IT fact-finding | owner | P0 | Planned | — | — | — |
 | 7 | S-07 | Backend foundation: package, settings, CI | build | P1 | Done | S-05 | v3-step-07-backend-foundation | PR #23 · 10d4388 · 2026-10-29 |
 | 8 | S-08 | Port the pure V2 core with its tests | build | P1 | Done | S-07 | v3-step-08-port-core | PR #24 · 63e88be · 2026-10-30 |
-| 9 | S-09 | Image pipeline with fault matrix; HEIC decoder decision | build | P1 | Planned | S-08 | v3-step-09-image-pipeline | — |
+| 9 | S-09 | Image pipeline with fault matrix; HEIC decoder decision | build | P1 | In progress | S-08 | v3-step-09-image-pipeline | — |
 | 10 | S-10 | Provider adapter: request contract, outcomes, retries, deadlines, pricing | build | P1 | Proposed | S-07, S-38 | v3-step-10-provider-adapter | — |
 | 11 | S-11 | Extraction service: schemas, draft prompts, validators, title composition, live smoke | build | P1 | Proposed | S-09, S-10, I-04 | v3-step-11-extraction-service | — |
 | 12 | S-12 | Eval harness, ds@v2 ground truth, V2 baseline re-scored | build | P1 | Proposed | S-11, I-05 | v3-step-12-eval-harness | — |
@@ -936,12 +942,12 @@ Done when: answers, or "asked, waiting", are given to the planning chat; Claude 
 (people by role, never by name: R-10) and questions in their I-rows at its next doc edit.
 
 ### S-09 — Image pipeline with fault matrix; HEIC decoder decision
-Type: build · Phase: P1 · Branch: v3-step-09-image-pipeline · Depends on: S-08 · Decision output: D-28 (owner, at the
-round-1 kickoff: Q1 of `[DOC r11]`); D-33 (owner, after round 3's evidence and before the merge)
+Type: build · Phase: P1 · Branch: v3-step-09-image-pipeline · Depends on: S-08 · Decision output: D-28 (Accepted at the
+round-1 kickoff: Q1 of `[DOC r11]`, owner, 2026-10-31); D-33 (owner, after round 3's evidence and before the merge)
 
 Goal: every photo uploaded for a role (§2) becomes an upright, metadata-free JPEG that Claude reads without resizing,
-cropped to the page only when the crop is sure, or is refused with a typed error; the owner decides the HEIC decoder and
-the sizing on that evidence; built in rounds on this branch (R-12; Q6).
+cropped to the page only when the crop is sure, or is refused with a typed error; the owner decided the HEIC decoder
+(D-28) and decides the sizing and the crop on the built evidence (D-33); built in three rounds on this branch (R-12; Q6).
 Why now:
 - Observed: S-04, S-11 and S-20 need normalized images (§4.4); the 48 eval photos are HEIF named .jpg, 9:16, up to
   4536×8064 px, beyond the API's 8000 px (`[S-05 FINDINGS]` VC-19, C1); V2 had no type allow-list, pixel limit, decode
@@ -949,7 +955,7 @@ Why now:
 - Observed (`[DOC r11]`): D-28's revisit trigger fired (pi-heif discontinued at 1.4.0; its wheels bundle libheif 1.23.0,
   affected by CVE-2026-84383); PyPI lists 39 advisories against Pillow 12.3.0, all fixed in 13.0.0; inner.jpg is the
   title page on all 15 items, and white title pages on light surfaces will often leave the crop unsure.
-Decided (binding for this step; the round-1 kickoff records the owner's answers to Q1–Q6 of `[DOC r11]`):
+Decided (binding for this step; with the owner's answers to Q1–Q6 of `[DOC r11]`, 2026-10-31, in `[DOC r12]`):
 - Pipeline (§4.4; R-18, R-23, R-32): pure functions in `backend/libtool/images/`, every parameter in a required
   `[images]` table of settings.toml (no code default):
   1. Sniff JPEG (MPO included), PNG, WEBP or HEIF by content, never by name or MIME type (K-34, K-143); anything else
@@ -958,51 +964,54 @@ Decided (binding for this step; the round-1 kickoff records the owner's answers 
      decoded → IMAGE_TOO_MANY_PIXELS; Pillow's and the decoder's own limits stay on; the primary image only (MPO frame
      0; other multi-frame files refused; embedded HEIF thumbnails, depth and auxiliary images unused).
   3. EXIF orientation applied once (a HEIF's own transform never doubles it); 8-bit RGB, alpha flattened on white; no
-     metadata (EXIF, GPS, XMP, ICC, comments) in any output; no enhancement (K-51, NC-12).
+     metadata (EXIF, GPS, XMP, ICC, comments) in any output, a colour profile dropped without conversion (Q5); no
+     enhancement (K-51, NC-12).
   4. The page crop (below), then a downscale, never enlarging, to the largest size Claude's published rule leaves
      unresized (⌈w/28⌉·28 and ⌈h/28⌉·28 within the edge target, ⌈w/28⌉ × ⌈h/28⌉ within the token target, the short
      edge rounded half to even; `[DOC r11]`), so `oversized_image: "error"` (§4.5) never fires; targets per slot
-     (`title_page`, `cover`, `abstract_page`), each its own setting (NC-11), ≤ 2576 px and 4,784 tokens† (Q3).
+     (`title_page`, `cover`, `abstract_page`), each its own setting (NC-11; D-33 rejects one size for all slots), each
+     starting at 2576 px and 4,784 tokens† (Q3 (a)).
   5. JPEG at quality 90† and a thumbnail of about 480 px† from the normalized image; explicit checks, never `assert`
      (long edge, tokens, base64 ≤ 10 MB as the API counts it, RGB, no metadata), a breach being a bug (INTERNAL).
-  6. An async entry point runs the work in a worker thread under `decode_timeout_s`† → IMAGE_DECODE_TIMEOUT, logged by
-     stdlib logging (the thread cannot be stopped; S-38 formats the line).
+  6. An async entry point runs the work in a worker thread under `decode_timeout_s` (20 s†, Q5) →
+     IMAGE_DECODE_TIMEOUT, logged by stdlib logging (the thread cannot be stopped; S-38 formats the line).
 - Result per image: role, JPEG and thumbnail bytes and sizes, visual tokens, the crop box or the fallback reason, the
   source's format, size, bytes and SHA-256 (kept once the original is deleted), timings: the image part of §8's
   fingerprint (MF-10). File storage, the body cap and HTTP statuses are S-20's.
-- Page crop (owner decision 15, `[DOC r4]`; D-33): automatic, axis-aligned, with a margin†; the full photo whenever the
-  crop is unsure (no page edge on every side, an area or aspect outside page-like bounds†, or content outside the box);
-  it never cuts printed content; deterministic; a setting turns it off. Method and any new library: Q2 (R-26).
+- Page crop (owner decision 15, `[DOC r4]`; D-33): automatic, axis-aligned, with a margin (3%†, Q5); the full photo
+  whenever the crop is unsure (no page edge on every side, an area or aspect outside page-like bounds†, or content
+  outside the box); it never cuts printed content; deterministic; a setting turns it off. Pillow only, no new library
+  (Q2 (a)); a stronger method only if S-04 and S-37 show that the crop helps and falls back too often.
 - V2 (K-69; R-25): its orientation, never-enlarging LANCZOS downscale and quality-90 JPEG are copied from
   `v2-final:core/image_processing.py` under its header with their changes listed (Claude's rule, alpha on white, bytes,
   no metadata); its enhancement (NC-12), positional slots (NC-07) and 1600/3200 px sizes (NC-11) are not carried.
-- Pins (R-26; Q4 of `[DOC r6]`, re-read at install time, every change reported): pillow 13.0.0 and the Q1 decoder;
-  `exclude-newer` moved to install time minus 7 days; one lock for the three platforms.
-- D-28 (Q1): the chosen decoder installs from the lock on macOS and in both CI jobs and decodes every eval photo upright
-  at the size `sips` reports; D-28's parity run (sizes and pixel SHA-256 per photo against pillow-heif in a throwaway
-  environment outside the repository) only if Q1 keeps pi-heif.
+- Pins (R-26; Q4 of `[DOC r6]`, re-read at install time, every change reported): pillow 13.0.0 and pillow-heif 1.8.1
+  (Q1 (a)); `exclude-newer` moved to install time minus 7 days; one lock for the three platforms.
+- D-28 (Accepted; Q1 (a)): pillow-heif installs from the lock on macOS and in both CI jobs and decodes every eval photo
+  upright at the size `sips` reports; no parity run; nothing is distributed with its GPLv2 wheels before licence advice
+  (I-15).
 - D-33 waits for evidence: Proposed through every round; round 3 gives the owner the per-photo table and the contact
-  sheet (Q4), and the owner decides before the merge; built as D-33 proposes with its † values in settings, so a
-  changed value, target or crop is a follow-up round here; the D-33 row changes only with the owner's answer.
+  sheet (in the gitignored `eval/local/`, Q4 (a)), and the owner decides before the merge; built as D-33 proposes with
+  its † values in settings, so a changed value, target or crop is a follow-up round here; the D-33 row changes only
+  with the owner's answer.
 - I-47 (owner, 2026-10-30): lint item 4 also checks each `[S-xx RECORD]` added since the base (Merged filled, a Not
   verified line, at most 15 counted lines), with tests that fail first on the r10 lint (R-28).
-- Tests: synthetic images made in the tests (R-10), HEIC encoded at test time (a decode-only decoder needs a small
-  committed synthetic file and the command that made it); the eval-photo check is a `backend/evals/` script run on the
-  Mac, never in pytest or CI (§4.14).
-- Rounds (Q6; each reports its R-12 count at its end, never a stop): 1: pins, settings, sniff and decode with their
+- Tests: synthetic images made in the tests (R-10), HEIC encoded at test time by pillow-heif; the eval-photo check is a
+  `backend/evals/` script run on the Mac, never in pytest or CI (§4.14).
+- Rounds (Q6 (a); each reports its R-12 count at its end, never a stop): 1: pins, settings, sniff and decode with their
   [unit] matrix; 2: sizing, encoding, thumbnail, the per-slot pipeline, the eval-photo check without the crop, I-47; 3:
   the crop, the timeout, the check with the crop and the contact sheet. A Draft PR after round 1; CI green each round.
 - Ledger (A.1), applied here: K-33 (roles, not positions), K-34, K-49 (token check), K-50 (sizes †; S-14, S-16), K-51,
   K-67, K-69, K-89 (eval-photo check), K-143, K-183 (bytes reported), NC-07, NC-11, NC-12, H2 (typed errors; envelope
-  S-20), MF-24 (its 30,000-patch check is now the token check), MF-25 and NQ-10 (Q1), PM-14 (oversized images).
-Open for proposal: module names; the crop method within Q2 and its † bounds; JPEG subsampling; settings_version; the
+  S-20), MF-24 (its 30,000-patch check is now the token check), MF-25 and NQ-10 (D-28), PM-14 (oversized images).
+Open for proposal: module names; the Pillow crop method and its † bounds; JPEG subsampling; settings_version; the
   contact sheet's form.
 Out of scope (home): upload route, body cap, storage, served images, retention (S-20; K-142, OD-07, D-21); image blocks,
   request contract (S-10, S-11); prompts, validators, flags, partial results (S-08, S-11; K-39, K-40, K-52, K-53, K-55,
   K-59, K-64, K-70, K-158, K-162, K-175, NC-02, NC-23, NC-32, MF-23); enhancement, tiling, deskew (measured A/B only,
   §4.4 step 5; S-16); the S-04 crop inspection (S-04); licence advice (I-15).
 Acceptance criteria:
-- AC-1 [static] (round 1) pillow 13.0.0 and the Q1 decoder pinned `==`, nothing else new; `uv lock --check`; the
+- AC-1 [static] (round 1) pillow 13.0.0 and pillow-heif 1.8.1 pinned `==`, nothing else new; `uv lock --check`; the
   install-time re-read equals `[DOC r11]`'s table or names each change; `exclude-newer` at install time minus 7 days.
 - AC-2 [unit] (round 1) accepted by content: JPEG, MPO (frame 0), PNG (RGBA, LA, P with transparency, 16-bit), WEBP,
   HEIC named .jpg; GIF (animated or not), TIFF, BMP, AVIF, random bytes → IMAGE_UNSUPPORTED_TYPE; truncated JPEG,
@@ -1022,9 +1031,8 @@ Acceptance criteria:
   inner.jpg → title_page, abstract*.jpg → abstract_page): each decodes upright at `sips`'s size and normalizes within
   2576 px, 4,784 tokens and 10 MB; per photo the original and normalized size, tokens, crop or fallback reason, bytes,
   time; counts per role. [static] no test or CI step reads eval/.
-- AC-8 (D-28) [static] the decoder installs from the lock on macOS; [manual] the owner reports both CI jobs green; if Q1
-  keeps pi-heif, the parity table with equal sizes and pixel SHA-256 on every photo.
-- AC-9 (D-33) [static] (round 3) the contact sheet is in the Q4 folder; `git check-ignore` matches it; git lists none of
+- AC-8 (D-28) [static] pillow-heif installs from the lock on macOS; [manual] the owner reports both CI jobs green.
+- AC-9 (D-33) [static] (round 3) the contact sheet is in `eval/local/`; `git check-ignore` matches it; git lists none of
   its files.
 - AC-10 [unit] (round 2) I-47: the new tests fail on the r10 lint (output recorded), then pass: a record new since the
   base with "Merged: —", no Not verified line or 16 counted lines fails item 4; one already in the base is not
@@ -1035,18 +1043,33 @@ Evidence to show: the AC commands with output; installed vs locked versions; the
   path (its content never in git or a doc, R-10).
 Rollback: revert the PR; `uv sync --locked` restores the venv; delete the gitignored contact-sheet folder; no data,
   schema or CI change.
-Stop conditions: Pillow 13.0.0 or the Q1 decoder yanked, without a wheel for one of the three platforms, under an
+Stop conditions: Pillow 13.0.0 or pillow-heif 1.8.1 yanked, without a wheel for one of the three platforms, under an
   advisory that applies at install time, or failing or warning with the other (pytest turns warnings into errors; no
   blanket filter); an eval photo that fails to decode, decodes at another size or orientation than `sips` reports, or
-  cannot be normalized within the limits (reported, never special-cased); a crop that needs a library Q2 did not
-  approve or cuts print the fallback misses; work that needs a provider call, a route, storage, a CI change, a V2
+  cannot be normalized within the limits (reported, never special-cased); a crop that needs a library beyond Pillow
+  (Q2 (a)) or cuts print the fallback misses; work that needs a provider call, a route, storage, a CI change, a V2
   import, or real data in git, a fixture, a log or a doc (R-10, R-19, R-25). R-12 is never a stop condition.
 Touches (expected): round 1: backend/pyproject.toml, backend/uv.lock, backend/libtool/settings.py, backend/settings.toml,
   backend/libtool/images/ (new), backend/tests/unit/test_settings.py and new image tests; round 2: images/, tests,
   backend/evals/, tools/check_docs.py, backend/tests/unit/test_check_docs.py; round 3: images/, tests, backend/evals/,
-  .gitignore (Q4), CLAUDE.md §7; each round: CLAUDE.md header, CLAUDE_V3.md (STATUS; D-28 per Q1; §4.2 to §4.4, §4.14,
+  .gitignore (`eval/local/`), CLAUDE.md §7; each round: CLAUDE.md header, CLAUDE_V3.md (STATUS; §4.2 to §4.4, §4.14,
   §4.15 current truth), CLAUDE_V3_HISTORY.md. Must not touch: the §4.2 V2 runtime files, venv/, eval/ (read only, but
-  for Q4's gitignored folder), data/, backend/.env, .github/, .claude/settings.json.
+  for the gitignored `eval/local/`), data/, backend/.env, .github/, .claude/settings.json.
+STATUS · written 2026-10-31 on v3-step-09-image-pipeline · round 1 of 3, In progress
+Merged: —
+Result: an upload is sniffed by content and decoded under the 64 MP header limit into an upright, metadata-free 8-bit
+  RGB image, or refused with IMAGE_UNSUPPORTED_TYPE, IMAGE_UNREADABLE or IMAGE_TOO_MANY_PIXELS; `[images]` loads.
+Evidence: - [static] AC-1 pillow 13.0.0 and pillow-heif 1.8.1 pinned `==`, the lock adds only them, `uv lock --check`
+  passes, the install-time re-read equals `[DOC r11]`'s table, `exclude-newer` 2026-10-24T06:15:00Z · [unit] AC-2 the
+  68 image cases and AC-3 the 14 settings cases pass · [static] AC-11 ruff, format and mypy clean, no module over 400
+  lines, doc lint PASS, R-12: 917 lines (estimate 635) · `.venv/bin/python -X warn_default_encoding -m pytest` →
+  259 passed
+Not verified: CI on round 1 (the owner reports both jobs green); the open-as-the-sniffed-format-only guard by a test
+  (no sample tells it apart: each admitted signature has one Pillow opener); HEIC encoding on Windows and Linux (CI)
+Deviations from spec: a 16-bit grey PNG's transparent key colour is dropped, not flattened (`[DOC r12]`)
+Scope proof: `git status --short` → round 1's Touches and the three docs; the V2 runtime, venv/, eval/ (read only),
+  data/, .github/ and backend/.env untouched
+Current-truth updates: §4.2, §4.3, §4.4, §4.14, §4.15     Rules/decisions: D-28 Accepted     Follow-ups: none
 
 ## Appendix A — Templates
 
