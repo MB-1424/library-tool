@@ -1,214 +1,117 @@
-"""The page crop (S-09 AC-5), per side: synthetic scenes made here (R-10), each side cut with its margin or kept at the
-photo's border with its reason; open books bound on either side; no box ever cuts drawn text; a mirrored photo gets the
-mirrored decision; the crop setting off keeps every photo whole."""
+"""The page crop (S-09 AC-5), per side, verified edges: the synthetic scenes of crop_scenes.py (R-10), each side cut at
+a verified page edge with its margin or kept at the photo's border with its reason; open books bound on either side; a
+cover's board, a textured table or a shadow beyond the edge; printed rules and a white facing page never cut; no box
+ever cuts drawn text; a mirrored photo gets the mirrored decision; the crop setting off keeps every photo whole."""
 
-import hashlib
-import math
 from collections.abc import Callable
 from pathlib import Path
 
 import pytest
-from PIL import Image, ImageChops, ImageDraw, ImageOps
+from crop_scenes import (
+    INK,
+    PAPER,
+    Box,
+    H,
+    Scene,
+    W,
+    aligned_lines,
+    binding_right,
+    cover_above_the_floor,
+    cover_with_a_picture,
+    dark_page,
+    facing_pages,
+    full_frame_page,
+    lines,
+    mirrored,
+    no_page,
+    open_book,
+    page_near_the_border,
+    page_nearly_filling_the_frame,
+    page_on_a_wooden_table,
+    page_on_its_cover_board,
+    printed_rules,
+    shadow_inside_the_right_edge,
+    steeply_tilted_page,
+    text_at_the_edge,
+    tilted_page,
+    white_facing_page,
+    white_page_with_a_shadowed_edge,
+    wide_page,
+)
+from PIL import Image, ImageDraw, ImageOps
 
 from libtool.images.crop import CropDecision, CropFallback, Side, SideReason, decide_crop
 from libtool.settings import load_settings
 
 CROP = load_settings(Path(__file__).resolve().parents[2] / "settings.toml", None, {}).images.crop
-W, H = 900, 1600  # a 9:16 phone photo, portrait
-INK, GOLD, NAVY, PAPER, COVER = (30, 30, 30), (205, 172, 92), (38, 44, 70), (247, 246, 242), (92, 34, 30)
-Box = tuple[int, int, int, int]
-Scene = tuple[Image.Image, Box | None, list[Box]]  # the photo, the page drawn (when straight), the text drawn
 LEFT, TOP, RIGHT, BOTTOM = Side
-NO_EDGE, BEYOND, AT_BORDER = SideReason.NO_EDGE, SideReason.CONTENT_BEYOND, SideReason.AT_BORDER
-
-
-def _surface(colour: tuple[int, int, int] = (214, 208, 196)) -> Image.Image:
-    """A table under room light: a gentle gradient of 15 levels and fixed noise of 3."""
-    gradient = Image.linear_gradient("L").resize((W, H)).point(lambda value: value // 16)
-    noise_bytes = hashlib.shake_256(b"surface").digest(W * H)
-    noise = Image.frombytes("L", (W, H), noise_bytes).point(lambda value: value // 64)
-    shade = ImageChops.add(gradient, noise)
-    return ImageChops.subtract(Image.new("RGB", (W, H), colour), Image.merge("RGB", (shade, shade, shade)))
-
-
-def _lines(
-    draw: ImageDraw.ImageDraw, box: Box, colour: tuple[int, ...], rows: int, *, flush: str = "left"
-) -> list[Box]:
-    """Bars of uneven length like lines of text, inside `box`, flush left or right; returns each bar's box."""
-    left, top, right, bottom = box
-    step, drawn = (bottom - top) // rows, []
-    for row in range(rows):
-        short = (row % 3) * (right - left) // 8
-        y0, y1 = top + row * step + step // 3, top + row * step + step // 2
-        bar = (left, y0, right - short, y1) if flush == "left" else (left + short, y0, right, y1)
-        draw.rectangle(bar, fill=colour)
-        drawn.append(bar)
-    return drawn
-
-
-def _mirrored(make: Callable[[], Scene]) -> Callable[[], Scene]:
-    """The scene flipped left to right, with its boxes."""
-
-    def flip(box: Box) -> Box:
-        return W - box[2], box[1], W - box[0], box[3]
-
-    def scene() -> Scene:
-        photo, page, text = make()
-        return ImageOps.mirror(photo), flip(page) if page else None, [flip(bar) for bar in text]
-
-    return scene
-
-
-def _dark_page() -> Scene:
-    photo, page = _surface(), (120, 250, 780, 1350)
-    draw = ImageDraw.Draw(photo)
-    draw.rectangle(page, fill=NAVY)
-    return photo, page, _lines(draw, (200, 380, 700, 1220), GOLD, 10)
-
-
-def _white_page_with_a_shadowed_edge() -> Scene:
-    photo, page = _surface((226, 222, 214)), (110, 230, 790, 1370)
-    draw = ImageDraw.Draw(photo)
-    for step in range(14):  # a soft shadow along the right and bottom edges
-        level = 188 + 2 * step
-        draw.rectangle((124, 244, 804 - step, 1384 - step), fill=(level, level - 3, level - 8))
-    draw.rectangle(page, fill=PAPER)
-    return photo, page, _lines(draw, (190, 330, 710, 1270), INK, 14)
-
-
-def _open_book(top: int, bottom: int, *, text: str = "short lines") -> Scene:
-    """An open book bound on the right, as an Arabic thesis is: the outer (left) edge at x = 120 is straight; the
-    binding side is lifted, so the page's edge there bows out by 200 px, the paper shaded towards it, and the lifted
-    cover runs on beyond the frame. The top and bottom edges are straight where they are in the frame (`top`, `bottom`).
-    """
-    photo = _surface()
-    draw = ImageDraw.Draw(photo)
-    rows = range(max(top, 0), min(bottom, H) + 1, 4)
-    bow = [(600 + 200 * math.sin(math.pi * (y - top) / (bottom - top)), y) for y in rows]
-    draw.rectangle((600, max(top, 0), W, min(bottom, H)), fill=COVER)
-    draw.polygon([(120, max(top, 0)), *bow, (120, min(bottom, H))], fill=PAPER)
-    for step in range(16):  # the paper darkens gently towards the binding (2 levels per 5 px: no edge of its own)
-        level = 247 - 2 * step
-        draw.polygon([(x - 80 + 5 * step, y) for x, y in bow] + bow[::-1], fill=(level, level - 1, level - 5))
-    first, last = max(top, 0) + 100, min(bottom, H) - 100
-    if text == "short lines":  # narrower than half the photo, so no line reads as a page edge
-        return photo, None, _lines(draw, (180, first, 560, last), INK, 14)
-    # Dense lines flush right that end 10 px from where the binding is nearest: their right ends read as an edge, with
-    # the lifted binding beyond it.
-    return photo, None, _lines(draw, (170, first, 590, last), INK, 40, flush="right")
-
-
-def _steeply_tilted_page() -> Scene:
-    photo, layer = _surface(), Image.new("RGBA", (600, 1000), (*NAVY, 255))
-    turned = layer.rotate(9, expand=True, resample=Image.Resampling.BICUBIC)
-    photo.paste(turned, ((W - turned.width) // 2, (H - turned.height) // 2), turned)
-    return photo, None, []
-
-
-def _tilted_page() -> Scene:
-    photo, layer = _surface(), Image.new("RGBA", (660, 1100), (*NAVY, 255))
-    _lines(ImageDraw.Draw(layer), (80, 130, 580, 970), (*GOLD, 255), 10)
-    turned = layer.rotate(6, expand=True, resample=Image.Resampling.BICUBIC)
-    corner = ((W - turned.width) // 2, (H - turned.height) // 2)
-    photo.paste(turned, corner, turned)
-    return photo, None, [(*corner, corner[0] + turned.width, corner[1] + turned.height)]  # its corners touch this box
-
-
-def _facing_pages() -> Scene:
-    photo = _surface()
-    draw = ImageDraw.Draw(photo)
-    draw.rectangle((0, 260, 860, 1340), fill=PAPER)  # the facing page runs off the left border
-    draw.rectangle((292, 260, 300, 1340), fill=(150, 146, 140))  # the gutter
-    text = _lines(draw, (360, 360, 800, 1260), INK, 14) + _lines(draw, (30, 360, 250, 1260), INK, 14)
-    return photo, None, text
-
-
-def _full_frame_page() -> Scene:
-    photo = Image.new("RGB", (W, H), PAPER)
-    return photo, None, _lines(ImageDraw.Draw(photo), (90, 160, 810, 1440), INK, 20)
-
-
-def _aligned_lines() -> Scene:
-    # Thick lines with wide gaps: their aligned left ends cover over half the height in all, but never as one unbroken
-    # edge, so they are not a page edge.
-    photo = Image.new("RGB", (W, H), PAPER)
-    draw, drawn = ImageDraw.Draw(photo), []
-    for row, top in enumerate(range(40, 1560, 90)):
-        bar = (90, top, 810 - (row % 3) * 90, top + 50)
-        draw.rectangle(bar, fill=INK)
-        drawn.append(bar)
-    return photo, None, drawn
-
-
-def _text_at_the_edge() -> Scene:
-    photo = _surface()
-    draw = ImageDraw.Draw(photo)
-    draw.rectangle((150, 250, W, 1350), fill=PAPER)  # the page and its lines run off the right border
-    return photo, None, _lines(draw, (230, 350, W, 1250), INK, 14)
-
-
-def _no_page() -> Scene:
-    return _surface(), None, []
-
-
-def _wide_page() -> Scene:
-    photo = _surface()
-    ImageDraw.Draw(photo).rectangle((10, 395, 890, 1205), fill=NAVY)
-    return photo, None, []
-
-
-def _page_nearly_filling_the_frame() -> Scene:
-    photo = _surface()
-    ImageDraw.Draw(photo).rectangle((12, 16, 888, 1584), fill=NAVY)
-    return photo, None, []
-
-
-def _binding_right() -> Scene:
-    return _open_book(250, 1700)  # in the frame: the outer edge and the top
+NO_EDGE, SAME, TEXTURE = SideReason.NO_EDGE, SideReason.SAME, SideReason.TEXTURE_BEYOND
+PAGE_BEYOND, UNVERIFIED, AT_BORDER = SideReason.PAGE_BEYOND, SideReason.UNVERIFIED, SideReason.AT_BORDER
 
 
 # Each scene: the sides cut, and the reason each other side keeps the photo's border.
 Expected = tuple[Callable[[], Scene], set[Side], dict[Side, SideReason]]
 SCENES: dict[str, Expected] = {
-    "dark page on a light surface": (_dark_page, {LEFT, TOP, RIGHT, BOTTOM}, {}),
-    "white page with a shadowed edge": (_white_page_with_a_shadowed_edge, {LEFT, TOP, RIGHT, BOTTOM}, {}),
-    "two clear outer edges, bound on the right": (_binding_right, {LEFT, TOP}, {RIGHT: NO_EDGE, BOTTOM: NO_EDGE}),
+    "dark page on a light surface": (dark_page, {LEFT, TOP, RIGHT, BOTTOM}, {}),
+    # The shadow is cast on the table beyond the page: a different surface outside the edge, so the side is cut.
+    "white page with a shadow beyond its edge": (white_page_with_a_shadowed_edge, {LEFT, TOP, RIGHT, BOTTOM}, {}),
+    "two clear outer edges, bound on the right": (binding_right, {LEFT, TOP}, {RIGHT: NO_EDGE, BOTTOM: NO_EDGE}),
     "two clear outer edges, bound on the left": (
-        _mirrored(_binding_right),
+        mirrored(binding_right),
         {RIGHT, TOP},
         {LEFT: NO_EDGE, BOTTOM: NO_EDGE},
     ),
-    "three clear sides": (lambda: _open_book(250, 1350), {LEFT, TOP, BOTTOM}, {RIGHT: NO_EDGE}),
-    "one clear side": (lambda: _open_book(-50, 1650), {LEFT}, {TOP: NO_EDGE, RIGHT: NO_EDGE, BOTTOM: NO_EDGE}),
+    "three clear sides": (lambda: open_book(250, 1350), {LEFT, TOP, BOTTOM}, {RIGHT: NO_EDGE}),
+    "one clear side": (lambda: open_book(-50, 1650), {LEFT}, {TOP: NO_EDGE, RIGHT: NO_EDGE, BOTTOM: NO_EDGE}),
     "text close to the binding": (
-        lambda: _open_book(250, 1350, text="dense lines"),
+        lambda: open_book(250, 1350, binding=690, bow=150, text="dense lines"),
         {LEFT, TOP, BOTTOM},
-        {RIGHT: BEYOND},
+        {RIGHT: PAGE_BEYOND},
+    ),
+    "page on its cover board": (page_on_its_cover_board, {LEFT, TOP, RIGHT, BOTTOM}, {}),
+    "page on a wooden table": (page_on_a_wooden_table, {LEFT, TOP, RIGHT, BOTTOM}, {}),
+    "page edge near the photo's border": (page_near_the_border, {LEFT, TOP, RIGHT, BOTTOM}, {}),
+    "cover above the floor": (cover_above_the_floor, {LEFT, TOP, RIGHT, BOTTOM}, {}),
+    "book cover with a large picture": (
+        cover_with_a_picture,
+        set(),
+        {LEFT: UNVERIFIED, TOP: SAME, RIGHT: UNVERIFIED, BOTTOM: UNVERIFIED},
+    ),
+    # The rules, and the aligned left ends of the lines of print, have paper on both sides.
+    "printed rules in a page": (printed_rules, set(), {LEFT: SAME, TOP: SAME, RIGHT: NO_EDGE, BOTTOM: SAME}),
+    "white facing page across the gutter": (white_facing_page, {TOP, RIGHT, BOTTOM}, {LEFT: PAGE_BEYOND}),
+    # A shadow inside an edge: darkening steeply (over 70 px), it reads as part of the edge, so the paper is measured
+    # beyond it and the side is cut at the page's edge, keeping the shadow; darkening gently (over 100 px), it is
+    # measured as the band inside the edge, too dark for the page's paper, so that side keeps the border.
+    "steep shadow inside the right edge": (lambda: shadow_inside_the_right_edge(14), {LEFT, TOP, RIGHT, BOTTOM}, {}),
+    "gentle shadow inside the right edge": (
+        lambda: shadow_inside_the_right_edge(20),
+        {LEFT, TOP, BOTTOM},
+        {RIGHT: UNVERIFIED},
     ),
     "steeply tilted page": (
-        _steeply_tilted_page,
+        steeply_tilted_page,
         set(),
         {LEFT: NO_EDGE, TOP: NO_EDGE, RIGHT: NO_EDGE, BOTTOM: NO_EDGE},
     ),
-    "no page": (_no_page, set(), {LEFT: NO_EDGE, TOP: NO_EDGE, RIGHT: NO_EDGE, BOTTOM: NO_EDGE}),
-    # Round 3's other cases, all kept whole then. Facing pages: the facing page's print lies beyond the gutter, and the
-    # right edge is too near the photo's border to cut; the tilted page (6 degrees): its top and bottom edges read
-    # straight within the widened bands and are cut, its corners inside the margin; the full-frame page: its first and
-    # last lines read as edges with blank paper beyond; the aligned lines still lack an edge on the left and right; text
-    # at the edge and the wide page: their clear sides are cut; the page nearly filling the frame: its edges are too
-    # near the photo's border for a cut.
-    "facing pages": (_facing_pages, {TOP, BOTTOM}, {LEFT: BEYOND, RIGHT: AT_BORDER}),
-    "tilted page": (_tilted_page, {TOP, BOTTOM}, {LEFT: NO_EDGE, RIGHT: NO_EDGE}),
-    "full-frame page": (_full_frame_page, {TOP, BOTTOM}, {LEFT: NO_EDGE, RIGHT: NO_EDGE}),
+    "no page": (no_page, set(), {LEFT: NO_EDGE, TOP: NO_EDGE, RIGHT: NO_EDGE, BOTTOM: NO_EDGE}),
+    # Round 4's other cases. Facing pages: the gutter lies beyond the outer quarter and the right edge's margin reaches
+    # the border, as before. The tilted page (6 degrees): its corner shows as texture beyond the straight part of its
+    # top and bottom edges, so they are no longer cut. The full-frame page: its first and last lines of print have paper
+    # on both sides, so they are no longer cut. The aligned lines: the thick bars show as texture beyond. Text at the
+    # edge, the wide page and the page nearly filling the frame: as before.
+    "facing pages": (facing_pages, {TOP, BOTTOM}, {LEFT: NO_EDGE, RIGHT: AT_BORDER}),
+    "tilted page": (tilted_page, set(), {LEFT: NO_EDGE, TOP: TEXTURE, RIGHT: NO_EDGE, BOTTOM: TEXTURE}),
+    "full-frame page": (full_frame_page, set(), {LEFT: NO_EDGE, TOP: SAME, RIGHT: NO_EDGE, BOTTOM: SAME}),
     "aligned lines, not an edge": (
-        _aligned_lines,
+        aligned_lines,
         set(),
-        {LEFT: NO_EDGE, TOP: AT_BORDER, RIGHT: NO_EDGE, BOTTOM: AT_BORDER},
+        {LEFT: NO_EDGE, TOP: TEXTURE, RIGHT: NO_EDGE, BOTTOM: TEXTURE},
     ),
-    "text at the edge": (_text_at_the_edge, {LEFT, TOP, BOTTOM}, {RIGHT: NO_EDGE}),
-    "wide page": (_wide_page, {TOP, BOTTOM}, {LEFT: AT_BORDER, RIGHT: AT_BORDER}),
+    "text at the edge": (text_at_the_edge, {LEFT, TOP, BOTTOM}, {RIGHT: NO_EDGE}),
+    "wide page": (wide_page, {TOP, BOTTOM}, {LEFT: AT_BORDER, RIGHT: AT_BORDER}),
     "page nearly filling the frame": (
-        _page_nearly_filling_the_frame,
+        page_nearly_filling_the_frame,
         set(),
         {LEFT: AT_BORDER, TOP: AT_BORDER, RIGHT: AT_BORDER, BOTTOM: AT_BORDER},
     ),
@@ -223,18 +126,17 @@ def _keeps(box: Box | None, drawn: list[Box]) -> bool:
 
 
 @pytest.mark.parametrize("name", list(SCENES))
-def test_each_side_is_cut_or_kept_at_the_border_with_its_reason(name: str) -> None:
+def test_each_side_is_cut_at_a_verified_edge_or_kept_with_its_reason(name: str) -> None:
     make, cut, kept = SCENES[name]
     decision = decide_crop(make()[0], CROP)
     assert [side.side for side in decision.sides] == [LEFT, TOP, RIGHT, BOTTOM]
     assert set(decision.cropped) == cut, [(side.side, side.reason, side.detail) for side in decision.sides]
     assert {side.side: side.reason for side in decision.sides if side.reason} == kept
-    for (
-        side
-    ) in decision.sides:  # a side with no edge reports none; a strip is measured unless the edge is at the border
-        assert (side.edge is None) == (side.reason is NO_EDGE)
-        assert (side.beyond is None) == (side.reason in (NO_EDGE, AT_BORDER))
-        assert side.beyond is None or (side.beyond > CROP.max_edges_beyond) == (side.reason is BEYOND)
+    for side in decision.sides:  # the edge that decided a side, and the measures on both sides of it
+        assert (side.edge is None) == (side.reason in (NO_EDGE, UNVERIFIED))
+        assert (side.inside is None) == (side.edge is None)
+        if side.reason is None:
+            assert side.inside is not None and side.outside is not None
     if cut:
         assert decision.box is not None and decision.fallback is None
         box = dict(zip(Side, decision.box, strict=True))
@@ -245,35 +147,51 @@ def test_each_side_is_cut_or_kept_at_the_border_with_its_reason(name: str) -> No
         assert decision.fallback == WHOLE.get(name, CropFallback.NO_SIDE)
 
 
-@pytest.mark.parametrize("make", [_dark_page, _white_page_with_a_shadowed_edge])
-def test_a_page_with_four_clear_edges_is_cut_with_its_margin(make: Callable[[], Scene]) -> None:
+@pytest.mark.parametrize(
+    "make", [dark_page, white_page_with_a_shadowed_edge, page_on_its_cover_board, page_on_a_wooden_table]
+)
+def test_a_page_with_four_verified_edges_is_cut_with_its_margin(make: Callable[[], Scene]) -> None:
     photo, page, text = make()
     assert page is not None
     decision = decide_crop(photo, CROP)
     assert decision.box is not None, decision.detail
     left, top, right, bottom = decision.box
-    margin_x, margin_y = CROP.margin * (page[2] - page[0]), CROP.margin * (page[3] - page[1])
-    # The page and its margin on every side, and not much more: the widened edge bands add about five analysis
-    # pixels (about 20 px here) on each side, so that a slightly tilted page still fits.
+    margin_x, margin_y = CROP.margin * W, CROP.margin * H
+    # The page and its margin on every side, and not much more: the widened edge bands add about five analysis pixels
+    # (about 20 px here) on each side, so that a slightly tilted page still fits.
     assert left <= page[0] - margin_x and top <= page[1] - margin_y
     assert right >= page[2] + margin_x and bottom >= page[3] + margin_y
-    assert (right - left) * (bottom - top) <= 1.35 * (page[2] - page[0]) * (page[3] - page[1])
+    assert (right - left) * (bottom - top) <= 1.4 * (page[2] - page[0]) * (page[3] - page[1])
     assert _keeps(decision.box, text)
 
 
-def test_a_cut_side_of_an_open_book_keeps_its_margin_beyond_the_edge() -> None:
-    decision = decide_crop(_open_book(250, 1350)[0], CROP)
+def test_a_paper_edge_has_darker_or_more_coloured_surroundings() -> None:
+    # The measures behind each cut: the page's paper just inside, the table, the board or the wood just outside.
+    for make in (dark_page, page_on_its_cover_board, page_on_a_wooden_table):
+        for side in decide_crop(make()[0], CROP).sides:
+            assert side.reason is None and side.inside is not None and side.outside is not None
+            assert abs(side.inside.light - side.outside.light) >= CROP.min_light_step, (make.__name__, side.detail)
+            assert side.inside.texture <= CROP.max_inside_texture
+            assert side.outside.texture <= CROP.max_outside_texture
+
+
+def test_a_page_on_its_board_is_cut_at_the_page_and_not_at_the_board() -> None:
+    decision = decide_crop(page_on_its_cover_board()[0], CROP)
     assert decision.box is not None
-    # The page found spans x 120 to the photo's right border (the binding side has no edge) and y 250 to 1350.
-    assert decision.box[0] <= 120 - CROP.margin * (W - 120)
-    assert decision.box[1] <= 250 - CROP.margin * 1100 and decision.box[3] >= 1350 + CROP.margin * 1100
+    # The board's outer edges (at 90, 220, 810, 1380) are passed over; the cut follows the page's edges with the margin.
+    assert decision.box[0] > 90 and decision.box[1] > 220 and decision.box[2] < 810 and decision.box[3] < 1380
+
+
+def test_a_cover_is_cut_at_its_board_and_not_at_the_table_below_it() -> None:
+    decision = decide_crop(cover_above_the_floor()[0], CROP)
+    assert decision.box is not None
+    # The table's edge at 1400 is passed over: the cut follows the cover's bottom edge at 1250, with its margin.
+    assert 1250 + CROP.margin * H <= decision.box[3] < 1400
 
 
 def test_a_dense_page_filling_the_frame_keeps_every_line() -> None:
-    # Evenly spaced lines on a page that fills the frame can read as the page: the box then keeps the printed block and
-    # its margin; either way no line is cut.
     photo = Image.new("RGB", (W, H), PAPER)
-    text = _lines(ImageDraw.Draw(photo), (90, 160, 810, 1440), INK, 40)
+    text = lines(ImageDraw.Draw(photo), (90, 160, 810, 1440), INK, 40)
     assert _keeps(decide_crop(photo, CROP).box, text)
 
 
@@ -304,5 +222,5 @@ def _outcome(decision: CropDecision, *, flipped: bool = False) -> tuple[object, 
 
 def test_the_crop_setting_off_keeps_every_photo_whole() -> None:
     off = CROP.model_copy(update={"enabled": False})
-    decision = decide_crop(_dark_page()[0], off)
+    decision = decide_crop(dark_page()[0], off)
     assert (decision.box, decision.fallback, decision.sides) == (None, CropFallback.OFF, ())

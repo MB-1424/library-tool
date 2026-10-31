@@ -54,7 +54,8 @@ class SlotTarget(BaseModel):
 
 
 class CropSettings(BaseModel):
-    """The page crop (D-33, per side): its switch, margin, and the thresholds a side must pass to be cut."""
+    """The page crop (D-33, per side, verified edges): its switch, margin, and what makes a straight edge a page
+    edge."""
 
     model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
 
@@ -62,7 +63,12 @@ class CropSettings(BaseModel):
     margin: float = Field(ge=0, le=0.2)
     min_edge_contrast: int = Field(ge=1, le=255)
     min_edge_length: float = Field(gt=0, le=1)
-    max_edges_beyond: float = Field(ge=0, le=1)
+    min_light_step: int = Field(ge=1, le=255)
+    min_colour_step: int = Field(ge=1, le=255)
+    max_inside_texture: float = Field(ge=0, le=1)
+    max_outside_texture: float = Field(ge=0, le=1)
+    min_paper_light: int = Field(ge=0, le=255)
+    paper_tolerance: int = Field(ge=0, le=255)
 
 
 class ImageSettings(BaseModel):

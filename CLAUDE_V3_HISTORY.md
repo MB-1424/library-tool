@@ -3476,3 +3476,110 @@ or starts with '—'"; it runs under the system Python 3.9.6 as well.
     contact sheet (D-33).
 - Size at the end: CLAUDE_V3.md 128,712 bytes, over the 125 KB warning (kept until S-09 merges); CLAUDE.md 19,912 bytes
   and 126 lines.
+
+## [DOC r16] 2026-10-31 — S-09 build, round 5 (the last crop round, before the merge): the verified-edge rule
+
+- Kickoff (CLAUDE.md §5 items 0, 9 and 12): branch v3-step-09-image-pipeline at 7a4c005 (round 4's commit), equal to
+  its origin branch and to `refs/pull/25/head`, clean, docs at r15; `git fetch`: `origin/v3` still 63e88be, so no merged
+  step to record and nothing to archive or compact. S-09 In review → In progress for round 5 (header and §6).
+- Round 4's Later evidence: CI green on both jobs on PR #25 (owner, 2026-10-31); appended to S-09's STATUS. Round 4's
+  780 lines are reported and accepted.
+- Owner answers to the round-4 report (owner, 2026-10-31), in substance:
+  - The review of round 4's contact sheet: the edge finding is right; the sides marked "content beyond" (orange) are
+    correct page edges that should be cut; sides "at the photo's border" with a clear edge (for example item06/inner)
+    should be cut too. The "nothing beyond" test is what blocks them: beyond a real page edge there is almost always
+    something (the cover board, the table, a shadow, the facing page).
+  - Decision: replace "is the strip beyond the edge empty?" with "is this a real page edge?". A side is cut when its
+    straight edge separates a page-like region inside (the page's own paper: light, low texture, just inside the edge)
+    from a region outside that differs from it (darker, coloured or textured: cover, table, shadow, background),
+    whatever lies further out. A line whose two sides are both page-like (a printed rule, a text line, a white facing
+    page across the gutter) is not a page edge and is never cut. This applies to sides at the photo's border too, when
+    such an edge is found. Never cut print; a side without a verified edge keeps the photo's border; a photo with no
+    verified side stays whole. Pillow only (Q2 (a) of `[DOC r11]`).
+  - D-33 stays Proposed until the owner views round 5's contact sheet; after this round the owner decides D-33 whatever
+    the result, and any further crop work waits for S-04 and S-37 to show that the crop helps extraction.
+  - Correction to the round-4 prompt: it cited "N2" for Pillow-only; the source is Q2 (a) of `[DOC r11]` (as `[DOC r15]`
+    already recorded).
+  - Working rule (owner, 2026-10-31; R-12 as worded at r10): the round runs to its end and never stops, splits, moves
+    work, archives or compacts because of R-12's count or CLAUDE_V3.md's size; the size warning is handled at the
+    kickoff after S-09 merges.
+- Corrected in place (S-09 not Done, CLAUDE.md §5 item 7): the Decision output line (D-33 after round 5's contact
+  sheet); the Goal (five rounds); the Page crop item (the verified-edge rule in the owner's words; its "stronger method"
+  clause moved into the D-33 item as "any further crop work waits for S-04 and S-37"); the D-33 item (rounds 3 to 5;
+  the owner decides whatever the result); the Rounds item (round 5); AC-5 (round 5's cases); AC-7 (compared with
+  round 4); AC-9 (each side's outcome drawn; every cut edge looked at); Touches (round 5, tests/unit/crop_scenes.py).
+- Build round 5 (S-09 STATUS, now In review for all five rounds):
+  - The verified-edge rule, libtool/images/crop.py (`decide_crop`; D-33 as proposed, with the decision above; Pillow
+    only): round 3's edge finding stays (the 384 px copy, now RGB with its grey from it; Sobel edges of at least
+    `min_edge_contrast`; unbroken straight edges over `min_edge_length`). Each side now lists its straight edges from
+    the border inward, each a band of consecutive lines whose outer line lies in the photo's outer quarter (followed to
+    its end), and measures 6 analysis pixels just outside and just inside it along the outer line's run: the median
+    grey level, the median colour (red and blue each minus green) and the share of edge pixels (texture). The page's
+    own surface is the median of the photo's middle third: at least `min_paper_light` light, the page is paper,
+    otherwise a cover's board. Per edge, in order: texture outside over `max_outside_texture` → stop ("texture beyond
+    the edge": it may be print); the two sides within `min_light_step` and `min_colour_step` → stop ("same surface on
+    both sides": a printed rule, a line of print, a white facing page); the inside the page's own surface (plain, at
+    most `max_inside_texture`; on paper at most `paper_tolerance` darker than the middle third; on a board closer to
+    it than the outside is) → on paper the outside must be darker by `min_light_step` or more coloured by
+    `min_colour_step`, else stop ("page-like surface beyond": a facing page or a white surface, never cut); then the
+    cut, at the edge widened by `margin` of the photo's width or height, or, when that reaches the border, stop ("edge
+    at the photo's border"); otherwise an outside like the page stops ("page-like surface beyond"), and anything else
+    (a board's rim, a book block, a strip of table) lets the scan go on to the next edge. No edge left → "no verified
+    page edge"; none at all → "no clear edge". Each side records its outcome, the deciding edge and both bands
+    (`SideDecision.inside`, `.outside`).
+  - Settings `[images.crop]`: enabled, margin, min_edge_contrast and min_edge_length kept; added, each with its bound
+    and a refusal test: min_light_step 15, min_colour_step 8, max_inside_texture 0.35, max_outside_texture 0.45,
+    min_paper_light 120, paper_tolerance 45 (†); removed (flagged): max_edges_beyond (round 4's strip test, replaced),
+    refused now as an unknown key; changed (flagged): the margin is a share of the photo's width or height, no longer
+    of the page as found, so each side is decided alone (3% of the photo is about 3% to 3.5% of these pages).
+  - Design findings on the eval photos (measured in a scratch copy, counts and levels only): lines of print inside a
+    page show steps of up to 13 grey levels across them, real edges against light tables 16 to 25; a band of dense
+    print reads darker by 15 to 21 levels, so the inside must be plain; on the English theses (bound on the left) the
+    facing page beyond the binding reads lighter and no more coloured than the page, while tables, boards and shadows
+    beyond a page read darker or more coloured; covers' boards read 40 to 75 levels lighter than their middle just
+    inside their top edge (glare), so a board is matched by being closer to the middle than the outside is; going on
+    past a verified edge too near the border reached the lower edge of a page's print block on one photo (its footer
+    would have been cut), so a verified edge ends the scan; edges are looked for only in the outer quarter.
+  - Tests: test_image_crop.py (84 cases over 25 scenes, the scenes moved to the new tests/unit/crop_scenes.py so each
+    file stays under 400 lines): each side's outcome and reason, the deciding edge and its bands; round 4's 16 scenes,
+    changes explained (the 6-degree tilted page's corner and the aligned bars show as texture beyond, the full-frame
+    page's first and last lines have paper on both sides, so none is cut now; the facing pages' gutter lies beyond the
+    outer quarter); new: a page on its own cover board (the board's edge passed over, the page's cut), on a wooden
+    table, 70 px from the photo's border, a cover above a strip of table and the floor (cut at the board), a book cover
+    with a large picture (whole: its middle reads as the cover's surface), printed rules in a page and a white facing
+    page across the gutter (never cut), a steep shadow inside an edge (read as the edge: cut, the shadow kept) and a
+    gentle deep one (no verified page edge); no box cuts drawn text; the decision repeats; a mirrored photo gets the
+    mirrored decision; crop off. test_settings.py: 6 refusals for the new keys, round 4's key refused. 401 pass.
+    Mutations in a scratch copy, each run against the crop and pipeline tests: ignoring the texture, same-surface or
+    page-beyond stop, the inside's plainness, the paper or board check, paper's darker-or-coloured outside, going on
+    past edges, passing over an edge at the border, the margin, the tilt probe, the switch, the unbroken-edge rule,
+    the outer-quarter limit, the pipeline's box, and swapping inside and outside fail 1 to 45 cases each (16 of 16).
+  - AC-7 and AC-9, `.venv/bin/python -X warn_default_encoding -m evals.image_check` on the Mac (counts, sizes and reasons
+    only, R-10): 48 of 48 within every check, exit 0, 43 s. Cut: 43 photos (one side 15, two 23, three 5), 76 sides
+    (top 40, bottom 31, right 4, left 1); whole: 5 (no side to crop). Sides kept: no clear edge 54, edge at the photo's
+    border 24, page-like surface beyond 16, same surface on both sides 9, texture beyond the edge 7, no verified page
+    edge 6. By role: title_page 3 whole, 3 on one side, 8 on two, 1 on three; cover 2, 3, 8, 2; abstract_page 0, 9, 7,
+    2. Against round 4 (27 cut on 30 sides, 21 whole): every side round 4 cut is still cut, 46 more. The contact sheet
+    in eval/local/ is regenerated: each cut side a thick red line, the box a thin red frame, the edge that kept each
+    other side an orange line, each side's outcome and measures in its table; photos.csv adds each side's outcome and
+    measures; `git check-ignore` matches it (.gitignore:29); `git ls-files eval/local` lists nothing; `git status`
+    shows nothing under eval/. All 76 cut edges were looked at in the sent JPEGs, as a band along each cut side, by
+    photo and side: background (table, shelf, shadow, a hand, a board's rim or a book block) and the page or cover
+    edge only; no print is cut (printed header lines show inside four strips, below the page's edge, kept).
+  - R-12 (reported at the round's end, never a stop): code and config 416, tests 629 (the new crop_scenes.py
+    whole; moving round 4's scenes into it, verbatim but for their names, is about 240 of them), docs 219; round 5
+    1,264 counted lines, the full count. With rounds 1 to 4: 917, 863, 954, 780 and 1,264 (4,778).
+- Current-truth updates (item 10): §4.2 (tests/unit/crop_scenes.py), §4.3 (images row), §4.4 (the crop built at
+  verified page edges).
+- State changes: S-09 In review → In progress → In review (rounds 1 to 5; header Now S-09 (In review)). D-33 stays
+  Proposed until the owner views round 5's contact sheet; the owner decides it then, whatever the result.
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §4.2; §4.3; §4.4; §6 row S-09; §9 S-09 (Decision output, Goal,
+  Page crop, D-33 item, Rounds, AC-5, AC-7, AC-9, Touches; STATUS, In review). This file: this entry.
+- Dismissed:
+  - dismissed: texture alone as a difference beyond a paper edge (the decision's "textured") — print shows as texture,
+    so a textured outside counts only when it is also darker or more coloured, and over `max_outside_texture` it stops
+    the scan; flagged for the owner's D-33 answer.
+  - dismissed: cutting a verified edge whose margin reaches the photo's border by shrinking the margin there — the
+    margin stays one † value; such sides are reported as "edge at the photo's border" (24).
+- Size at the end: CLAUDE_V3.md 130,417 bytes, over the 125 KB warning (kept until S-09 merges); CLAUDE.md 19,912 bytes
+  and 126 lines.

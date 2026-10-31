@@ -43,7 +43,12 @@ enabled = true
 margin = 0.03
 min_edge_contrast = 10
 min_edge_length = 0.5
-max_edges_beyond = 0.002
+min_light_step = 15
+min_colour_step = 8
+max_inside_texture = 0.35
+max_outside_texture = 0.45
+min_paper_light = 120
+paper_tolerance = 45
 """
 
 
@@ -71,13 +76,9 @@ def test_committed_settings_file_loads() -> None:
         assert slot == SlotTarget(max_edge_px=2576, max_visual_tokens=4784)
     assert images.decode_timeout_s == 20.0
     crop = images.crop
-    assert (crop.enabled, crop.margin, crop.min_edge_contrast, crop.min_edge_length, crop.max_edges_beyond) == (
-        True,
-        0.03,
-        10,
-        0.5,
-        0.002,
-    )
+    assert (crop.enabled, crop.margin, crop.min_edge_contrast, crop.min_edge_length) == (True, 0.03, 10, 0.5)
+    assert (crop.min_light_step, crop.min_colour_step, crop.min_paper_light, crop.paper_tolerance) == (15, 8, 120, 45)
+    assert (crop.max_inside_texture, crop.max_outside_texture) == (0.35, 0.45)
 
 
 def test_max_pixels_bound_is_pillows_warning_line() -> None:
@@ -138,12 +139,41 @@ def test_max_pixels_bound_is_pillows_warning_line() -> None:
             "images.crop.min_edge_length: Input should be greater than 0",
         ),
         (
-            "max_edges_beyond = 0.002",
-            "max_edges_beyond = 1.5",
-            "images.crop.max_edges_beyond: Input should be less than or equal to 1",
+            "min_light_step = 15",
+            "min_light_step = 0",
+            "images.crop.min_light_step: Input should be greater than or equal to 1",
+        ),
+        (
+            "min_colour_step = 8",
+            "min_colour_step = 300",
+            "images.crop.min_colour_step: Input should be less than or equal to 255",
+        ),
+        (
+            "max_inside_texture = 0.35",
+            "max_inside_texture = 1.5",
+            "images.crop.max_inside_texture: Input should be less than or equal to 1",
+        ),
+        (
+            "max_outside_texture = 0.45",
+            "max_outside_texture = -0.1",
+            "images.crop.max_outside_texture: Input should be greater than or equal to 0",
+        ),
+        (
+            "min_paper_light = 120",
+            "min_paper_light = 256",
+            "images.crop.min_paper_light: Input should be less than or equal to 255",
+        ),
+        (
+            "paper_tolerance = 45",
+            "paper_tolerance = 45.5",
+            "images.crop.paper_tolerance: Input should be a valid integer",
         ),
         ("[images.crop]\n", "[images.crop]\nborder = 2\n", "images.crop.border: Extra inputs are not permitted"),
-        ("[images.crop]\n", "[images.crop]\nmax_area = 0.92\n", "images.crop.max_area: Extra inputs are not permitted"),
+        (
+            "[images.crop]\n",
+            "[images.crop]\nmax_edges_beyond = 0.002\n",
+            "images.crop.max_edges_beyond: Extra inputs are not permitted",
+        ),
     ],
     ids=[
         "edge above the tier",
@@ -164,9 +194,14 @@ def test_max_pixels_bound_is_pillows_warning_line() -> None:
         "switch as text",
         "contrast of zero",
         "edge length of zero",
-        "share beyond above 1",
+        "light step of zero",
+        "colour step above 255",
+        "inside texture above 1",
+        "outside texture below 0",
+        "paper light above 255",
+        "paper tolerance as a float",
         "unknown crop key",
-        "round 3's removed crop key",
+        "round 4's removed crop key",
     ],
 )
 def test_image_settings_refusals_name_the_setting(tmp_path: Path, old: str, new: str, expected: str) -> None:

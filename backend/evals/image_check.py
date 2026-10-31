@@ -3,9 +3,10 @@
 Run on the Mac from backend/: `.venv/bin/python -X warn_default_encoding -m evals.image_check`. It reads the real photos
 in eval/ and writes only into the gitignored eval/local/: the per-photo table (photos.csv) and the contact sheet
 (contact_sheet.html with its images in contact_sheet/), all local (R-10). It prints sizes, tokens, bytes, times, the
-sides cut and the reason each other side was not, never image content; neither pytest nor CI runs it (4.14). Each photo
-must decode at the size macOS's sips reports, keep its orientation, and normalize within its slot's target and 10 MB in
-base64; any other outcome is printed and makes the exit status 1, never special-cased.
+sides cut and the reason each other side was not (the table adds each side's edge and the measures inside and outside
+it), never image content; neither pytest nor CI runs it (4.14). Each photo must decode at the size macOS's sips reports,
+keep its orientation, and normalize within its slot's target and 10 MB in base64; any other outcome is printed and makes
+the exit status 1, never special-cased.
 """
 
 import csv
@@ -16,7 +17,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from evals.contact_sheet import Entry, write_html, write_images
-from libtool.images.crop import Side, SideReason
+from libtool.images.crop import Side
 from libtool.images.decode import decode_image
 from libtool.images.errors import ImageError, ImageInvariantError
 from libtool.images.normalize import (
@@ -88,14 +89,13 @@ def sides_cut(result: NormalizedImage) -> str:
 
 
 def sides_not_cut(result: NormalizedImage) -> str:
-    """Each side kept at the photo's border with its reason; content beyond an edge with the share of edges found."""
-    cells = []
-    for side in result.crop.sides:
-        if side.reason is SideReason.CONTENT_BEYOND:
-            cells.append(f"{side.side}: {side.reason} ({side.beyond:.4f})")
-        elif side.reason is not None:
-            cells.append(f"{side.side}: {side.reason}")
-    return "; ".join(cells)
+    """Each side kept at the photo's border, with its reason."""
+    return "; ".join(f"{side.side}: {side.reason}" for side in result.crop.sides if side.reason is not None)
+
+
+def side_cells(result: NormalizedImage) -> list[str]:
+    """Per side, for the table: its outcome, the edge that decided it and the measures inside and outside that edge."""
+    return [f"{side.reason or 'cut'}: {side.detail}" for side in result.crop.sides] or [""] * len(Side)
 
 
 def main() -> int:
@@ -103,6 +103,7 @@ def main() -> int:
     sheet = LOCAL / "contact_sheet"
     sheet.mkdir(parents=True, exist_ok=True)
     rows: list[tuple[str, ...]] = []
+    table: list[list[str]] = []  # the rows with each side's details, for photos.csv
     entries: list[Entry] = []
     by_role: dict[ImageRole, list[NormalizedImage]] = defaultdict(list)
     failed = 0
@@ -115,6 +116,7 @@ def main() -> int:
         except (ImageError, ImageInvariantError) as error:
             failed += 1
             rows.append((name, role.value, *[""] * (len(COLUMNS) - 3), f"FAILED: {error}"))
+            table.append([*rows[-1], *[""] * len(Side)])
             continue
         problems = problems_of(result, sips_size(path), settings)
         failed += bool(problems)
@@ -129,6 +131,7 @@ def main() -> int:
             f"{result.thumbnail.width}x{result.thumbnail.height}", f"{result.decode_ms:.0f}", f"{result.total_ms:.0f}",
             "; ".join(problems) or "ok",
         ))  # fmt: skip
+        table.append([*rows[-1], *side_cells(result)])
     widths = [max(len(row[i]) for row in (COLUMNS, *rows)) for i in range(len(COLUMNS))]
     for row in (COLUMNS, *rows):
         print("  ".join(cell.ljust(width) for cell, width in zip(row, widths, strict=True)).rstrip())
@@ -137,8 +140,8 @@ def main() -> int:
     summary.append(f"all roles: {_counts([result for results in by_role.values() for result in results])}")
     summary.append(f"{len(rows)} photos, {len(rows) - failed} within every check, {failed} not")
     print("\n".join(summary))
-    with (LOCAL / "photos.csv").open("w", encoding="utf-8", newline="") as table:
-        csv.writer(table).writerows([COLUMNS, *rows])
+    with (LOCAL / "photos.csv").open("w", encoding="utf-8", newline="") as written:
+        csv.writer(written).writerows([[*COLUMNS, *Side], *table])
     write_html(LOCAL / "contact_sheet.html", entries, summary)
     print(f"\nWritten (gitignored): {LOCAL / 'contact_sheet.html'} and {LOCAL / 'photos.csv'}")
     return 1 if failed else 0

@@ -1,6 +1,6 @@
 # CLAUDE_V3.md — Library Tool V3 · Plan of record
 
-Doc set revision: r15 · 2026-10-31 · Now: S-09 (In review) · Next: S-04
+Doc set revision: r16 · 2026-10-31 · Now: S-09 (In review) · Next: S-04
 Rules: CLAUDE.md (auto-loaded) · Full records: CLAUDE_V3_HISTORY.md · Frozen: CLAUDE_V2.md, CLAUDE_V1.md
 
 ## §0 How to use this file
@@ -262,7 +262,8 @@ Built in S-08: libtool/{records, auth, domain, extraction}/ and evals/, V2's pur
 validators}.py. Built in S-09 round 1: libtool/images/{errors, sniff, decode}.py and settings.toml's `[images]` table,
 with tests/unit/test_image_{sniff, decode}.py; round 2: libtool/images/{sizing, normalize}.py and the eval-photo check
 evals/image_check.py, with tests/unit/test_image_{sizing, normalize}.py; round 3: libtool/images/crop.py, the timeout
-in normalize.py and evals/contact_sheet.py, with tests/unit/test_image_{crop, timeout}.py; the check writes only the
+in normalize.py and evals/contact_sheet.py, with tests/unit/test_image_{crop, timeout}.py (round 5: the crop's
+synthetic scenes in tests/unit/crop_scenes.py); the check writes only the
 gitignored eval/local/.
 
 4.3 Backend modules.
@@ -273,7 +274,7 @@ gitignored eval/local/.
 | api | HTTP shape, session dependency, idempotency headers, error envelope | hold business logic or call the provider |
 | extraction | one item: calls, validators, title composition, result; built in S-08: §2's language rule (`derive_language`) and metadata validation (`validate_metadata`) | know HTTP or the database (the eval imports it, R-22) |
 | provider | one Messages API call → typed outcome; usage and request ids; retry policy; dated price table | interpret domain meaning |
-| images | sniff → decode → orient → normalize → thumbnail → store; limits; built in S-09: `sniff_format` and `decode_image` (pixel limit, orientation, 8-bit RGB, no metadata), `normalize_image` (Claude's size per slot, JPEG, thumbnail), `decide_crop` (the page crop, each side on its own), `normalize_image_async` (the decode timeout) | trust file extensions or MIME types |
+| images | sniff → decode → orient → normalize → thumbnail → store; limits; built in S-09: `sniff_format` and `decode_image` (pixel limit, orientation, 8-bit RGB, no metadata), `normalize_image` (Claude's size per slot, JPEG, thumbnail), `decide_crop` (the page crop, each side at a verified page edge), `normalize_image_async` (the decode timeout) | trust file extensions or MIME types |
 | jobs | job states, claiming, heartbeat, deadlines, cancel, restart recovery, retention purge | call the provider outside the worker |
 | records | save, edit with revisions, search, duplicates, CSV export, correction telemetry; built in S-08: duplicates and the CSV export, pure | change `extracted_json` after creation |
 | auth | accounts, sessions, CSRF, throttling, password hashing; built in S-08: password hashing (`passwords`) | expose password hashes |
@@ -311,14 +312,18 @@ with a per-library export stays possible.
   `thumbnail_long_edge_px` (480†), from the normalized image; and checks its output explicitly (the target, never
   enlarged, the thumbnail's edge, base64 ≤ 10,000,000 bytes, RGB, no metadata), a breach being a bug
   (ImageInvariantError, INTERNAL). All 48 eval photos leave as 1449×2576 at 4,784 visual tokens (`[DOC r13]`).
-  Built in S-09 round 3, step 1's timeout, and round 4, step 4's crop per side (`[DOC r15]`): `normalize_image_async`
-  runs the work in a worker thread under `decode_timeout_s` (20 s†) and ends with IMAGE_DECODE_TIMEOUT and one log
-  record (the thread runs on); `decide_crop` (libtool/images/crop.py, Pillow only) decides each side on its own: it is
-  cut at its page edge widened by `margin` (3%† of the page as found) only when an unbroken, straight edge spans
-  `min_edge_length` (0.5†) of that side and edges show on at most `max_edges_beyond` (0.002†) of the strip the cut
-  removes; any other side keeps the photo's border with its reason (no clear edge, content beyond the edge, edge at the
-  photo's border); with no side cut the photo stays whole (no side to crop, or page tilted); the result holds each
-  side's outcome. On the 48 eval photos: 27 cut on one side or two, 21 whole (`[DOC r15]`; round 3: 2 and 46).
+  Built in S-09 round 3, step 1's timeout, and rounds 4 and 5, step 4's crop per side at verified page edges
+  (`[DOC r15]`, `[DOC r16]`): `normalize_image_async` runs the work in a worker thread under `decode_timeout_s` (20 s†)
+  and ends with IMAGE_DECODE_TIMEOUT and one log record (the thread runs on); `decide_crop` (libtool/images/crop.py,
+  Pillow only) scans each side in from the border for unbroken straight edges over `min_edge_length` (0.5†) starting
+  in the photo's outer quarter, measures the band just inside and just outside each (median grey and colour, texture)
+  and cuts at the first with the page's own surface inside (plain; on paper, at most `paper_tolerance` (45†) darker
+  than the photo's middle third, which `min_paper_light` (120†) tells from a cover's board) and, outside, a surface
+  darker by `min_light_step` (15†) or more coloured by `min_colour_step` (8†), widened by `margin` (3%† of the photo's
+  width or height); it stops at a line with the same surface on both sides, texture beyond it over
+  `max_outside_texture` (0.45†) or a page-like surface beyond; any other side keeps the photo's border with its reason;
+  with no side cut the photo stays whole; the result holds each side's outcome and measures. On the 48 eval photos: 43
+  cut on 76 sides, 5 whole (`[DOC r16]`; round 4: 27 cut on 30 sides, 21 whole).
 - Calls per item (D-13), run concurrently:
   - Metadata call: the title page first and the cover after it when given (§2's order), each preceded by a text label
     naming its role. Schema MetadataV1: title_main, title_subtitle, title_parallel, author, supervisor, year, college,
@@ -964,11 +969,11 @@ Done when: answers, or "asked, waiting", are given to the planning chat; Claude 
 
 ### S-09 — Image pipeline with fault matrix; HEIC decoder decision
 Type: build · Phase: P1 · Branch: v3-step-09-image-pipeline · Depends on: S-08 · Decision output: D-28 (Accepted at the
-round-1 kickoff: Q1 of `[DOC r11]`, owner, 2026-10-31); D-33 (owner, after round 4's contact sheet, before the merge)
+round-1 kickoff: Q1 of `[DOC r11]`, owner, 2026-10-31); D-33 (owner, after round 5's contact sheet, before the merge)
 
 Goal: every photo uploaded for a role (§2) becomes an upright, metadata-free JPEG that Claude reads without resizing,
 cropped to the page only when the crop is sure, or is refused with a typed error; the owner decided the HEIC decoder
-(D-28) and decides the sizing and the crop on the built evidence (D-33); built in four rounds on this branch (R-12; Q6; `[DOC r15]`).
+(D-28) and decides the sizing and the crop on the built evidence (D-33); built in five rounds on this branch (R-12; Q6; `[DOC r15]`, `[DOC r16]`).
 Why now:
 - Observed: S-04, S-11 and S-20 need normalized images (§4.4); the 48 eval photos are HEIF named .jpg, 9:16, up to
   4536×8064 px, beyond the API's 8000 px (`[S-05 FINDINGS]` VC-19, C1); V2 had no type allow-list, pixel limit, decode
@@ -999,12 +1004,14 @@ Decided (binding for this step; with the owner's answers to Q1–Q6 of `[DOC r11
 - Result per image: role, JPEG and thumbnail bytes and sizes, visual tokens, the crop box (each side cropped or why not)
   or the fallback reason, the source's format, size, bytes and SHA-256 (kept once the original is deleted), timings: the
   image part of §8's fingerprint (MF-10). File storage, the body cap and HTTP statuses are S-20's.
-- Page crop (owner decision 15, `[DOC r4]`; D-33; per side by the owner's review, `[DOC r15]`): automatic, axis-aligned,
-  each side on its own: cropped, with a margin (3%†, Q5), when a straight page edge is clear on that side and nothing
-  printed lies beyond it (no edge in the strip the cut removes†); any other side keeps the photo's own border, so a
-  lifted binding side stays uncropped on whichever side it is (right in Arabic theses, left in English); the whole
-  photo when no side is clear; it never cuts printed content; deterministic; a setting turns it off. Pillow only, no
-  new library (Q2 (a)); a stronger method only if S-04 and S-37 show that the crop helps and falls back too often.
+- Page crop (owner decision 15, `[DOC r4]`; D-33; per side, `[DOC r15]`; verified edges, `[DOC r16]`): automatic,
+  axis-aligned, each side on its own: cut, with a margin (3%†, Q5), at a straight edge that separates a page-like region
+  inside (the page's own paper: light, low texture) from a region outside that differs from it (darker, coloured or
+  textured: cover, table, shadow, background), whatever lies further out; a line with page-like regions on both sides
+  (a printed rule, a text line, a white facing page across the gutter) is never cut, at the photo's border too; a side
+  without a verified edge keeps the photo's own border, so a lifted binding side stays uncropped on whichever side it
+  is (right in Arabic theses, left in English); the whole photo when no side is verified; it never cuts printed
+  content; deterministic; a setting turns it off. Pillow only, no new library (Q2 (a)).
 - V2 (K-69; R-25): its orientation, never-enlarging LANCZOS downscale and quality-90 JPEG are copied from
   `v2-final:core/image_processing.py` under its header with their changes listed (Claude's rule, alpha on white, bytes,
   no metadata); its enhancement (NC-12), positional slots (NC-07) and 1600/3200 px sizes (NC-11) are not carried.
@@ -1013,10 +1020,11 @@ Decided (binding for this step; with the owner's answers to Q1–Q6 of `[DOC r11
 - D-28 (Accepted; Q1 (a)): pillow-heif installs from the lock on macOS and in both CI jobs and decodes every eval photo
   upright at the size `sips` reports; no parity run; nothing is distributed with its GPLv2 wheels before licence advice
   (I-15).
-- D-33 waits for evidence: Proposed through every round; rounds 3 and 4 give the owner the per-photo table and the
-  contact sheet (in the gitignored `eval/local/`, Q4 (a)), and the owner decides after viewing round 4's sheet, before
-  the merge; built as D-33 proposes with its † values in settings, so a changed value, target or crop is a follow-up
-  round here (round 4: the per-side crop); the D-33 row changes only with the owner's answer.
+- D-33 waits for evidence: Proposed through every round; rounds 3 to 5 give the owner the per-photo table and the
+  contact sheet (in the gitignored `eval/local/`, Q4 (a)), and the owner decides after viewing round 5's sheet, before
+  the merge, whatever the result; any further crop work waits for S-04 and S-37 to show that the crop helps extraction
+  (`[DOC r16]`); built as D-33 proposes with its † values in settings (round 4: the per-side crop; round 5: verified
+  edges); the D-33 row changes only with the owner's answer.
 - I-47 (owner, 2026-10-30): lint item 4 also checks each `[S-xx RECORD]` added since the base (Merged filled, a Not
   verified line, at most 15 counted lines), with tests that fail first on the r10 lint (R-28).
 - Tests: synthetic images made in the tests (R-10), HEIC encoded at test time by pillow-heif; the eval-photo check is a
@@ -1024,7 +1032,8 @@ Decided (binding for this step; with the owner's answers to Q1–Q6 of `[DOC r11
 - Rounds (Q6 (a); each reports its R-12 count at its end, never a stop): 1: pins, settings, sniff and decode with their
   [unit] matrix; 2: sizing, encoding, thumbnail, the per-slot pipeline, the eval-photo check without the crop, I-47; 3:
   the crop, the timeout, the check with the crop and the contact sheet; 4 (a follow-up round, `[DOC r15]`): the
-  per-side crop, the check and the contact sheet rerun. A Draft PR after round 1; CI green each round.
+  per-side crop, the check and the contact sheet rerun; 5 (the last crop round, `[DOC r16]`): the verified-edge rule,
+  the check and the contact sheet rerun. A Draft PR after round 1; CI green each round.
 - Ledger (A.1), applied here: K-33 (roles, not positions), K-34, K-49 (token check), K-50 (sizes †; S-14, S-16), K-51,
   K-67, K-69, K-89 (eval-photo check), K-143, K-183 (bytes reported), NC-07, NC-11, NC-12, H2 (typed errors; envelope
   S-20), MF-24 (its 30,000-patch check is now the token check), MF-25 and NQ-10 (D-28), PM-14 (oversized images).
@@ -1047,20 +1056,24 @@ Acceptance criteria:
   1920×1080 unchanged at 2576/4784); 4536×8064, 3213×5712, 2268×4032 → 1449×2576, 4,784 tokens; smaller images
   unchanged; slot targets honoured; JPEG, RGB, base64 ≤ 10 MB, no EXIF, GPS, XMP, ICC or comment in its bytes;
   thumbnail long edge about 480 px; the same input, the same bytes.
-- AC-5 [unit] (rounds 3, 4) synthetic scenes, each side's outcome and reason checked: a dark page on a light surface and
-  a white page with a shadowed edge cropped on four sides with their margin; two clear outer edges with the binding side
-  lifted (binding on the right; on the left), three clear sides and one clear side, cropped on those sides only; text
-  close to the binding side, facing pages, a tilted page and no page; each round-3 case passing or its change explained;
-  no case cuts drawn text; crop off → the full photo.
+- AC-5 [unit] (rounds 3 to 5) synthetic scenes, each side's outcome and reason checked: a dark page on a light surface
+  and a white page with a shadowed edge cropped on four sides with their margin; two clear outer edges with the binding
+  side lifted (binding on the right; on the left), three clear sides and one clear side, cropped on those sides only;
+  text close to the binding side, facing pages, a tilted page and no page; round 5: a page edge with the cover board,
+  a textured table or the photo's border close beyond it (cut), a printed rule inside a page and a white facing page
+  across the gutter (not cut), a shadow band along the edge (explained); each earlier case passing or its change
+  explained; no case cuts drawn text; crop off → the full photo.
 - AC-6 [unit] (round 3) a decode slower than `decode_timeout_s` → IMAGE_DECODE_TIMEOUT within the timeout, one log record.
-- AC-7 [integration] (rounds 2 to 4) the `backend/evals/` check on the 48 eval photos by role (cover.jpg → cover,
+- AC-7 [integration] (rounds 2 to 5) the `backend/evals/` check on the 48 eval photos by role (cover.jpg → cover,
   inner.jpg → title_page, abstract*.jpg → abstract_page): each decodes upright at `sips`'s size and normalizes within
   2576 px, 4,784 tokens and 10 MB; per photo the original and normalized size, tokens, bytes, time, and the sides cropped
-  with the reason for each side not cropped (round 4); counts per role and per number of sides cropped, compared with
-  round 3's 2 cropped and 46 whole. [static] no test or CI step reads eval/.
+  with the reason for each side not cropped (rounds 4, 5); counts per role and per number of sides cropped, compared
+  with the round before (round 4 with round 3's 2 cropped and 46 whole; round 5 with round 4's 27 cut, 21 whole and 30
+  sides). [static] no test or CI step reads eval/.
 - AC-8 (D-28) [static] pillow-heif installs from the lock on macOS; [manual] the owner reports both CI jobs green.
-- AC-9 (D-33) [static] (rounds 3, 4) the contact sheet is in `eval/local/`, each photo's crop box and cropped sides
-  drawn (round 4); `git check-ignore` matches it; git lists none of its files.
+- AC-9 (D-33) [static] (rounds 3 to 5) the contact sheet is in `eval/local/`, each photo's crop box and cropped sides
+  drawn (round 4), each side's outcome drawn (round 5); `git check-ignore` matches it; git lists none of its files;
+  [manual] (round 5) every cut edge looked at in the sent JPEGs, listed by photo and side: no print cut.
 - AC-10 [unit] (round 2) I-47: the new tests fail on the r10 lint (output recorded), then pass: a record new since the
   base with "Merged: —", no Not verified line or 16 counted lines fails item 4; one already in the base is not
   re-checked; the repository's `[S-08 RECORD]` passes.
@@ -1079,28 +1092,29 @@ Stop conditions: Pillow 13.0.0 or pillow-heif 1.8.1 yanked, without a wheel for 
 Touches (expected): round 1: backend/pyproject.toml, backend/uv.lock, backend/libtool/settings.py, backend/settings.toml,
   backend/libtool/images/ (new), backend/tests/unit/test_settings.py and new image tests; round 2: images/, tests,
   backend/evals/, tools/check_docs.py, backend/tests/unit/test_check_docs.py; round 3: images/, tests, backend/evals/,
-  .gitignore (`eval/local/`), CLAUDE.md §7; round 4: images/, settings.py, settings.toml, tests, backend/evals/; each
-  round: CLAUDE.md header, CLAUDE_V3.md (STATUS; §4.2 to §4.4, §4.14, §4.15 current truth), CLAUDE_V3_HISTORY.md. Must
-  not touch: the §4.2 V2 runtime files, venv/, eval/ (read only, but for the gitignored `eval/local/`), data/,
-  backend/.env, .github/, .claude/settings.json.
-STATUS · written 2026-10-31 on v3-step-09-image-pipeline · rounds 1 to 4, In review
+  .gitignore (`eval/local/`), CLAUDE.md §7; rounds 4 and 5: images/, settings.py, settings.toml, tests (round 5:
+  tests/unit/crop_scenes.py, new), backend/evals/; each round: CLAUDE.md header, CLAUDE_V3.md (STATUS; §4.2 to §4.4,
+  §4.14, §4.15 current truth), CLAUDE_V3_HISTORY.md. Must not touch: the §4.2 V2 runtime files, venv/, eval/ (read
+  only, but for the gitignored `eval/local/`), data/, backend/.env, .github/, .claude/settings.json.
+STATUS · written 2026-10-31 on v3-step-09-image-pipeline · rounds 1 to 5, In review
 Merged: —
-Result: an upload becomes an upright, metadata-free JPEG Claude reads unresized, cut on each side only where the page
-  edge is sure, with a thumbnail, or a typed refusal; D-33 stays Proposed until the owner views round 4's contact sheet.
+Result: an upload becomes an upright, metadata-free JPEG Claude reads unresized, cut on each side only at a verified page
+  edge, with a thumbnail, or a typed refusal; D-33 stays Proposed until the owner views round 5's contact sheet.
 Evidence: - [static] AC-1 pins, lock · [unit] AC-2 68, AC-3 (round 1); AC-4 35, AC-10 6, 3 failing first on the r12 lint
-  (round 2); AC-6 the timeout in 0.2 s, one log record (round 3); AC-5 53 per-side cases, 10 of 11 scratch mutations
-  caught (round 4) · [integration] AC-7 `-m evals.image_check`: 48 of 48 within every check; cut on one side 24, on two
-  3 (top 22, bottom 7, left 1), whole 21; round 3: 2 cropped, 46 whole · [static] AC-9 eval/local/ ignored, none
-  tracked; AC-11 clean, doc lint PASS; R-12 917, 863, 954, 780 · [manual] AC-8 CI green, rounds 1 to 3; the 30 cut
-  edges looked at, none cuts print · `.venv/bin/python -X warn_default_encoding -m pytest` → 365 passed
-Not verified: CI on round 4; the crop's effect on extraction (S-04, S-37); the open-as-sniffed-only guard by a test
-Deviations from spec: none
+  (round 2); AC-6 the timeout in 0.2 s, one log record (round 3); AC-5 84 cases over 25 scenes, 16 of 16 scratch mutations
+  caught (round 5) · [integration] AC-7 `-m evals.image_check`: 48 of 48 within every check; 43 cut (15 on one side, 23
+  on two, 5 on three; top 40, bottom 31, right 4, left 1), 5 whole; round 4: 27 on 30 sides, 21 whole · [static] AC-9
+  eval/local/ ignored, none tracked; AC-11 clean, doc lint PASS; R-12 917, 863, 954, 780, 1,264 · [manual] AC-8 CI green,
+  rounds 1 to 4; all 76 cut edges looked at, none cuts print · `.venv/bin/python -X warn_default_encoding -m pytest` → 401 passed
+Not verified: CI on round 5; the crop's effect on extraction (S-04, S-37); the open-as-sniffed-only guard by a test
+Deviations from spec: texture alone never verifies an edge (it may be print); a dark cover's board stands for the paper; the margin is of the photo
 Scope proof: `git status --short` → the Touches and the three docs; the V2 runtime, venv/, data/, .github/ and
   backend/.env untouched; eval/ read only but for the gitignored eval/local/
 Current-truth updates: §4.2, §4.3, §4.4, §4.14; CLAUDE.md §7     Rules/decisions: D-28 Accepted; R-31     Follow-ups: closed I-47
 Later evidence (r13, 2026-10-31): CI green on both jobs for round 1's commit on the Draft PR #25 (owner, 2026-10-31)
 Later evidence (r14, 2026-10-31): CI green on both jobs for round 2's commit on PR #25 (owner, 2026-10-31)
 Later evidence (r15, 2026-10-31): CI green on both jobs for round 3's commit on PR #25 (owner, 2026-10-31)
+Later evidence (r16, 2026-10-31): CI green on both jobs for round 4's commit on PR #25 (owner, 2026-10-31)
 
 ## Appendix A — Templates
 

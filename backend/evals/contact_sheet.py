@@ -11,7 +11,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-from libtool.images.crop import Side, SideReason
+from libtool.images.crop import Side
 from libtool.images.normalize import NormalizedImage
 
 PREVIEW_EDGE = 900  # the original's preview: long edge in pixels
@@ -48,15 +48,15 @@ class Entry:
 def write_images(folder: Path, stem: str, original: Image.Image, result: NormalizedImage) -> tuple[str, str, str]:
     """Write the original's preview with the crop drawn, and the exact sent JPEG and thumbnail bytes.
 
-    The box sent is a thin red frame and each cut side a thick red line along it; an edge found with content beyond it
-    is an orange line across the photo (that side kept at the border).
+    The box sent is a thin red frame and each cut side a thick red line along it; the edge that kept a side at the
+    border (its reason in the table) is an orange line across the photo.
     """
     scale = PREVIEW_EDGE / max(original.size)
     size = (round(original.width * scale), round(original.height * scale))
     preview = original.resize(size, Image.Resampling.LANCZOS, reducing_gap=2.0)
     draw = ImageDraw.Draw(preview)
     for side in result.crop.sides:
-        if side.reason is SideReason.CONTENT_BEYOND and side.edge is not None:
+        if side.reason is not None and side.edge is not None:
             at = round(side.edge * scale)
             vertical = side.side in (Side.LEFT, Side.RIGHT)
             draw.line((at, 0, at, size[1]) if vertical else (0, at, size[0], at), fill=ORANGE, width=3)
@@ -82,10 +82,12 @@ def write_html(path: Path, entries: list[Entry], summary: list[str]) -> None:
         "<h1>S-09 contact sheet: what Claude would receive</h1>",
         "<p>Local only: every image here comes from the eval photos (R-10). Click an image to open it at full size."
         "</p>",
-        '<p class="legend">Each side is decided on its own. <span style="color:#e60000">Thick red line</span>: a side'
-        " cut, at its page edge plus the margin. Thin red frame: the box sent to Claude; a side without a thick line"
-        ' keeps the photo\'s own border. <span style="color:#e69500">Orange line</span>: an edge found with content'
-        " beyond it, so that side is not cut. No red: the photo is sent whole, for the reason shown.</p>",
+        '<p class="legend">Each side is decided on its own: it is cut only at a verified page edge (the page\'s own'
+        ' surface just inside, a different surface just outside). <span style="color:#e60000">Thick red line</span>:'
+        " a side cut, at that edge plus the margin. Thin red frame: the box sent to Claude; a side without a thick"
+        ' line keeps the photo\'s own border. <span style="color:#e69500">Orange line</span>: the edge that kept a'
+        " side, for the reason in its table, with the measures just inside and outside it. No red: the photo is sent"
+        " whole, for the reason shown.</p>",
         "<ul>" + "".join(f"<li>{html.escape(line)}</li>" for line in summary) + "</ul>",
     ]
     item = None

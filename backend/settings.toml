@@ -25,11 +25,17 @@ max_visual_tokens = 4784
 max_edge_px = 2576
 max_visual_tokens = 4784
 
-# The page crop (D-33, per side; Pillow only): each side is cut only where a straight page edge shows on it and no edge
-# shows in the strip the cut removes, so nothing printed is cut; any other side keeps the photo's border.
+# The page crop (D-33, per side, verified edges; Pillow only): a side is cut only at a straight edge with the page's own
+# surface just inside and a different surface just outside (on paper: darker or more coloured), whatever lies further
+# out; a line with the same surface on both sides, texture beyond it or a page-like surface beyond it is never cut.
 [images.crop]
 enabled = true
-margin = 0.03             # added beyond each cut edge, as a share of the page's width or height as found
+margin = 0.03             # added beyond each cut edge, as a share of the photo's width or height
 min_edge_contrast = 10    # grey levels across a page edge, after smoothing
 min_edge_length = 0.5     # share of the photo's height (vertical edges) or width (horizontal) an edge must span
-max_edges_beyond = 0.002  # share of the strip a cut removes that may show edges
+min_light_step = 15       # grey levels by which the medians on the two sides of an edge must differ ...
+min_colour_step = 8       # ... or their colour (red and blue each minus green); on paper, how much more coloured
+max_inside_texture = 0.35 # share of the band just inside an edge that may show edges (the page's own surface is plain)
+max_outside_texture = 0.45 # above this share of edges just outside an edge, it may be print: the scan stops there
+min_paper_light = 120     # the page's surface (the plain middle third) at least this light is paper, else a cover board
+paper_tolerance = 45      # on paper, how many grey levels darker than its surface the band inside an edge may be
