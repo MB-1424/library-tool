@@ -1,7 +1,9 @@
-"""The doc lint's items 4 and 5 on tiny synthetic doc sets in a temporary folder, never the repo's docs. I-45: item 5
+"""The doc lint's items 4, 5 and 7 on tiny synthetic doc sets in a temporary folder, never the repo's docs. I-45: item 5
 fails, naming what it could not read, when the base ref or a base doc is unreadable. Item 4 fails when §9 still holds a
 Done spec, since CLAUDE.md §5 item 9 archives it at the kickoff that sets the step Done (owner, 2026-10-30). I-47: item
-4 also checks the STATUS of each `[S-xx RECORD]` added since the base, so an archived STATUS cannot skip the checks."""
+4 also checks the STATUS of each `[S-xx RECORD]` added since the base, so an archived STATUS cannot skip the checks.
+Item 7's size limits (owner, 2026-11-06; CLAUDE.md §5 item 12): inside a step a doc may pass them and the lint warns; a
+kickoff (the header's Now differs from the base's) fails when the text it keeps from the base still passes one."""
 
 import importlib.util
 from pathlib import Path
@@ -197,3 +199,125 @@ def test_the_repositorys_s_08_record_passes_item_4(
     out = _run(tmp_path, monkeypatch, capsys, "--base-dir", str(base), docs=docs)[1]
     assert "Merged: PR #24" in record
     assert "[item 4]" not in out
+
+
+def _filler(tag: str, lines: int) -> str:
+    """Distinct 95-byte lines with no ID, URL or key in them."""
+    return "".join(f"filler {tag} {n:04d} {'x' * 80}\n" for n in range(lines))
+
+
+PLAN_OVER = 1500  # 1,500 lines of 95 bytes: 142,500 bytes, above CLAUDE_V3.md's 135 KB limit
+RULES_OVER = 220  # 220 lines of 95 bytes: above CLAUDE.md's 200 lines and 20,000 bytes
+
+
+def _in_step(plan_added: str = "", rules_added: str = "") -> tuple[dict[str, str], dict[str, str]]:
+    """A later round of S-01: the base is DOCS (r1, Now S-01); the docs (r2) add text to S-01's spec or CLAUDE.md."""
+    spec = "### S-01 — Synthetic step\n"
+    docs = {
+        RULES: "Doc set revision: r2 · 2026-01-02\n" + rules_added,
+        PLAN: DOCS[PLAN].replace("revision: r1", "revision: r2").replace(spec, spec + plan_added),
+        HISTORY: DOCS[HISTORY] + "\n## [DOC r2] 2026-01-02 — synthetic\n",
+    }
+    return dict(DOCS), docs
+
+
+def _kickoff(
+    kept: str = "", archived: str = "", added: str = "", rules_kept: str = "", rules_added: str = ""
+) -> tuple[dict[str, str], dict[str, str]]:
+    """The base (r1) ends S-01, In review; the docs (r2) begin S-02 with S-01 Done and its spec archived. `kept` is in
+    §4 at both, `archived` in S-01's spec (which moves to HISTORY), `added` in S-02's new spec; `rules_kept` is in
+    CLAUDE.md at both, `rules_added` only in the docs."""
+    s01 = "### S-01 — Done step\n" + archived + DONE_SPEC.split("\n", 1)[1]
+
+    def plan(revision: int, now: str, rows: str, specs: str) -> str:
+        return (
+            f"Doc set revision: r{revision} · 2026-01-0{revision} · Now: {now} · Next: —\n"
+            "## §4 Architecture\n" + kept + "## §6 Step index\n"
+            "| # | ID | Title | Type | Phase | State | Depends | Branch | PR / merge |\n"
+            "|---|---|---|---|---|---|---|---|---|\n"
+            + rows
+            + "## §9 Step specifications\n"
+            + specs
+            + "END OF CLAUDE_V3.md\n"
+        )
+
+    base = {
+        RULES: "Doc set revision: r1 · 2026-01-01\n" + rules_kept,
+        PLAN: plan(1, "S-01 (In review)", "| 1 | S-01 | Done step | build | P0 | In review | — | b1 | — |\n", s01),
+        HISTORY: DOCS[HISTORY],
+    }
+    rows = (
+        "| 1 | S-01 | Done step | build | P0 | Done | — | b1 | PR #1 · abc1234 · 2026-01-01 |\n"
+        "| 2 | S-02 | Next step | build | P0 | In progress | S-01 | b2 | — |\n"
+    )
+    docs = {
+        RULES: "Doc set revision: r2 · 2026-01-02\n" + rules_kept + rules_added,
+        PLAN: plan(2, "S-02 (In progress)", rows, "### S-02 — Next step\n" + added),
+        HISTORY: DOCS[HISTORY]
+        + "\n## [S-01 RECORD] 2026-01-02 — archived\n\n"
+        + s01
+        + "\n## [DOC r2] 2026-01-02 — x\n",
+    }
+    return base, docs
+
+
+def _lint_pair(
+    pair: tuple[dict[str, str], dict[str, str]],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> tuple[int, str]:
+    base = _write(tmp_path / "base", docs=pair[0])
+    return _run(tmp_path, monkeypatch, capsys, "--base-dir", str(base), docs=pair[1])
+
+
+def test_inside_a_step_a_plan_over_its_limit_only_warns(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code, out = _lint_pair(_in_step(plan_added=_filler("p", PLAN_OVER)), tmp_path, monkeypatch, capsys)
+    assert code == 0, out
+    assert "FAIL" not in out
+    assert "WARN [item 7] CLAUDE_V3.md is 142," in out
+    assert "allowed inside a step" in out
+
+
+def test_inside_a_step_a_rules_file_over_its_limits_only_warns(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code, out = _lint_pair(_in_step(rules_added=_filler("r", RULES_OVER)), tmp_path, monkeypatch, capsys)
+    assert code == 0, out
+    assert "FAIL" not in out
+    assert "WARN [item 7] CLAUDE.md is 221 lines" in out
+    assert "WARN [item 7] CLAUDE.md is 20," in out
+
+
+def test_a_kickoff_that_archives_the_excess_passes_and_the_new_steps_text_only_warns(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    pair = _kickoff(
+        archived=_filler("a", PLAN_OVER), added=_filler("n", PLAN_OVER), rules_added=_filler("r", RULES_OVER)
+    )
+    assert len(pair[0][PLAN].encode("utf-8")) > 135_000  # the base was over the limit before the kickoff
+    code, out = _lint_pair(pair, tmp_path, monkeypatch, capsys)
+    assert code == 0, out
+    assert "FAIL" not in out
+    assert "WARN [item 7] CLAUDE_V3.md is 142," in out
+    assert "WARN [item 7] CLAUDE.md is 221 lines" in out
+
+
+def test_a_kickoff_that_keeps_a_plan_over_its_limit_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code, out = _lint_pair(_kickoff(kept=_filler("k", PLAN_OVER)), tmp_path, monkeypatch, capsys)
+    assert code == 1, out
+    assert "FAIL [item 7] CLAUDE_V3.md keeps 142," in out
+    assert "the kickoff of S-02" in out
+
+
+def test_a_kickoff_that_keeps_a_rules_file_over_its_limits_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code, out = _lint_pair(_kickoff(rules_kept=_filler("r", RULES_OVER)), tmp_path, monkeypatch, capsys)
+    assert code == 1, out
+    assert "FAIL [item 7] CLAUDE.md keeps 220 lines" in out  # its header line is rewritten, not kept
+    assert "FAIL [item 7] CLAUDE.md keeps 20," in out

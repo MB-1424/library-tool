@@ -39,3 +39,8 @@ max_inside_texture = 0.35 # share of the band just inside an edge that may show 
 max_outside_texture = 0.45 # above this share of edges just outside an edge, it may be print: the scan stops there
 min_paper_light = 120     # the page's surface (the plain middle third) at least this light is paper, else a cover board
 paper_tolerance = 45      # on paper, how many grey levels darker than its surface the band inside an edge may be
+
+# The console log (S-38; CLAUDE_V3.md 4.11): one redacted JSON line per record at this level or above. One of DEBUG,
+# INFO, WARNING, ERROR or CRITICAL, in capitals; INFO is the plan's starting point (†).
+[logging]
+level = "INFO"
