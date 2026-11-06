@@ -87,6 +87,15 @@ class ImageSettings(BaseModel):
     crop: CropSettings
 
 
+class LoggingSettings(BaseModel):
+    """The [logging] table (S-38; CLAUDE_V3.md 4.11): the console log's level, required, with no code default."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
+
+    # Exactly as the logging module spells them: `info`, TRACE or a number is refused, never converted (R-23).
+    level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
+
+
 class Settings(BaseModel):
     """Every tunable of the backend; later steps add their fields here, never as constants elsewhere (4.3)."""
 
@@ -94,6 +103,7 @@ class Settings(BaseModel):
 
     settings_version: Literal[1]
     images: ImageSettings
+    logging: LoggingSettings
     # Optional until S-10 makes it required where provider calls happen (owner, 2026-10-29).
     provider_api_key: SecretStr | None = None
 

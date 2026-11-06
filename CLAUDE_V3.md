@@ -1,6 +1,6 @@
 # CLAUDE_V3.md — Library Tool V3 · Plan of record
 
-Doc set revision: r17 · 2026-11-06 · Now: S-38 (Planned) · Next: S-04
+Doc set revision: r18 · 2026-11-06 · Now: S-38 (In progress) · Next: S-04
 Rules: CLAUDE.md (auto-loaded) · Full records: CLAUDE_V3_HISTORY.md · Frozen: CLAUDE_V2.md, CLAUDE_V1.md
 
 ## §0 How to use this file
@@ -264,13 +264,18 @@ with tests/unit/test_image_{sniff, decode}.py; round 2: libtool/images/{sizing, 
 evals/image_check.py, with tests/unit/test_image_{sizing, normalize}.py; round 3: libtool/images/crop.py, the timeout
 in normalize.py and evals/contact_sheet.py, with tests/unit/test_image_{crop, timeout}.py (round 5: the crop's
 synthetic scenes in tests/unit/crop_scenes.py); the check writes only the
-gitignored eval/local/.
+gitignored eval/local/. Built in S-38 round 1: libtool/observability/{__init__, redact}.py and settings.toml's
+`[logging]` table, with tests/unit/test_redact.py.
+- Backend setup, once (S-07): from the repo root `/Library/Frameworks/Python.framework/Versions/3.14/bin/python3.14
+  -m venv --without-pip backend/.venv`; put uv 0.13.5 at `backend/.tools/uv` from its macOS wheel after checking the
+  wheel's SHA-256 against `backend/uv-bootstrap.txt` (never pip, never the Homebrew uv); then in `backend/`:
+  `env -u VIRTUAL_ENV .tools/uv sync --locked`
 
 4.3 Backend modules.
 
 | Module | Owns | Must not |
 |---|---|---|
-| settings | every tunable; startup validation (R-23); built in S-07: `load_settings` reads settings.toml, named environment variables and backend/.env and raises CONFIG_INVALID listing every problem | let values be hard-coded elsewhere |
+| settings | every tunable; startup validation (R-23); built in S-07: `load_settings` reads settings.toml, named environment variables and backend/.env and raises CONFIG_INVALID listing every problem; S-38: the `[logging]` table (`level`) | let values be hard-coded elsewhere |
 | api | HTTP shape, session dependency, idempotency headers, error envelope | hold business logic or call the provider |
 | extraction | one item: calls, validators, title composition, result; built in S-08: §2's language rule (`derive_language`) and metadata validation (`validate_metadata`) | know HTTP or the database (the eval imports it, R-22) |
 | provider | one Messages API call → typed outcome; usage and request ids; retry policy; dated price table | interpret domain meaning |
@@ -280,7 +285,7 @@ gitignored eval/local/.
 | auth | accounts, sessions, CSRF, throttling, password hashing; built in S-08: password hashing (`passwords`) | expose password hashes |
 | domain | pure logic shared by the app and the eval tooling; built in S-08: Levenshtein and 1 − CER (`edit_distance`) | import other libtool modules or tooling |
 | db | connections, PRAGMAs, migrations, backups, instance lock | run on a network share |
-| observability | request ids, JSON logs, redaction, attempt-log writer | log image bytes, abstract text, names, passwords or keys |
+| observability | request ids, JSON logs, redaction, attempt-log writer; built in S-38 round 1: the redaction, pure (`redact`, `redact_text`; §4.11) | log image bytes, abstract text, names, passwords or keys |
 
 Export is its own boundary (CSV now; Midad or MARC later), so the long-term idea of one extraction-and-review platform
 with a per-library export stays possible.
@@ -502,6 +507,12 @@ committed client differs.
 - The attempt log (`provider_calls`) records every attempt, failures included: the data V2 never had.
 - One JSON log line per HTTP request and per provider attempt, rotating files in DATA_DIR/logs; `X-Request-ID` on every
   response; error screens show the `ref`.
+- Redaction, built in S-38 round 1 (libtool/observability/redact.py; the S-38 classes, fixed in code): at any depth, a
+  removed name keeps its key with `[redacted]`, a length-only name `[redacted: N characters]` (N items for a container;
+  None stays null), bytes `[redacted: N bytes]`, any other object `[object: TypeName]`; in every string an `sk-` key or
+  the loaded key becomes `[redacted: key]`, a Bearer token `Bearer [redacted]`, a URL's credentials `[redacted]@`, a
+  base64 run of 256 or more `[redacted: base64, N characters]`; a container inside itself `[cycle]`. The log line that
+  applies it comes in round 2.
 - Cost from usage fields × a dated price table in settings; totals per job and record; `/api/admin/usage`.
 - Health view: database, migrations, config, key present, configured model reachable (DNS, proxy, TLS and HTTP failures
   told apart), last provider success and failure, key-expiry countdown, month-to-date spend, age of the last backup.
@@ -567,8 +578,8 @@ committed client differs.
   MPO, EXIF orientations 1–8, 48 MP, animated GIF rejected; built in S-09: tests/unit/test_image_{sniff, decode, sizing,
   normalize, crop, timeout}.py; the eval-photo check is the Mac-only script evals/image_check.py, which writes the D-33
   contact sheet to the gitignored eval/local/ and is never run by pytest or CI; the doc lint's own tests in
-  tests/unit/test_check_docs.py); validators and flags; title composition; the outcome
-  classifier on recorded response JSON (end_turn, max_tokens, a refusal with stop_details, a thinking block before the
+  tests/unit/test_check_docs.py; the redaction's in tests/unit/test_redact.py, S-38); validators and flags; title
+  composition; the outcome classifier on recorded response JSON (end_turn, max_tokens, a refusal with stop_details, a thinking block before the
   text, a parse failure, empty); retry and deadline tables; pricing; scorers; migrations (a V2-shaped fixture upgraded;
   re-run is a no-op; backup created); instance lock; sessions, CSRF, throttling.
 - Integration (stub): the test client with an httpx2 mock transport injected into the adapter's `AsyncAnthropic`
@@ -748,7 +759,7 @@ depend on S-15, and S-24 once S-06 and IT have answered (D-26), may start; front
 | 35 | S-35 | Cutover: v3 into main; delete RunPod resources; real-data decision; SAIP readiness | chore | P5 | Proposed | S-34, I-13 | v3-step-35-cutover | — |
 | 36 | S-36 | Bind the docs to Claude (Anthropic) as the only model provider | docs | P0 | Done | S-02 | v3-step-36-claude-provider | PR #21 · cc8a588 · 2026-10-23 |
 | 37 | S-37 | Full indicative run on all 15 items; statistics; report | measure | P1 | Proposed | S-04 | v3-step-37-full-indicative-run | — |
-| 38 | S-38 | JSON logging with redaction | build | P1 | Planned | S-07 | v3-step-38-json-logging | — |
+| 38 | S-38 | JSON logging with redaction | build | P1 | In progress | S-07 | v3-step-38-json-logging | — |
 
 Phase exit criteria:
 - P0: tag `v2-final`; V3 docs on `v3` with the doc lint passing; deny rules active; inventory done (it stands in for a
@@ -960,7 +971,7 @@ Type: build · Phase: P1 · Branch: v3-step-38-json-logging · Depends on: S-07 
 
 Goal: every backend log record leaves as one JSON line on the console with no key, cookie, password, token, name,
 abstract text or image bytes in it, and Python warnings join that log instead of stderr, so S-10 and later steps can
-log and store provider errors safely; built in two rounds on this branch (R-12; Q1 of `[DOC r17]`).
+log and store provider errors safely; built in two rounds on this branch (R-12; Q1 (a), owner, 2026-11-06).
 Why now:
 - Observed: S-10 depends on this step and redacts provider error bodies and headers with it (§4.5, §6); V2 logged no
   failure (K-163) and a 403 went unseen (K-166); S-09's decode timeout writes a stdlib record (logger
@@ -973,21 +984,31 @@ Why now:
 Decided (binding for this step; the §6 outline, owner, 2026-10-29 and 2026-10-31, where no other source is cited):
 - `backend/libtool/observability/` (§4.3) owns the line format and the redaction; stdlib `logging` and `json` only, no
   new dependency (R-26); other modules keep logging through stdlib loggers.
-- Format: one JSON object per line: UTC time, level, logger, event (the record's message), fields (its `extra`).
-- Redaction before output, by field name at any depth, case-insensitive: removed: `authorization`,
-  `proxy-authorization`, `x-api-key`, `api_key`, `provider_api_key`, `cookie`, `set-cookie`, `token`, `session_token`,
-  `secret`, any name containing `password`; length only: `abstract`, `text`, `author`, `supervisor`, `display_name`,
-  `username`, names starting `title`, `extracted_json`, `final_json`; by type: bytes → their length; by value in every
-  string, message and exception text: the loaded key (`PROVIDER_API_KEY` when set), lint item 6's `sk-` pattern,
-  `Bearer` tokens, base64 runs of 256 or more characters. `token` matches a whole name, so usage fields such as
-  `input_tokens` and the rate-limit headers stay. Names and abstract text go only into named fields: no rule finds a
-  name in free text, so messages and exception texts never quote extracted or typed values (D-23's safe detail).
+- Format: one JSON object per line: UTC time, level, logger, event (the record's message), fields (its `extra`). As
+  proposed in `[DOC r17]` (Q4, owner, 2026-11-06): on stderr, ASCII only; time ISO-8601 UTC with milliseconds and "Z";
+  the event is the literal message, with no separate message key; `exception` only when present, the exception with
+  its chain and notes as one redacted text, never another formatter's cached `exc_text`; the redaction's markers (as
+  built in round 1, §4.11); the startup line written without a configured level (an invalid configuration has none).
+- Redaction before output, by field name at any depth, case-insensitive, `-` and `_` alike (Q3): removed:
+  `authorization`, `proxy-authorization`, `x-api-key`, `api_key`, `provider_api_key`, `cookie`, `set-cookie`, `token`,
+  `session_token`, `secret`, any name containing `password`, `secret` or `api_key` (Q3); length only: `abstract`, `text`,
+  `author`, `supervisor`, `display_name`, `username`, names starting `title`, `extracted_json`, `final_json`; by type:
+  bytes → their length, any other object (not str, int, float, bool, None or a container) → its type name only, never
+  its str or repr (Q3); by value in every string, message and exception text: the loaded key (`PROVIDER_API_KEY` when
+  set), lint item 6's `sk-` pattern, `Bearer` tokens, credentials in a URL (Q3), base64 runs of 256 or more characters.
+  `token` matches a whole name, so usage fields such as `input_tokens` and the rate-limit headers stay. Names and
+  abstract text go only into named fields: no rule finds a name in free text, so messages and exception texts never
+  quote extracted or typed values (D-23's safe detail). The classes and the 256-character threshold are fixed in code
+  and change only with their tests (Q2 (a), owner, 2026-11-06).
+- A test scans every logging call in libtool/ and evals/: a literal message, its data only as named fields (Q3; round 2,
+  AC-6).
 - The redaction is also a pure function: §4.5 redacts error bodies before they are stored as well (S-22).
 - Warnings (owner, 2026-10-31; raised in S-09 round 1): configuring the log calls `logging.captureWarnings(True)`, so a
   warning becomes a `py.warnings` record at WARNING, redacted like any other, and reaches stderr only as a log line.
 - The console only; log files in DATA_DIR/logs and their rotation are S-18's (§4.11; owner, 2026-11-06).
 - Settings (R-23): a required `[logging]` table in settings.toml: `level`, one of DEBUG, INFO, WARNING, ERROR and
-  CRITICAL, strict, no code default (its starting value: Q2); anything else → CONFIG_INVALID naming the setting.
+  CRITICAL, strict, no code default, INFO† to start (Q2 (a), owner, 2026-11-06); anything else → CONFIG_INVALID naming
+  the setting.
 - Existing sources keep their call sites: S-09's timeout record becomes one line, its message the event and `role`,
   `source_bytes` and `timeout_s` its fields; a SettingsError (CONFIG_INVALID) at startup becomes one line with the code
   and its problems, which hold no value (S-07); S-18 wires both into the app's start.
@@ -1000,20 +1021,20 @@ Decided (binding for this step; the §6 outline, owner, 2026-10-29 and 2026-10-3
   committed string matches lint item 6; each test restores the logging and warnings state it changes; under pytest's
   `filterwarnings = ["error"]`, a warnings test sets its own filter in `warnings.catch_warnings()`. No provider call
   (R-19), so no live smoke (R-28).
-- Rounds (R-12 as worded at r10; Q1): 1: the `[logging]` settings and the redaction (AC-2 to AC-4, AC-7's settings
-  part); 2: the format, the configuration, warnings, the startup line and the two sources (AC-1, AC-5, AC-6, AC-7's
-  level part); a Draft PR after round 1; CI green each round; each round's R-12 count reported at its end, never a stop.
+- The doc-size rule (owner, 2026-11-06, standing; CLAUDE.md §5 item 12), built in round 1: the lint's item 7 size
+  limits warn inside a step; a kickoff (the header's Now differs from the base's) fails when the text its docs keep from
+  the base passes a limit (CI's base is the previous step's end, so a step's whole PR holds its kickoff; `[DOC r18]`).
+- Rounds (R-12 as worded at r10; Q1 (a), owner, 2026-11-06): 1: the `[logging]` settings and the redaction (AC-2 to
+  AC-4, AC-7's settings part), the doc-size rule (AC-9) and CLAUDE.md §7's backend setup paragraph moved verbatim into
+  §4.2 (owner, 2026-11-06); 2: the format, the configuration, warnings, the startup line and the two sources (AC-1,
+  AC-5, AC-6, AC-7's level part); a Draft PR after round 1; CI green each round; each round's R-12 count reported at its
+  end, never a stop.
 - Ledger (A.1), applied here: K-163 (the log every later failure line uses; the attempt log is S-22's), K-166 (S-10
   logs status and body through this redaction), MF-26 (no secrets, image bytes or abstract text: the same classes; its
   table is S-22's), K-190, NC-36 and MF-53 (R-10, R-11).
-Open for proposal (Q3 and Q4 of `[DOC r17]` hold the owner-facing parts): modules `redact` and `logs`;
-  `configure_logging(settings)` with one root handler, replaced on a second call, never stacked; the startup line
-  written without a configured level (an invalid configuration has none; R-23); the markers; ISO-8601 UTC time with
-  milliseconds; the exception, chain and notes included, as one redacted `exception` text, never another formatter's
-  cached `exc_text`; ASCII-only lines; non-finite floats as text; a record that cannot be formatted still gives a line.
-  Beyond the outline (Q3): `-` and `_` alike in names; names containing `secret` or `api_key` removed; credentials in a
-  URL as a value class; other objects by type name only, never by str or repr; a scan that every logging call in
-  libtool/ and evals/ passes a literal message and its data only as named fields.
+Open for proposal (round 2; Q3 and Q4 are decided above): the module `logs` (round 1 built `redact`);
+  `configure_logging(settings)` with one root handler, replaced on a second call, never stacked; non-finite floats as
+  text; a record that cannot be formatted still gives a line.
 Out of scope (home): DATA_DIR log files, rotation, the request line, `X-Request-ID` and uvicorn's loggers (S-18,
   §4.11); the attempt line, the SDK's and httpx2's loggers, `ANTHROPIC_LOG` (S-10 checks what the SDK does with it and
   refuses it if it bypasses this handler, as S-07 refuses `ANTHROPIC_API_KEY`), the error body stored per attempt
@@ -1026,7 +1047,7 @@ Acceptance criteria:
   level, logger, event, fields, the exception only when present; synthetic Arabic values round-trip; non-finite floats,
   other objects and a cycle give a line, never an error.
 - AC-2 [unit] (round 1) each class on a synthetic value built at runtime, at the top level, nested and inside text: each
-  removed name, in either case (`-` or `_` under Q3), keeps its key without its value; each length-only name keeps its
+  removed name, in either case (`-` or `_` alike, Q3), keeps its key without its value; each length-only name keeps its
   length, bytes theirs; the loaded key, an `sk-` key, a Bearer token and a 256-character base64 run are replaced, a
   255-character run is not; each class Q3 adds likewise; no output holds a synthetic value; `input_tokens`,
   `output_tokens`, the two cache fields of §4.5, the rate-limit header names, `context` and `request_id` stay.
@@ -1039,26 +1060,46 @@ Acceptance criteria:
   else on stderr; after the reset `warnings.showwarning` is the original.
 - AC-6 [unit] (round 2) S-09's timeout (a stuck normalizer, as in test_image_timeout.py) gives its line as Decided; a
   SettingsError from `load_settings` with a synthetic key under a refused name gives one CONFIG_INVALID line with every
-  problem and no key, at any level or with none configured; under Q3, the logging-call scan passes on the repository
-  and catches a seeded violation.
+  problem and no key, at any level or with none configured; the logging-call scan (Q3) passes on the repository and
+  catches a seeded violation.
 - AC-7 [unit] the committed `[logging]` table loads; a missing table or key, an unknown key, `info`, `TRACE` or a number
   → CONFIG_INVALID naming the setting (round 1); a record below the level is dropped; a second configuration leaves one
   handler (round 2).
 - AC-8 [static] (each round) ruff, format and mypy clean, no blanket ignore; modules ≤ 400 lines (R-31); pytest with
   `-X warn_default_encoding` green, test_repo_hygiene.py included; `uv lock --check`, the lock untouched;
   `git status --short` only Touches; the R-12 count; doc lint PASS; [manual] the owner reports both CI jobs green.
+- AC-9 [unit] (round 1; owner, 2026-11-06) the lint's item 7 follows CLAUDE.md §5 item 12: inside a step (the header's
+  Now equals the base's) a doc over a size limit only warns; at a kickoff (the Now differs) the text the docs keep from
+  the base fails above a limit while the new step's own text only warns; the tests fail on the r17 lint first.
 Evidence to show: the AC commands with output; a synthetic sample line per class; the R-12 count per round.
-Rollback: revert the PR (code, tests, the `[logging]` table, docs); no data, schema, dependency or CI change.
-Stop conditions: the work needs a dependency, a provider call, an app entry point or uvicorn (S-18), a CI change, a V2
-  import, or real data in a test, fixture, log or doc (R-10, R-19, R-25, R-26); a class cannot be proved on a synthetic
-  value; an existing test needs a change beyond the settings helper's new table (reported, never edited to pass). R-12
-  is never a stop condition.
+Rollback: revert the PR (code, tests, the `[logging]` table, the lint's item 7 change, docs); no data, schema,
+  dependency or CI workflow change.
+Stop conditions: the work needs a dependency, a provider call, an app entry point or uvicorn (S-18), a CI workflow
+  change (.github/; the lint's item 7 change is the owner's, 2026-11-06), a V2 import, or real data in a test, fixture,
+  log or doc (R-10, R-19, R-25, R-26); a class cannot be proved on a synthetic value; an existing test needs a change
+  beyond the settings helper's new table (reported, never edited to pass). R-12 is never a stop condition.
 Touches (expected): round 1: backend/libtool/observability/ (new), backend/libtool/settings.py, backend/settings.toml,
-  backend/tests/unit/test_settings.py (the helper's `[logging]` table, refusals), new redaction tests; round 2:
-  observability/, new format, warnings and source tests; each round: CLAUDE.md header, CLAUDE_V3.md (STATUS; §4.2,
-  §4.3, §4.10, §4.11, §4.14 current truth), CLAUDE_V3_HISTORY.md. Must not touch: the §4.2 V2 runtime files, venv/,
-  eval/, data/, backend/.env, .github/, .claude/settings.json, backend/pyproject.toml, backend/uv.lock,
+  backend/tests/unit/test_settings.py (the helper's `[logging]` table, refusals), backend/tests/unit/test_redact.py
+  (new); tools/check_docs.py, backend/tests/unit/test_check_docs.py, CLAUDE.md §5 item 12 and §7 (owner, 2026-11-06);
+  round 2: observability/, new format, warnings and source tests; each round: CLAUDE.md header, CLAUDE_V3.md (STATUS;
+  §4.2, §4.3, §4.10, §4.11, §4.14 current truth), CLAUDE_V3_HISTORY.md. Must not touch: the §4.2 V2 runtime files,
+  venv/, eval/, data/, backend/.env, .github/, .claude/settings.json, backend/pyproject.toml, backend/uv.lock,
   backend/libtool/images/.
+STATUS · written 2026-11-06 on v3-step-38-json-logging · round 1 of 2, In progress
+Merged: —
+Result: round 1: `redact` and `redact_text` apply every class of the spec and Q3 as pure functions; settings.toml's strict
+  `[logging]` table sets `level` (INFO†); the doc lint follows the size rule of CLAUDE.md §5 item 12.
+Evidence: - [unit] AC-2, AC-3, AC-4: tests/unit/test_redact.py 45 passed; 6 faults seeded in memory each fail 1 to 13
+  · [unit] AC-7 (settings part): 7 new in test_settings.py · [unit] AC-9: 5 new in test_check_docs.py, all 5 failing on
+  the r17 lint first · [static] AC-8: ruff, format and mypy clean; redact.py 151 lines; `uv lock --check`; doc lint
+  PASS; R-12 979 in full, 971 counted · `.venv/bin/python -X warn_default_encoding -m pytest` → 458 passed
+Not verified: AC-1, AC-5, AC-6 and AC-7's level part (round 2); CI on round 1 (the owner reports it); a credential in
+  free text that matches no value class (a cookie, a Basic credential) stays: no rule, by design
+Deviations from spec: AC-9 added; the kickoff check reads the text kept from the base, not the example's whole size
+Scope proof: `git status --short` → the Touches and the three docs; the V2 runtime, venv/, eval/, data/, .github/,
+  backend/.env, pyproject.toml, uv.lock and libtool/images/ untouched
+Current-truth updates: §4.2, §4.3 (settings, observability), §4.11, §4.14; CLAUDE.md §5 item 12 and §7
+Rules/decisions: CLAUDE.md §5 item 12 (owner, 2026-11-06)     Follow-ups: none opened, none closed
 
 ## Appendix A — Templates
 

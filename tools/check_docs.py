@@ -4,8 +4,9 @@
 The seven checks are specified in the S-02 spec ("Doc lint"; archived in CLAUDE_V3_HISTORY.md as [S-02 RECORD]), with
 item 6 as amended in S-36, item 7's warning line raised to 125 KB in S-07 (owner, 2026-10-29), in S-08 item 5's
 bootstrap skip removed (an unreadable base fails, I-45) and item 4 tightened to no Done spec in §9 (owner, 2026-10-30),
-and in S-09 item 4 extended to the STATUS of each [S-xx RECORD] added since the base (I-47); the item numbers in the
-output match that list.
+in S-09 item 4 extended to the STATUS of each [S-xx RECORD] added since the base (I-47), and in S-38 item 7's size
+limits made warnings inside a step and failures at a kickoff, on the text it keeps from the base (owner, 2026-11-06;
+CLAUDE.md §5 item 12); the item numbers in the output match that list.
 Standard library only, any python3 >= 3.9. The docs are read from the current directory.
 
 Usage:
@@ -21,6 +22,7 @@ import argparse
 import re
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
 from typing import Dict, List, Optional, Set, Tuple
 
@@ -169,6 +171,21 @@ def revision(text: str) -> Optional[int]:
         if match:
             return int(match.group(1))
     return None
+
+
+def now_step(plan_text: str) -> Optional[str]:
+    """The S-nn named as Now on the CLAUDE_V3.md header line, or None."""
+    header = next((line for line in plan_text.splitlines() if REVISION_RE.match(line)), "")
+    match = re.search(r"Now: (S-[0-9]+)\b", header)
+    return match.group(1) if match else None
+
+
+def kept_size(base: str, text: str) -> Tuple[int, int]:
+    """Bytes and lines of `text` that are lines of `base` too, counted with repeats and in any order. A kickoff
+    archives and compacts by moving whole blocks out, so what it keeps is what it has not resolved; text that the new
+    step adds or rewrites never counts."""
+    kept = Counter(base.splitlines(keepends=True)) & Counter(text.splitlines(keepends=True))
+    return sum(len(line.encode("utf-8")) * count for line, count in kept.items()), sum(kept.values())
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -472,17 +489,45 @@ def check_patterns(texts: Dict[str, str], report: Report) -> None:
                     report.warn(6, f"URL host outside the documentation domains: {host} at {where}")
 
 
-def check_budgets(texts: Dict[str, str], report: Report) -> None:
-    """Item 7: size budgets and the 220-character line limit outside tables and code blocks."""
-    rules_lines, rules_bytes = len(texts[RULES].splitlines()), len(texts[RULES].encode("utf-8"))
-    if rules_lines > 200:
-        report.fail(7, f"{RULES} has {rules_lines} lines (maximum 200)")
-    if rules_bytes > 20 * KB:
-        report.fail(7, f"{RULES} is {rules_bytes:,} bytes (maximum 20 KB = 20,000 bytes)")
+def over_limits(doc: str, size: Tuple[int, int]) -> List[str]:
+    """Item 7's size limits that a doc of `size` (bytes, lines) passes, each as '<size> (limit <limit>)'."""
+    size_bytes, lines = size
+    over = []
+    if doc == RULES and lines > 200:
+        over.append(f"{lines} lines (limit 200)")
+    if doc == RULES and size_bytes > 20 * KB:
+        over.append(f"{size_bytes:,} bytes (limit 20 KB = 20,000 bytes)")
+    if doc == PLAN and size_bytes > 135 * KB:
+        over.append(f"{size_bytes:,} bytes (limit 135 KB)")
+    return over
+
+
+def check_budgets(texts: Dict[str, str], report: Report, base_texts: Optional[Dict[str, str]]) -> None:
+    """Item 7: size limits, CLAUDE_V3.md's 125 KB budget and the 220-character line limit outside tables and code.
+
+    The owner's size rule (2026-11-06; CLAUDE.md §5 item 12): inside a step a doc may pass its limits in any round and
+    the lint only warns; before the next step begins its kickoff resolves the size. A kickoff shows as a header Now step
+    that differs from the base's (CI's base is the previous step's end, so a step's PR always holds its kickoff); it
+    fails when the text the docs keep from the base still passes a limit, while the new step's own text only warns.
+    Without a readable base (item 5 fails) a step cannot be told from a kickoff, and the limits apply to the docs."""
+    now = now_step(texts[PLAN])
+    kickoff = base_texts is not None and now != now_step(base_texts[PLAN])
+    for doc in (RULES, PLAN):
+        size = (len(texts[doc].encode("utf-8")), len(texts[doc].splitlines()))
+        if base_texts is None:
+            for limit in over_limits(doc, size):
+                report.fail(7, f"{doc} is {limit}, with no base to tell a step from a kickoff")
+            continue
+        kept = over_limits(doc, kept_size(base_texts[doc], texts[doc])) if kickoff else []
+        for limit in kept:
+            report.fail(7, f"{doc} keeps {limit} from the base: the kickoff of {now or 'the new step'} must resolve "
+                           f"it (archive, CLAUDE.md §5 item 9; compact, item 12)")
+        if not kept:
+            for limit in over_limits(doc, size):
+                report.warn(7, f"{doc} is {limit}: allowed inside a step; the next kickoff resolves it "
+                               f"(CLAUDE.md §5 item 12)")
     plan_bytes = len(texts[PLAN].encode("utf-8"))
-    if plan_bytes > 135 * KB:
-        report.fail(7, f"{PLAN} is {plan_bytes:,} bytes (fails above 135 KB)")
-    elif plan_bytes > 125 * KB:
+    if 125 * KB < plan_bytes <= 135 * KB:
         report.warn(7, f"{PLAN} is {plan_bytes:,} bytes (over the 125 KB budget: compact at the next kickoff, "
                        f"CLAUDE.md §5 item 12)")
     for doc in (PLAN, HISTORY):
@@ -514,7 +559,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     check_status(texts, defs, report, base_texts)
     check_base(texts, defs, base_texts, report)
     check_patterns(texts, report)
-    check_budgets(texts, report)
+    check_budgets(texts, report, base_texts)
 
     for item, message in report.warnings:
         print(f"WARN [item {item}] {message}")

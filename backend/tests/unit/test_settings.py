@@ -50,6 +50,11 @@ max_outside_texture = 0.45
 min_paper_light = 120
 paper_tolerance = 45
 """
+# A valid [logging] table (S-38), appended after the [images] tables.
+LOGGING = """
+[logging]
+level = "INFO"
+"""
 
 
 def _load(
@@ -58,8 +63,9 @@ def _load(
     env: str | None = None,
     environ: Mapping[str, str] | None = None,
     images: str = IMAGES,
+    logging_table: str = LOGGING,
 ) -> Settings:
-    (tmp_path / "settings.toml").write_text(toml + images, encoding="utf-8")
+    (tmp_path / "settings.toml").write_text(toml + images + logging_table, encoding="utf-8")
     if env is not None:
         (tmp_path / ".env").write_text(env, encoding="utf-8")
     return load_settings(tmp_path / "settings.toml", tmp_path / ".env", environ or {})
@@ -210,6 +216,33 @@ def test_image_settings_refusals_name_the_setting(tmp_path: Path, old: str, new:
         _load(tmp_path, images=IMAGES.replace(old, new, 1))
     assert caught.value.code == "CONFIG_INVALID"
     assert expected in str(caught.value)
+
+
+def test_committed_logging_table_loads() -> None:
+    # S-38 AC-7: the level's starting value (Q2 of [DOC r17], owner, 2026-11-06).
+    assert load_settings(BACKEND / "settings.toml", None, {}).logging.level == "INFO"
+
+
+NOT_A_LEVEL = "logging.level: Input should be 'DEBUG', 'INFO', 'WARNING', 'ERROR' or 'CRITICAL'"
+
+
+@pytest.mark.parametrize(
+    ("new", "expected"),
+    [
+        ("", "logging: Field required"),
+        ("\n[logging]\n", "logging.level: Field required"),
+        (LOGGING + "format = 'json'\n", "logging.format: Extra inputs are not permitted"),
+        (LOGGING.replace('"INFO"', '"info"'), NOT_A_LEVEL),
+        (LOGGING.replace('"INFO"', '"TRACE"'), NOT_A_LEVEL),
+        (LOGGING.replace('"INFO"', "20"), NOT_A_LEVEL),
+    ],
+    ids=["missing table", "missing key", "unknown key", "lower case", "TRACE", "a number"],
+)
+def test_logging_settings_refusals_name_the_setting(tmp_path: Path, new: str, expected: str) -> None:
+    with pytest.raises(SettingsError) as caught:
+        _load(tmp_path, logging_table=new)
+    assert caught.value.code == "CONFIG_INVALID"
+    assert caught.value.problems == [expected]
 
 
 def test_environment_wins_over_env_file(tmp_path: Path) -> None:

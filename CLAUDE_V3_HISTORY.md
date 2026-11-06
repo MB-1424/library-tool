@@ -3816,3 +3816,105 @@ Later evidence (r17, 2026-11-06): CI green on round 5 (owner, 2026-10-31, PR #25
 - Dismissed: none.
 - Documentation domains: docs.python.org, platform.claude.com
 - Size at the end: CLAUDE_V3.md 124,273 bytes, under the 125 KB warning; CLAUDE.md 19,912 bytes and 126 lines.
+
+## [DOC r18] 2026-11-06 — S-38 build, round 1 of 2: owner answers Q1–Q6, the doc-size rule; the §7 move; settings, redaction
+
+- Kickoff (CLAUDE.md §5 items 0, 9 and 12): branch v3-step-38-json-logging at afbdcc3 (the r17 spec round), equal to its
+  origin branch, clean, docs at r17; `git fetch`: `origin/v3` still cf15c62 (S-09's merge), so no merged step to record
+  and nothing to archive. S-38 Planned → In progress (definition of ready, A.1: S-07 Done; Q1–Q6 answered; every AC
+  tagged; rollback and stop conditions filled in; the ledger rows cited). Item 12: CLAUDE_V3.md 124,273 bytes at r17,
+  under the 125 KB warning, so no block moved.
+- Owner answers (owner, 2026-11-06), in substance:
+  - Q1 (a): two rounds as planned.
+  - Q2 (a): one setting, `[logging] level`, starting at INFO†; the redaction classes and the 256-character threshold
+    stay fixed in code.
+  - Q3: all five additions: `-` and `_` alike in names; names containing `secret` or `api_key` removed; URL
+    credentials as a value class; other objects by type name only; the logging-call scan test.
+  - Q4: the line format as proposed, all items.
+  - Q5 (a): D-33 keeps its earlier triggers beside the new one; its row stays as written at r17.
+  - Q6 (a): CLAUDE_V3.md's size warning stays until S-38 merges.
+  - Doc-size rule (owner, 2026-11-06, standing): inside a step, CLAUDE.md and CLAUDE_V3.md may pass their size limits in
+    any round, and nothing stops or turns CI red because of it; before the next step begins, the size must be resolved
+    (archive under CLAUDE.md §5 item 9, compaction under item 12). The lint follows it, with tests written first against
+    the r17 lint; CLAUDE.md §5 item 12 states it; tools/check_docs.py and its tests join round 1's Touches.
+  - The issue proposed as number 48 in the spec round's report is handled now instead of added: CLAUDE.md §7's backend
+    setup paragraph moves verbatim into CLAUDE_V3 §4.2, with a one-line pointer left in §7, before any other CLAUDE.md
+    edit.
+  - `[DOC r17]`'s date stays 2026-11-06 with the owner's answers dated 2026-10-31, as written; the spec-round commit's
+    attribution line stays.
+  - Working rule (owner, 2026-10-31; R-12 as worded at r10): this round runs to its end; it never stops, splits, moves
+    work, archives or compacts because of R-12's line count or a doc's size.
+- Note: `[DOC r17]` lists Q1 to Q5; Q6 (the size warning during S-38) was asked in the spec round's report only, and is
+  recorded here from the prompt (HISTORY is append-only, so `[DOC r17]` stays as written).
+- The §7 move, the first CLAUDE.md edit: the 4-line paragraph "Backend setup, once (S-07): ..." (389 bytes, SHA-256
+  776dcbeaee1a0472edb3ad526b9d3cc0b75f15d4c488662aceab4ed08e328ab5) now ends §4.2, byte-identical (`cmp` against
+  afbdcc3's CLAUDE.md); §7 keeps "- Backend setup, once (S-07): in CLAUDE_V3 §4.2 (moved verbatim, owner, 2026-11-06)".
+  CLAUDE.md: 19,912 bytes and 126 lines before; 19,608 and 123 after the move; 19,977 and 123 at the end.
+- The size rule as built (the prompt asked for a proposal and a build of the smallest mechanical form; its example is
+  changed for one reason): CI lints against the PR base, `v3`'s tip, which holds the previous step's end (here r16 at
+  cf15c62, Now S-09), so in a step's PR the header's Now always differs from the base's; the example (a warning while
+  the Now equals the base's, a failure once it changed) would treat every round as a kickoff and fail on the step's own
+  growth. Item 7 now: with the Now equal to the base's (a base inside the same step), a doc over a size limit only
+  warns; with the Now changed (the PR holds a kickoff), it fails when the text the docs keep from the base passes a
+  limit (their common lines, counted with repeats and in any order: archival and compaction move whole blocks out,
+  while the new step's own text and its rewrites never count) and otherwise only warns; with no readable base (item 5
+  fails) the limits apply to the docs as they are. The limits (CLAUDE.md 200 lines and 20,000 bytes; CLAUDE_V3.md 135
+  KB), the 125 KB budget warning and the 220-character line limit are unchanged. On the repo: CLAUDE_V3.md keeps 111,768
+  of cf15c62's 130,417 bytes; CLAUDE.md 19,115 bytes and 120 lines.
+  - Tests first: 5 new in test_check_docs.py (a plan and a rules file over their limits inside a step; a kickoff that
+    archives the excess while the new step's text passes the limits; a kickoff that keeps a plan or a rules file over
+    them), all 5 failing on the r17 lint, whose item 7 printed "FAIL [item 7] CLAUDE_V3.md is 142,853 bytes (fails above
+    135 KB)", "FAIL [item 7] CLAUDE.md has 221 lines (maximum 200)" and "FAIL [item 7] CLAUDE.md is 20,935 bytes
+    (maximum 20 KB = 20,000 bytes)" whatever the step; then the change, and all 16 lint tests pass. One expected value
+    in a new test was corrected before the pass: a kickoff keeps 220 of CLAUDE.md's 221 lines, its header being rewritten.
+  - CLAUDE.md §5 item 12 reworded to state the rule (compaction from CLAUDE.md goes into CLAUDE_V3, never a rule, as the
+    §7 move did); item 9 unchanged: it already archives at every kickoff.
+- Build round 1 (S-38 STATUS):
+  - Settings: settings.toml's required `[logging]` table, `level = "INFO"`; `LoggingSettings` is strict with `level` a
+    Literal of the five names, so a missing table or key, an unknown key, `info`, `TRACE` or 20 is CONFIG_INVALID
+    naming `logging` or `logging.level`, never the value.
+  - libtool/observability/redact.py (151 lines; the module name proposed under "Open for proposal"): `redact(value, *,
+    known_secrets)` returns JSON-ready data and never changes its input; `redact_text(text, *, known_secrets)` serves
+    messages, exception texts and bodies that are not JSON; `name_rule(name)`. The loaded key is a parameter, so both
+    are pure; the caller passes PROVIDER_API_KEY when set. Order in a string: the `sk-` pattern, Bearer tokens, URL
+    credentials, base64 runs, then the loaded key, so a key that a pattern already holds goes whole.
+  - Markers: Q4 accepted "the markers" as proposed in the spec round's report, which the docs do not record; round 1
+    built `[redacted]`, `[redacted: N characters]`, `[redacted: N items]`, `[redacted: N bytes]`, `[redacted: key]`,
+    `Bearer [redacted]`, `scheme://[redacted]@host`, `[redacted: base64, N characters]`, `[object: TypeName]` and
+    `[cycle]` (§4.11): ASCII without a quotation mark or backslash, so redacted JSON text stays valid JSON (tested).
+  - Build findings: a str, int or float subclass is read through the base type's own method (a StrEnum gives its value;
+    a subclass's `__str__` or `__int__` never runs); a plain Enum, an exception, SecretStr or the Settings object gives
+    its type name only; a set becomes a list; a non-string key becomes its number, bool or None spelled out, or its type
+    name; under a length-only name a container gives its item count and None stays null.
+  - Tests (synthetic, built at runtime; R-10): test_redact.py, 45 (AC-2 each removed and length-only name in every
+    spelling at four depths; bytes, other objects, subclasses, cycles, purity; each value class at the top level,
+    nested, inside text, in a message and in a key; the 255 and 256 boundary; the kept fields. AC-3 the header mapping in
+    two cases and as a MappingProxyType, the error body parsed and as text. AC-4 against tools/check_docs.py read by
+    path); test_settings.py, 7 for AC-7's settings part, its earlier cases unchanged (the helper appends the table).
+    Six faults seeded in memory (no file changed): dropping the `secret` and `api_key` parts, the `-` to `_` reading,
+    the base64 threshold at 257, the loaded key, the URL rule, or the type-name rule each fails 1 to 13 tests.
+  - R-12 (reported at the round's end, never a stop): code and config 239, tests 506, docs 234; round 1 979 lines in
+    full, 971 counted (the 8 lines of the verbatim §7 move excluded as a verbatim move, R-12); no V2 port. The spec
+    round estimated about 510 for round 1, before the doc-size rule and the §7 move joined it.
+- Corrected in place (not Done; CLAUDE.md §5 item 7): the S-38 spec: Goal (Q1); Decided: Format (Q4), Redaction (Q3,
+  Q2), the logging-call scan (Q3, new item), Settings (Q2), the doc-size rule (new item), Rounds (Q1; round 1 adds the
+  lint and the §7 move); Open for proposal (Q3 and Q4 moved to Decided; round 2's items stay); AC-2 and AC-6 (Q3
+  decided); AC-9 added; Rollback (the lint change); Stop conditions ("a CI change" → "a CI workflow change", since the
+  owner's lint change runs in CI); Touches (round 1's tools/check_docs.py, its tests, test_redact.py and CLAUDE.md §5
+  item 12 and §7); STATUS added.
+- State changes: S-38 Planned → In progress; header Now S-38 (In progress), Next S-04.
+- Current-truth updates (item 10): §4.2 (round 1's files; the backend setup paragraph), §4.3 (settings, observability),
+  §4.11 (the redaction and its markers), §4.14 (test_redact.py).
+- Owner questions raised in the report, not applied (the round-2 kickoff records the answers): L1 names ending `_token`
+  (`access_token`, `refresh_token`) removed, the usage fields ending `_tokens` staying; L2 a credential header written as
+  text (`Cookie: ...`, `Authorization: Basic ...`) as a value class; L3 the plurals `authors`, `supervisors` and
+  `abstracts` length-only, as `title` already covers `titles`.
+- IDs changed: CLAUDE.md header; §5 item 12; §7. CLAUDE_V3: header; §4.2; §4.3; §4.11; §4.14; §6 row S-38; §9 S-38
+  (corrected; STATUS round 1). This file: this entry.
+- Dismissed:
+  - dismissed: a depth limit in `redact` — a cycle already becomes `[cycle]`; a structure nested past Python's recursion
+    limit is round 2's case of a record that cannot be formatted and still gives a line (AC-1).
+  - dismissed: a JSON-aware text path that parses a body to apply the name rules — S-10 can pass a JSON body parsed, as
+    the spec has headers passed as a mapping; redact.py's docstring says so.
+- Size at the end: CLAUDE_V3.md 128,568 bytes, over the 125 KB warning (it stays until S-38 merges, Q6 (a); the lint
+  warns), keeping 111,768 bytes from cf15c62, under the 135 KB limit; CLAUDE.md 19,977 bytes and 123 lines.
