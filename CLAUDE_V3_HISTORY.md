@@ -3583,3 +3583,236 @@ or starts with '—'"; it runs under the system Python 3.9.6 as well.
     margin stays one † value; such sides are reported as "edge at the photo's border" (24).
 - Size at the end: CLAUDE_V3.md 130,417 bytes, over the 125 KB warning (kept until S-09 merges); CLAUDE.md 19,912 bytes
   and 126 lines.
+
+## [S-09 RECORD] 2026-11-06 — archived verbatim from CLAUDE_V3 §9 at the S-38 spec kickoff (r17)
+
+### S-09 — Image pipeline with fault matrix; HEIC decoder decision
+Type: build · Phase: P1 · Branch: v3-step-09-image-pipeline · Depends on: S-08 · Decision output: D-28 (Accepted at the
+round-1 kickoff: Q1 of `[DOC r11]`, owner, 2026-10-31); D-33 (owner, after round 5's contact sheet, before the merge)
+
+Goal: every photo uploaded for a role (§2) becomes an upright, metadata-free JPEG that Claude reads without resizing,
+cropped to the page only when the crop is sure, or is refused with a typed error; the owner decided the HEIC decoder
+(D-28) and decides the sizing and the crop on the built evidence (D-33); built in five rounds on this branch (R-12; Q6; `[DOC r15]`, `[DOC r16]`).
+Why now:
+- Observed: S-04, S-11 and S-20 need normalized images (§4.4); the 48 eval photos are HEIF named .jpg, 9:16, up to
+  4536×8064 px, beyond the API's 8000 px (`[S-05 FINDINGS]` VC-19, C1); V2 had no type allow-list, pixel limit, decode
+  timeout, explicit metadata strip, alpha flattening, crop, token cap, thumbnail or unit test (VC-11, C1).
+- Observed (`[DOC r11]`): D-28's revisit trigger fired (pi-heif discontinued at 1.4.0; its wheels bundle libheif 1.23.0,
+  affected by CVE-2026-84383); PyPI lists 39 advisories against Pillow 12.3.0, all fixed in 13.0.0; inner.jpg is the
+  title page on all 15 items, and white title pages on light surfaces will often leave the crop unsure.
+Decided (binding for this step; with the owner's answers to Q1–Q6 of `[DOC r11]`, 2026-10-31, in `[DOC r12]`):
+- Pipeline (§4.4; R-18, R-23, R-32): pure functions in `backend/libtool/images/`, every parameter in a required
+  `[images]` table of settings.toml (no code default):
+  1. Sniff JPEG (MPO included), PNG, WEBP or HEIF by content, never by name or MIME type (K-34, K-143); anything else
+     → IMAGE_UNSUPPORTED_TYPE; undecodable → IMAGE_UNREADABLE (K-67, H2; §4.12).
+  2. Open with those formats only; the header's pixel count against `max_pixels` (64 MP†) before any pixel data is
+     decoded → IMAGE_TOO_MANY_PIXELS; Pillow's and the decoder's own limits stay on; the primary image only (MPO frame
+     0; other multi-frame files refused; embedded HEIF thumbnails, depth and auxiliary images unused).
+  3. EXIF orientation applied once (a HEIF's own transform never doubles it); 8-bit RGB, alpha flattened on white (a
+     16-bit grey PNG's transparent key colour is dropped instead: M4 of `[DOC r13]`); no metadata (EXIF, GPS, XMP, ICC,
+     comments) in any output, a colour profile dropped without conversion (Q5); no enhancement (K-51, NC-12).
+  4. The page crop (below), then a downscale, never enlarging, to the largest size Claude's published rule leaves
+     unresized (⌈w/28⌉·28 and ⌈h/28⌉·28 within the edge target, ⌈w/28⌉ × ⌈h/28⌉ within the token target, the short
+     edge rounded half to even; `[DOC r11]`), so `oversized_image: "error"` (§4.5) never fires; targets per slot
+     (`title_page`, `cover`, `abstract_page`), each its own setting (NC-11; D-33 rejects one size for all slots), each
+     starting at 2576 px and 4,784 tokens† (Q3 (a)).
+  5. JPEG at quality 90† and a thumbnail of about 480 px† from the normalized image; explicit checks, never `assert`
+     (long edge, tokens, base64 ≤ 10 MB as the API counts it, RGB, no metadata), a breach being a bug (INTERNAL).
+  6. An async entry point runs the work in a worker thread under `decode_timeout_s` (20 s†, Q5) →
+     IMAGE_DECODE_TIMEOUT, logged by stdlib logging (the thread cannot be stopped; S-38 formats the line).
+- Result per image: role, JPEG and thumbnail bytes and sizes, visual tokens, the crop box (each side cropped or why not)
+  or the fallback reason, the source's format, size, bytes and SHA-256 (kept once the original is deleted), timings: the
+  image part of §8's fingerprint (MF-10). File storage, the body cap and HTTP statuses are S-20's.
+- Page crop (owner decision 15, `[DOC r4]`; D-33; per side, `[DOC r15]`; verified edges, `[DOC r16]`): automatic,
+  axis-aligned, each side on its own: cut, with a margin (3%†, Q5), at a straight edge that separates a page-like region
+  inside (the page's own paper: light, low texture) from a region outside that differs from it (darker, coloured or
+  textured: cover, table, shadow, background), whatever lies further out; a line with page-like regions on both sides
+  (a printed rule, a text line, a white facing page across the gutter) is never cut, at the photo's border too; a side
+  without a verified edge keeps the photo's own border, so a lifted binding side stays uncropped on whichever side it
+  is (right in Arabic theses, left in English); the whole photo when no side is verified; it never cuts printed
+  content; deterministic; a setting turns it off. Pillow only, no new library (Q2 (a)).
+- V2 (K-69; R-25): its orientation, never-enlarging LANCZOS downscale and quality-90 JPEG are copied from
+  `v2-final:core/image_processing.py` under its header with their changes listed (Claude's rule, alpha on white, bytes,
+  no metadata); its enhancement (NC-12), positional slots (NC-07) and 1600/3200 px sizes (NC-11) are not carried.
+- Pins (R-26; Q4 of `[DOC r6]`, re-read at install time, every change reported): pillow 13.0.0 and pillow-heif 1.8.1
+  (Q1 (a)); `exclude-newer` moved to install time minus 7 days; one lock for the three platforms.
+- D-28 (Accepted; Q1 (a)): pillow-heif installs from the lock on macOS and in both CI jobs and decodes every eval photo
+  upright at the size `sips` reports; no parity run; nothing is distributed with its GPLv2 wheels before licence advice
+  (I-15).
+- D-33 waits for evidence: Proposed through every round; rounds 3 to 5 give the owner the per-photo table and the
+  contact sheet (in the gitignored `eval/local/`, Q4 (a)), and the owner decides after viewing round 5's sheet, before
+  the merge, whatever the result; any further crop work waits for S-04 and S-37 to show that the crop helps extraction
+  (`[DOC r16]`); built as D-33 proposes with its † values in settings (round 4: the per-side crop; round 5: verified
+  edges); the D-33 row changes only with the owner's answer.
+- I-47 (owner, 2026-10-30): lint item 4 also checks each `[S-xx RECORD]` added since the base (Merged filled, a Not
+  verified line, at most 15 counted lines), with tests that fail first on the r10 lint (R-28).
+- Tests: synthetic images made in the tests (R-10), HEIC encoded at test time by pillow-heif; the eval-photo check is a
+  `backend/evals/` script run on the Mac, never in pytest or CI (§4.14).
+- Rounds (Q6 (a); each reports its R-12 count at its end, never a stop): 1: pins, settings, sniff and decode with their
+  [unit] matrix; 2: sizing, encoding, thumbnail, the per-slot pipeline, the eval-photo check without the crop, I-47; 3:
+  the crop, the timeout, the check with the crop and the contact sheet; 4 (a follow-up round, `[DOC r15]`): the
+  per-side crop, the check and the contact sheet rerun; 5 (the last crop round, `[DOC r16]`): the verified-edge rule,
+  the check and the contact sheet rerun. A Draft PR after round 1; CI green each round.
+- Ledger (A.1), applied here: K-33 (roles, not positions), K-34, K-49 (token check), K-50 (sizes †; S-14, S-16), K-51,
+  K-67, K-69, K-89 (eval-photo check), K-143, K-183 (bytes reported), NC-07, NC-11, NC-12, H2 (typed errors; envelope
+  S-20), MF-24 (its 30,000-patch check is now the token check), MF-25 and NQ-10 (D-28), PM-14 (oversized images).
+Open for proposal: the Pillow crop method and its † bounds; the contact sheet's form (decided: the module names and
+  `settings_version` 1 by M4 of `[DOC r13]`; JPEG subsampling as Pillow's default by Q5).
+Out of scope (home): upload route, body cap, storage, served images, retention (S-20; K-142, OD-07, D-21); image blocks,
+  request contract (S-10, S-11); prompts, validators, flags, partial results (S-08, S-11; K-39, K-40, K-52, K-53, K-55,
+  K-59, K-64, K-70, K-158, K-162, K-175, NC-02, NC-23, NC-32, MF-23); enhancement, tiling, deskew (measured A/B only,
+  §4.4 step 5; S-16); the S-04 crop inspection (S-04); licence advice (I-15).
+Acceptance criteria:
+- AC-1 [static] (round 1) pillow 13.0.0 and pillow-heif 1.8.1 pinned `==`, nothing else new; `uv lock --check`; the
+  install-time re-read equals `[DOC r11]`'s table or names each change; `exclude-newer` at install time minus 7 days.
+- AC-2 [unit] (round 1) accepted by content: JPEG, MPO (frame 0), PNG (RGBA, LA, P with transparency, 16-bit), WEBP,
+  HEIC named .jpg; GIF (animated or not), TIFF, BMP, AVIF, random bytes → IMAGE_UNSUPPORTED_TYPE; truncated JPEG,
+  corrupt HEIC → IMAGE_UNREADABLE; a header over `max_pixels` → IMAGE_TOO_MANY_PIXELS with no pixel data decoded, per
+  format; 48 MP accepted; CMYK and alpha correct in RGB; EXIF orientations 1–8 upright; a HEIF rotated once.
+- AC-3 [unit] (round 1) the `[images]` settings load; a target above the tier, a quality out of range, a missing or
+  unknown key → CONFIG_INVALID naming the setting.
+- AC-4 [unit] (round 2) Claude's examples reproduce (1075×1520 → 924×1307 at 1568/1568; 3840×2160 → 2576×1449 and
+  1920×1080 unchanged at 2576/4784); 4536×8064, 3213×5712, 2268×4032 → 1449×2576, 4,784 tokens; smaller images
+  unchanged; slot targets honoured; JPEG, RGB, base64 ≤ 10 MB, no EXIF, GPS, XMP, ICC or comment in its bytes;
+  thumbnail long edge about 480 px; the same input, the same bytes.
+- AC-5 [unit] (rounds 3 to 5) synthetic scenes, each side's outcome and reason checked: a dark page on a light surface
+  and a white page with a shadowed edge cropped on four sides with their margin; two clear outer edges with the binding
+  side lifted (binding on the right; on the left), three clear sides and one clear side, cropped on those sides only;
+  text close to the binding side, facing pages, a tilted page and no page; round 5: a page edge with the cover board,
+  a textured table or the photo's border close beyond it (cut), a printed rule inside a page and a white facing page
+  across the gutter (not cut), a shadow band along the edge (explained); each earlier case passing or its change
+  explained; no case cuts drawn text; crop off → the full photo.
+- AC-6 [unit] (round 3) a decode slower than `decode_timeout_s` → IMAGE_DECODE_TIMEOUT within the timeout, one log record.
+- AC-7 [integration] (rounds 2 to 5) the `backend/evals/` check on the 48 eval photos by role (cover.jpg → cover,
+  inner.jpg → title_page, abstract*.jpg → abstract_page): each decodes upright at `sips`'s size and normalizes within
+  2576 px, 4,784 tokens and 10 MB; per photo the original and normalized size, tokens, bytes, time, and the sides cropped
+  with the reason for each side not cropped (rounds 4, 5); counts per role and per number of sides cropped, compared
+  with the round before (round 4 with round 3's 2 cropped and 46 whole; round 5 with round 4's 27 cut, 21 whole and 30
+  sides). [static] no test or CI step reads eval/.
+- AC-8 (D-28) [static] pillow-heif installs from the lock on macOS; [manual] the owner reports both CI jobs green.
+- AC-9 (D-33) [static] (rounds 3 to 5) the contact sheet is in `eval/local/`, each photo's crop box and cropped sides
+  drawn (round 4), each side's outcome drawn (round 5); `git check-ignore` matches it; git lists none of its files;
+  [manual] (round 5) every cut edge looked at in the sent JPEGs, listed by photo and side: no print cut.
+- AC-10 [unit] (round 2) I-47: the new tests fail on the r10 lint (output recorded), then pass: a record new since the
+  base with "Merged: —", no Not verified line or 16 counted lines fails item 4; one already in the base is not
+  re-checked; the repository's `[S-08 RECORD]` passes.
+- AC-11 [static] (each round) ruff, format and mypy clean, no blanket ignore; modules ≤ 400 lines (tools/ exempt, R-31); pytest with
+  `-X warn_default_encoding` green; the round's R-12 count; `git status --short` only Touches; doc lint PASS.
+Evidence to show: the AC commands with output; installed vs locked versions; the per-photo table; the contact sheet's
+  path (its content never in git or a doc, R-10).
+Rollback: revert the PR; `uv sync --locked` restores the venv; delete the gitignored contact-sheet folder; no data,
+  schema or CI change.
+Stop conditions: Pillow 13.0.0 or pillow-heif 1.8.1 yanked, without a wheel for one of the three platforms, under an
+  advisory that applies at install time, or failing or warning with the other (pytest turns warnings into errors; no
+  blanket filter); an eval photo that fails to decode, decodes at another size or orientation than `sips` reports, or
+  cannot be normalized within the limits (reported, never special-cased); a crop that needs a library beyond Pillow
+  (Q2 (a)) or cuts print the fallback misses; work that needs a provider call, a route, storage, a CI change, a V2
+  import, or real data in git, a fixture, a log or a doc (R-10, R-19, R-25). R-12 is never a stop condition.
+Touches (expected): round 1: backend/pyproject.toml, backend/uv.lock, backend/libtool/settings.py, backend/settings.toml,
+  backend/libtool/images/ (new), backend/tests/unit/test_settings.py and new image tests; round 2: images/, tests,
+  backend/evals/, tools/check_docs.py, backend/tests/unit/test_check_docs.py; round 3: images/, tests, backend/evals/,
+  .gitignore (`eval/local/`), CLAUDE.md §7; rounds 4 and 5: images/, settings.py, settings.toml, tests (round 5:
+  tests/unit/crop_scenes.py, new), backend/evals/; each round: CLAUDE.md header, CLAUDE_V3.md (STATUS; §4.2 to §4.4,
+  §4.14, §4.15 current truth), CLAUDE_V3_HISTORY.md. Must not touch: the §4.2 V2 runtime files, venv/, eval/ (read
+  only, but for the gitignored `eval/local/`), data/, backend/.env, .github/, .claude/settings.json.
+STATUS · written 2026-10-31 on v3-step-09-image-pipeline · rounds 1 to 5, In review
+Merged: PR #25 · cf15c62 · 2026-10-31
+Result: an upload becomes an upright, metadata-free JPEG Claude reads unresized, cut on each side only at a verified page
+  edge, with a thumbnail, or a typed refusal; D-33 stays Proposed until the owner views round 5's contact sheet.
+Evidence: - [static] AC-1 pins, lock · [unit] AC-2 68, AC-3 (round 1); AC-4 35, AC-10 6, 3 failing first on the r12 lint
+  (round 2); AC-6 the timeout in 0.2 s, one log record (round 3); AC-5 84 cases over 25 scenes, 16 of 16 scratch mutations
+  caught (round 5) · [integration] AC-7 `-m evals.image_check`: 48 of 48 within every check; 43 cut (15 on one side, 23
+  on two, 5 on three; top 40, bottom 31, right 4, left 1), 5 whole; round 4: 27 on 30 sides, 21 whole · [static] AC-9
+  eval/local/ ignored, none tracked; AC-11 clean, doc lint PASS; R-12 917, 863, 954, 780, 1,264 · [manual] AC-8 CI green,
+  rounds 1 to 4; all 76 cut edges looked at, none cuts print · `.venv/bin/python -X warn_default_encoding -m pytest` → 401 passed
+Not verified: CI on round 5; the crop's effect on extraction (S-04, S-37); the open-as-sniffed-only guard by a test
+Deviations from spec: texture alone never verifies an edge (it may be print); a dark cover's board stands for the paper; the margin is of the photo
+Scope proof: `git status --short` → the Touches and the three docs; the V2 runtime, venv/, data/, .github/ and
+  backend/.env untouched; eval/ read only but for the gitignored eval/local/
+Current-truth updates: §4.2, §4.3, §4.4, §4.14; CLAUDE.md §7     Rules/decisions: D-28 Accepted; R-31     Follow-ups: closed I-47
+Later evidence (r13, 2026-10-31): CI green on both jobs for round 1's commit on the Draft PR #25 (owner, 2026-10-31)
+Later evidence (r14, 2026-10-31): CI green on both jobs for round 2's commit on PR #25 (owner, 2026-10-31)
+Later evidence (r15, 2026-10-31): CI green on both jobs for round 3's commit on PR #25 (owner, 2026-10-31)
+Later evidence (r16, 2026-10-31): CI green on both jobs for round 4's commit on PR #25 (owner, 2026-10-31)
+Later evidence (r17, 2026-11-06): CI green on round 5 (owner, 2026-10-31, PR #25)
+
+## [DOC r17] 2026-11-06 — S-38 spec round: kickoff (S-09 Done and archived; D-33 Accepted); the S-38 spec
+
+- Kickoff (CLAUDE.md §5 items 0, 9 and 12): branch v3-step-38-json-logging at cf15c62, equal to `origin/v3` and to its
+  origin branch, clean, docs at r16. `git fetch`: S-09's PR #25 is merged into `v3` as a merge commit (cf15c62,
+  2026-10-31 14:06 +0300, "Merge pull request #25 from MB-1424/v3-step-09-image-pipeline"; parents 63e88be, the
+  previous `v3` tip, and 0f245e7, round 5's commit); no step In progress and no other step In review.
+- State changes: S-09 In review → Done (Merged: PR #25 · cf15c62 · 2026-10-31); D-33 Proposed → Accepted (explicit,
+  2026-10-31; S-09 round 5); S-38 Proposed → Planned (this spec round; its §9 spec replaces its §6 outline); header
+  Now S-38 (Planned), Next S-04.
+- S-09's STATUS before the move: the Merged line filled, and "Later evidence (r17, 2026-11-06): CI green on round 5
+  (owner, 2026-10-31, PR #25)" appended (A.2).
+- Archival (item 9): `[S-09 RECORD]` (149 lines, 15,952 bytes, SHA-256
+  34e7a40b3ab17d1e3e0ab508ddeacad8220dd895103886a1a635d2efd9ab0945) moved verbatim; it equals §9 lines 970–1117 at
+  cf15c62 but for the two kickoff edits above (`diff` shows those two lines only). Item 12: CLAUDE_V3.md was 130,417
+  bytes at r16 and 114,574 after the move, under the 125 KB warning, so no block moved.
+- Owner answers (owner, 2026-10-31), in substance:
+  - D-33 Accepted (explicit) as built, with the crop on, after round 5's contact sheet: "very impressive", about 80%
+    of the ideal; the image is smaller and closer to the text, and the text clearer. Round 5's flagged deviations 1 to
+    3 are accepted: texture alone never verifies an edge; on covers the board stands in for the paper; the margin is 3%
+    of the photo. Sides left uncut stay uncut, for safety. New revisit trigger: if S-04 or S-37 show that crop area or
+    page size affects Claude's reading, the rules for the uncut sides only are refined; the verified-edge logic stays.
+  - Round 5's 1,264 lines are reported and accepted.
+  - S-38 stays its own step before S-10 (owner, 2026-10-31); it was not folded into S-10.
+- D-33's row: the state; the decision as built, with the three accepted deviations and the uncut sides; the new
+  trigger added after the two earlier ones, which are kept (Q5 below asks the owner to confirm).
+- The S-38 spec (§9), drafted from the §6 outline, the prompt's scope and the ledger rows homed to S-38 or §4.11 (a
+  grep of this file for "S-38" and "4.11": K-163, K-166, K-170, K-181, K-232, MF-26, MF-27 and MF-32, each cited under
+  Decided or Out of scope with its home; no row names S-38): the format and the redaction classes, the pure redaction
+  S-10 and S-22 reuse, `logging.captureWarnings` (the issue proposed as number 49 in S-09 round 1, which M4 of
+  `[DOC r13]` put into the outline), the console only, the `[logging] level` setting with no code default, S-09's
+  timeout record and S-07's SettingsError passed through, what S-10 relies on, two rounds, AC-1 to AC-8, Rollback, Stop
+  conditions and Touches.
+- External facts verified on 2026-11-06 (pages read):
+  - https://docs.python.org/3.14/library/logging.html : `captureWarnings(True)` formats each warning with
+    `warnings.formatwarning()` and logs the string to the logger `py.warnings` at WARNING; `captureWarnings(False)`
+    restores the destinations in effect before; the LogRecord attributes, `taskName` added in 3.12; `Formatter.format`
+    caches the formatted exception in `exc_text`, which a later formatter reuses unless it is cleared; `lastResort`, a
+    StreamHandler to `sys.stderr` at WARNING, handles events when nothing is configured; `extra` keys must not clash
+    with the record's own.
+  - https://docs.python.org/3.14/library/warnings.html : release builds ignore DeprecationWarning (unless triggered in
+    `__main__`), PendingDeprecationWarning, ImportWarning and ResourceWarning by default; the default `showwarning`
+    writes to `sys.stderr` and may be replaced; `catch_warnings` changes the module's globals, unsafe across threads,
+    unless `sys.flags.context_aware_warnings` is true, the default on free-threaded builds only (new in 3.14).
+  - https://docs.python.org/3.14/library/json.html : with `ensure_ascii` true every non-ASCII and non-printable
+    character is escaped; with it false only the quotation mark, the reverse solidus and U+0000 to U+001F are;
+    `allow_nan` (default true) writes NaN and Infinity, which strict JSON does not allow; with `default` None an
+    unknown type raises TypeError.
+  - https://docs.python.org/3.14/library/stdtypes.html : `str.splitlines` splits on `\n`, `\r`, `\r\n`, `\v`, `\f`,
+    `\x1c` to `\x1e`, `\x85`, U+2028 and U+2029.
+  - https://platform.claude.com/docs/en/api/overview : requests carry `Authorization: Bearer <token>` (the API key or
+    a short-lived token; required unless `x-api-key` is set) or `x-api-key` ("Legacy fallback for `Authorization`,
+    still supported"); responses carry `request-id`, `anthropic-organization-id` and `anthropic-workspace-id`.
+  - https://platform.claude.com/docs/en/api/errors : every response has a `request-id` header; an error body holds
+    `type`, `error.type`, `error.message` and the same id as `request_id`.
+  - https://platform.claude.com/docs/en/api/rate-limits : `retry-after` and the `anthropic-ratelimit-requests-*`,
+    `-tokens-*`, `-input-tokens-*` and `-output-tokens-*` headers.
+  - https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/python : the SDK uses the standard library `logging`
+    module; `ANTHROPIC_LOG` set to `debug` or `info` enables its logging.
+  - Unverified (S-10 reads the SDK when it installs it): which header the SDK sends the key in; its logger names and
+    what it logs at debug or info; whether `ANTHROPIC_LOG` installs a handler of its own; httpx2's request log line.
+- Owner questions raised in the report, not applied (the round-1 kickoff records the answers in the S-38 spec):
+  - Q1 Rounds (R-12): (a) two, of about 510 and 545 changed lines with the docs, about 1,055 in all (recommended);
+    (b) one of about 950, an owner exception.
+  - Q2 Settings: (a) one setting, `[logging] level`, INFO† to start; the classes and the 256-character threshold fixed
+    in code and changed only with their tests (recommended); (b) the threshold or the name lists as settings too; (c)
+    WARNING to start.
+  - Q3 Redaction beyond the outline: (i) `-` and `_` alike in names; (ii) names containing `secret` or `api_key`
+    removed, as for `password`; (iii) credentials in a URL as a value class; (iv) other objects logged by type name
+    only; (v) the logging-call scan: all five (recommended), some, or none.
+  - Q4 Line format: stderr; the event is the literal message, with no separate message key; ISO-8601 UTC time with
+    milliseconds and "Z"; the exception under its own key; the markers; ASCII-only lines; the startup line written
+    without a configured level: accept all (recommended) or change any.
+  - Q5 D-33's triggers: (a) the new trigger beside the two earlier ones, as written (recommended); (b) the new one in
+    their place.
+- Corrected in place (not Done; CLAUDE.md §5 item 7): the S-38 outline, replaced by the §9 spec.
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; D-33; §6 rows S-09 and S-38; §6 outline S-38 (removed); §9 S-09
+  (Merged line; Later evidence; archived), S-38 (spec added). This file: `[S-09 RECORD]` and this entry.
+- Dismissed: none.
+- Documentation domains: docs.python.org, platform.claude.com
+- Size at the end: CLAUDE_V3.md 124,273 bytes, under the 125 KB warning; CLAUDE.md 19,912 bytes and 126 lines.
