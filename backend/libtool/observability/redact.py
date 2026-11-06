@@ -6,8 +6,9 @@ The rules apply at any depth of mappings, lists, tuples and sets:
   length-only name keeps only the length of its value;
 - by type: bytes keep only their length; an object other than str, int, float, bool, None or such a container keeps
   only its type name, never its str or repr (a subclass of str, int or float, such as a StrEnum, counts as its base);
-- by value, in every string (values, keys, messages and exception texts): an `sk-` key, a Bearer token, a URL's
-  credentials, a base64 run of 256 or more characters and the loaded key become markers.
+- by value, in every string (values, keys, messages and exception texts): an `sk-` key, a Bearer token, a credential
+  header written as text (its value up to the line end), a URL's credentials, a base64 run of 256 or more characters
+  and the loaded key become markers.
 No rule finds a name or an abstract in free text, so messages and exception texts never quote extracted or typed
 values (D-23's safe detail). Headers go in as a mapping, never as pairs or bytes, and a JSON body parsed, so that the
 name rules see their fields; text (a body that is not JSON, a message) gets the value classes only. The classes and the
@@ -26,13 +27,16 @@ KEY = "[redacted: key]"
 CYCLE = "[cycle]"
 
 # Names are compared lower-cased with `-` read as `_`. Removed: the outline's authorization, proxy-authorization,
-# cookie, set-cookie, token and session_token by whole name, and every name containing password, secret or api_key
-# (x-api-key, api_key, provider_api_key and secret among them; Q3 of CLAUDE_V3_HISTORY.md [DOC r17]). `token` is a
-# whole name only, so usage fields such as `input_tokens` and the rate-limit headers stay.
+# cookie, set-cookie, token and session_token by whole name, every name containing password, secret or api_key
+# (x-api-key, api_key, provider_api_key and secret among them; Q3 of CLAUDE_V3_HISTORY.md [DOC r17]) and every name
+# ending in _token (L1 of [DOC r18]). `token` is never a part, so usage fields such as `input_tokens` and the
+# rate-limit headers stay. Length only: the outline's names, the plurals of L3 as whole names, and names starting title.
 REMOVED_NAMES = frozenset({"authorization", "proxy_authorization", "cookie", "set_cookie", "token", "session_token"})
 REMOVED_PARTS = ("password", "secret", "api_key")
+REMOVED_SUFFIX = "_token"
 LENGTH_NAMES = frozenset(
     {"abstract", "text", "author", "supervisor", "display_name", "username", "extracted_json", "final_json"}
+    | {"authors", "supervisors", "abstracts"}
 )
 LENGTH_PREFIX = "title"
 
@@ -40,6 +44,11 @@ LENGTH_PREFIX = "title"
 SK_KEY = re.compile(r"(?<![A-Za-z0-9])sk-[A-Za-z0-9_-]{20,}")
 # A token in RFC 6750's alphabet after the scheme word, which stays.
 BEARER = re.compile(r"(?i)\b(bearer)\s+[A-Za-z0-9_.~+/=-]+")
+# A credential header written as text, any case, `-` and `_` alike: the name stays, its value goes up to the line end
+# (L2 of [DOC r18]); in one-line text, such as a JSON body as text, that is the rest of the text.
+CREDENTIAL_LINE = re.compile(
+    r"(?i)\b(set[-_]cookie|cookie|proxy[-_]authorization|authorization|x[-_]api[-_]key)\s*:[^\r\n]*"
+)
 # A URL's user information, up to the last `@` before its path, query or fragment; the scheme and host stay.
 URL_CREDENTIALS = re.compile(r"(?i)\b([a-z][a-z0-9+.-]*://)[^\s/?#]*@")
 # Base64 in either alphabet, standard or URL-safe, with its padding.
@@ -55,6 +64,13 @@ def redact(value: object, *, known_secrets: Iterable[str] = ()) -> Redacted:
     return _redact(value, _known(known_secrets), set())
 
 
+def redact_fields(fields: Mapping[str, object], *, known_secrets: Iterable[str] = ()) -> dict[str, Redacted]:
+    """A mapping of named fields (a log record's `extra`, a header mapping, a parsed body) redacted as `redact` does,
+    typed as the mapping it stays."""
+    known, active = _known(known_secrets), {id(fields)}
+    return {_key(name, known): _field(name, value, known, active) for name, value in fields.items()}
+
+
 def redact_text(text: str, *, known_secrets: Iterable[str] = ()) -> str:
     """`text` with the value classes replaced: for a message, an exception text or a body that is not JSON."""
     return _scrub(str.__str__(text), _known(known_secrets))
@@ -63,7 +79,7 @@ def redact_text(text: str, *, known_secrets: Iterable[str] = ()) -> str:
 def name_rule(name: str) -> Literal["removed", "length"] | None:
     """The rule a field name selects: removed, length-only or none."""
     normal = name.lower().replace("-", "_")
-    if normal in REMOVED_NAMES or any(part in normal for part in REMOVED_PARTS):
+    if normal in REMOVED_NAMES or normal.endswith(REMOVED_SUFFIX) or any(part in normal for part in REMOVED_PARTS):
         return "removed"
     if normal in LENGTH_NAMES or normal.startswith(LENGTH_PREFIX):
         return "length"
@@ -78,6 +94,7 @@ def _known(secrets: Iterable[str]) -> tuple[str, ...]:
 def _scrub(text: str, known: tuple[str, ...]) -> str:
     text = SK_KEY.sub(KEY, text)
     text = BEARER.sub(lambda match: f"{match.group(1)} {REMOVED}", text)
+    text = CREDENTIAL_LINE.sub(lambda match: f"{match.group(1)}: {REMOVED}", text)
     text = URL_CREDENTIALS.sub(lambda match: f"{match.group(1)}{REMOVED}@", text)
     text = BASE64_RUN.sub(lambda match: f"[redacted: base64, {len(match.group())} characters]", text)
     # The loaded key last: a pattern above that already holds it goes whole, not split around a marker.

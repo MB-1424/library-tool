@@ -1,7 +1,7 @@
-"""The redaction on synthetic values only (S-38 AC-2 to AC-4): every class at the top level, nested and inside text;
-what S-10 passes in, a header mapping and an error body parsed and as text; the `sk-` pattern equals lint item 6's.
-Every secret-shaped value is built at runtime, as test_settings.py builds its key, so no committed string matches lint
-item 6 (MF-47; R-10, R-11)."""
+"""The redaction on synthetic values only (S-38 AC-2 to AC-4): every class at the top level, nested and inside text,
+L1 to L3 of [DOC r18] included (round 2); what S-10 passes in, a header mapping and an error body parsed and as text;
+the `sk-` pattern equals lint item 6's. Every secret-shaped value is built at runtime, as test_settings.py builds its
+key, so no committed string matches lint item 6 (MF-47; R-10, R-11)."""
 
 import copy
 import importlib.util
@@ -14,7 +14,7 @@ from types import MappingProxyType, ModuleType
 
 import pytest
 
-from libtool.observability.redact import CYCLE, KEY, REMOVED, SK_KEY, Redacted, redact, redact_text
+from libtool.observability.redact import CYCLE, KEY, REMOVED, SK_KEY, Redacted, redact, redact_fields, redact_text
 from libtool.settings import load_settings
 
 BACKEND = Path(__file__).resolve().parents[2]
@@ -84,6 +84,10 @@ REMOVED_NAMES = [
     "secret-value",
     "anthropic_api_key",
     "Legacy-Api-Key",
+    # L1 of [DOC r18]: any name ending in _token.
+    "access_token",
+    "refresh_token",
+    "Id-Token",
 ]
 LENGTH_NAMES = [
     "abstract",
@@ -97,6 +101,10 @@ LENGTH_NAMES = [
     "title-parallel",
     "extracted_json",
     "final_json",
+    # L3 of [DOC r18]: the plurals, as whole names.
+    "authors",
+    "supervisors",
+    "abstracts",
 ]
 
 
@@ -128,6 +136,7 @@ def test_whole_names_only_for_token_and_the_usage_rate_limit_and_context_fields_
     fields: dict[str, object] = {
         "input_tokens": 1200,
         "output_tokens": 340,
+        "max_tokens": 16000,  # ends in _tokens, not _token (L1)
         "cache_creation_input_tokens": 0,
         "cache_read_input_tokens": 0,
         "anthropic-ratelimit-requests-remaining": "49",
@@ -270,6 +279,45 @@ def test_a_base64_run_is_replaced_from_256_characters() -> None:
     assert redact_text(f"a {RUN_256} b") == "a [redacted: base64, 256 characters] b"
     assert redact_text(RUN_256 + "==") == "[redacted: base64, 258 characters]"
     assert redact_text(f"ordinary text, {ARABIC}") == f"ordinary text, {ARABIC}"
+
+
+CREDENTIAL_HEADERS_AS_TEXT = ["Cookie", "Set-Cookie", "Authorization", "Proxy-Authorization", "X-Api-Key"]
+
+
+@pytest.mark.parametrize("name", CREDENTIAL_HEADERS_AS_TEXT)
+def test_a_credential_header_written_as_text_loses_its_value_up_to_the_line_end(name: str) -> None:
+    # L2 of [DOC r18]: any case, `-` and `_` alike; the value matches no other class, so only this rule removes it.
+    value = "".join(["v", "9" * 20, "; Path=/"])
+    for spelling in sorted({name, name.lower(), name.upper(), name.replace("-", "_")}):
+        hidden = f"{spelling}: {REMOVED}"
+        assert redact_text(f"{spelling}: {value}") == hidden
+        assert redact_text(f"first line\n{spelling} :{value}\r\nlast line") == f"first line\n{hidden}\r\nlast line"
+        nested = {"detail": f"{spelling}: {value}", "items": [{"note": f"sent {spelling}: {value}"}]}
+        assert redact(nested) == {"detail": hidden, "items": [{"note": f"sent {hidden}"}]}
+        # As a key, its text is scrubbed alike (a key holding api_key also loses its value, by the name rule).
+        assert list(redact_fields({f"{spelling}: {value}": 1})) == [hidden]
+
+
+def test_in_one_line_text_a_credential_header_hides_the_rest_of_the_line() -> None:
+    # The decided cost of L2: a JSON body as text loses everything after such a header, so S-10 passes it parsed.
+    body = json.dumps({"message": "Cookie: a=b", "request_id": REQUEST_ID})
+    assert redact_text(body) == '{"message": "Cookie: [redacted]'
+    assert redact(json.loads(body)) == {"message": "Cookie: [redacted]", "request_id": REQUEST_ID}
+
+
+def test_the_plurals_are_length_only_as_whole_names_only() -> None:
+    fields = {"author_count": 2, "abstract_pages": 1, "supervisor_rank": "synthetic rank"}
+    assert redact(fields) == fields  # L3: whole names only
+
+
+def test_redact_fields_keeps_a_mapping_a_mapping() -> None:
+    fields: dict[str, object] = {"cookie": PLAIN, "count": 3}
+    fields["self"] = fields
+    assert redact_fields(MappingProxyType(fields)) == {
+        "cookie": REMOVED,
+        "count": 3,
+        "self": {"cookie": REMOVED, "count": 3, "self": CYCLE},
+    }
 
 
 # --- AC-3: what S-10 passes in -------------------------------------------------------------------------------------

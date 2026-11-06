@@ -3918,3 +3918,85 @@ Later evidence (r17, 2026-11-06): CI green on round 5 (owner, 2026-10-31, PR #25
     the spec has headers passed as a mapping; redact.py's docstring says so.
 - Size at the end: CLAUDE_V3.md 128,568 bytes, over the 125 KB warning (it stays until S-38 merges, Q6 (a); the lint
   warns), keeping 111,768 bytes from cf15c62, under the 135 KB limit; CLAUDE.md 19,977 bytes and 123 lines.
+
+## [DOC r19] 2026-11-06 — S-38 build, round 2 of 2: owner answers L1–L3; the log line, warnings, the startup line; In review
+
+- Kickoff (CLAUDE.md §5 items 0, 9 and 12): branch v3-step-38-json-logging at a01a1ae (round 1's commit), equal to its
+  origin branch, clean, docs at r18; `git fetch`: `origin/v3` still cf15c62, so no merged step to record and nothing to
+  archive; the Draft PR #26 into `v3` holds the spec round and round 1. S-38 stays In progress for the round. No kickoff
+  of a new step, so item 12 only reports sizes: CLAUDE_V3.md 128,568 bytes at r18, over the 125 KB warning, which stays
+  until S-38 merges (Q6 (a) of `[DOC r18]`).
+- Later evidence for round 1: CI green on both jobs on the Draft PR #26 (owner, 2026-11-06), appended to the STATUS.
+- Owner answers to `[DOC r18]`'s L1–L3 and its confirmations (owner, 2026-11-06), in substance:
+  - L1 yes: names ending in `_token` are removed (`access_token`, `refresh_token`); the usage fields ending in `_tokens`
+    stay.
+  - L2 yes: a credential header written as text (`Cookie: …`, `Set-Cookie: …`, `Authorization: …`,
+    `Proxy-Authorization: …`, `X-Api-Key: …`, any case, up to the line end) is a value class.
+  - L3 (a): `authors`, `supervisors` and `abstracts` are length-only, as whole names only.
+  - Confirmed: the markers as built and recorded in §4.11; the kept-from-base form of the size rule (the planning
+    chat's example form was wrong, for the CI-base reason given in `[DOC r18]`); CLAUDE.md §5 item 12's wording as
+    written; round 1 counted at 971 lines (the verbatim §7 move excluded).
+  - Working rule (owner, 2026-10-31 and 2026-11-06; R-12 as worded at r10 and CLAUDE.md §5 item 12): this round runs to
+    its end; it never stops, splits, moves work, archives or compacts because of R-12's line count or a doc's size.
+- Build round 2 (S-38 STATUS):
+  - libtool/observability/logs.py (the module name proposed under "Open for proposal"): `configure_logging(settings, *,
+    stream=None)` installs one `JsonFormatter` root handler at `settings.logging.level`, sets the root's level to it too
+    (a logger without a level of its own creates no record below the root's), keeps the root level it found for
+    `reset_logging()`, replaces its own earlier handler on a second call while other handlers (pytest's among them)
+    stay, and calls `logging.captureWarnings(True)`; `reset_logging()` removes the handler, restores the root level and
+    calls `captureWarnings(False)`, which restores `warnings.showwarning`; `write_startup_error(error, *, stream=None,
+    known_secrets=())` formats a CRITICAL record of logger `libtool.settings` with the fields `code` and `problems` and
+    writes it straight to the stream, so no level, handler or `logging.disable` touches it.
+  - The line (Q4): `json.dumps` with `ensure_ascii` and without NaN, compact separators; `time` from the record's own
+    timestamp; `event` is `record.msg` redacted, never `getMessage()`; `fields` are the record's attributes beyond a
+    plain LogRecord's and Formatter's `message` and `asctime`, through `redact_fields`; the exception is formatted from
+    the exception itself (`traceback.format_exception`: cause, context and notes), never from `record.exc_text`, which
+    the formatter neither reads nor writes; any failure while building a line gives the fallback line `[record not
+    formatted: TypeName]`, built from plain strings only.
+  - Two additions beyond Q4's list, flagged for the owner: a third-party record's %-arguments go under `fields.args`,
+    redacted, while the event stays the literal message (our own calls pass none, by the scan); a `stack` key when a
+    caller passes `stack_info` (none of ours does).
+  - Build findings (Python 3.14.10's source, and the tests): `captureWarnings` logs the formatted warning as the message
+    itself (bpo-46557), with no arguments, and gives `py.warnings` a NullHandler at the first warning, which stays (the
+    tests put it back); `catch_warnings` takes the classic, not the context-aware, path on this build
+    (`sys.flags.context_aware_warnings` is 0); inside pytest's recording `catch_warnings`, a replaced
+    `warnings.showwarning` still receives the warning, so a test sees its `py.warnings` line; Pillow warns
+    DecompressionBombWarning for the 100 MP header, and S-09's decoder still refuses it with IMAGE_TOO_MANY_PIXELS.
+  - libtool/observability/redact.py: L1 (the suffix `_token`), L2 (`CREDENTIAL_LINE`; the header names with `-` and
+    `_` alike, as Q3 has it for field names, flagged), L3 (the plurals as whole names), and `redact_fields`, the
+    redaction of a mapping typed as a mapping, which the line's `fields` use.
+  - The logging-call scan (tests/unit/test_logging_calls.py): an `ast` walk over libtool/ and evals/ that finds calls of
+    debug, info, warning, warn, error, exception, critical and log on the logging module, on a logger name (logger, log,
+    _logger, audit_logger, in any case) or on a `logging.getLogger(...)` call, and requires a string-literal message, no
+    %-argument and no keyword beyond extra, exc_info, stack_info and stacklevel; it finds S-09's one call, which passes,
+    and the six violations seeded in a synthetic source.
+  - Tests (synthetic; R-10): test_logs.py 27 (AC-1 10; AC-5 2; AC-6's two sources 8, the startup line in 7 states;
+    AC-7's level part 6; the redaction through the line with the loaded key 1), test_logging_calls.py 2, test_redact.py
+    14 more (L1 to L3, the one-line text cost of L2, `redact_fields`); pytest 501 passed. Thirteen faults seeded in
+    memory (a function's source changed and run again in a subprocess; no file changed) each fail 1 to 11 tests: ASCII
+    escaping off, no warning capture, the old handler kept, the root level not set, the reset still capturing, the
+    event formatted with its arguments, the cached exc_text used, non-finite floats kept, no fallback line, the startup
+    line sent through logging, and each of L1, L2 and L3 removed.
+  - Found and fixed before the evidence: two string escapes in the new test file (U+2028, U+2029) had been written as
+    the characters themselves; ruff's RUF001 caught them, and they are escapes now.
+  - R-12 (reported at the round's end, never a stop): code and config 189, tests 458, docs 179; round 2 826 lines,
+    in full and counted alike (no exclusion applies; no V2 port). With round 1 (971 counted, 979 in full): 1,797 counted, 1,805 in full.
+- Corrected in place (not Done; CLAUDE.md §5 item 7): the S-38 spec: Redaction (L1 to L3; `token` as a whole name or the
+  suffix `_token`), Rounds (round 2 adds L1 to L3), AC-2 (L1 to L3 likewise), Touches (round 2's files; reflowed);
+  STATUS rewritten for both rounds as In review, with round 1's CI as Later evidence.
+- State changes: S-38 In progress → In review; header Now S-38 (In review), Next S-04.
+- Current-truth updates (item 10): §4.2 (round 2's files), §4.3 (observability), §4.10 (Secrets: what the log
+  redacts), §4.11 (the redaction with L1 to L3; the console log as built), §4.14 (the new test files; round 1's long
+  line reflowed).
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §4.2; §4.3; §4.10; §4.11; §4.14; §6 row S-38; §9 S-38 (corrected;
+  STATUS rounds 1 and 2). This file: this entry.
+- Proposed in the report, not added (the owner decides; R-07): the issue proposed as number 50: log lines carry absolute
+  file paths (a traceback's frames, a `py.warnings` line's source), which hold the OS account's name; no redaction class
+  covers a home-directory path, so the log files (S-18) and the diagnostic bundle (§4.11) need a rule first.
+- Dismissed:
+  - dismissed: ending L2's match at a quotation mark, so that a JSON body sent as text stays valid JSON — the owner
+    decided "up to the line end"; S-10 passes a JSON body parsed, which keeps every other field (tested).
+  - dismissed: removing every root handler in `configure_logging` — "one root handler" is one of ours; a foreign
+    handler (pytest's capture, a library's) stays, and a second call still leaves exactly one of ours (tested).
+- Size at the end: CLAUDE_V3.md 130,394 bytes, over the 125 KB warning (it stays until S-38 merges; the lint warns);
+  CLAUDE.md 19,977 bytes and 123 lines; at the next kickoff S-38's spec and STATUS (14,103 bytes) move to HISTORY (item 9).
