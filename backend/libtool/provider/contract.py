@@ -1,16 +1,19 @@
 """The request contract (S-10; CLAUDE_V3.md 4.5, D-32): a CallRequest becomes the keyword arguments of the SDK's
-`messages.with_raw_response.parse`, exactly as the plan states them and nothing more.
+`messages.with_raw_response.create`, exactly as the plan states them and nothing more.
 
-Pure and SDK-free (R-24): the client module passes the arguments on unchanged. Every image is a base64 JPEG block
+Pure and SDK-free (R-24): the output model's JSON schema comes from the function the caller passes in, the client's
+`output_schema` (the SDK's public `anthropic.transform_schema`; decision 1 (b) of CLAUDE_V3_HISTORY.md [DOC r24]),
+and goes out as `output_config.format`; the client sends the arguments unchanged. Every image is a base64 JPEG block
 after its text label, with `transformations: {"oversized_image": "error"}`, and the instruction comes after the
 images (4.4). Never sent: `temperature`, `top_p`, `top_k`, a prefill, `system`, `tools`, `tool_choice`,
-`cache_control`, `fallbacks`, `stop_sequences`, `metadata` or `speed`; the SDK's `parse` takes no `inference_geo`, so
-it goes through `extra_body` (CLAUDE_V3_HISTORY.md [DOC r20]). A request the contract refuses is a bug in the caller
-and is never sent.
+`cache_control`, `fallbacks`, `stop_sequences`, `metadata`, `speed` or the SDK's `parse` argument `output_format`.
+`inference_geo` goes through `extra_body`, as the S-10 spec decided it while the call was `parse`, which takes no such
+argument (CLAUDE_V3_HISTORY.md [DOC r20]). A request the contract refuses is a bug in the caller and is never sent.
 """
 
 import base64
 import re
+from collections.abc import Callable, Mapping
 
 from pydantic import BaseModel
 
@@ -39,8 +42,11 @@ class ContractError(ValueError):
     """A request the contract refuses before any call; the message names the rule, never the request's text."""
 
 
-def build_arguments(call: CallRequest) -> dict[str, object]:
-    """The keyword arguments for `messages.with_raw_response.parse` (S-10 round 3's client sends them as given)."""
+def build_arguments(
+    call: CallRequest, *, json_schema: Callable[[type[BaseModel]], Mapping[str, object]]
+) -> dict[str, object]:
+    """The keyword arguments for `messages.with_raw_response.create`. `json_schema` gives the output model's schema for
+    `output_config.format`; it runs only once the request has passed every check."""
     _check(call)
     content: list[dict[str, object]] = []
     for image in call.images:
@@ -54,12 +60,12 @@ def build_arguments(call: CallRequest) -> dict[str, object]:
             }
         )
     content.append({"type": "text", "text": call.instruction})
+    output_format = {"type": "json_schema", "schema": dict(json_schema(call.output_format))}
     return {
         "model": call.model,
         "max_tokens": call.max_tokens,
         "messages": [{"role": "user", "content": content}],
-        "output_format": call.output_format,
-        "output_config": {"effort": call.effort},
+        "output_config": {"effort": call.effort, "format": output_format},
         "thinking": {"type": call.thinking},
         "service_tier": SERVICE_TIER,
         "extra_body": {"inference_geo": INFERENCE_GEO},

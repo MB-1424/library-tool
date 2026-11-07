@@ -1,6 +1,7 @@
 """The request contract (S-10 AC-3, unit part): the SDK's arguments field by field as CLAUDE_V3.md 4.5 states them, for
 each call shape, every banned field absent, and every malformed request refused before any call (D-32). Synthetic
-images and texts only (R-10)."""
+images, texts and schemas only (R-10); the schema function stands in for the client's `output_schema`, so no SDK
+import here (R-24)."""
 
 import base64
 import io
@@ -42,6 +43,20 @@ TWO = replace(
     images=(ImagePart("Image 1: the title page", JPEG_A), ImagePart("Image 2: the cover", JPEG_B)),
 )
 BETWEEN_TOOLS = replace(ONE, thinking="between_tools", effort="high")
+
+
+def _schema(model: type[BaseModel]) -> dict[str, object]:
+    return {"synthetic schema of": model.__name__}
+
+
+def _build(call: CallRequest) -> dict[str, object]:
+    return build_arguments(call, json_schema=_schema)
+
+
+def _output_config(effort: str) -> dict[str, object]:
+    return {"effort": effort, "format": {"type": "json_schema", "schema": {"synthetic schema of": "SyntheticOutput"}}}
+
+
 BANNED = {
     "temperature",
     "top_p",
@@ -55,7 +70,8 @@ BANNED = {
     "metadata",
     "speed",
     "stream",
-}  # `inference_geo` goes only inside extra_body (`parse` has no such argument); the field-by-field test pins the keys
+    "output_format",
+}  # `output_format` is `parse`'s argument, which `create` does not take; `inference_geo` goes only inside extra_body
 
 
 def _image_block(jpeg: bytes) -> dict[str, object]:
@@ -76,12 +92,11 @@ def _keys(value: object) -> set[str]:
 
 
 def test_one_image_field_by_field() -> None:
-    arguments = build_arguments(ONE)
+    arguments = _build(ONE)
     assert set(arguments) == {
         "model",
         "max_tokens",
         "messages",
-        "output_format",
         "output_config",
         "thinking",
         "service_tier",
@@ -89,8 +104,7 @@ def test_one_image_field_by_field() -> None:
     }
     assert arguments["model"] == "claude-sonnet-5-5"
     assert arguments["max_tokens"] == 16_000
-    assert arguments["output_format"] is SyntheticOutput
-    assert arguments["output_config"] == {"effort": "medium"}
+    assert arguments["output_config"] == _output_config("medium")
     assert arguments["thinking"] == {"type": "adaptive"}
     assert arguments["service_tier"] == "standard_only"
     assert arguments["extra_body"] == {"inference_geo": "global"}
@@ -107,8 +121,8 @@ def test_one_image_field_by_field() -> None:
 
 
 def test_two_images_each_after_its_label_and_the_instruction_last() -> None:
-    arguments = build_arguments(TWO)
-    assert (arguments["model"], arguments["output_config"]) == ("claude-opus-5-5", {"effort": "low"})
+    arguments = _build(TWO)
+    assert (arguments["model"], arguments["output_config"]) == ("claude-opus-5-5", _output_config("low"))
     assert arguments["messages"] == [
         {
             "role": "user",
@@ -124,14 +138,32 @@ def test_two_images_each_after_its_label_and_the_instruction_last() -> None:
 
 
 def test_sonnets_between_tools_thinking() -> None:
-    arguments = build_arguments(BETWEEN_TOOLS)
+    arguments = _build(BETWEEN_TOOLS)
     assert arguments["thinking"] == {"type": "between_tools"}
-    assert arguments["output_config"] == {"effort": "high"}
+    assert arguments["output_config"] == _output_config("high")
+
+
+def test_the_schema_comes_from_the_function_given_and_only_after_the_checks() -> None:
+    asked: list[type[BaseModel]] = []
+
+    def schema(model: type[BaseModel]) -> dict[str, object]:
+        asked.append(model)
+        return {"type": "object"}
+
+    with pytest.raises(ContractError):
+        build_arguments(_fields(model="claude sonnet"), json_schema=schema)
+    assert asked == []
+    arguments = build_arguments(ONE, json_schema=schema)
+    assert asked == [SyntheticOutput]
+    assert arguments["output_config"] == {
+        "effort": "medium",
+        "format": {"type": "json_schema", "schema": {"type": "object"}},
+    }
 
 
 @pytest.mark.parametrize("call", [ONE, TWO, BETWEEN_TOOLS], ids=["one image", "two images", "between_tools"])
 def test_no_banned_field_and_no_prefill_in_any_shape(call: CallRequest) -> None:
-    arguments = build_arguments(call)
+    arguments = _build(call)
     assert _keys(arguments) & BANNED == set()
     messages = arguments["messages"]
     assert isinstance(messages, list)
@@ -139,7 +171,7 @@ def test_no_banned_field_and_no_prefill_in_any_shape(call: CallRequest) -> None:
 
 
 def test_the_image_data_is_the_jpeg_exactly() -> None:
-    messages = build_arguments(ONE)["messages"]
+    messages = _build(ONE)["messages"]
     assert isinstance(messages, list)
     image = messages[0]["content"][1]
     assert base64.b64decode(image["source"]["data"]) == JPEG_A
@@ -200,14 +232,14 @@ def _fields(**changes: Any) -> CallRequest:
 )
 def test_a_malformed_request_is_refused_before_any_call(call: CallRequest, expected: str) -> None:
     with pytest.raises(ContractError, match=expected):
-        build_arguments(call)
+        _build(call)
 
 
 def test_image_size_limits_count_base64_as_the_api_does() -> None:
     # 7,500,000 bytes are exactly 10,000,000 base64 characters, the most one image may hold; one byte more is refused.
     at_limit = b"\xff\xd8\xff" + bytes(7_500_000 - 3)
-    build_arguments(_fields(images=(ImagePart("Image 1", at_limit),)))
+    _build(_fields(images=(ImagePart("Image 1", at_limit),)))
     with pytest.raises(ContractError, match="an image is over 10,000,000 bytes as base64"):
-        build_arguments(_fields(images=(ImagePart("Image 1", at_limit + b"\x00"),)))
+        _build(_fields(images=(ImagePart("Image 1", at_limit + b"\x00"),)))
     with pytest.raises(ContractError, match="the images are over 30,000,000 bytes as base64 together"):
-        build_arguments(_fields(images=(ImagePart("Image", at_limit),) * 4))
+        _build(_fields(images=(ImagePart("Image", at_limit),) * 4))

@@ -9,7 +9,7 @@ rule, never the value.
 import re
 import ssl
 import tomllib
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from datetime import date
 from pathlib import Path
 from typing import Literal, Self
@@ -254,6 +254,13 @@ class Settings(BaseModel):
         return value
 
 
+def refused_names(names: Iterable[str], source: str) -> list[str]:
+    """One problem per name starting ANTHROPIC_, in any case (Q3, owner, 2026-11-07). The provider client's factory
+    applies it to the process environment as well, since the SDK reads os.environ itself."""
+    message = "the key is read only as PROVIDER_API_KEY and names starting ANTHROPIC_ are refused (R-11)"
+    return [f"{name} in {source}: {message}" for name in sorted(names) if _refused(name)]
+
+
 def require_provider_key(settings: Settings) -> SecretStr:
     """The key, for the provider client's factory (Q5, owner, 2026-11-07): a process that calls Claude stops at its
     start without one, while every other load (the image check, the tests) needs none."""
@@ -309,9 +316,7 @@ def load_settings(settings_file: Path, env_file: Path | None, environ: Mapping[s
             dotenv = parse_env_file(env_file.read_text(encoding="utf-8"))
         except SettingsError as error:
             problems.extend(error.problems)
-    refused = "the key is read only as PROVIDER_API_KEY and names starting ANTHROPIC_ are refused (R-11)"
-    for source, names in (("backend/.env", dotenv), ("the environment", environ)):
-        problems += [f"{name} in {source}: {refused}" for name in sorted(names) if _refused(name)]
+    problems += refused_names(dotenv, "backend/.env") + refused_names(environ, "the environment")
     unknown = [name for name in dotenv if name not in ENV_NAMES and not _refused(name)]
     problems += [f"{name} in backend/.env: unknown setting" for name in unknown]
     for key in sorted(SECRET_SETTINGS & data.keys()):

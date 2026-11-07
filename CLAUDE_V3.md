@@ -1,6 +1,6 @@
 # CLAUDE_V3.md — Library Tool V3 · Plan of record
 
-Doc set revision: r22 · 2026-11-07 · Now: S-10 (In progress) · Next: S-04
+Doc set revision: r24 · 2026-11-07 · Now: S-10 (In progress) · Next: S-04
 Rules: CLAUDE.md (auto-loaded) · Full records: CLAUDE_V3_HISTORY.md · Frozen: CLAUDE_V2.md, CLAUDE_V1.md
 
 ## §0 How to use this file
@@ -268,7 +268,9 @@ gitignored eval/local/. Built in S-38 round 1: libtool/observability/{__init__, 
 `[logging]` table, with tests/unit/test_redact.py; round 2: libtool/observability/logs.py, with
 tests/unit/test_{logs, logging_calls}.py. Built in S-10 round 1: libtool/provider/{__init__, pricing}.py and
 settings.toml's `[provider]` table (with `[provider.prices]`), with tests/unit/test_provider_{settings, pricing}.py;
-round 2: libtool/provider/{types, contract, classify}.py, with tests/unit/test_provider_{contract, classify}.py.
+round 2: libtool/provider/{types, contract, classify}.py, with tests/unit/test_provider_{contract, classify}.py;
+round 3: libtool/provider/{policy, client, adapter}.py, with tests/unit/test_provider_{policy, imports}.py and the
+first integration tests, tests/integration/{fake_api, test_provider_adapter}.py.
 - Backend setup, once (S-07): from the repo root `/Library/Frameworks/Python.framework/Versions/3.14/bin/python3.14
   -m venv --without-pip backend/.venv`; put uv 0.13.5 at `backend/.tools/uv` from its macOS wheel after checking the
   wheel's SHA-256 against `backend/uv-bootstrap.txt` (never pip, never the Homebrew uv); then in `backend/`:
@@ -278,10 +280,10 @@ round 2: libtool/provider/{types, contract, classify}.py, with tests/unit/test_p
 
 | Module | Owns | Must not |
 |---|---|---|
-| settings | every tunable; startup validation (R-23); built in S-07: `load_settings` reads settings.toml, named environment variables and backend/.env and raises CONFIG_INVALID listing every problem; S-38: the `[logging]` table (`level`); S-10: the `[provider]` table (base URL, deadlines, the dated price table), `PROVIDER_BASE_URL`, `PROVIDER_PROXY_URL` and `PROVIDER_CA_FILE`, every name starting `ANTHROPIC_` refused, and `require_provider_key` for the provider client's factory | let values be hard-coded elsewhere |
+| settings | every tunable; startup validation (R-23); built in S-07: `load_settings` reads settings.toml, named environment variables and backend/.env and raises CONFIG_INVALID listing every problem; S-38: the `[logging]` table (`level`); S-10: the `[provider]` table (base URL, deadlines, the dated price table), `PROVIDER_BASE_URL`, `PROVIDER_PROXY_URL` and `PROVIDER_CA_FILE`, every name starting `ANTHROPIC_` refused (`refused_names`, which the provider client's factory also applies to the process environment, S-10 round 3), and `require_provider_key` for the provider client's factory | let values be hard-coded elsewhere |
 | api | HTTP shape, session dependency, idempotency headers, error envelope | hold business logic or call the provider |
 | extraction | one item: calls, validators, title composition, result; built in S-08: §2's language rule (`derive_language`) and metadata validation (`validate_metadata`) | know HTTP or the database (the eval imports it, R-22) |
-| provider | one Messages API call → typed outcome; usage and request ids; retry policy; dated price table; built in S-10 round 1: the cost of a call (`cost_micro_usd`); round 2, on plain data, no SDK import: the request contract (`build_arguments`) and the outcome classifier (`read_envelope`, `wants_schema_check`, `classify_response`, `classify_failure`) | interpret domain meaning |
+| provider | one Messages API call → typed outcome; usage and request ids; retry policy; dated price table; built in S-10 round 1: the cost of a call (`cost_micro_usd`); round 2, on plain data, no SDK import: the request contract (`build_arguments`) and the outcome classifier (`read_envelope`, `wants_schema_check`, `classify_response`, `classify_failure`); round 3: the retry policy (`second_attempt_wait`), the client (`build_client`, `ProviderClient.send`, `output_schema`: the one module that imports the SDK, public names only, decision 1 (b) of `[DOC r24]`) and the adapter (`Adapter.call` → `CallResult`, one log line per attempt) | interpret domain meaning |
 | images | sniff → decode → orient → normalize → thumbnail → store; limits; built in S-09: `sniff_format` and `decode_image` (pixel limit, orientation, 8-bit RGB, no metadata), `normalize_image` (Claude's size per slot, JPEG, thumbnail), `decide_crop` (the page crop, each side at a verified page edge), `normalize_image_async` (the decode timeout) | trust file extensions or MIME types |
 | jobs | job states, claiming, heartbeat, deadlines, cancel, restart recovery, retention purge | call the provider outside the worker |
 | records | save, edit with revisions, search, duplicates, CSV export, correction telemetry; built in S-08: duplicates and the CSV export, pure | change `extracted_json` after creation |
@@ -363,9 +365,13 @@ with a per-library export stays possible.
   Job end state: succeeded (all requested components ok), partial (some ok), failed, cancelled, or interrupted.
 
 4.5 Request contract (every call; unit-tested; D-32).
-- Messages API through the adapter (R-24): `AsyncAnthropic` `messages.parse` with the versioned Pydantic model as
-  `output_format` (sent as `output_config.format`), called through `with_raw_response` so the `request-id` and the
-  headers are captured before parsing (async client, R-32).
+- Messages API through the adapter (R-24): `AsyncAnthropic` `messages.with_raw_response.create`, public SDK names only
+  (decision 1 (b) of `[DOC r24]`, owner, 2026-11-07, in place of `messages.parse` through `with_raw_response`, which
+  anthropic 2.3.0's GA resource does not offer, `[DOC r23]`): `output_config.format` is `{"type": "json_schema",
+  "schema": ...}` from the versioned Pydantic model through the SDK's public `anthropic.transform_schema`; the raw
+  response gives the `request-id` and the headers before any reading; the one text block is validated against the
+  model in our own code (pydantic), a failure being schema_invalid; nothing from a private (`_`-prefixed) SDK module,
+  which a test scans for (async client, R-32).
 - `model` from settings (exact id); explicit `output_config.effort` and `thinking` (`{"type": "adaptive"}` on both
   models; Sonnet's `between_tools` only in the S-04 arm and wherever that arm qualifies, §3.4); never `temperature`,
   `top_p` or `top_k` (rejected with
@@ -377,12 +383,14 @@ with a per-library export stays possible.
   `fallbacks` (off everywhere, D-30).
 - Images as base64 JPEG blocks, each with `transformations: {"oversized_image": "error"}`, so the API never downscales
   silently (§4.4).
-- Read `parsed_output` only when `stop_reason == "end_turn"`; `max_tokens` → truncated; `refusal` → refused, with
+- Validate the output against the model (our own check) only when `stop_reason == "end_turn"`; `max_tokens` → truncated; `refusal` → refused, with
   `stop_details.category`; a parse failure → schema_invalid. No client request-id header exists, so the attempt log keeps
   the returned `request-id`, `anthropic-workspace-id`, `usage.service_tier` and `usage.inference_geo`. Error bodies are
   redacted before they are logged or stored.
-- Built in S-10 round 2 (libtool/provider/contract.py, pure, no SDK import): `build_arguments` gives exactly the
-  arguments above, one user turn, and refuses before any call an inexact model id, `max_tokens` outside 1–21,333,
+- Built in S-10 round 2 (libtool/provider/contract.py, pure, no SDK import), changed in round 3 for decision 1 (b):
+  `build_arguments(call, *, json_schema)` gives exactly the arguments above for `create`, one user turn, the schema
+  from the function passed in (the client's `output_schema`) once every check has passed, and refuses before any call
+  an inexact model id, `max_tokens` outside 1–21,333,
   `between_tools` off Sonnet or at effort xhigh or max, more than 20 images, a label, instruction or image that is
   blank or not JPEG, and images over 10,000,000 base64 bytes each or 30,000,000 together (ContractError).
 - SDK client: `max_retries=0`; explicit timeouts (§4.6); the key from `PROVIDER_API_KEY` and the base URL from
@@ -396,6 +404,14 @@ with a per-library export stays possible.
   adapter's own httpx2 transport with `trust_env` and redirects off (S-10 round 3), in place of
   `DefaultAsyncHttpxClient`, which adds the environment's and the OS's proxies; without a CA file, TLS trusts the OS
   store (truststore on macOS and Windows, OpenSSL's compiled-in paths on Linux: httpcore2 2.16.0, `[DOC r21]`).
+- Built in S-10 round 3 (libtool/provider/client.py, the one SDK importer): `build_client(settings)` refuses an
+  `ANTHROPIC_` name in the process environment (the SDK reads os.environ itself) and requires the key, then builds
+  `AsyncAnthropic` with the key and base URL, `max_retries=0`, `httpx2.Timeout(attempt_timeout_s,
+  connect=connect_timeout_s)` and OpenTelemetry's traces and propagation off, over an `httpx2.AsyncClient` with
+  `trust_env` and redirects off on `AsyncHTTPTransport(verify, trust_env=False, proxy, retries=0)` with TCP
+  keep-alive; `ProviderClient.send(arguments, output_format)` returns plain data (status, lower-case headers, the
+  body's JSON, the schema result and the parsed output), an HTTP error as its response, and lets a failure without a
+  response propagate to the classifier.
 
 4.6 Outcomes, retries, deadlines (D-34; Accepted, owner, 2026-11-07, with the classifier table of `[DOC r20]`: a 500
 with `timeout_error` counts as a timeout; a 429 without `retry-after` is PROVIDER_QUOTA_EXHAUSTED only with the
@@ -404,15 +420,23 @@ OUTPUT_INVALID, not retried; 502 and 503 are not retried). Built in S-10 round 1
 connect 10 s†, attempt 450 s† (validated to 60–600 s), backoff 2–4 s, `retry-after` honoured up to 20 s, margin 30 s;
 the call deadline (920 s) and the job deadline (950 s) are derived properties, never set. Built in S-10 round 2, the
 classifier (libtool/provider/classify.py, pure, no SDK import): the table as accepted; a 3xx, or a body that is not
-the API's JSON, is unreachable (`not_api`); an image 400 is matched by the word "image" until round 5's live check
-records the API's message; network kinds `tls`, `proxy`, `dns`, `connect_timeout`, `connect` and `timeout` come from
-the exception chain, a failure to resolve or reach a host being the proxy's when one is configured; anything else in
-the chain is left to the caller as a bug; the envelope (stop reason, refusal category, text-block counts, usage) is
-read before the schema, which is checked only for `end_turn` with one non-blank text block.
+the API's JSON whatever its HTTP status (a firewall's HTML 403 or a proxy's 504 included), is unreachable (`not_api`),
+with one retry, never PROVIDER_AUTH or a timeout (decision 2 (a) of `[DOC r23]`, owner, 2026-11-07), and a body that
+is not JSON is logged by its status and kind only, never its text (decision 2 (a) of `[DOC r24]`, owner, 2026-11-07);
+an image 400 is matched by the word "image" until round 5's live check records the API's message; network kinds
+`tls`, `proxy`, `dns`, `connect_timeout`, `connect` and `timeout` come from the exception chain, a failure to resolve
+or reach a host being the proxy's when one is configured; anything else in the chain is left to the caller as a bug;
+the envelope (stop reason, refusal category, text-block counts, usage) is read before the schema, which is checked
+only for `end_turn` with one non-blank text block. Built in S-10 round 3, the policy (libtool/provider/policy.py,
+`second_attempt_wait`) and the attempt loop (adapter.py): a second attempt only after a transient outcome, after the
+`retry-after` the classifier kept or a 2–4 s jitter (`random.SystemRandom`), and only while the call deadline less
+the time spent and the wait still holds a whole attempt timeout; each attempt under `asyncio.timeout`
+(`attempt_timeout_s`, the wall clock); a cancelled attempt logged and re-raised, never retried; a model without a
+price row refused before any attempt.
 - Outcome per attempt: ok, truncated, refused, schema_invalid, empty, provider_error (kind from the HTTP status and
   `error.type`), timeout, unreachable (DNS, proxy and TLS failures told apart), cancelled.
 - A call is at most two attempts. The second attempt happens only for: timeout, unreachable, 500, 504, 529, a 429 with
-  `retry-after`, schema_invalid, empty. Never retried automatically: 400 (the spend-limit and credit-balance messages
+  `retry-after`, schema_invalid, empty. Never retried automatically, when the API itself answers: 400 (the spend-limit and credit-balance messages
   included), 401, 402, 403, 404, 409, 413, a 429 without `retry-after` (the tier's monthly spend cap), refused,
   truncated (with the cap at about 2 × p99, hitting it usually means a loop), and anything not listed. One classifier
   maps the status, `error.type`, `error.details.error_code` and message prefixes to the §4.12 codes, tested on recorded
@@ -532,6 +556,12 @@ committed client differs.
 - The attempt log (`provider_calls`) records every attempt, failures included: the data V2 never had.
 - One JSON log line per HTTP request and per provider attempt, rotating files in DATA_DIR/logs; `X-Request-ID` on every
   response; error screens show the `ref`.
+- The per-attempt line, built in S-10 round 3 (libtool/provider/adapter.py): logger `libtool.provider`, event
+  "provider attempt", INFO when ok, WARNING otherwise; fields label, attempt, model, returned_model, outcome, code,
+  kind, http_status, error_type, error_code, stop_reason, refusal_category, request_id, workspace_id, service_tier,
+  inference_geo, the four usage counts, cost_micro_usd, duration_ms and retry_after_s, and error_body for a status of
+  300 or more whose body is JSON; a body that is not JSON keeps only its status and kind (decision 2 (a) of
+  `[DOC r24]`); never image bytes, prompt or output text; S-38's formatter redacts every field with the loaded key.
 - Redaction, built in S-38 (libtool/observability/redact.py; the S-38 classes, L1 to L3 included, fixed in code): at
   any depth, a removed name keeps its key with `[redacted]`, a length-only name `[redacted: N characters]` (N items for
   a container; None stays null), bytes `[redacted: N bytes]`, any other object `[object: TypeName]`; in every string an
@@ -616,8 +646,9 @@ committed client differs.
   normalize, crop, timeout}.py; the eval-photo check is the Mac-only script evals/image_check.py, which writes the D-33
   contact sheet to the gitignored eval/local/ and is never run by pytest or CI; the doc lint's own tests in
   tests/unit/test_check_docs.py; the redaction's and the console log's in tests/unit/test_{redact, logs,
-  logging_calls}.py, S-38; the provider settings', the price table's, the request contract's and the classifier's in
-  tests/unit/test_provider_{settings, pricing, contract, classify}.py, S-10); validators and flags; title composition; the outcome classifier on recorded response JSON
+  logging_calls}.py, S-38; the provider settings', the price table's, the request contract's, the classifier's, the
+  retry policy's and the import scans' (one SDK importer, no private SDK module) in tests/unit/test_provider_{settings,
+  pricing, contract, classify, policy, imports}.py, S-10); validators and flags; title composition; the outcome classifier on recorded response JSON
   (end_turn, max_tokens, a refusal with stop_details, a thinking block before the text, a parse failure, empty); retry
   and deadline tables; pricing; scorers; migrations (a V2-shaped fixture upgraded;
   re-run is a no-op; backup created); instance lock; sessions, CSRF, throttling.
@@ -627,7 +658,10 @@ committed client differs.
   (same key → same job; 20 parallel POSTs from an async client → one job); partial results and partial retry; restart
   recovery (restart within 5 s → interrupted; a second instance exits and the database is byte-identical); cancel;
   budget cap; error envelope; no traceback in any 500 body; `/api/health` answers in under 200 ms during an
-  extraction, a 48 MP HEIC upload and a login.
+  extraction, a 48 MP HEIC upload and a login. Built in S-10 round 3: tests/integration/fake_api.py (a fake Messages
+  API on httpx2's `MockTransport`, injected through `build_client(settings, transport=...)`) and
+  test_provider_adapter.py (the wire, the factory's refusals, the retry count per first answer, the wall clock, the
+  proxy from settings against two local proxies on 127.0.0.1, the transport and its CA, the log lines at DEBUG).
 - Browser E2E (stub): Playwright against the built SPA served by FastAPI, `PROVIDER_BASE_URL` pointing to a local fake
   provider that picks a scenario per image. Covers setup, login, logout; upload with HEIC and a corrupt file; extract →
   review → copy → save → done → edit (no duplicate record); the one-call test (click theme and navigation and reload
@@ -732,9 +766,9 @@ it had when written, and later state changes are listed in `[DOC rN]` entries. I
 | D-29 | Accepted (explicit, 2026-10-16; I-02) | Measure before build: no frontend step (S-25 onward) before the S-15 decision; P2 steps independent of the model, and S-24 (D-26), may run while P1 waits on the owner | Building UI parity first | The owner needs an earlier demo (I-16) |
 | D-30 | Accepted (explicit, 2026-10-19; fallbacks 2026-10-23) | Claude (Anthropic) is the only model provider, for metadata and abstract (owner). Server-side model fallbacks are off everywhere (owner, 2026-10-23). Exit path if no setup passes S-15 after S-16, picked by the owner before S-15 (I-06): (a) the abstract labelled a draft to proofread; (b) claude-fable-5-1 for the abstract only, the owner accepting the cost explicitly; (c) metadata only, with manual abstract entry; (d) reopen the provider decision (OpenAI as the alternative) | A cross-provider comparison (owner, 2026-10-19) or a second provider (owner, 2026-10-10); Gemini (owner, 2026-10-10); PP-OCRv5 for the abstract; Surya OCR 2 (owner: never re-propose); server-side fallbacks to another model (owner, 2026-10-23) | No setup passes S-15 after S-16 and the owner picks (d); a retirement notice for a model in use; the plan credit ends (I-40); the owner asks |
 | D-31 | Accepted (explicit, 2026-10-19; grids and rule 2026-10-23) | claude-sonnet-5-5 and claude-opus-5-5 are compared by numbers (owner). The indicative S-04 smoke and S-37 full run on ds@v1 drop only setups clearly worse on every measure; S-15 compares the remaining setups on ds@v2 with frozen prompts, 3 runs each, and picks the winner by §3.4 (its tie-break and split rule). Grids: metadata Sonnet at effort low, medium and high, Opus at low and medium; abstract both at medium and high; adaptive thinking | claude-haiku-5-5 as a candidate (owner, 2026-10-19) | A retirement notice; a drift-canary alert (§3.6); production cost matters (Haiku); a new Sonnet or Opus model id |
-| D-32 | Accepted (explicit, 2026-10-23) | Every call uses the Messages API through the `anthropic` SDK (exact pin) with structured outputs (`messages.parse`, a versioned Pydantic model sent as `output_config.format`) under the request contract of §4.5 (explicit effort, thinking and `max_tokens`; no sampling parameters, prefill, tools, caching or server-side fallbacks; oversized images rejected; key and base URL passed explicitly from `PROVIDER_API_KEY` and `PROVIDER_BASE_URL`) | SDK and account defaults; JSON without a schema or parsed from free text (NC-24); forced tool use or a prefill to obtain JSON; the Message Batches API for evals (an eval-only path, R-22) | A new SDK major version; Anthropic changes structured outputs or the parameters a model accepts; zero data retention granted |
+| D-32 | Accepted (explicit, 2026-10-23) | Every call uses the Messages API through the `anthropic` SDK (exact pin) with structured outputs (a versioned Pydantic model sent as `output_config.format`; through `messages.with_raw_response.create` with the public `transform_schema` and our own validation since decision 1 (b) of `[DOC r24]`, owner, 2026-11-07, in place of `messages.parse`) under the request contract of §4.5 (explicit effort, thinking and `max_tokens`; no sampling parameters, prefill, tools, caching or server-side fallbacks; oversized images rejected; key and base URL passed explicitly from `PROVIDER_API_KEY` and `PROVIDER_BASE_URL`) | SDK and account defaults; JSON without a schema or parsed from free text (NC-24); forced tool use or a prefill to obtain JSON; the Message Batches API for evals (an eval-only path, R-22) | A new SDK major version; Anthropic changes structured outputs or the parameters a model accepts; zero data retention granted |
 | D-33 | Accepted (explicit, 2026-10-31; S-09 round 5) | The backend normalizes and sizes every image per slot within Claude's limits (§4.4), as built in S-09 with the crop on (owner, 2026-10-31): decode by content (HEIC on the server), orient, strip metadata, cut each side only at a verified page edge (texture alone never verifies one; on a cover the board stands in for the paper; a margin of 3%† of the photo), a side left uncut staying uncut for safety and the full photo when no side is verified, resize to a long edge ≤ 2576 px and ≤ 4,784 visual tokens, encode JPEG; every image block sets `oversized_image: "error"` | Provider auto-sizing (Claude's silent downscale); one size for all slots; client-side processing | Anthropic changes the image limits or tiers; S-14 or S-16 measurements favour another size or crop; S-04 or S-37 show that crop area or page size affects Claude's reading: then only the rules for the uncut sides are refined, the verified-edge logic staying (owner, 2026-10-31) |
-| D-34 | Accepted (explicit, 2026-11-07; S-10 Q2) | Retry policy and deadlines §4.6, with the classifier table of `[DOC r20]` (owner, 2026-11-07): SDK retries off; at most two attempts per call, the second only for transient outcomes: timeout, unreachable, 500 `api_error`, 504 or any `timeout_error`, 529, a 429 with `retry-after` ≤ 20 s, schema_invalid and empty; never on quota, auth, image, refusal or truncated, nor on 502, 503 or anything unlisted; a 429 without `retry-after` is PROVIDER_QUOTA_EXHAUSTED only with the spend-cap code or message, otherwise PROVIDER_RATE_LIMITED; the attempt timeout (450 s† until S-04, within 60–600 s) outlasts a call that runs to `max_tokens` at the measured speed, so such a call is a model failure, never a timeout; the call and job deadlines (920 s, 950 s) are derived, never set | SDK default retries; no retries at all | A measured transient failure rate above 2% |
+| D-34 | Accepted (explicit, 2026-11-07; S-10 Q2) | Retry policy and deadlines §4.6, with the classifier table of `[DOC r20]` (owner, 2026-11-07): SDK retries off; at most two attempts per call, the second only for transient outcomes: timeout, unreachable, 500 `api_error`, 504 or any `timeout_error`, 529, a 429 with `retry-after` ≤ 20 s, schema_invalid and empty; never on quota, auth, image, refusal or truncated, nor on 502, 503 or anything unlisted; a 429 without `retry-after` is PROVIDER_QUOTA_EXHAUSTED only with the spend-cap code or message, otherwise PROVIDER_RATE_LIMITED; the attempt timeout (450 s† until S-04, within 60–600 s) outlasts a call that runs to `max_tokens` at the measured speed, so such a call is a model failure, never a timeout; the call and job deadlines (920 s, 950 s) are derived, never set; a body that is not the API's JSON is unreachable whatever its HTTP status (a firewall's HTML 403 or 504 means the network, with one retry), never PROVIDER_AUTH or a timeout (decision 2 (a) of `[DOC r23]`, owner, 2026-11-07) | SDK default retries; no retries at all | A measured transient failure rate above 2% |
 
 What these lock in (watch the signal; details in each HISTORY record):
 
@@ -1033,15 +1067,18 @@ Decided (binding for this step; the §6 outline, §4.5 (D-32), §4.6, §4.12, §
   knows no domain meaning: S-11 passes in the Pydantic model, the images (S-09's JPEGs) and the texts.
 - Client (§4.5): `AsyncAnthropic` with `api_key` from `PROVIDER_API_KEY` and `base_url` from `PROVIDER_BASE_URL`, both
   passed (R-11), `max_retries=0` (NC-05), explicit timeouts and its own `http_client`.
-- Request (§4.5, D-32; MF-19, OD-12, NC-10, PM-15), unit-tested field by field: `messages.with_raw_response.parse`
-  (async, R-32), non-streaming, with the caller's versioned Pydantic model as `output_format`; an exact `model` id
-  (K-56); explicit `max_tokens` (16,000 for both call types during evaluation; thinking counts, K-48, K-49),
+- Request (§4.5, D-32; MF-19, OD-12, NC-10, PM-15), unit-tested field by field: `messages.with_raw_response.create`
+  (async, R-32), non-streaming, with `output_config.format` built from the caller's versioned Pydantic model by the
+  public `anthropic.transform_schema` (decision 1 (b) of `[DOC r24]`, owner, 2026-11-07, correcting
+  `with_raw_response.parse`, which anthropic 2.3.0's GA resource lacks, `[DOC r23]`; no private SDK module); an exact
+  `model` id (K-56); explicit `max_tokens` (16,000 for both call types during evaluation; thinking counts, K-48, K-49),
   `output_config.effort` and `thinking` (`adaptive`; Sonnet's `between_tools` only for the S-04 arm);
   `service_tier: "standard_only"`; `inference_geo: "global"` through `extra_body`; each image a base64 JPEG block after
   its text label with `transformations: {"oversized_image": "error"}`, the instruction after the images; never
   `temperature`, `top_p`, `top_k`, a prefill, `tools`, `tool_choice`, `cache_control`, `fallbacks` or `speed`.
 - Reading (R-24; K-58): the HTTP status and `error.type` first, then the envelope (`stop_reason`, `stop_details`, usage,
-  the returned model) before the schema; `parsed_output` only on `end_turn`; `max_tokens` → truncated (K-53, K-175);
+  the returned model) before the schema; the output validated against the model in our own code (pydantic) only on
+  `end_turn` (decision 1 (b)); `max_tokens` → truncated (K-53, K-175);
   `refusal` → refused with its category; a schema failure → schema_invalid; no text or blank text, a thinking-only
   response included → empty (K-40, K-54, K-174).
 - Outcomes (§4.6, §4.12; K-66, MF-20): one pure classifier maps the status, `error.type`, `error.details.error_code`,
@@ -1051,8 +1088,9 @@ Decided (binding for this step; the §6 outline, §4.5 (D-32), §4.6, §4.12, §
 - Logging (S-38; K-166): one line per attempt from logger `libtool.provider`, its data in named fields: attempt, model
   requested and returned, outcome, code, HTTP status, error type and code, stop reason and refusal category,
   `request-id`, `anthropic-workspace-id`, service tier, inference geo, the four usage counts, cost, duration and
-  `retry-after`; headers only as a mapping through `redact_fields`, an error body parsed through `redact` (text through
-  `redact_text`), the loaded key passed as a known secret; never image bytes, prompt or output text.
+  `retry-after`; headers only as a mapping through `redact_fields`, an error body that is JSON parsed through `redact`,
+  a body that is not JSON logged by its status and kind (`not_api`) only, never its text (decision 2 (a) of
+  `[DOC r24]`, owner, 2026-11-07), the loaded key passed as a known secret; never image bytes, prompt or output text.
 - Environment (Q3, owner, 2026-11-07): every name starting `ANTHROPIC_`, in any case, is refused at load in the
   environment and backend/.env (CONFIG_INVALID), as S-07 refused `ANTHROPIC_API_KEY`: `ANTHROPIC_LOG` bypasses S-38's
   handler, and a name the SDK adds later is covered too; the client's OpenTelemetry option is passed with traces and
@@ -1095,7 +1133,8 @@ Decided (binding for this step; the §6 outline, §4.5 (D-32), §4.6, §4.12, §
   round 1; CI green each round; each round's count reported at its end, never a stop.
 Open for proposal (Q1 to Q6 are decided above, the round-1 kickoff, owner, 2026-11-07):
 - Modules (R-31): provider/{types, contract, classify, policy, pricing, client, adapter}.py, client.py the one SDK
-  importer, the envelope read by validating the raw body as the SDK's `Message` before `parse()`; scripts/live_check.py.
+  importer, the envelope read from the raw JSON body before the schema check (built: `read_envelope`, round 2);
+  scripts/live_check.py.
 Out of scope (home): prompts, schemas, validators, flags, RESULT_ALL_NULL and OUTPUT_SUSPECT (S-11; K-54, K-174,
   K-175); the attempt-log table, stored error bodies, budget, JOB_COST_CEILING and usage (S-22; K-163, K-184, MF-26,
   PM-14); jobs, cancel states and the JOB_ codes (S-21; K-182); the health view, provider check and key-expiry countdown
@@ -1128,7 +1167,8 @@ Acceptance criteria:
 - AC-8 [integration, stub] (round 3) one redacted line per attempt with the Decided fields; at `[logging] level` DEBUG
   every line (the SDK's and httpx2's included) holds no synthetic key, no base64 run and no synthetic text value, and
   keeps the request id.
-- AC-9 [unit] (round 3) the import scan: one module imports `anthropic`; the scan fails on a seeded second importer.
+- AC-9 [unit] (round 3) the import scans: one module imports `anthropic`, and no code reaches a private (`_`-prefixed)
+  SDK module (decision 1 (b) of `[DOC r24]`); each scan fails on what is seeded.
 - AC-10 [integration, live] (round 5) the live check: each model ok with a valid parsed output, request id and
   workspace id returned, cache tokens 0, service tier and inference geo returned, cost computed (Q6: the oversized
   image); the output holds no key; the total cost reported.
@@ -1143,8 +1183,9 @@ Evidence to show: the AC commands with output; the pins re-read; the SDK's sourc
   the live check's lines and total cost; the R-12 count per round.
 Rollback: revert the PR (code, tests, settings.toml's `[provider]` table, pyproject.toml and uv.lock, docs); no data,
   schema or CI change; the untracked backend/.env stays the owner's.
-Stop conditions: the installed SDK lacks `messages.parse`, `with_raw_response`, `max_retries`, `http_client` or
-  `extra_body`, or the request needs a field §4.5 bans; the work needs a dependency beyond the two pins and their
+Stop conditions: the installed SDK lacks `messages.with_raw_response.create`, the public `transform_schema`,
+  `max_retries`, `http_client` or `extra_body`, each checked in the combination the code uses (the lesson of
+  `[DOC r24]`), or the request needs a field §4.5 bans; the work needs a dependency beyond the two pins and their
   transitive packages, a CI workflow change, a V2 import or real data (R-10, R-25, R-26); the SDK's import or use needs
   a warning filter or an implicit encoding under pytest's `filterwarnings = ["error"]` (R-27); a provider call outside
   the live check, or the live check before the owner's Console check (R-19); the key would have to be read, printed or
@@ -1157,29 +1198,32 @@ Touches (expected): round 1: backend/pyproject.toml, uv.lock, settings.toml, .en
   test_provider_{settings, pricing}.py (new); CLAUDE_V3 §4.5 and §4.6 (Q2, Q4), §4.14 (I-42), §4.15; round 2:
   provider/{types, contract, classify}.py, tests/unit/test_provider_{contract, classify}.py, and for decision 2
   libtool/settings.py, settings.toml (a comment) and tests/unit/test_provider_settings.py; round 3: provider/{policy,
-  client, adapter}.py, tests/unit/test_provider_{policy, imports}.py, tests/fakes/ and tests/integration/ (new; the wire
-  and log tests); round 4: tests/integration/ (the fault scenarios), and for I-52 tools/check_docs.py,
+  client, adapter}.py, tests/unit/test_provider_{policy, imports}.py and tests/integration/ (new: the fake on httpx2's
+  MockTransport, the wire and log tests; not tests/fakes/), libtool/settings.py (`refused_names`), and for decision 1
+  (b) of `[DOC r24]` provider/contract.py and tests/unit/test_provider_contract.py; round 4: tests/integration/ (the fault scenarios), and for I-52 tools/check_docs.py,
   backend/tests/unit/test_check_docs.py, CLAUDE_V3_HISTORY_2026Q4.md (new), CLAUDE.md §0 and §5 (the HISTORY files
   named) and the CLAUDE_V3 header; round 5: backend/scripts/ (new: live_check), pyproject.toml (mypy files), CLAUDE.md §7; each round: the CLAUDE.md
   header, CLAUDE_V3.md (STATUS; current truth §4.2, §4.3, §4.5, §4.6, §4.11, §4.12, §4.14, §4.15; D-34's row),
   HISTORY. Must not touch: the §4.2 V2 runtime files, venv/, eval/, data/, backend/.env, .github/,
   .claude/settings.json, libtool/{images, records, auth, domain, extraction}/.
-STATUS · written 2026-11-07 on v3-step-10-provider-adapter · round 2 of 5, In progress
+STATUS · written 2026-11-07 on v3-step-10-provider-adapter · round 3 of 5, In progress
 Merged: —
-Result: rounds 1–2: anthropic 2.3.0 and httpx2 2.16.0 pinned; the `[provider]` settings with the price table, every
-  ANTHROPIC_ name refused and the base URL held to the API or a local fake; the request contract and the classifier.
+Result: rounds 1–3: anthropic 2.3.0 and httpx2 2.16.0 pinned; the `[provider]` settings and prices; the request
+  contract and the classifier; the retry policy, the client (public SDK names only) and the adapter with its log line
 Evidence: - [static] AC-1 (round 1): the 7-day pins, `uv lock --check`, the SDK's source in `[DOC r21]` · [unit] round 1:
-  AC-2 61, AC-6 23, ten faults seeded · round 2: AC-3 29 (test_provider_contract.py), AC-4 76
-  (test_provider_classify.py), the host rule 35 (test_provider_settings.py); fourteen faults seeded, each failing 1 to
-  72 tests · [static] AC-11 clean, doc lint PASS; R-12 975 (round 1), 1,249 (round 2) · `pytest` → 725 passed
-Not verified: CI on round 2 (the owner reports it); the image-400 rule against the API's own message (round 5); the
-  client, adapter, fault scenarios and live check (rounds 3–5)
-Deviations from spec: the S-10 settings tests in their own file (R-31), the helper's `[provider]` table, the stop
-  condition reworded for it (round 1); round 2 adds decision 2's host rule to settings.py and its tests
+  AC-2 61, AC-6 23, ten faults seeded · round 2: AC-3 29, AC-4 76, the host rule 35, fourteen faults seeded · round 3:
+  AC-3 30, AC-5 14, AC-9 4 · [integration, stub] round 3: AC-3's wire part, AC-8, the attempt loop: 31 tests ·
+  [static] AC-11 clean, doc lint PASS, `uv lock --check`; R-12 975, 1,249, 1,433 · `pytest` → 775 passed
+Not verified: CI on round 3 (the owner reports it); the image-400 message, the fault scenarios and the live check
+  (rounds 4–5); no seeded faults in round 3
+Deviations from spec: round 1: the settings tests in their own file, the helper's `[provider]` table, the stop condition
+  reworded; round 2: the host rule; round 3: the fake in tests/integration/, `refused_names`, decision 1 (b) (`[DOC r24]`)
 Scope proof: `git status --short` → the Touches and the three docs; the V2 runtime, venv/, eval/, data/, .github/,
   backend/.env, pyproject.toml, uv.lock and libtool/{images, records, auth, domain, extraction}/ untouched
-Current-truth updates: §4.2, §4.3, §4.5, §4.6, §4.10, §4.11, §4.12, §4.14, §4.15     Rules/decisions: D-34 Accepted     Follow-ups: closed I-42 · opened I-51, I-52
+Current-truth updates: §4.2, §4.3, §4.5, §4.6, §4.10, §4.11, §4.12, §4.14, §4.15; D-32 and D-34's rows     Rules/decisions: D-34 Accepted     Follow-ups: closed I-42 · opened I-51, I-52
 Later evidence (r22, 2026-11-07): CI green on backend-linux and backend-windows for round 1's commit on the Draft PR
+  (owner, 2026-11-07)
+Later evidence (r23, 2026-11-07): CI green on backend-linux and backend-windows for round 2's commit on the Draft PR
   (owner, 2026-11-07)
 
 ## Appendix A — Templates

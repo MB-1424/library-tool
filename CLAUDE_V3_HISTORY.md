@@ -4550,3 +4550,155 @@ requests only after `httpx2.alias_httpx()`, which works for the whole process an
 - Size at the end: CLAUDE_V3.md 139,724 bytes and 1,237 lines, over the 135 KB limit and the 125 KB budget inside
   the step, which only warns (CLAUDE.md §5 item 12); CLAUDE.md 19,977 bytes and 123 lines; this file
   4,552 lines (I-52, round 4).
+
+## [DOC r23] 2026-11-07 — S-10 build, round 3 of 5: owner decisions 1–2; the policy, client and adapter; stopped at R-06
+
+- Kickoff (CLAUDE.md §5 items 0, 9 and 12): branch v3-step-10-provider-adapter at 44bfd9e (round 2's commit, pushed),
+  equal to its origin branch, clean, docs at r22; `git fetch`: `origin/v3` still f93d075, so no merged step to record
+  and nothing to archive; S-10 stays In progress. No new step begins, so item 12 only reports sizes: CLAUDE_V3.md
+  139,724 bytes at r22, over the 135 KB limit and the 125 KB budget (allowed inside the step); CLAUDE.md 19,977 bytes;
+  this file 4,552 lines.
+- Later evidence for round 2: CI green on backend-linux and backend-windows for the round-2 commit on the Draft PR
+  (owner, 2026-11-07), appended to the STATUS.
+- Owner decisions on the round-2 report (owner, 2026-11-07), in substance:
+  - Decision 1 (a): round 2's 1,249 counted lines accepted.
+  - Decision 2 (a): a body that is not the API's JSON is classified as unreachable whatever its HTTP status (a
+    firewall's HTML 403 or 504 means the network, with one retry), never PROVIDER_AUTH or a timeout; the D-34 row and
+    §4.6 now say so explicitly. Round 2's classifier already did so (`not_api`); round 3 adds the tests on the wire.
+- Stopped at R-06 (the docs and the pinned SDK disagree), so no workaround was chosen:
+  - The finding: S-10's Decided list (Request) and §4.5 call `messages.with_raw_response.parse`. In anthropic 2.3.0 the
+    GA `AsyncMessagesWithRawResponse` wraps only `create` and `count_tokens` (resources/messages/messages.py:3222-3235);
+    only the beta resource wraps `parse` (resources/beta/messages/messages.py:4210, as
+    `async_to_raw_response_wrapper(messages.parse)`). Round 1's AC-1 check (`[DOC r21]`) found `with_raw_response`
+    (messages.py:1658) and the async `parse` (2785) one by one, not the pair: that check was mine and incomplete. mypy
+    reports `"AsyncMessagesWithRawResponse" has no attribute "parse"`, and every test that sends fails on that alone.
+  - The options (the owner decides; the round-3 report): (a) the SDK's own `async_to_raw_response_wrapper`
+    (anthropic/_response.py:802) around the GA `messages.parse`, as the SDK builds its beta wrapper: about 3 lines in
+    client.py, the wire and every test unchanged, at the cost of a private SDK module, held by the exact pin (R-26)
+    and these tests; (b) public names only: `messages.with_raw_response.create` with `output_config.format` from the
+    public `anthropic.transform_schema`, and the one text block validated against the caller's model as `parse` does:
+    contract.py, its tests, client.py and §4.5 change, about 60 lines; (c) the beta resource (beta types; not
+    recommended); (d) a dedicated SDK upgrade step first (R-26), if a release wraps the GA `parse`. Recommended: (a).
+- Built in round 3, uncommitted (S-10 STATUS):
+  - libtool/provider/policy.py (37 lines): `MAX_ATTEMPTS` 2 and `second_attempt_wait(classification, *, attempt,
+    elapsed_s, provider, rng)`: None after the second attempt or for a final outcome; otherwise the `retry-after` the
+    classifier kept (at most 20 s) or a uniform 2–4 s jitter, and only while the call deadline less the elapsed time
+    and the wait still holds a whole attempt timeout.
+  - libtool/provider/client.py (142 lines), the one module that imports `anthropic`: `build_client(settings, *,
+    transport=None, environ=None)` refuses an ANTHROPIC_ name in the process environment and requires the key, then
+    builds `AsyncAnthropic` with the key and base URL, `max_retries=0`, `httpx2.Timeout(450, connect=10)` and
+    OpenTelemetry's traces and propagation off, over an `httpx2.AsyncClient` with `trust_env` and redirects off and a
+    transport from settings alone (`AsyncHTTPTransport(verify, trust_env=False, proxy, retries=0, socket_options)`:
+    the CA file's SSLContext or the OS store, the proxy from PROVIDER_PROXY_URL, TCP keep-alive 60/60/5 where the OS
+    has it); `ProviderClient.send(arguments)` gives a plain `Reply` (status, lower-case headers, body JSON, schema
+    result, parsed output), an `APIStatusError` as its response, and lets a failure without a response propagate to
+    the classifier; the schema check (`parse()` on the raw response) runs only when `wants_schema_check`.
+  - libtool/provider/adapter.py (192 lines): `Adapter(settings, client, *, rng, sleep).call(request, *, label)` gives
+    `CallResult(outcome, code, parsed, attempts)` with its cost; a model without a price row is refused before any
+    attempt; each attempt runs under `asyncio.timeout(attempt_timeout_s)`, the wall clock; a cancelled attempt is
+    logged and re-raised; a failure the classifier does not know propagates as a bug. One line per attempt, logger
+    `libtool.provider`, event "provider attempt", INFO when ok and WARNING otherwise, with the fields label, attempt,
+    model, returned_model, outcome, code, kind, http_status, error_type, error_code, stop_reason, refusal_category,
+    request_id, workspace_id, service_tier, inference_geo, the four usage counts, cost_micro_usd, duration_ms and
+    retry_after_s, and error_body (the parsed JSON) for a status of 300 or more; S-38's formatter redacts every field
+    with the loaded key as a known secret. The production jitter comes from `random.SystemRandom`.
+  - libtool/settings.py: `refused_names(names, source)`, Q3's rule in one place, used by `load_settings` and by the
+    factory, since the SDK reads os.environ itself.
+  - Tests (synthetic; R-10): tests/unit/test_provider_policy.py 14 (AC-5), tests/unit/test_provider_imports.py 2 (AC-9:
+    an ast scan of libtool/, evals/, scripts/ and tests/ for every import form, `importlib.import_module` and
+    `__import__` included; a synthetic tree with five seeded importers and three look-alikes),
+    tests/integration/fake_api.py (the fake on httpx2's MockTransport) and tests/integration/test_provider_adapter.py
+    29 (AC-3's wire part, the factory's refusals, the retry count per outcome, `retry-after`, decision 2 on 200, 401,
+    403, 500 and 504 pages, two failures, the wall clock, the proxy from settings against two proxies on 127.0.0.1
+    with HTTPS_PROXY and ALL_PROXY set to the other, the transport and the synthetic CA, AC-8 at DEBUG).
+  - Results: pytest 744 passed and 26 failed, each with the AttributeError above; with the missing wrapper emulated by
+    a pytest plugin in the session scratchpad (option (a)'s construction; no repository file changed), 770 passed;
+    ruff and format clean; mypy one error (client.py:58, that attribute); `uv lock --check` with backend/.tools/uv
+    0.13.5 passed. Under the emulation: two requests for 529, 500, a 504 `timeout_error`, a 429 with `retry-after` 3 s
+    (the wait 3.0 s), schema-invalid, empty, a connect error and an HTML 403, each then ok; one request for 401, the
+    spend-limit 400, a 429 without `retry-after`, 502, max_tokens and a refusal; 529 then 500 → two requests and
+    PROVIDER_SERVER_ERROR; two pages that are not the API's → two requests and PROVIDER_UNREACHABLE (`not_api`). The
+    deadlines: attempt 450 s, connect 10 s, call 920 s, job 950 s; a second attempt after 450 s plus a 20 s wait
+    still fits (920 − 470 = 450), after 450.5 s it does not; a 0.2 s wall clock ended two hung attempts as
+    PROVIDER_TIMEOUT.
+  - Deviations: the fake is tests/integration/fake_api.py, not tests/fakes/ (the two test folders are separate import
+    roots under pytest and mypy), with the synthetic CA copied from test_provider_settings.py; `refused_names` in
+    libtool/settings.py, a step file outside round 3's Touches list. No seeded faults this round; current truth for
+    the round-3 modules (§4.2, §4.3, §4.5, §4.11, §4.14) waits for the round's end.
+  - R-12 (reported, never a stop): code 388, tests 560, docs 125; round 3 so far 1,073 lines, in full and counted
+    alike (no V2 port); the plan said about 1,200.
+- Corrected in place (not Done; CLAUDE.md §5 item 7): the S-10 STATUS (round 3 of 5, stopped), with round 2's CI as
+  Later evidence.
+- Current-truth updates (item 10): §4.6 and D-34's row (decision 2).
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §4.6; §5 D-34; §9 S-10 (STATUS). This file: this entry.
+- Dismissed: none.
+- Size at the end: CLAUDE_V3.md 140,393 bytes and 1,241 lines, over the 135 KB limit and the 125 KB budget inside the
+  step, which only warns (CLAUDE.md §5 item 12); CLAUDE.md 19,977 bytes and 123 lines; this file 4,637 lines (I-52,
+  round 4).
+
+## [DOC r24] 2026-11-07 — S-10 build, round 3 of 5 resumed: owner decisions 1 (b) and 2 (a); public SDK names only
+
+- Kickoff (CLAUDE.md §5 items 0, 9 and 12): branch v3-step-10-provider-adapter at 44bfd9e (round 2's commit, pushed),
+  equal to its origin branch; round 3's work uncommitted as `[DOC r23]` left it (mypy one error, 26 tests failing on
+  the missing raw `parse`); docs at r23; `git fetch`: `origin/v3` still f93d075, so no merged step to record and nothing
+  to archive; S-10 stays In progress. No new step begins, so item 12 only reports sizes: CLAUDE_V3.md 140,393 bytes at
+  r23, over the 135 KB limit and the 125 KB budget (allowed inside the step); CLAUDE.md 19,977 bytes; this file 4,637
+  lines.
+- Owner decisions on the round-3 report (owner, 2026-11-07), in substance:
+  - Decision 1 (b), public API only: the client calls `messages.with_raw_response.create`, with `output_config.format`
+    built from the public `anthropic.transform_schema`, and validates the parsed body against the schema in our own
+    code (pydantic), whose failure feeds the existing schema_invalid outcome. No private SDK module (nothing from
+    `anthropic._response` or any other `_`-prefixed module), with a test that fails if one is imported. contract.py,
+    its tests, client.py and §4.5 are updated, and the spec's `with_raw_response.parse` wording is corrected in place,
+    with the reason.
+  - Decision 2 (a): a non-JSON error body logs its status and kind (`not_api`) only, never its text; §4.6 and the spec
+    say so.
+  - Lesson, from the round-1 SDK check gap (`[DOC r21]` checked `with_raw_response` and `parse` separately, and the
+    pair the code needed did not exist, `[DOC r23]`): SDK capabilities the spec relies on are checked in the
+    combination the code uses. S-10's stop conditions now say so.
+- Round 3 finished (S-10 STATUS "round 3 of 5, In progress", no longer stopped):
+  - Decision 1 (b) as built: contract.py's `build_arguments(call, *, json_schema)` gives `create`'s arguments, with
+    `output_config` holding the effort and `format: {"type": "json_schema", "schema": json_schema(model)}` and no
+    `output_format`; the schema function runs only once every check has passed, so contract.py stays SDK-free (R-24,
+    AC-9) and its tests pass a synthetic function. client.py imports only `APIStatusError`, `AsyncAnthropic` and
+    `transform_schema`; `output_schema(model)` is `anthropic.transform_schema(model)`; `send(arguments,
+    output_format)` calls `messages.with_raw_response.create`, reads the body's JSON and, only when
+    `wants_schema_check` allows it, validates the one text block with `output_format.model_validate_json`: a
+    ValidationError, text that is not JSON included, gives schema_invalid (transient, one retry). adapter.py passes
+    `output_schema` to the contract and the model to the client. `inference_geo` stays in `extra_body`, as the Decided
+    list says, though `create` takes it as a parameter (a proposal in the round-3 report).
+  - Decision 2 (a) as built: the adapter logs `error_body` only for a status of 300 or more whose body was JSON (the
+    client's `body` is None otherwise); a test at DEBUG: a firewall's HTML 403 gives a line with http_status 403, kind
+    `not_api` and code PROVIDER_UNREACHABLE, no `error_body`, and the page's text in no line, the SDK's and httpx2's
+    included.
+  - Tests: tests/unit/test_provider_contract.py 30 (one new: the schema comes from the function given, only after the
+    checks); tests/unit/test_provider_imports.py 4 (new: no private SDK use in the tree, and a seeded tree where six
+    private uses (from-import, a private module path, a private name, a dynamic import, attribute access on the package
+    and on an alias) are found and three public ones (a dunder, the SDK's types, a relative `_response` and the stdlib's
+    `_thread`) are not); tests/integration/test_provider_adapter.py 31 (new: an output that is not JSON, then ok;
+    decision 2's log line). `[DOC r23]`'s scratch emulation is deleted and served no evidence here.
+  - Results on the final code, no emulation: ruff check "All checks passed!", ruff format "63 files already
+    formatted", mypy "Success: no issues found in 63 source files"; pytest 775 passed; `uv lock --check`
+    (backend/.tools/uv 0.13.5) passed; doc lint PASS. By first answer: two requests for 529, 500, a 504
+    `timeout_error`, a 429 with `retry-after` 3 s (the wait 3.0 s), schema-invalid, text that is not JSON, empty, a
+    connect error and an HTML 403, each then ok; one request for 401, the spend-limit 400, a 429 without `retry-after`,
+    502, max_tokens and a refusal; 529 then 500 → two requests, PROVIDER_SERVER_ERROR; two pages that are not the
+    API's → two requests, PROVIDER_UNREACHABLE (`not_api`). Deadlines: connect 10 s, attempt 450 s, `retry-after` up to
+    20 s, backoff 2–4 s, call 920 s, job 950 s.
+  - R-12 (reported, never a stop): code 435, tests 712, docs 286; round 3 in full 1,433 lines, counted alike (no V2
+    port), against the plan's about 1,200.
+- Corrected in place (not Done; CLAUDE.md §5 item 7): §4.5's call (decision 1 (b)); the S-10 spec's Request, Reading,
+  Logging (decision 2 (a)), Open for proposal (the envelope), AC-9 (the private-module scan), Stop conditions (the
+  lesson) and Touches (round 3: tests/integration/ in place of tests/fakes/, settings.py, contract.py and its tests);
+  the STATUS. `[DOC r23]`'s clause in D-34's row and §4.6 now cites "decision 2 (a) of `[DOC r23]`", since "decision 2
+  (a)" also names r22's host rule and this entry's logging rule.
+- D-32 (Accepted, unchanged in substance): its parenthetical `messages.parse` replaced by decision 1 (b)'s call
+  (`messages.with_raw_response.create`, the public `transform_schema`, our own validation), recording the owner's
+  decision where the row named the old call (flagged in the round-3 report).
+- Current-truth updates (item 10): §4.2, §4.3, §4.5, §4.6, §4.11, §4.14; D-32's and D-34's rows.
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §4.2; §4.3; §4.5; §4.6; §4.11; §4.14; §5 D-32, D-34; §9 S-10
+  (corrected; STATUS). This file: this entry. State changes: none (S-10 In progress; D-32 and D-34 Accepted).
+- Dismissed: none.
+- Size at the end: CLAUDE_V3.md 145,246 bytes and 1,281 lines, over the 135 KB limit and the 125 KB budget inside the
+  step, which only warns (CLAUDE.md §5 item 12); CLAUDE.md 19,977 bytes and 123 lines; this file 4,704 lines (I-52,
+  round 4).

@@ -1,0 +1,194 @@
+"""The adapter (S-10; CLAUDE_V3.md 4.5, 4.6): one call to Claude as at most two attempts within the deadlines (D-34),
+each attempt classified, costed and logged once, without secrets or content.
+
+Before any attempt a model without a price row is refused and the request goes through the contract. Each attempt runs
+under a wall clock of `attempt_timeout_s`, also httpx2's read wait; its outcome comes from the classifier, and the
+policy says whether a second attempt follows and after what wait. A cancelled attempt is logged and its cancellation
+re-raised; a failure the classifier does not know is a bug and propagates. The log line (logger `libtool.provider`,
+S-38's formatter) holds named fields only: never the request's images or texts, the output or the key; an error body
+that is JSON is logged as parsed, a body that is not JSON only by its status and kind (`not_api`), never its text
+(decision 2 (a) of CLAUDE_V3_HISTORY.md [DOC r24]), and the formatter's redaction applies to every field.
+"""
+
+import asyncio
+import logging
+import random
+import time
+from collections.abc import Awaitable, Callable, Mapping
+from dataclasses import dataclass
+
+import pydantic
+
+from libtool.provider.classify import CANCELLED, classify_failure, classify_response, read_envelope
+from libtool.provider.client import ProviderClient, Reply, output_schema
+from libtool.provider.contract import build_arguments
+from libtool.provider.policy import MAX_ATTEMPTS, second_attempt_wait
+from libtool.provider.pricing import PricingError, cost_micro_usd
+from libtool.provider.types import CallRequest, Classification, Code, Outcome, Usage
+from libtool.settings import Settings
+
+logger = logging.getLogger("libtool.provider")
+
+
+@dataclass(frozen=True)
+class Attempt:
+    """One attempt as the attempt log will keep it (S-22): its outcome and what the response said about itself."""
+
+    number: int
+    classification: Classification
+    duration_s: float
+    request_id: str | None = None
+    workspace_id: str | None = None
+    returned_model: str | None = None
+    usage: Usage | None = None
+    cost_micro_usd: int | None = None
+
+
+@dataclass(frozen=True)
+class CallResult:
+    """A call's end: the last attempt's outcome and code, the parsed output only when it is ok, and every attempt."""
+
+    outcome: Outcome
+    code: Code | None
+    parsed: pydantic.BaseModel | None
+    attempts: tuple[Attempt, ...]
+
+    @property
+    def cost_micro_usd(self) -> int:
+        return sum(attempt.cost_micro_usd or 0 for attempt in self.attempts)
+
+
+class Adapter:
+    """Calls Claude through one provider client; S-11 builds the requests, S-21 and S-22 own jobs and storage."""
+
+    def __init__(
+        self,
+        settings: Settings,
+        client: ProviderClient,
+        *,
+        rng: random.Random | None = None,
+        sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+    ) -> None:
+        self._provider = settings.provider
+        self._proxy = settings.provider_proxy_url is not None
+        self._client = client
+        self._rng = rng if rng is not None else random.SystemRandom()
+        self._sleep = sleep
+
+    async def call(self, request: CallRequest, *, label: str) -> CallResult:
+        """One call; `label` names it in the log (such as "metadata" or "abstract page 0"), never its content."""
+        if request.model not in self._provider.prices.models:
+            raise PricingError(f"the price table has no row for {request.model}")
+        arguments = build_arguments(request, json_schema=output_schema)
+        started = time.monotonic()
+        attempts: list[Attempt] = []
+        parsed: pydantic.BaseModel | None = None
+        for number in range(1, MAX_ATTEMPTS + 1):
+            attempt, parsed = await self._attempt(arguments, request, number, label)
+            attempts.append(attempt)
+            wait = second_attempt_wait(
+                attempt.classification,
+                attempt=number,
+                elapsed_s=time.monotonic() - started,
+                provider=self._provider,
+                rng=self._rng,
+            )
+            if wait is None:
+                break
+            await self._sleep(wait)
+        last = attempts[-1].classification
+        return CallResult(last.outcome, last.code, parsed if last.outcome is Outcome.OK else None, tuple(attempts))
+
+    async def _attempt(
+        self, arguments: Mapping[str, object], request: CallRequest, number: int, label: str
+    ) -> tuple[Attempt, pydantic.BaseModel | None]:
+        model, began = request.model, time.monotonic()
+        try:
+            async with asyncio.timeout(self._provider.attempt_timeout_s):
+                reply = await self._client.send(arguments, request.output_format)
+        except asyncio.CancelledError:
+            self._log(label, model, Attempt(number, CANCELLED, time.monotonic() - began), None)
+            raise
+        except Exception as error:  # a failure without a response: the classifier names it, or it is a bug
+            classification = classify_failure(error, proxy_configured=self._proxy)
+            if classification is None:
+                raise
+            attempt = Attempt(number, classification, time.monotonic() - began)
+            self._log(label, model, attempt, None)
+            return attempt, None
+        attempt = self._answered(reply, model, number, time.monotonic() - began)
+        # `body` is None when the answer was not JSON: then the line keeps only its status and kind (decision 2 (a)).
+        self._log(label, model, attempt, reply.body if reply.status >= 300 else None)
+        return attempt, reply.parsed if attempt.classification.outcome is Outcome.OK else None
+
+    def _answered(self, reply: Reply, model: str, number: int, duration_s: float) -> Attempt:
+        classification = classify_response(
+            reply.status,
+            reply.headers,
+            reply.body,
+            schema_valid=reply.schema_valid,
+            retry_after_max_s=self._provider.retry_after_max_s,
+        )
+        envelope = read_envelope(reply.body) if 200 <= reply.status < 300 else None
+        usage = envelope.usage if envelope is not None else None
+        return Attempt(
+            number,
+            classification,
+            duration_s,
+            request_id=reply.headers.get("request-id"),
+            workspace_id=reply.headers.get("anthropic-workspace-id"),
+            returned_model=envelope.model if envelope is not None else None,
+            usage=usage,
+            cost_micro_usd=self._cost(model, usage),
+        )
+
+    def _cost(self, model: str, usage: Usage | None) -> int | None:
+        if usage is None:
+            return None
+        try:
+            return cost_micro_usd(
+                self._provider.prices,
+                model,
+                input_tokens=usage.input_tokens,
+                output_tokens=usage.output_tokens,
+                cache_creation_input_tokens=usage.cache_creation_input_tokens or 0,
+                cache_read_input_tokens=usage.cache_read_input_tokens or 0,
+                # The request asks for global (D-32); a response without the field is priced as what was asked.
+                inference_geo=usage.inference_geo or "global",
+            )
+        except PricingError:  # a geography the table cannot price: logged as no cost, never as zero
+            return None
+
+    def _log(self, label: str, model: str, attempt: Attempt, error_body: object) -> None:
+        c, usage = attempt.classification, attempt.usage
+        fields: dict[str, object] = {
+            "label": label,
+            "attempt": attempt.number,
+            "model": model,
+            "returned_model": attempt.returned_model,
+            "outcome": c.outcome.value,
+            "code": c.code.value if c.code is not None else None,
+            "kind": c.kind,
+            "http_status": c.http_status,
+            "error_type": c.error_type,
+            "error_code": c.error_code,
+            "stop_reason": c.stop_reason,
+            "refusal_category": c.refusal_category,
+            "request_id": attempt.request_id,
+            "workspace_id": attempt.workspace_id,
+            "service_tier": usage.service_tier if usage is not None else None,
+            "inference_geo": usage.inference_geo if usage is not None else None,
+            "input_tokens": usage.input_tokens if usage is not None else None,
+            "output_tokens": usage.output_tokens if usage is not None else None,
+            "cache_creation_input_tokens": usage.cache_creation_input_tokens if usage is not None else None,
+            "cache_read_input_tokens": usage.cache_read_input_tokens if usage is not None else None,
+            "cost_micro_usd": attempt.cost_micro_usd,
+            "duration_ms": round(attempt.duration_s * 1000),
+            "retry_after_s": c.retry_after_s,
+        }
+        if error_body is not None:
+            fields["error_body"] = error_body
+        if c.outcome is Outcome.OK:
+            logger.info("provider attempt", extra=fields)
+        else:
+            logger.warning("provider attempt", extra=fields)
