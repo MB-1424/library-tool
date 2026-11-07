@@ -4702,3 +4702,15 @@ requests only after `httpx2.alias_httpx()`, which works for the whole process an
 - Size at the end: CLAUDE_V3.md 145,246 bytes and 1,281 lines, over the 135 KB limit and the 125 KB budget inside the
   step, which only warns (CLAUDE.md §5 item 12); CLAUDE.md 19,977 bytes and 123 lines; this file 4,704 lines (I-52,
   round 4).
+
+## [I-52 CLOSED] 2026-11-07 — HISTORY continues in CLAUDE_V3_HISTORY_2026Q4.md
+
+Row at closing:
+| I-52 | debt | M | CLAUDE_V3_HISTORY.md reaches its about 5,000 lines around S-10's end (4,475 at the end of r21, about 135 more a round); its rule continues in a file per quarter, which the doc lint (items 1, 2, 4, 5 and 6 read only CLAUDE_V3_HISTORY.md) does not read | S-10 round 4 (decision 3 (a), owner, 2026-11-07): CLAUDE_V3_HISTORY_2026Q4.md started per HISTORY's own rule, and the doc lint reads both files, with its tests (AC-12) | S-10 |
+
+Answer (S-10 round 4, `[DOC r25]`): this is the last entry of this file, which ends here at 4,716 lines, near its
+about 5,000; from `[DOC r25]` on, HISTORY continues in CLAUDE_V3_HISTORY_2026Q4.md, by this file's header rule (a
+new file per quarter), as decision 3 (a) of `[DOC r22]` set it for S-10 round 4. The doc lint reads this file and
+every `CLAUDE_V3_HISTORY_<year>Q<n>.md` after it, oldest first, in items 1, 2, 4, 5, 6 and 7 (tools/check_docs.py;
+its tests, backend/tests/unit/test_check_docs_history.py, failed first on the round-3 lint); an ID defined in either
+file counts, and each file only grows from its base. Nothing above this entry is changed.

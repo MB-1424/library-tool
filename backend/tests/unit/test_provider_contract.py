@@ -71,7 +71,8 @@ BANNED = {
     "speed",
     "stream",
     "output_format",
-}  # `output_format` is `parse`'s argument, which `create` does not take; `inference_geo` goes only inside extra_body
+    "extra_body",
+}  # `output_format` is `parse`'s argument, which `create` does not take; nothing goes through `extra_body`
 
 
 def _image_block(jpeg: bytes) -> dict[str, object]:
@@ -100,14 +101,14 @@ def test_one_image_field_by_field() -> None:
         "output_config",
         "thinking",
         "service_tier",
-        "extra_body",
+        "inference_geo",
     }
     assert arguments["model"] == "claude-sonnet-5-5"
     assert arguments["max_tokens"] == 16_000
     assert arguments["output_config"] == _output_config("medium")
     assert arguments["thinking"] == {"type": "adaptive"}
     assert arguments["service_tier"] == "standard_only"
-    assert arguments["extra_body"] == {"inference_geo": "global"}
+    assert arguments["inference_geo"] == "global"  # `create`'s own parameter (decision 3 (b) of [DOC r25])
     assert arguments["messages"] == [
         {
             "role": "user",

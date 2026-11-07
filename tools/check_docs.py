@@ -4,9 +4,10 @@
 The seven checks are specified in the S-02 spec ("Doc lint"; archived in CLAUDE_V3_HISTORY.md as [S-02 RECORD]), with
 item 6 as amended in S-36, item 7's warning line raised to 125 KB in S-07 (owner, 2026-10-29), in S-08 item 5's
 bootstrap skip removed (an unreadable base fails, I-45) and item 4 tightened to no Done spec in §9 (owner, 2026-10-30),
-in S-09 item 4 extended to the STATUS of each [S-xx RECORD] added since the base (I-47), and in S-38 item 7's size
+in S-09 item 4 extended to the STATUS of each [S-xx RECORD] added since the base (I-47), in S-38 item 7's size
 limits made warnings inside a step and failures at a kickoff, on the text it keeps from the base (owner, 2026-11-06;
-CLAUDE.md §5 item 12); the item numbers in the output match that list.
+CLAUDE.md §5 item 12), and in S-10 HISTORY read as CLAUDE_V3_HISTORY.md and its continuations, a file per quarter, by
+items 1, 2, 4, 5, 6 and 7 (I-52); the item numbers in the output match that list.
 Standard library only, any python3 >= 3.9. The docs are read from the current directory.
 
 Usage:
@@ -24,10 +25,14 @@ import subprocess
 import sys
 from collections import Counter
 from pathlib import Path
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Dict, Iterable, List, Optional, Set, Tuple
 
 RULES, PLAN, HISTORY = DOCS = ("CLAUDE.md", "CLAUDE_V3.md", "CLAUDE_V3_HISTORY.md")
 KB = 1000  # the spec defines KB as 1,000 bytes
+# CLAUDE_V3_HISTORY.md's header rule continues HISTORY in a file per quarter once it passes about 5,000 lines (I-52):
+# CLAUDE_V3_HISTORY_2026Q4.md, then CLAUDE_V3_HISTORY_2027Q1.md and on. Every such file is HISTORY, read oldest first
+# after CLAUDE_V3_HISTORY.md; any other file is not.
+CONTINUATION_RE = re.compile(r"^CLAUDE_V3_HISTORY_[0-9]{4}Q[1-4]\.md$")
 
 # An ID is [RDSI]- plus digits, not glued to a preceding letter, digit or hyphen (so OD-20 or VC-01 are not D-20 or
 # C-01) and not followed by a digit.
@@ -118,6 +123,21 @@ def cells(line: str) -> List[str]:
     return [part.strip() for part in parts[1:-1]]
 
 
+def continuations(names: Iterable[str]) -> List[str]:
+    """The continuation files among `names`, oldest first (the names sort by year, then quarter)."""
+    return sorted(name for name in names if CONTINUATION_RE.match(name))
+
+
+def history_docs(texts: Dict[str, str]) -> List[str]:
+    """HISTORY's files in `texts`: CLAUDE_V3_HISTORY.md, then its continuations, oldest first."""
+    return [HISTORY] + continuations(texts)
+
+
+def all_docs(texts: Dict[str, str]) -> List[str]:
+    """The three docs, then HISTORY's continuations."""
+    return list(DOCS) + continuations(texts)
+
+
 class Definitions:
     """Where each ID is defined, which definitions are tombstones, and the register rows themselves."""
 
@@ -137,7 +157,7 @@ class Definitions:
 
 
 def parse_definitions(texts: Dict[str, str]) -> Definitions:
-    """Apply the definition rules of item 2 to the three docs."""
+    """Apply the definition rules of item 2 to the three docs and HISTORY's continuations."""
     defs = Definitions()
     for number, line in outside_code(texts[RULES].splitlines()):
         match = re.match(r"^- (R-[0-9]+) (.*)$", line)
@@ -156,11 +176,12 @@ def parse_definitions(texts: Dict[str, str]) -> Definitions:
                 registry[doc_id] = (number, row)
                 if kind == "I":
                     defs.open_issues.add(doc_id)
-    for number, line in outside_code(texts[HISTORY].splitlines()):
-        match = CLOSED_RE.match(line)
-        if match:
-            defs.add(match.group(1), f"{HISTORY}:{number} (closed)", "")
-            defs.closed.add(match.group(1))
+    for doc in history_docs(texts):
+        for number, line in outside_code(texts[doc].splitlines()):
+            match = CLOSED_RE.match(line)
+            if match:
+                defs.add(match.group(1), f"{doc}:{number} (closed)", "")
+                defs.closed.add(match.group(1))
     return defs
 
 
@@ -195,14 +216,15 @@ def kept_size(base: str, text: str) -> Tuple[int, int]:
 def check_revision(texts: Dict[str, str], report: Report) -> None:
     """Item 1: both headers carry the same revision, equal to the newest [DOC rN] entry; the END line is last."""
     rules_rev, plan_rev = revision(texts[RULES]), revision(texts[PLAN])
-    entries = [int(m.group(1)) for line in texts[HISTORY].splitlines() for m in [DOC_ENTRY_RE.match(line)] if m]
+    entries = [int(m.group(1)) for doc in history_docs(texts) for line in texts[doc].splitlines()
+               for m in [DOC_ENTRY_RE.match(line)] if m]
     if rules_rev is None or plan_rev is None:
         report.fail(1, "a header has no line starting 'Doc set revision: rN'")
     elif rules_rev != plan_rev:
         report.fail(1, f"header revisions differ: {RULES} r{rules_rev}, {PLAN} r{plan_rev}")
     elif not entries or plan_rev != max(entries):
         report.fail(1, f"header revision r{plan_rev} is not the newest [DOC rN] entry "
-                       f"({'r' + str(max(entries)) if entries else 'none'}) in {HISTORY}")
+                       f"({'r' + str(max(entries)) if entries else 'none'}) in {', '.join(history_docs(texts))}")
     non_empty = [line for line in texts[PLAN].splitlines() if line.strip()]
     if not non_empty or non_empty[-1] != "END OF CLAUDE_V3.md":
         report.fail(1, f"the last non-empty line of {PLAN} is not exactly 'END OF CLAUDE_V3.md'")
@@ -212,17 +234,17 @@ def check_ids(texts: Dict[str, str], defs: Definitions, report: Report) -> None:
     """Item 2: one definition per ID, no dangling citation, and the records and outlines each register row needs."""
     for doc_id, places in sorted(defs.places.items()):
         if doc_id in defs.closed and doc_id in defs.open_issues:
-            report.fail(2, f"{doc_id} is both a §7 row and closed in {HISTORY}: {', '.join(places)}")
+            report.fail(2, f"{doc_id} is both a §7 row and closed in HISTORY: {', '.join(places)}")
         elif len(places) > 1:
             report.fail(2, f"{doc_id} is defined {len(places)} times: {', '.join(places)}")
-    for doc in DOCS:
+    for doc in all_docs(texts):
         seen: Set[str] = set()
         for number, line in enumerate(texts[doc].splitlines(), 1):
             for doc_id in ID_RE.findall(line):
                 if doc_id not in defs.places and doc_id not in seen:
                     seen.add(doc_id)
                     report.fail(2, f"{doc_id} is cited but not defined (first at {doc}:{number})")
-    history_lines = [line for _, line in outside_code(texts[HISTORY].splitlines())]
+    history_lines = [line for doc in history_docs(texts) for _, line in outside_code(texts[doc].splitlines())]
     d_records = {m.group(1) for line in history_lines for m in [D_RECORD_RE.match(line)] if m}
     s_records = {m.group(1) for line in history_lines for m in [S_RECORD_RE.match(line)] if m}
     plan = sections(texts[PLAN].splitlines())
@@ -230,7 +252,7 @@ def check_ids(texts: Dict[str, str], defs: Definitions, report: Report) -> None:
     outlines = {m.group(1) for _, line in plan.get("§6", []) for m in [re.match(r"^- (S-[0-9]+):", line)] if m}
     for doc_id in defs.decisions:
         if doc_id not in defs.tombstones and doc_id not in d_records:
-            report.fail(2, f"{doc_id} has no '## [{doc_id}]' record in {HISTORY}")
+            report.fail(2, f"{doc_id} has no '## [{doc_id}]' record in HISTORY")
     for doc_id, (number, row) in defs.steps.items():
         if doc_id in defs.tombstones or len(row) < 6:
             continue
@@ -336,6 +358,14 @@ def record_status_blocks(history: str) -> Dict[str, Optional[List[str]]]:
     return {doc_id: status_block(lines) for doc_id, lines in records.items()}
 
 
+def history_records(texts: Dict[str, str]) -> Dict[str, Optional[List[str]]]:
+    """`record_status_blocks` over each of HISTORY's files: a record never runs on into the next file."""
+    records: Dict[str, Optional[List[str]]] = {}
+    for doc in history_docs(texts):
+        records.update(record_status_blocks(texts[doc]))
+    return records
+
+
 def check_status_block(label: str, block: Optional[List[str]], report: Report) -> None:
     """A STATUS of a Done step: a filled Merged line, a Not verified line and at most 15 counted lines."""
     if block is None:
@@ -378,14 +408,15 @@ def check_status(texts: Dict[str, str], defs: Definitions, report: Report,
     for doc_id in done:
         check_status_block(doc_id, status_block(specs[doc_id]), report)
     if base_texts is not None:
-        at_base = record_status_blocks(base_texts[HISTORY])
-        for doc_id, block in record_status_blocks(texts[HISTORY]).items():
+        at_base = history_records(base_texts)
+        for doc_id, block in history_records(texts).items():
             if doc_id not in at_base:
                 check_status_block(f"[{doc_id} RECORD]", block, report)
 
 
 def load_base(args: argparse.Namespace, report: Report) -> Optional[Dict[str, str]]:
-    """The three base docs for item 5, or None after failing item 5 when the base ref or any base doc is unreadable.
+    """The base docs for item 5 (the three and HISTORY's continuations there), or None after failing item 5 when the
+    base ref or any base doc is unreadable. A continuation missing at the base is new since then, never unreadable.
 
     Every base on the v3 line holds the doc set (S-02 on), so a doc that cannot be read means a wrong base or a broken
     checkout, such as a blobless clone that cannot fetch the blob (I-45); it fails, never counts as absent (S-08).
@@ -397,7 +428,8 @@ def load_base(args: argparse.Namespace, report: Report) -> Optional[Dict[str, st
         if missing:
             report.fail(5, f"cannot read the base: {', '.join(missing)} missing in {folder}; {hint}")
             return None
-        return {doc: (folder / doc).read_text(encoding="utf-8") for doc in DOCS}
+        names = list(DOCS) + continuations(path.name for path in folder.iterdir())
+        return {doc: (folder / doc).read_text(encoding="utf-8") for doc in names}
     ref = args.base
     try:
         if ref is None:
@@ -407,9 +439,13 @@ def load_base(args: argparse.Namespace, report: Report) -> Optional[Dict[str, st
                           capture_output=True).returncode != 0:
             report.fail(5, f"cannot read the base ref {ref}: it does not resolve to a commit; {hint}")
             return None
+        listed = subprocess.run(["git", "ls-tree", "--name-only", ref, "."], capture_output=True)
+        if listed.returncode != 0:
+            report.fail(5, f"cannot list the base at {ref}; {hint}")
+            return None
         base: Dict[str, str] = {}
         unreadable: List[str] = []
-        for doc in DOCS:
+        for doc in list(DOCS) + continuations(listed.stdout.decode("utf-8").splitlines()):
             shown = subprocess.run(["git", "show", f"{ref}:./{doc}"], capture_output=True)
             if shown.returncode == 0:
                 base[doc] = shown.stdout.decode("utf-8")
@@ -427,20 +463,25 @@ def load_base(args: argparse.Namespace, report: Report) -> Optional[Dict[str, st
 
 def check_base(texts: Dict[str, str], defs: Definitions, base_texts: Optional[Dict[str, str]],
                report: Report) -> None:
-    """Item 5: HISTORY only grows, no defined ID disappears, and any doc change raises the revision."""
+    """Item 5: each of HISTORY's files only grows from its base (a continuation new since the base grows from nothing,
+    one at the base never goes), no defined ID disappears, and any doc change raises the revision."""
     if base_texts is None:
         return
     if revision(base_texts[RULES]) is None:
         report.fail(5, f"the base {RULES} has no line starting 'Doc set revision: rN'")
         return
-    old, new = base_texts[HISTORY].encode("utf-8"), texts[HISTORY].encode("utf-8")
-    if not new.startswith(old):
-        first = next((n for n, (a, b) in enumerate(zip(base_texts[HISTORY].splitlines(), texts[HISTORY].splitlines()), 1)
-                      if a != b), min(len(base_texts[HISTORY].splitlines()), len(texts[HISTORY].splitlines())) + 1)
-        report.fail(5, f"{HISTORY} is not append-only: the base is not a prefix (first difference at line {first})")
+    for doc in history_docs(base_texts):
+        if doc not in texts:
+            report.fail(5, f"{doc} is at the base but missing: HISTORY's files only grow")
+            continue
+        old, new = base_texts[doc].encode("utf-8"), texts[doc].encode("utf-8")
+        if not new.startswith(old):
+            first = next((n for n, (a, b) in enumerate(zip(base_texts[doc].splitlines(), texts[doc].splitlines()), 1)
+                          if a != b), min(len(base_texts[doc].splitlines()), len(texts[doc].splitlines())) + 1)
+            report.fail(5, f"{doc} is not append-only: the base is not a prefix (first difference at line {first})")
     for doc_id in sorted(set(parse_definitions(base_texts).places) - set(defs.places)):
         report.fail(5, f"{doc_id} is defined at the base but no longer defined")
-    if any(base_texts[doc] != texts[doc] for doc in DOCS):
+    if any(base_texts.get(doc) != texts.get(doc) for doc in set(all_docs(base_texts)) | set(all_docs(texts))):
         old_rev, new_rev = revision(base_texts[PLAN]) or 0, revision(texts[PLAN]) or 0
         if new_rev <= old_rev:
             report.fail(5, f"the docs changed but the revision did not go up (base r{old_rev}, now r{new_rev})")
@@ -467,12 +508,17 @@ def documentation_domains(history: str) -> Tuple[Set[str], List[str], List[str]]
 
 def check_patterns(texts: Dict[str, str], report: Report) -> None:
     """Item 6: secrets, pod or tunnel hosts and non-loopback IP:port fail; unknown URL hosts warn."""
-    listed, searched, with_line = documentation_domains(texts[HISTORY])
+    listed: Set[str] = set()
+    searched: List[str] = []
+    with_line: List[str] = []
+    for doc in history_docs(texts):
+        hosts, entries, lined = documentation_domains(texts[doc])
+        listed, searched, with_line = listed | hosts, searched + entries, with_line + lined
     allowed = listed | ALWAYS_ALLOWED_HOSTS
     if not with_line:
-        report.warn(6, f"no 'Documentation domains' line found in any [DOC rN] entry of {HISTORY} "
-                       f"(searched: {', '.join(searched) or 'none'})")
-    for doc in DOCS:
+        report.warn(6, f"no 'Documentation domains' line found in any [DOC rN] entry of "
+                       f"{', '.join(history_docs(texts))} (searched: {', '.join(searched) or 'none'})")
+    for doc in all_docs(texts):
         for number, line in enumerate(texts[doc].splitlines(), 1):
             where = f"{doc}:{number}"
             for label, pattern in FORBIDDEN:
@@ -530,7 +576,7 @@ def check_budgets(texts: Dict[str, str], report: Report, base_texts: Optional[Di
     if 125 * KB < plan_bytes <= 135 * KB:
         report.warn(7, f"{PLAN} is {plan_bytes:,} bytes (over the 125 KB budget: compact at the next kickoff, "
                        f"CLAUDE.md §5 item 12)")
-    for doc in (PLAN, HISTORY):
+    for doc in [PLAN] + history_docs(texts):
         for number, line in outside_code(texts[doc].splitlines()):
             if not line.lstrip().startswith("|") and len(line) > 220:
                 report.fail(7, f"{doc}:{number} has {len(line)} characters (maximum 220 outside tables and code)")
@@ -549,7 +595,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     if missing:
         print(f"FAIL [item 1] missing in {Path.cwd()}: {', '.join(missing)}")
         return 1
-    texts = {doc: Path(doc).read_text(encoding="utf-8") for doc in DOCS}
+    names = list(DOCS) + continuations(path.name for path in Path().iterdir())
+    texts = {doc: Path(doc).read_text(encoding="utf-8") for doc in names}
     defs = parse_definitions(texts)
     # Read once: item 4 compares the records with the base's, and item 5 compares the whole docs.
     base_texts = load_base(args, report)

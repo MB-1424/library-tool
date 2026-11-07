@@ -1,13 +1,25 @@
-"""A fake of the Messages API on httpx2's MockTransport (S-10; CLAUDE_V3.md 4.14): it answers a script of synthetic
-responses or failures and keeps every request it receives, so a test reads the wire and counts the attempts. No
-network; no SDK import (R-24)."""
+"""A fake of the Messages API on httpx2's MockTransport and one adapter call through it (S-10; CLAUDE_V3.md 4.14): it
+answers a script of synthetic responses or failures and keeps every request it receives, so a test reads the wire and
+counts the attempts. The wire tests and the fault scenarios share the synthetic request, settings and call below. No
+network; no SDK import (R-24); synthetic key, image and texts (R-10, R-11)."""
 
+import asyncio
+import io
 import json
+import random
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 import httpx2
+from PIL import Image
+from pydantic import BaseModel
+
+from libtool.provider.adapter import Adapter, CallResult
+from libtool.provider.client import build_client
+from libtool.provider.types import CallRequest, ImagePart
+from libtool.settings import Settings, load_settings
 
 Scripted = httpx2.Response | BaseException | Callable[[httpx2.Request], Awaitable[httpx2.Response]]
 USAGE = {
@@ -35,29 +47,53 @@ lZMbmWjXsSXwpRu4cuqQkObEEUju0luEPFA/VA==
 """
 
 
-def message(text: str = OUTPUT, *, stop: str = "end_turn") -> dict[str, Any]:
+def message(
+    text: str = OUTPUT,
+    *,
+    stop: str = "end_turn",
+    content: list[dict[str, Any]] | None = None,
+    stop_details: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """A message body: one text block, or the `content` given (a thinking block, say)."""
     return {
         "type": "message",
         "id": "msg_synthetic",
         "role": "assistant",
         "model": "claude-sonnet-5-5",
-        "content": [{"type": "text", "text": text}],
+        "content": content if content is not None else [{"type": "text", "text": text}],
         "stop_reason": stop,
         "stop_sequence": None,
-        "stop_details": None,
+        "stop_details": stop_details,
         "usage": USAGE,
     }
 
 
-def ok(text: str = OUTPUT, *, stop: str = "end_turn", request_id: str = "req_synthetic_1") -> httpx2.Response:
+def ok(
+    text: str = OUTPUT,
+    *,
+    stop: str = "end_turn",
+    request_id: str = "req_synthetic_1",
+    content: list[dict[str, Any]] | None = None,
+    stop_details: dict[str, Any] | None = None,
+) -> httpx2.Response:
     headers = {"request-id": request_id, "anthropic-workspace-id": "wrkspc_synthetic"}
-    return httpx2.Response(200, json=message(text, stop=stop), headers=headers)
+    body = message(text, stop=stop, content=content, stop_details=stop_details)
+    return httpx2.Response(200, json=body, headers=headers)
 
 
 def error(
-    status: int, error_type: str, text: str = "synthetic", *, headers: dict[str, str] | None = None
+    status: int,
+    error_type: str,
+    text: str = "synthetic",
+    *,
+    headers: dict[str, str] | None = None,
+    error_code: str | None = None,
 ) -> httpx2.Response:
-    body = {"type": "error", "error": {"type": error_type, "message": text}, "request_id": "req_synthetic_0"}
+    """The API's own error shape; `error_code` goes in `error.details`, as the spend-cap 429 carries it."""
+    inner: dict[str, Any] = {"type": error_type, "message": text}
+    if error_code is not None:
+        inner["details"] = {"error_code": error_code}
+    body = {"type": "error", "error": inner, "request_id": "req_synthetic_0"}
     return httpx2.Response(status, json=body, headers={"request-id": "req_synthetic_0", **(headers or {})})
 
 
@@ -83,3 +119,75 @@ class FakeAPI:
     def body(self, index: int = 0) -> dict[str, Any]:
         loaded: dict[str, Any] = json.loads(self.requests[index].content)
         return loaded
+
+
+# --- one call through the fake ----------------------------------------------------------------------------------------
+
+BACKEND = Path(__file__).resolve().parents[2]
+KEY = "-".join(["sk", "ant", "test", "y" * 24])  # synthetic, built at runtime (MF-47)
+INSTRUCTION = "Return the synthetic word printed on the image."
+LABEL = "Image 1: the title page"
+
+
+class SyntheticOutput(BaseModel):
+    word: str | None
+
+
+def _jpeg() -> bytes:
+    buffer = io.BytesIO()
+    Image.effect_noise((96, 96), 64).convert("RGB").save(buffer, format="JPEG", quality=90)
+    return buffer.getvalue()
+
+
+REQUEST = CallRequest(
+    model="claude-sonnet-5-5",
+    max_tokens=16_000,
+    effort="medium",
+    thinking="adaptive",
+    images=(ImagePart(LABEL, _jpeg()),),
+    instruction=INSTRUCTION,
+    output_format=SyntheticOutput,
+)
+
+
+class Sleeps(list[float]):
+    """The policy's waits, recorded instead of slept."""
+
+    async def __call__(self, seconds: float) -> None:
+        self.append(seconds)
+
+
+class Clock:
+    """A monotonic clock the test moves on, so an attempt can take 900 s without anyone waiting."""
+
+    def __init__(self) -> None:
+        self.now = 0.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+def seeded_rng() -> random.Random:
+    return random.Random(7)  # noqa: S311 - a seeded jitter, so a run repeats; nothing secret
+
+
+def provider_settings(**environ: str) -> Settings:
+    return load_settings(BACKEND / "settings.toml", None, {"PROVIDER_API_KEY": KEY, **environ})
+
+
+def run_call(
+    script: list[Scripted], settings: Settings | None = None, *, clock: Clock | None = None
+) -> tuple[CallResult, FakeAPI, Sleeps]:
+    """One adapter call with REQUEST on a fake that answers `script`: the result, the fake and the waits."""
+    used = settings if settings is not None else provider_settings()
+    fake, sleeps = FakeAPI(script), Sleeps()
+
+    async def run() -> CallResult:
+        client = build_client(used, transport=fake.transport(), environ={})
+        adapter = Adapter(used, client, rng=seeded_rng(), sleep=sleeps, clock=clock)
+        try:
+            return await adapter.call(REQUEST, label="metadata")
+        finally:
+            await client.close()
+
+    return asyncio.run(run()), fake, sleeps

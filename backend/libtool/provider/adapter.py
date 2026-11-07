@@ -5,9 +5,9 @@ Before any attempt a model without a price row is refused and the request goes t
 under a wall clock of `attempt_timeout_s`, also httpx2's read wait; its outcome comes from the classifier, and the
 policy says whether a second attempt follows and after what wait. A cancelled attempt is logged and its cancellation
 re-raised; a failure the classifier does not know is a bug and propagates. The log line (logger `libtool.provider`,
-S-38's formatter) holds named fields only: never the request's images or texts, the output or the key; an error body
-that is JSON is logged as parsed, a body that is not JSON only by its status and kind (`not_api`), never its text
-(decision 2 (a) of CLAUDE_V3_HISTORY.md [DOC r24]), and the formatter's redaction applies to every field.
+S-38's formatter) holds named fields only: never the request's images or texts, the output or the key; the API's own
+error body is logged as parsed, and any other body, JSON or not, only by its status and kind (`not_api`), never its
+content (decision 4 (b) of CLAUDE_V3_HISTORY_2026Q4.md [DOC r25]); the formatter's redaction applies to every field.
 """
 
 import asyncio
@@ -68,19 +68,23 @@ class Adapter:
         *,
         rng: random.Random | None = None,
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+        clock: Callable[[], float] | None = None,
     ) -> None:
+        # `clock` measures the time spent for the policy and the attempt log; a test moves it on to reach the call
+        # deadline without waiting. Each attempt's wall clock is asyncio's own and is never replaced.
         self._provider = settings.provider
         self._proxy = settings.provider_proxy_url is not None
         self._client = client
         self._rng = rng if rng is not None else random.SystemRandom()
         self._sleep = sleep
+        self._clock = clock if clock is not None else time.monotonic
 
     async def call(self, request: CallRequest, *, label: str) -> CallResult:
         """One call; `label` names it in the log (such as "metadata" or "abstract page 0"), never its content."""
         if request.model not in self._provider.prices.models:
             raise PricingError(f"the price table has no row for {request.model}")
         arguments = build_arguments(request, json_schema=output_schema)
-        started = time.monotonic()
+        started = self._clock()
         attempts: list[Attempt] = []
         parsed: pydantic.BaseModel | None = None
         for number in range(1, MAX_ATTEMPTS + 1):
@@ -89,7 +93,7 @@ class Adapter:
             wait = second_attempt_wait(
                 attempt.classification,
                 attempt=number,
-                elapsed_s=time.monotonic() - started,
+                elapsed_s=self._clock() - started,
                 provider=self._provider,
                 rng=self._rng,
             )
@@ -102,23 +106,25 @@ class Adapter:
     async def _attempt(
         self, arguments: Mapping[str, object], request: CallRequest, number: int, label: str
     ) -> tuple[Attempt, pydantic.BaseModel | None]:
-        model, began = request.model, time.monotonic()
+        model, began = request.model, self._clock()
         try:
             async with asyncio.timeout(self._provider.attempt_timeout_s):
                 reply = await self._client.send(arguments, request.output_format)
         except asyncio.CancelledError:
-            self._log(label, model, Attempt(number, CANCELLED, time.monotonic() - began), None)
+            self._log(label, model, Attempt(number, CANCELLED, self._clock() - began), None)
             raise
         except Exception as error:  # a failure without a response: the classifier names it, or it is a bug
             classification = classify_failure(error, proxy_configured=self._proxy)
             if classification is None:
                 raise
-            attempt = Attempt(number, classification, time.monotonic() - began)
+            attempt = Attempt(number, classification, self._clock() - began)
             self._log(label, model, attempt, None)
             return attempt, None
-        attempt = self._answered(reply, model, number, time.monotonic() - began)
-        # `body` is None when the answer was not JSON: then the line keeps only its status and kind (decision 2 (a)).
-        self._log(label, model, attempt, reply.body if reply.status >= 300 else None)
+        attempt = self._answered(reply, model, number, self._clock() - began)
+        # Only the API's own error body is logged: any other body, JSON or not (kind `not_api`), keeps just its status
+        # and kind, since a proxy's or firewall's page can name an account (decision 4 (b) of [DOC r25]; I-50).
+        own_error = reply.status >= 300 and attempt.classification.kind != "not_api"
+        self._log(label, model, attempt, reply.body if own_error else None)
         return attempt, reply.parsed if attempt.classification.outcome is Outcome.OK else None
 
     def _answered(self, reply: Reply, model: str, number: int, duration_s: float) -> Attempt:

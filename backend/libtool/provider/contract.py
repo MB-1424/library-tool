@@ -6,9 +6,10 @@ Pure and SDK-free (R-24): the output model's JSON schema comes from the function
 and goes out as `output_config.format`; the client sends the arguments unchanged. Every image is a base64 JPEG block
 after its text label, with `transformations: {"oversized_image": "error"}`, and the instruction comes after the
 images (4.4). Never sent: `temperature`, `top_p`, `top_k`, a prefill, `system`, `tools`, `tool_choice`,
-`cache_control`, `fallbacks`, `stop_sequences`, `metadata`, `speed` or the SDK's `parse` argument `output_format`.
-`inference_geo` goes through `extra_body`, as the S-10 spec decided it while the call was `parse`, which takes no such
-argument (CLAUDE_V3_HISTORY.md [DOC r20]). A request the contract refuses is a bug in the caller and is never sent.
+`cache_control`, `fallbacks`, `stop_sequences`, `metadata`, `speed`, the SDK's `parse` argument `output_format` or
+`extra_body`: `inference_geo` is `create`'s own typed parameter (decision 3 (b) of CLAUDE_V3_HISTORY_2026Q4.md
+[DOC r25]), so nothing goes around the SDK's signature. A request the contract refuses is a bug in the caller and is
+never sent.
 """
 
 import base64
@@ -68,7 +69,7 @@ def build_arguments(
         "output_config": {"effort": call.effort, "format": output_format},
         "thinking": {"type": call.thinking},
         "service_tier": SERVICE_TIER,
-        "extra_body": {"inference_geo": INFERENCE_GEO},
+        "inference_geo": INFERENCE_GEO,
     }
 
 
