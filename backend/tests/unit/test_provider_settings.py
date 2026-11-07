@@ -40,8 +40,11 @@ def test_committed_provider_table_loads() -> None:
 
 
 BASE_URL = 'base_url = "https://api.anthropic.com"'
-NOT_THE_API = "provider.base_url: Value error, must be https, or http on 127.0.0.1"
-NOT_AN_ORIGIN = "provider.base_url: Value error, must be an origin only"
+NOT_THE_API = (
+    "provider.base_url: Value error, must be https://api.anthropic.com, or http on 127.0.0.1 (a local fake provider)"
+)
+NOT_AN_ORIGIN = "provider.base_url: Value error, must be an origin only: no credentials, path, query or fragment"
+NOT_A_URL = "provider.base_url: Value error, must be a URL"
 BACKOFF = "provider: Value error, needs backoff_min_s <= backoff_max_s <= retry_after_max_s"
 
 
@@ -183,6 +186,93 @@ def test_base_url_override_comes_from_the_environment_or_env_file(tmp_path: Path
     )
     with pytest.raises(SettingsError, match=re.escape("provider.base_url: Value error, must be https")):
         _load(tmp_path, environ={"PROVIDER_BASE_URL": "http://localhost:8123"})
+
+
+# Decision 2 (a) (owner, 2026-11-07): the key goes only to https://api.anthropic.com or to a fake provider over http on
+# 127.0.0.1; every other host, look-alikes included, every userinfo part and every other port or scheme is refused.
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://api.anthropic.com",
+        "https://api.anthropic.com/",
+        "https://API.Anthropic.COM",
+        "https://api.anthropic.com:443",
+        "http://127.0.0.1",
+        "http://127.0.0.1:8123",
+        "http://127.0.0.1:8123/",
+    ],
+)
+def test_base_url_accepts_the_api_and_a_local_fake_provider(tmp_path: Path, url: str) -> None:
+    assert _load(tmp_path, environ={"PROVIDER_BASE_URL": url}).provider.base_url == url
+
+
+@pytest.mark.parametrize(
+    ("url", "expected"),
+    [
+        ("https://api.anthropic.com.example.test", NOT_THE_API),
+        ("https://api-anthropic.com", NOT_THE_API),
+        ("https://api.anthropic.co", NOT_THE_API),
+        ("https://apianthropic.com", NOT_THE_API),
+        ("https://api.anthrop1c.com", NOT_THE_API),
+        ("https://\u0430pi.anthropic.com", NOT_THE_API),
+        ("https://anthropic.com", NOT_THE_API),
+        ("https://console.anthropic.com", NOT_THE_API),
+        ("https://api.anthropic.com.", NOT_THE_API),
+        ("https://someone@api.anthropic.com", NOT_AN_ORIGIN),
+        ("https://:secret@api.anthropic.com", NOT_AN_ORIGIN),
+        ("http://someone@127.0.0.1:8123", NOT_AN_ORIGIN),
+        ("https://api.anthropic.com@example.test", NOT_THE_API),
+        ("https://api.anthropic.com\\@example.test", NOT_THE_API),
+        ("https://api.anthropic.com:8443", NOT_THE_API),
+        ("https://api.anthropic.com:80", NOT_THE_API),
+        ("https://api.anthropic.com:99999", NOT_A_URL),
+        ("http://api.anthropic.com", NOT_THE_API),
+        ("ftp://api.anthropic.com", NOT_THE_API),
+        ("wss://api.anthropic.com", NOT_THE_API),
+        ("https://127.0.0.1:8123", NOT_THE_API),
+        ("http://localhost:8123", NOT_THE_API),
+        ("http://127.0.0.2", NOT_THE_API),
+        ("http://[::1]:8123", NOT_THE_API),
+        ("file:///etc/hosts", NOT_THE_API),
+        (" https://api.anthropic.com", NOT_A_URL),
+        ("https://api.anthropic.com\t", NOT_A_URL),
+        ("https://api.anthropic.com\u0000", NOT_A_URL),
+    ],
+    ids=[
+        "the API host as a subdomain",
+        "a hyphen for the dot",
+        "another top-level domain",
+        "no dot",
+        "a digit for a letter",
+        "a Cyrillic letter",
+        "the parent domain",
+        "another Anthropic host",
+        "a trailing dot",
+        "a user name",
+        "a password",
+        "a user name on the fake provider",
+        "the API host as the user name",
+        "a backslash before the at sign",
+        "another https port",
+        "port 80",
+        "a port out of range",
+        "http to the API",
+        "ftp",
+        "a web socket",
+        "https to the loopback",
+        "localhost",
+        "another loopback address",
+        "IPv6 loopback",
+        "a file",
+        "a leading space",
+        "a trailing tab",
+        "a NUL character",
+    ],
+)
+def test_base_url_refuses_every_other_origin(tmp_path: Path, url: str, expected: str) -> None:
+    with pytest.raises(SettingsError) as caught:
+        _load(tmp_path, environ={"PROVIDER_BASE_URL": url})
+    assert caught.value.problems == [expected]
 
 
 def test_proxy_url_comes_from_the_environment_and_never_shows(tmp_path: Path) -> None:

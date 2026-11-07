@@ -49,7 +49,8 @@ level = "INFO"
 # only from the environment or backend/.env as PROVIDER_API_KEY, PROVIDER_PROXY_URL and PROVIDER_CA_FILE (R-11).
 # Nothing about the network is discovered from the environment or the OS (Q4, owner, 2026-11-07).
 [provider]
-# The Messages API's origin. PROVIDER_BASE_URL overrides it: https, or http on 127.0.0.1 only (a local fake provider).
+# The Messages API's origin. PROVIDER_BASE_URL overrides it, for https://api.anthropic.com or http on 127.0.0.1 only
+# (a local fake provider); any other host, scheme or port is refused at startup (decision 2 (a), owner, 2026-11-07).
 base_url = "https://api.anthropic.com"
 # Seconds (D-34). The attempt timeout is the plan's starting point (†) until S-04 measures the output speed, and stays
 # within 60-600 s, the limit for a request that is not streamed. The call deadline (two attempts and the longest wait

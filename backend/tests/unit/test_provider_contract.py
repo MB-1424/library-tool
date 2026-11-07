@@ -1,0 +1,213 @@
+"""The request contract (S-10 AC-3, unit part): the SDK's arguments field by field as CLAUDE_V3.md 4.5 states them, for
+each call shape, every banned field absent, and every malformed request refused before any call (D-32). Synthetic
+images and texts only (R-10)."""
+
+import base64
+import io
+from dataclasses import replace
+from typing import Any
+
+import pytest
+from PIL import Image
+from pydantic import BaseModel
+
+from libtool.provider.contract import ContractError, build_arguments
+from libtool.provider.types import CallRequest, ImagePart
+
+
+class SyntheticOutput(BaseModel):
+    word: str | None
+
+
+def _jpeg(width: int = 56, height: int = 28) -> bytes:
+    buffer = io.BytesIO()
+    Image.new("RGB", (width, height), (240, 240, 240)).save(buffer, format="JPEG", quality=90)
+    return buffer.getvalue()
+
+
+JPEG_A, JPEG_B = _jpeg(), _jpeg(28, 56)
+ONE = CallRequest(
+    model="claude-sonnet-5-5",
+    max_tokens=16_000,
+    effort="medium",
+    thinking="adaptive",
+    images=(ImagePart("Image 1: the title page", JPEG_A),),
+    instruction="Return the synthetic word.",
+    output_format=SyntheticOutput,
+)
+TWO = replace(
+    ONE,
+    model="claude-opus-5-5",
+    effort="low",
+    images=(ImagePart("Image 1: the title page", JPEG_A), ImagePart("Image 2: the cover", JPEG_B)),
+)
+BETWEEN_TOOLS = replace(ONE, thinking="between_tools", effort="high")
+BANNED = {
+    "temperature",
+    "top_p",
+    "top_k",
+    "system",
+    "tools",
+    "tool_choice",
+    "cache_control",
+    "fallbacks",
+    "stop_sequences",
+    "metadata",
+    "speed",
+    "stream",
+}  # `inference_geo` goes only inside extra_body (`parse` has no such argument); the field-by-field test pins the keys
+
+
+def _image_block(jpeg: bytes) -> dict[str, object]:
+    return {
+        "type": "image",
+        "source": {"type": "base64", "media_type": "image/jpeg", "data": base64.b64encode(jpeg).decode("ascii")},
+        "transformations": {"oversized_image": "error"},
+    }
+
+
+def _keys(value: object) -> set[str]:
+    """Every key at any depth of the arguments."""
+    if isinstance(value, dict):
+        return set(value) | {key for item in value.values() for key in _keys(item)}
+    if isinstance(value, list):
+        return {key for item in value for key in _keys(item)}
+    return set()
+
+
+def test_one_image_field_by_field() -> None:
+    arguments = build_arguments(ONE)
+    assert set(arguments) == {
+        "model",
+        "max_tokens",
+        "messages",
+        "output_format",
+        "output_config",
+        "thinking",
+        "service_tier",
+        "extra_body",
+    }
+    assert arguments["model"] == "claude-sonnet-5-5"
+    assert arguments["max_tokens"] == 16_000
+    assert arguments["output_format"] is SyntheticOutput
+    assert arguments["output_config"] == {"effort": "medium"}
+    assert arguments["thinking"] == {"type": "adaptive"}
+    assert arguments["service_tier"] == "standard_only"
+    assert arguments["extra_body"] == {"inference_geo": "global"}
+    assert arguments["messages"] == [
+        {
+            "role": "user",
+            "content": [
+                {"type": "text", "text": "Image 1: the title page"},
+                _image_block(JPEG_A),
+                {"type": "text", "text": "Return the synthetic word."},
+            ],
+        }
+    ]
+
+
+def test_two_images_each_after_its_label_and_the_instruction_last() -> None:
+    arguments = build_arguments(TWO)
+    assert (arguments["model"], arguments["output_config"]) == ("claude-opus-5-5", {"effort": "low"})
+    assert arguments["messages"] == [
+        {
+            "role": "user",
+            "content": [
+                {"type": "text", "text": "Image 1: the title page"},
+                _image_block(JPEG_A),
+                {"type": "text", "text": "Image 2: the cover"},
+                _image_block(JPEG_B),
+                {"type": "text", "text": "Return the synthetic word."},
+            ],
+        }
+    ]
+
+
+def test_sonnets_between_tools_thinking() -> None:
+    arguments = build_arguments(BETWEEN_TOOLS)
+    assert arguments["thinking"] == {"type": "between_tools"}
+    assert arguments["output_config"] == {"effort": "high"}
+
+
+@pytest.mark.parametrize("call", [ONE, TWO, BETWEEN_TOOLS], ids=["one image", "two images", "between_tools"])
+def test_no_banned_field_and_no_prefill_in_any_shape(call: CallRequest) -> None:
+    arguments = build_arguments(call)
+    assert _keys(arguments) & BANNED == set()
+    messages = arguments["messages"]
+    assert isinstance(messages, list)
+    assert [message["role"] for message in messages] == ["user"]  # one user turn: no assistant prefill
+
+
+def test_the_image_data_is_the_jpeg_exactly() -> None:
+    messages = build_arguments(ONE)["messages"]
+    assert isinstance(messages, list)
+    image = messages[0]["content"][1]
+    assert base64.b64decode(image["source"]["data"]) == JPEG_A
+
+
+def _fields(**changes: Any) -> CallRequest:
+    return replace(ONE, **changes)
+
+
+@pytest.mark.parametrize(
+    ("call", "expected"),
+    [
+        (_fields(model="claude sonnet"), "the model must be an exact model id"),
+        (_fields(model="Claude-Sonnet-5-5"), "the model must be an exact model id"),
+        (_fields(model=""), "the model must be an exact model id"),
+        (_fields(max_tokens=0), "max_tokens must be a whole number from 1 to 21333"),
+        (_fields(max_tokens=21_334), "max_tokens must be a whole number from 1 to 21333"),
+        (_fields(max_tokens=True), "max_tokens must be a whole number"),
+        (_fields(max_tokens=16_000.0), "max_tokens must be a whole number"),
+        (_fields(effort="minimal"), "the effort must be one of"),
+        (_fields(thinking="disabled"), "the thinking mode must be adaptive or between_tools"),
+        (_fields(thinking="enabled"), "the thinking mode must be adaptive or between_tools"),
+        (_fields(model="claude-opus-5-5", thinking="between_tools"), "between_tools thinking is for a Sonnet model"),
+        (_fields(thinking="between_tools", effort="xhigh"), "between_tools thinking is for a Sonnet model"),
+        (_fields(thinking="between_tools", effort="max"), "between_tools thinking is for a Sonnet model"),
+        (_fields(output_format=dict), "output_format must be a Pydantic model class"),
+        (_fields(output_format=SyntheticOutput(word=None)), "output_format must be a Pydantic model class"),
+        (_fields(images=()), "a call carries 1 to 20 images"),
+        (_fields(images=(ImagePart("Image", JPEG_A),) * 21), "a call carries 1 to 20 images"),
+        (_fields(images=(ImagePart("  ", JPEG_A),)), "every image needs a text label"),
+        (_fields(images=(ImagePart("Image 1", b"\x89PNG\r\n\x1a\n"),)), "every image must be a JPEG"),
+        (_fields(images=(ImagePart("Image 1", b""),)), "every image must be a JPEG"),
+        (_fields(instruction=" \n"), "the instruction must not be blank"),
+    ],
+    ids=[
+        "a model name with a space",
+        "a model name in capitals",
+        "no model",
+        "max_tokens of zero",
+        "max_tokens past the non-streaming ceiling",
+        "max_tokens as a bool",
+        "max_tokens as a float",
+        "an unknown effort",
+        "thinking disabled",
+        "thinking enabled",
+        "between_tools on Opus",
+        "between_tools at xhigh",
+        "between_tools at max",
+        "a dict class for the schema",
+        "a model instance for the schema",
+        "no image",
+        "21 images",
+        "a blank label",
+        "a PNG",
+        "no bytes",
+        "a blank instruction",
+    ],
+)
+def test_a_malformed_request_is_refused_before_any_call(call: CallRequest, expected: str) -> None:
+    with pytest.raises(ContractError, match=expected):
+        build_arguments(call)
+
+
+def test_image_size_limits_count_base64_as_the_api_does() -> None:
+    # 7,500,000 bytes are exactly 10,000,000 base64 characters, the most one image may hold; one byte more is refused.
+    at_limit = b"\xff\xd8\xff" + bytes(7_500_000 - 3)
+    build_arguments(_fields(images=(ImagePart("Image 1", at_limit),)))
+    with pytest.raises(ContractError, match="an image is over 10,000,000 bytes as base64"):
+        build_arguments(_fields(images=(ImagePart("Image 1", at_limit + b"\x00"),)))
+    with pytest.raises(ContractError, match="the images are over 30,000,000 bytes as base64 together"):
+        build_arguments(_fields(images=(ImagePart("Image", at_limit),) * 4))

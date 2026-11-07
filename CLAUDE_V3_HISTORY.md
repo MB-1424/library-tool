@@ -4473,3 +4473,80 @@ requests only after `httpx2.alias_httpx()`, which works for the whole process an
 - Size at the end: CLAUDE_V3.md 136,511 bytes and 1,211 lines, over the 135 KB limit and the 125 KB budget inside the
   step, which only warns (CLAUDE.md §5 item 12; S-10's spec and STATUS move to HISTORY at the next kickoff); CLAUDE.md 19,977 bytes and 123 lines;
   CLAUDE_V3_HISTORY.md 4,475 lines (I-52).
+
+## [DOC r22] 2026-11-07 — S-10 build, round 2 of 5: owner decisions 1–3; the request contract, the classifier, the host rule
+
+- Kickoff (CLAUDE.md §5 items 0, 9 and 12): branch v3-step-10-provider-adapter at c605412 (round 1's commit, pushed),
+  equal to its origin branch, clean, docs at r21; `git fetch`: `origin/v3` still f93d075, so no merged step to record
+  and nothing to archive; S-10 stays In progress. No new step begins, so item 12 only reports sizes: CLAUDE_V3.md
+  136,511 bytes at r21, over the 135 KB limit and the 125 KB budget (allowed inside the step); CLAUDE.md 19,977 bytes;
+  this file 4,475 lines.
+- Later evidence for round 1: CI green on backend-linux and backend-windows for the round-1 commit on the Draft PR
+  (owner, 2026-11-07), appended to the STATUS.
+- Owner decisions on the round-1 report (owner, 2026-11-07), in substance:
+  - Decision 1 (a): round 1's 975 counted lines accepted; five rounds kept at the revised sizes.
+  - Decision 2 (a): PROVIDER_BASE_URL accepts https only for the host api.anthropic.com, and http only on 127.0.0.1
+    for the fake provider; anything else is refused at startup, with tests (including look-alike hosts, a userinfo
+    part, other ports or schemes). Built in this round.
+  - Decision 3 (a): I-52 is resolved in round 4: start CLAUDE_V3_HISTORY_2026Q4.md per HISTORY's own rule and teach the
+    doc lint to read both files, with tests. Put it in the spec's round-4 scope and Touches.
+- Build round 2 (S-10 STATUS):
+  - libtool/provider/types.py (107 lines): `CallRequest` and `ImagePart` (a call as S-11 will state it), `Outcome`,
+    `Code` (the fourteen provider and output codes of §4.12 an attempt can end with), `Usage`, `Envelope` and
+    `Classification`; no SDK type.
+  - libtool/provider/contract.py (98 lines): `build_arguments(call)` gives the keyword arguments for
+    `messages.with_raw_response.parse`: `model`, `max_tokens`, `messages` (one user turn: each image a base64 JPEG
+    block after its text label, with `transformations: {"oversized_image": "error"}`, and the instruction last),
+    `output_format`, `output_config` (`effort`), `thinking` (`type`), `service_tier: "standard_only"` and
+    `extra_body: {"inference_geo": "global"}`, and nothing else. It refuses, as ContractError before any call, an
+    inexact model id, `max_tokens` outside 1–21,333 (the SDK's non-streaming ceiling, F8), an unknown effort or
+    thinking mode, `between_tools` off Sonnet or at effort xhigh or max (F7), a schema that is not a Pydantic model
+    class, no image or more than 20 (F4), a blank label or instruction, bytes that are not JPEG, an image over
+    10,000,000 base64 bytes (F4) and images over 30,000,000 together (2 MB of the API's 32 MB kept for the rest).
+  - libtool/provider/classify.py (220 lines): `read_envelope`, `wants_schema_check`, `classify_response(status,
+    headers, body, *, schema_valid, retry_after_max_s)`, `classify_failure(error, *, proxy_configured)` and
+    `CANCELLED`, following `[DOC r20]`'s table as accepted (D-34). Choices within it: the timeout_error check comes
+    first, then the credit message on any 4xx, then the status; a 3xx, or a body that is not the API's JSON (a
+    firewall or portal page included), is unreachable (`not_api`), transient; an image 400 is matched by the word
+    "image" in its message until round 5's live check records the API's own (Q6); `retry-after` counts in seconds
+    only, a date or a negative or non-finite number being unreadable; the envelope keeps counts of text blocks,
+    never their text; a message that needs its schema check raises ClassifierError when classified without it. The
+    network kinds come from the whole exception chain (cause and context, cycles ended): any `ssl.SSLError` → `tls`;
+    `httpx2.ProxyError` → `proxy`; `socket.gaierror` → `dns`; `httpx2.ConnectTimeout` → `connect_timeout`;
+    `httpx2.ConnectError`, a reset or a broken response → `connect`; with a proxy configured, the DNS, connect-timeout
+    and connect cases are the proxy's; any other timeout (httpx2's read, write and pool waits and the wall clock's
+    `TimeoutError`) → timeout; anything else → None, for the caller to re-raise as a bug.
+  - Decision 2 in libtool/settings.py: `API_HOST` and `LOCAL_HOST`; https only to api.anthropic.com on its default port
+    (none or 443), http only to 127.0.0.1 on any port; spaces and control characters refused; the message "must be
+    https://api.anthropic.com, or http on 127.0.0.1 (a local fake provider)". The three round-1 cases (http to the API,
+    localhost, no scheme) stay refused; only their expected message changed in test_provider_settings.py.
+  - Tests (synthetic; R-10): tests/unit/test_provider_contract.py 29 (AC-3's unit part: each call shape field by field,
+    the banned fields at any depth, 21 refusals, the base64 size bounds), tests/unit/test_provider_classify.py 76
+    (AC-4: 51 rows of the table, the envelope, 16 network failures, the transient rule) and 35 more in
+    tests/unit/test_provider_settings.py (7 accepted origins; 28 refused, among them a subdomain trick, a hyphen, a digit
+    or a Cyrillic letter for a Latin one, a trailing dot, user names and passwords, the API's host as a user name, a
+    backslash before the at sign, ports 8443 and 80, http, ftp, wss, https to the loopback, localhost, 127.0.0.2,
+    IPv6, a file URL, spaces, a tab and a NUL). Fourteen faults seeded in memory (a pytest plugin outside the
+    repository; no file changed) each fail 1 to 72 tests: images downscaled silently, the default service tier, US
+    inference, a streaming-sized `max_tokens`, `between_tools` at any effort, any image bytes, the spend cap missed by
+    its code, the credit message missed, the spend limits missed, the image 400 missed, any `retry-after` read, the
+    chain not walked, any host over https, localhost as the fake. pytest: 725 passed (585 before).
+  - Found and fixed before the evidence: a banned-field test of mine that walked into `extra_body`, where
+    `inference_geo` belongs (the test's error, not the code's); the Cyrillic test letter written as the character, not
+    an escape (ruff's RUF001); mypy's narrowing of values read with `.get()`.
+  - R-12 (reported at the round's end, never a stop): code and config 451, tests 629, docs 169; round 2
+    1,249 lines, in full and counted alike (no V2 port); the revised plan said about 1,100.
+- Corrected in place (not Done; CLAUDE.md §5 item 7): the S-10 spec: Network (decision 2), Rounds (the revised sizes,
+  decision 1; round 2 with decision 2; round 4 with I-52), AC-12 added (I-52, decision 3), Touches (round 2:
+  settings.py, settings.toml, test_provider_settings.py; round 4: tools/check_docs.py, its tests,
+  CLAUDE_V3_HISTORY_2026Q4.md, CLAUDE.md §0 and §5, the CLAUDE_V3 header); STATUS rounds 1–2, with round 1's CI as
+  Later evidence. I-52's next action: S-10 round 4 (decision 3).
+- Current-truth updates (item 10): §4.2, §4.3, §4.5, §4.6, §4.12, §4.14.
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §4.2; §4.3; §4.5; §4.6; §4.12; §4.14; §7 I-52; §9 S-10 (corrected;
+  STATUS rounds 1–2). This file: this entry.
+- Dismissed:
+  - dismissed: checking the model id against the price table inside the contract — the adapter (round 3) refuses a
+    model without a price before any call, through round 1's pricing, so the contract stays free of settings.
+- Size at the end: CLAUDE_V3.md 139,724 bytes and 1,237 lines, over the 135 KB limit and the 125 KB budget inside
+  the step, which only warns (CLAUDE.md §5 item 12); CLAUDE.md 19,977 bytes and 123 lines; this file
+  4,552 lines (I-52, round 4).

@@ -32,6 +32,11 @@ SECRET_SETTINGS = frozenset({"provider_api_key", "provider_proxy_url"})
 # name the SDK adds later is refused too (Q3, owner, 2026-11-07); the key is only ever PROVIDER_API_KEY (R-11).
 REFUSED_PREFIX = "ANTHROPIC_"
 
+# The only hosts the provider's base URL may name (decision 2 (a), owner, 2026-11-07): Anthropic's API over https, and
+# the loopback address for a local fake provider over http (CLAUDE_V3.md 4.14).
+API_HOST = "api.anthropic.com"
+LOCAL_HOST = "127.0.0.1"
+
 # Claude's high-resolution image tier (Claude 4.7 and later models): the API leaves an image within both limits
 # unresized. External facts, not tunables (Claude's vision documentation, read 2026-10-30: CLAUDE_V3_HISTORY.md
 # [DOC r11]); every slot target must stay at or below them.
@@ -162,10 +167,16 @@ class ProviderSettings(BaseModel):
     @field_validator("base_url")
     @classmethod
     def _base_url_is_the_api_or_a_local_fake(cls, value: str) -> str:
+        # The key goes only to Anthropic's API or to a fake provider on this machine (decision 2 (a) of
+        # CLAUDE_V3_HISTORY.md [DOC r22], owner, 2026-11-07): any other host, look-alikes included, scheme or port is
+        # refused at startup.
+        if any(char.isspace() or not char.isprintable() for char in value):
+            raise ValueError("must be a URL")
         parts = _url_parts(value, "must be a URL")
-        local = parts.scheme == "http" and parts.hostname == "127.0.0.1"
-        if not local and not (parts.scheme == "https" and parts.hostname):
-            raise ValueError("must be https, or http on 127.0.0.1 (a local fake provider)")
+        api = parts.scheme == "https" and parts.hostname == API_HOST and parts.port in (None, 443)
+        local = parts.scheme == "http" and parts.hostname == LOCAL_HOST
+        if not api and not local:
+            raise ValueError(f"must be https://{API_HOST}, or http on {LOCAL_HOST} (a local fake provider)")
         if parts.username is not None or parts.query or parts.fragment or parts.path not in ("", "/"):
             raise ValueError("must be an origin only: no credentials, path, query or fragment")
         return value
