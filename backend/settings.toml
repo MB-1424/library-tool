@@ -44,3 +44,39 @@ paper_tolerance = 45      # on paper, how many grey levels darker than its surfa
 # INFO, WARNING, ERROR or CRITICAL, in capitals; INFO is the plan's starting point (†).
 [logging]
 level = "INFO"
+
+# The Anthropic provider (S-10; CLAUDE_V3.md 4.5, 4.6). The key, a proxy URL and a CA file never go here; they come
+# only from the environment or backend/.env as PROVIDER_API_KEY, PROVIDER_PROXY_URL and PROVIDER_CA_FILE (R-11).
+# Nothing about the network is discovered from the environment or the OS (Q4, owner, 2026-11-07).
+[provider]
+# The Messages API's origin. PROVIDER_BASE_URL overrides it, for https://api.anthropic.com or http on 127.0.0.1 only
+# (a local fake provider); any other host, scheme or port is refused at startup (decision 2 (a), owner, 2026-11-07).
+base_url = "https://api.anthropic.com"
+# Seconds (D-34). The attempt timeout is the plan's starting point (†) until S-04 measures the output speed, and stays
+# within 60-600 s, the limit for a request that is not streamed. The call deadline (two attempts and the longest wait
+# between them: 920 s) and the job deadline (that plus the margin: 950 s) are derived in code, never set.
+connect_timeout_s = 10.0
+attempt_timeout_s = 450.0
+backoff_min_s = 2.0       # without retry-after, the second attempt waits a random time between these two
+backoff_max_s = 4.0
+retry_after_max_s = 20.0  # a longer retry-after gets no automatic second attempt
+job_margin_s = 30.0
+
+# The dated price table (CLAUDE_V3.md 4.11): USD per million tokens as Anthropic's pricing page lists them on the date
+# below. Re-read it whenever it changes and before every measure step (A.3); a model without a row is refused.
+[provider.prices]
+verified = 2026-11-07
+source = "https://platform.claude.com/docs/en/about-claude/pricing"
+us_multiplier = 1.1       # inference_geo "us" costs 1.1 times every price; "global", which the app sends, costs 1
+
+[provider.prices.models.claude-sonnet-5-5]
+input = 2.00
+cache_write = 2.50        # the 5-minute write; caching is off (CLAUDE_V3.md 4.5), so this count is 0
+cache_read = 0.10
+output = 10.00            # thinking tokens are billed as output tokens
+
+[provider.prices.models.claude-opus-5-5]
+input = 4.00
+cache_write = 5.00
+cache_read = 0.20
+output = 20.00

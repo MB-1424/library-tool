@@ -1,6 +1,6 @@
 # CLAUDE.md — Library Tool · Rules for every session (V3 line)
 
-Doc set revision: r19 · 2026-11-06 · Plan of record: CLAUDE_V3.md · Records: CLAUDE_V3_HISTORY.md
+Doc set revision: r26 · 2026-11-07 · Plan of record: CLAUDE_V3.md · Records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md
 
 Claude Code loads this file automatically in every session and again after /compact. It holds the rules.
 The plan (field contract, measurement, architecture, decisions, steps, issues) lives in CLAUDE_V3.md.
@@ -11,7 +11,7 @@ The plan (field contract, measurement, architecture, decisions, steps, issues) l
 |---|---|---|
 | CLAUDE.md | Rules R-##, evidence vocabulary, doc-edit protocol, report format, commands | yes |
 | CLAUDE_V3.md | Plan of record: field contract, measurement, architecture, decisions D-##, steps S-##, issues I-## | yes |
-| CLAUDE_V3_HISTORY.md | Append-only: decision records, step records and findings, closed issues, carry-over ledger, changelog | only where an ID is cited |
+| CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md (a file per quarter) | Append-only: decision records, step records and findings, closed issues, carry-over ledger, changelog | only where an ID is cited |
 | CLAUDE_V2.md, CLAUDE_V1.md | Frozen history (V2 roadmap, V1 spec). "CLAUDE.md §N" inside CLAUDE_V2.md means CLAUDE_V1.md §N | no |
 
 - Precedence: CLAUDE.md > CLAUDE_V3.md > code comments > frozen docs > anything remembered.
@@ -78,12 +78,12 @@ The evidence type must match the claim. Component tests never count as [browser-
 ## 5. Doc-edit protocol
 
 0. Kickoff reconciliation, the first doc action of every step (S-01 and the S-02 bootstrap reconciliation excepted, §0): `git fetch`; if the header's Now step is In review and its PR is merged into `v3` (a merge or squash commit naming its branch or PR number), set it Done in CLAUDE_V3 §6 and the header, fill its "Merged:" line and the "PR / merge" cell; archive per item 9; record owner-step results (a finished owner step becomes Done with "Merged: n/a") and owner decisions given in the prompt; set Now to the prompt's step (In progress for a build round; a spec round keeps its state until the spec is written) and Next per CLAUDE_V3 §6. The prompt may name any step whose dependencies are Done, not only Next. One step branch is open at a time: if another step is In progress, or In review with its PR unmerged, stop. Any other mismatch: stop (R-06).
-1. Single writer: only Claude Code edits CLAUDE.md, CLAUDE_V3.md and CLAUDE_V3_HISTORY.md, in place, in the repo working tree, on the current branch. Never recreate a doc from a copy, a chat paste or a project snapshot. A whole-file write is allowed only to create a file that exists neither in the working tree nor on the branch (check `ls` and `git ls-files`).
+1. Single writer: only Claude Code edits CLAUDE.md, CLAUDE_V3.md and the HISTORY files, in place, in the repo working tree, on the current branch. Never recreate a doc from a copy, a chat paste or a project snapshot. A whole-file write is allowed only to create a file that exists neither in the working tree nor on the branch (check `ls` and `git ls-files`).
 2. Before editing: record the branch, `git status` (doc files clean or holding only this session's edits) and the doc set revision. If the docs are at a lower revision than the prompt expects, stop.
 3. Anchor every edit on an ID heading or row (`### S-07`, `| D-12 |`) or on a numbered section label (`## §7`, `4.4`, `1.2`) and assert the anchor occurs exactly once.
 4. After editing, show the diff, a per-ID change list and "Lines deleted outside targeted blocks: 0", where the targeted blocks are the anchors named in the change list (the two revision header lines are always targets). If that number is not 0, stop.
 5. Bump the doc set revision once per Claude Code session, in the CLAUDE.md and CLAUDE_V3.md headers, and append one `## [DOC rN] <date> — <step>` entry to HISTORY (the session may extend its own entry until the owner commits) listing the IDs changed, every state change ("D-12 Proposed → Accepted (explicit, 2026-10-12; I-02)") and every dismissed finding ("dismissed: <finding> — <reason>").
-6. HISTORY is append-only: new entries go at the end; a correction is a new entry (`[CORRECTION rN]`).
+6. HISTORY is append-only: new entries go at the end of its newest file, and an older file never changes once a newer one is committed (lint item 5); a correction is a new entry (`[CORRECTION rN]`).
 7. Text of a step that is not Done may be corrected in place (list it in the `[DOC rN]` entry). Done text is never rewritten: append "Correction (rN, date): was → is; source".
 8. Run the doc lint; it must pass. Spec and STATUS edits ride in the step's own PR; the PR is the revert unit.
 9. Archival, at every kickoff reconciliation (owner, 2026-10-30): move the spec and STATUS of the step that item 0 sets Done (merged, or a finished owner step) from CLAUDE_V3 §9 to HISTORY verbatim as `[S-## RECORD]`; the index row stays.
@@ -114,7 +114,8 @@ Each step that creates a command adds it here; until then the entry names the st
   `.venv/bin/python -m mypy`, `.venv/bin/python -X warn_default_encoding -m pytest`
 - Eval-photo check and D-33 contact sheet (S-09; the Mac only, never CI), in `backend/`:
   `.venv/bin/python -X warn_default_encoding -m evals.image_check` (writes the gitignored eval/local/)
-- Live smoke: not yet available (S-11)
+- Live check (S-10; the Mac only, after the §3.4 Console check, never CI), in `backend/`:
+  `.venv/bin/python -X warn_default_encoding -m scripts.live_check` (the S-11 live smoke comes later)
 - Eval run and rescore: not yet available (the run: S-04, or S-12 if it comes first; rescore: S-12)
 - Frontend dev, tests, build and browser E2E: not yet available (S-25)
 

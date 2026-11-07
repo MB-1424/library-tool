@@ -7,19 +7,35 @@ rule, never the value.
 """
 
 import re
+import ssl
 import tomllib
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
+from datetime import date
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Self
+from urllib.parse import SplitResult, urlsplit
 
-from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError, field_validator
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError, field_validator, model_validator
 
-# Environment variable -> setting. Only these names are read; backend/.env.example lists the same names (tested).
-ENV_NAMES: Mapping[str, str] = {"PROVIDER_API_KEY": "provider_api_key"}
-# Settings that never come from the committed file.
-SECRET_SETTINGS = frozenset({"provider_api_key"})
-# Claude Code and the Anthropic SDK read these names; the key is only ever PROVIDER_API_KEY (R-11).
-REFUSED_NAMES = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL")
+# Environment variable -> setting; a dotted setting is a key inside a table. Only these names are read;
+# backend/.env.example lists the same names (tested).
+ENV_NAMES: Mapping[str, str] = {
+    "PROVIDER_API_KEY": "provider_api_key",
+    "PROVIDER_BASE_URL": "provider.base_url",
+    "PROVIDER_PROXY_URL": "provider_proxy_url",
+    "PROVIDER_CA_FILE": "provider_ca_file",
+}
+# Settings that never come from the committed file: the key, and a proxy URL, which may hold credentials (R-11).
+SECRET_SETTINGS = frozenset({"provider_api_key", "provider_proxy_url"})
+# Claude Code and the Anthropic SDK read names starting ANTHROPIC_, some of which change requests even when the app
+# passes the key and base URL itself (CLAUDE_V3_HISTORY.md [DOC r21]). Every such name is refused, in any case, so a
+# name the SDK adds later is refused too (Q3, owner, 2026-11-07); the key is only ever PROVIDER_API_KEY (R-11).
+REFUSED_PREFIX = "ANTHROPIC_"
+
+# The only hosts the provider's base URL may name (decision 2 (a), owner, 2026-11-07): Anthropic's API over https, and
+# the loopback address for a local fake provider over http (CLAUDE_V3.md 4.14).
+API_HOST = "api.anthropic.com"
+LOCAL_HOST = "127.0.0.1"
 
 # Claude's high-resolution image tier (Claude 4.7 and later models): the API leaves an image within both limits
 # unresized. External facts, not tunables (Claude's vision documentation, read 2026-10-30: CLAUDE_V3_HISTORY.md
@@ -96,6 +112,92 @@ class LoggingSettings(BaseModel):
     level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
 
 
+class ModelPrices(BaseModel):
+    """One model's prices in USD per million tokens, as Anthropic's pricing page lists them (CLAUDE_V3.md 4.11)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
+
+    # The upper bound refuses a slip such as 2000 for 2.00; the dearest model listed costs $50 per million tokens.
+    input: float = Field(gt=0, le=1000)
+    cache_write: float = Field(gt=0, le=1000)
+    cache_read: float = Field(gt=0, le=1000)
+    output: float = Field(gt=0, le=1000)
+
+
+class PriceTable(BaseModel):
+    """The dated price table (S-10): a model without a row is refused, never costed at zero."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
+
+    verified: date
+    source: str
+    us_multiplier: float = Field(gt=1, le=2)
+    models: dict[str, ModelPrices] = Field(min_length=1)
+
+    @field_validator("source")
+    @classmethod
+    def _source_is_anthropics_pricing_page(cls, value: str) -> str:
+        if not value.startswith("https://platform.claude.com/"):
+            raise ValueError("must be Anthropic's pricing page on https://platform.claude.com/")
+        return value
+
+    @field_validator("models")
+    @classmethod
+    def _models_are_exact_ids(cls, value: dict[str, ModelPrices]) -> dict[str, ModelPrices]:
+        if not all(re.fullmatch(r"claude-[a-z0-9]+(-[a-z0-9]+)*", model) for model in value):
+            raise ValueError("each key must be an exact model id such as claude-sonnet-5-5")
+        return value
+
+
+class ProviderSettings(BaseModel):
+    """The [provider] table (S-10; CLAUDE_V3.md 4.5, 4.6): the API's origin, the deadlines and the prices."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
+
+    base_url: str
+    # Seconds (D-34). A request that is not streamed has 10 minutes at most (the SDK's and the API's limit).
+    connect_timeout_s: float = Field(ge=1, le=60)
+    attempt_timeout_s: float = Field(ge=60, le=600)
+    backoff_min_s: float = Field(gt=0)
+    backoff_max_s: float = Field(gt=0)
+    retry_after_max_s: float = Field(gt=0, le=60)
+    job_margin_s: float = Field(ge=0, le=300)
+    prices: PriceTable
+
+    @field_validator("base_url")
+    @classmethod
+    def _base_url_is_the_api_or_a_local_fake(cls, value: str) -> str:
+        # The key goes only to Anthropic's API or to a fake provider on this machine (decision 2 (a) of
+        # CLAUDE_V3_HISTORY.md [DOC r22], owner, 2026-11-07): any other host, look-alikes included, scheme or port is
+        # refused at startup.
+        if any(char.isspace() or not char.isprintable() for char in value):
+            raise ValueError("must be a URL")
+        parts = _url_parts(value, "must be a URL")
+        api = parts.scheme == "https" and parts.hostname == API_HOST and parts.port in (None, 443)
+        local = parts.scheme == "http" and parts.hostname == LOCAL_HOST
+        if not api and not local:
+            raise ValueError(f"must be https://{API_HOST}, or http on {LOCAL_HOST} (a local fake provider)")
+        if parts.username is not None or parts.query or parts.fragment or parts.path not in ("", "/"):
+            raise ValueError("must be an origin only: no credentials, path, query or fragment")
+        return value
+
+    @model_validator(mode="after")
+    def _backoff_within_the_longest_wait(self) -> Self:
+        if not self.backoff_min_s <= self.backoff_max_s <= self.retry_after_max_s:
+            raise ValueError("needs backoff_min_s <= backoff_max_s <= retry_after_max_s")
+        return self
+
+    @property
+    def call_deadline_s(self) -> float:
+        """Two attempts and the longest wait between them (CLAUDE_V3.md 4.6), derived, never set."""
+        return 2 * self.attempt_timeout_s + self.retry_after_max_s
+
+    @property
+    def job_deadline_s(self) -> float:
+        """The call deadline and a margin; a job's calls run concurrently (CLAUDE_V3.md 4.6), derived, never set."""
+        return self.call_deadline_s + self.job_margin_s
+
+
 class Settings(BaseModel):
     """Every tunable of the backend; later steps add their fields here, never as constants elsewhere (4.3)."""
 
@@ -104,8 +206,13 @@ class Settings(BaseModel):
     settings_version: Literal[1]
     images: ImageSettings
     logging: LoggingSettings
-    # Optional until S-10 makes it required where provider calls happen (owner, 2026-10-29).
+    provider: ProviderSettings
+    # Optional at load; the provider client's factory requires it (`require_provider_key`; Q5, owner, 2026-11-07).
     provider_api_key: SecretStr | None = None
+    # The network as configured, never discovered from the environment or the OS (Q4, owner, 2026-11-07): a proxy only
+    # when the network needs one, and a CA file, which replaces the OS trust store, only behind TLS inspection.
+    provider_proxy_url: SecretStr | None = None
+    provider_ca_file: str | None = None
 
     @field_validator("provider_api_key")
     @classmethod
@@ -117,6 +224,54 @@ class Settings(BaseModel):
             if text != text.strip():
                 raise ValueError("must not start or end with whitespace")
         return value
+
+    @field_validator("provider_proxy_url")
+    @classmethod
+    def _proxy_is_an_http_proxy(cls, value: SecretStr | None) -> SecretStr | None:
+        if value is not None:
+            rule = "must be http://host:port or https://host:port, credentials allowed"
+            parts = _url_parts(value.get_secret_value(), rule)
+            if parts.scheme not in ("http", "https") or not parts.hostname:
+                raise ValueError(rule)
+            if parts.query or parts.fragment or parts.path not in ("", "/"):
+                raise ValueError(rule)
+        return value
+
+    @field_validator("provider_ca_file")
+    @classmethod
+    def _ca_file_loads(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        path = Path(value)
+        if not path.is_absolute() or not path.is_file():
+            raise ValueError("must be the absolute path of an existing file")
+        try:
+            context = ssl.create_default_context(cafile=value)
+        except OSError, ValueError:  # ssl.SSLError is an OSError
+            raise ValueError("must hold PEM certificates that Python's ssl module loads") from None
+        if not context.get_ca_certs():
+            raise ValueError("must hold at least one CA certificate")
+        return value
+
+
+def refused_names(names: Iterable[str], source: str) -> list[str]:
+    """One problem per name starting ANTHROPIC_, in any case (Q3, owner, 2026-11-07). The provider client's factory
+    applies it to the process environment as well, since the SDK reads os.environ itself."""
+    message = "the key is read only as PROVIDER_API_KEY and names starting ANTHROPIC_ are refused (R-11)"
+    return [f"{name} in {source}: {message}" for name in sorted(names) if _refused(name)]
+
+
+def require_provider_key(settings: Settings) -> SecretStr:
+    """The key, for the provider client's factory (Q5, owner, 2026-11-07): a process that calls Claude stops at its
+    start without one, while every other load (the image check, the tests) needs none."""
+    if settings.provider_api_key is None:
+        raise SettingsError(
+            [
+                "PROVIDER_API_KEY: required for calls to Claude; it comes only from backend/.env or the "
+                "environment (R-11)"
+            ]
+        )
+    return settings.provider_api_key
 
 
 def parse_env_file(text: str) -> dict[str, str]:
@@ -161,18 +316,16 @@ def load_settings(settings_file: Path, env_file: Path | None, environ: Mapping[s
             dotenv = parse_env_file(env_file.read_text(encoding="utf-8"))
         except SettingsError as error:
             problems.extend(error.problems)
-    refused = "the key is read only as PROVIDER_API_KEY (R-11)"
-    for source, names in (("backend/.env", dotenv), ("the environment", environ)):
-        problems += [f"{name} in {source}: {refused}" for name in REFUSED_NAMES if name in names]
-    unknown = [name for name in dotenv if name not in ENV_NAMES and name not in REFUSED_NAMES]
+    problems += refused_names(dotenv, "backend/.env") + refused_names(environ, "the environment")
+    unknown = [name for name in dotenv if name not in ENV_NAMES and not _refused(name)]
     problems += [f"{name} in backend/.env: unknown setting" for name in unknown]
     for key in sorted(SECRET_SETTINGS & data.keys()):
         problems.append(f"{key} in {settings_file.name}: secrets come only from the environment or backend/.env")
     for name, key in ENV_NAMES.items():
         if name in environ:
-            data[key] = environ[name]
+            _set(data, key, environ[name])
         elif name in dotenv:
-            data[key] = dotenv[name]
+            _set(data, key, dotenv[name])
     if problems:
         raise SettingsError(problems)
     try:
@@ -191,3 +344,28 @@ def _read_settings_file(path: Path, problems: list[str]) -> dict[str, object]:
     except tomllib.TOMLDecodeError as error:
         problems.append(f"{path.name}: invalid TOML at line {error.lineno}")
     return {}
+
+
+def _refused(name: str) -> bool:
+    return name.upper().startswith(REFUSED_PREFIX)
+
+
+def _set(data: dict[str, object], key: str, value: str) -> None:
+    # A dotted setting is a key inside its table; a table the file got wrong stays as it is, for validation to report.
+    table, _, field = key.rpartition(".")
+    if not table:
+        data[key] = value
+        return
+    section = data.setdefault(table, {})
+    if isinstance(section, dict):
+        section[field] = value
+
+
+def _url_parts(value: str, rule: str) -> SplitResult:
+    """The URL's parts with its port checked; a malformed URL raises `rule` alone, never the value."""
+    try:
+        parts = urlsplit(value)
+        _ = parts.port  # reading the port is what checks it
+    except ValueError:
+        raise ValueError(rule) from None
+    return parts

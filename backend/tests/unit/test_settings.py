@@ -55,6 +55,27 @@ LOGGING = """
 [logging]
 level = "INFO"
 """
+# A valid [provider] table (S-10), appended last; one model row is enough here (test_provider_pricing.py reads the
+# committed table).
+PROVIDER = """
+[provider]
+base_url = "https://api.anthropic.com"
+connect_timeout_s = 10.0
+attempt_timeout_s = 450.0
+backoff_min_s = 2.0
+backoff_max_s = 4.0
+retry_after_max_s = 20.0
+job_margin_s = 30.0
+[provider.prices]
+verified = 2026-11-07
+source = "https://platform.claude.com/docs/en/about-claude/pricing"
+us_multiplier = 1.1
+[provider.prices.models.claude-sonnet-5-5]
+input = 2.00
+cache_write = 2.50
+cache_read = 0.10
+output = 10.00
+"""
 
 
 def _load(
@@ -64,8 +85,9 @@ def _load(
     environ: Mapping[str, str] | None = None,
     images: str = IMAGES,
     logging_table: str = LOGGING,
+    provider: str = PROVIDER,
 ) -> Settings:
-    (tmp_path / "settings.toml").write_text(toml + images + logging_table, encoding="utf-8")
+    (tmp_path / "settings.toml").write_text(toml + images + logging_table + provider, encoding="utf-8")
     if env is not None:
         (tmp_path / ".env").write_text(env, encoding="utf-8")
     return load_settings(tmp_path / "settings.toml", tmp_path / ".env", environ or {})
