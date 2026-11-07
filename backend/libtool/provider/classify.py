@@ -5,8 +5,9 @@ attempt may follow (`transient`). Pure: plain data in, plain data out, no SDK im
 Reading order (R-24): the HTTP status and `error.type` first; for a message, its envelope (stop reason, refusal
 category, text blocks, usage) before its schema, so a truncated or refused output never reaches a schema check
 (`wants_schema_check`). A body that is not the API's JSON, or a redirect, means something else answered: unreachable.
-Message texts are matched by their start and never kept; an image 400 is matched by the word "image" until S-10
-round 5's live check records the message the API sends (Q6, owner, 2026-11-07).
+Message texts are matched by their start and never kept; an image 400 is matched by the word "image", which the API's
+own message carries, as S-10 round 5's live check recorded it ("messages.0.content.1: image dimensions 3000x3000 exceed
+the maximum image size ...", CLAUDE_V3_HISTORY_2026Q4.md [DOC r26]; Q6, owner, 2026-11-07).
 """
 
 import math

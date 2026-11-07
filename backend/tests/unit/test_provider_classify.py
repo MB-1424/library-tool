@@ -88,6 +88,13 @@ CREDIT = "Your credit balance is too low to access the Anthropic API. Please go 
 CAP = "You have reached your API usage limits: your organization has crossed its monthly API usage threshold."
 CAP_CODE = "enforced_spend_limit_reached"
 IMAGE_TEXT = "The image is larger than the dimensions that fit."
+# The API's own message for an oversized image under `oversized_image: "error"`, recorded by S-10 round 5's live
+# check on a synthetic 3,000 x 3,000 card (CLAUDE_V3_HISTORY_2026Q4.md [DOC r26]).
+LIVE_IMAGE_TEXT = (
+    "messages.0.content.1: image dimensions 3000x3000 exceed the maximum image size of a model named on this request "
+    "and would be downsized to 1932x1932; scale the image to at most 1932x1932 or set the image's oversized_image "
+    'setting to "downsize"'
+)
 DATE = "Fri, 07 Nov 2026 07:00:00 GMT"
 INVALID_REQUEST, RATE = "invalid_request_error", "rate_limit_error"
 CYBER = {"type": "refusal", "category": "cyber"}
@@ -119,6 +126,7 @@ ROWS: list[tuple[str, int, Any, dict[str, str] | None, bool | None, Expected]] =
     ("400 without credit", 400, error(INVALID_REQUEST, CREDIT), None, None, QUOTA),
     ("403 without credit", 403, error("permission_error", CREDIT), None, None, QUOTA),
     ("an image 400", 400, error(INVALID_REQUEST, IMAGE_TEXT), None, None, IMAGE),
+    ("the API's own image 400 (the live check)", 400, error(INVALID_REQUEST, LIVE_IMAGE_TEXT), None, None, IMAGE),
     ("another 400", 400, error(INVALID_REQUEST, "messages: synthetic field is invalid"), None, None, REJECTED),
     ("401 expired key", 401, error("authentication_error"), None, None, AUTH),
     ("403 permission", 403, error("permission_error"), None, None, AUTH),

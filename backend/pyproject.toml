@@ -40,7 +40,7 @@ allowed-confusables = ["ا", "ه", "٠", "١", "٥", "٧", "٫", "۰"]
 python_version = "3.14"
 strict = true
 plugins = ["pydantic.mypy"]
-files = ["libtool", "evals", "tests"]
+files = ["libtool", "evals", "scripts", "tests"]
 
 [tool.pydantic-mypy]
 init_forbid_extra = true

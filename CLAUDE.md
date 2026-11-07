@@ -1,6 +1,6 @@
 # CLAUDE.md — Library Tool · Rules for every session (V3 line)
 
-Doc set revision: r25 · 2026-11-07 · Plan of record: CLAUDE_V3.md · Records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md
+Doc set revision: r26 · 2026-11-07 · Plan of record: CLAUDE_V3.md · Records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md
 
 Claude Code loads this file automatically in every session and again after /compact. It holds the rules.
 The plan (field contract, measurement, architecture, decisions, steps, issues) lives in CLAUDE_V3.md.
@@ -83,7 +83,7 @@ The evidence type must match the claim. Component tests never count as [browser-
 3. Anchor every edit on an ID heading or row (`### S-07`, `| D-12 |`) or on a numbered section label (`## §7`, `4.4`, `1.2`) and assert the anchor occurs exactly once.
 4. After editing, show the diff, a per-ID change list and "Lines deleted outside targeted blocks: 0", where the targeted blocks are the anchors named in the change list (the two revision header lines are always targets). If that number is not 0, stop.
 5. Bump the doc set revision once per Claude Code session, in the CLAUDE.md and CLAUDE_V3.md headers, and append one `## [DOC rN] <date> — <step>` entry to HISTORY (the session may extend its own entry until the owner commits) listing the IDs changed, every state change ("D-12 Proposed → Accepted (explicit, 2026-10-12; I-02)") and every dismissed finding ("dismissed: <finding> — <reason>").
-6. HISTORY is append-only: new entries go at the end of its newest file; a correction is a new entry (`[CORRECTION rN]`).
+6. HISTORY is append-only: new entries go at the end of its newest file, and an older file never changes once a newer one is committed (lint item 5); a correction is a new entry (`[CORRECTION rN]`).
 7. Text of a step that is not Done may be corrected in place (list it in the `[DOC rN]` entry). Done text is never rewritten: append "Correction (rN, date): was → is; source".
 8. Run the doc lint; it must pass. Spec and STATUS edits ride in the step's own PR; the PR is the revert unit.
 9. Archival, at every kickoff reconciliation (owner, 2026-10-30): move the spec and STATUS of the step that item 0 sets Done (merged, or a finished owner step) from CLAUDE_V3 §9 to HISTORY verbatim as `[S-## RECORD]`; the index row stays.
@@ -114,7 +114,8 @@ Each step that creates a command adds it here; until then the entry names the st
   `.venv/bin/python -m mypy`, `.venv/bin/python -X warn_default_encoding -m pytest`
 - Eval-photo check and D-33 contact sheet (S-09; the Mac only, never CI), in `backend/`:
   `.venv/bin/python -X warn_default_encoding -m evals.image_check` (writes the gitignored eval/local/)
-- Live smoke: not yet available (S-11)
+- Live check (S-10; the Mac only, after the §3.4 Console check, never CI), in `backend/`:
+  `.venv/bin/python -X warn_default_encoding -m scripts.live_check` (the S-11 live smoke comes later)
 - Eval run and rescore: not yet available (the run: S-04, or S-12 if it comes first; rescore: S-12)
 - Frontend dev, tests, build and browser E2E: not yet available (S-25)
 

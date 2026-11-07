@@ -154,3 +154,29 @@ def test_a_long_line_in_the_continuation_fails_item_7(
     code, out = _lint_pair(dict(DOCS), docs, tmp_path, monkeypatch, capsys)
     assert code == 1, out
     assert f"FAIL [item 7] {Q4}:5 has 221 characters" in out
+
+
+def test_an_older_history_file_is_frozen_once_a_newer_one_is_at_the_base(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Decision 3 (a) of [DOC r26]: with 2026Q4 at the base, CLAUDE_V3_HISTORY.md never changes again, not even by an
+    # entry appended at its end; new entries go to the newest file.
+    base = _at(2, DOCS, {Q4: TOP + "\n## [DOC r2] 2026-01-02 — x\n"})
+    docs = _at(3, DOCS, {Q4: base[Q4] + "\n## [DOC r3] 2026-01-03 — x\n"})
+    docs[HISTORY] = DOCS[HISTORY] + "\n## [I-07 CLOSED] 2026-01-03 — appended to the old file\n"
+    code, out = _lint_pair(base, docs, tmp_path, monkeypatch, capsys)
+    assert code == 1, out
+    assert f"FAIL [item 5] {HISTORY} is frozen: {Q4}, a newer HISTORY file, is at the base" in out
+
+
+def test_the_newest_file_at_the_base_may_still_take_its_last_entry(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # As CLAUDE_V3_HISTORY.md took [I-52 CLOSED] when CLAUDE_V3_HISTORY_2026Q4.md began: the next quarter's file is not
+    # at the base yet, so the base's newest file still grows in the change that starts it.
+    base = _at(2, DOCS, {Q4: TOP + "\n## [DOC r2] 2026-01-02 — x\n"})
+    pointer = "\n## [I-07 CLOSED] 2027-01-01 — continued in CLAUDE_V3_HISTORY_2027Q1.md\n"
+    docs = _at(3, DOCS, {Q4: base[Q4] + pointer, Q1: "# CLAUDE_V3_HISTORY_2027Q1.md\n\n## [DOC r3] 2027-01-02 — x\n"})
+    code, out = _lint_pair(base, docs, tmp_path, monkeypatch, capsys)
+    assert code == 0, out
+    assert "FAIL" not in out

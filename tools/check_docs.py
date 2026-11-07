@@ -7,7 +7,8 @@ bootstrap skip removed (an unreadable base fails, I-45) and item 4 tightened to 
 in S-09 item 4 extended to the STATUS of each [S-xx RECORD] added since the base (I-47), in S-38 item 7's size
 limits made warnings inside a step and failures at a kickoff, on the text it keeps from the base (owner, 2026-11-06;
 CLAUDE.md §5 item 12), and in S-10 HISTORY read as CLAUDE_V3_HISTORY.md and its continuations, a file per quarter, by
-items 1, 2, 4, 5, 6 and 7 (I-52); the item numbers in the output match that list.
+items 1, 2, 4, 5, 6 and 7 (I-52), an older file frozen once a newer one is at the base (decision 3 (a) of [DOC r26]);
+the item numbers in the output match that list.
 Standard library only, any python3 >= 3.9. The docs are read from the current directory.
 
 Usage:
@@ -464,13 +465,20 @@ def load_base(args: argparse.Namespace, report: Report) -> Optional[Dict[str, st
 def check_base(texts: Dict[str, str], defs: Definitions, base_texts: Optional[Dict[str, str]],
                report: Report) -> None:
     """Item 5: each of HISTORY's files only grows from its base (a continuation new since the base grows from nothing,
-    one at the base never goes), no defined ID disappears, and any doc change raises the revision."""
+    one at the base never goes) and one with a newer file at the base never changes, no defined ID disappears, and any
+    doc change raises the revision."""
     if base_texts is None:
         return
     if revision(base_texts[RULES]) is None:
         report.fail(5, f"the base {RULES} has no line starting 'Doc set revision: rN'")
         return
-    for doc in history_docs(base_texts):
+    at_base = history_docs(base_texts)
+    for older, newer in zip(at_base, at_base[1:]):
+        # Decision 3 (a) of [DOC r26]: new entries go to the newest file, so an older one is finished. The base's newest
+        # file may still take a last entry in the change that starts the next one, which is not at the base yet.
+        if older in texts and texts[older] != base_texts[older]:
+            report.fail(5, f"{older} is frozen: {newer}, a newer HISTORY file, is at the base, so it never changes")
+    for doc in at_base:
         if doc not in texts:
             report.fail(5, f"{doc} is at the base but missing: HISTORY's files only grow")
             continue
