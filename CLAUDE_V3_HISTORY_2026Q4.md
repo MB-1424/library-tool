@@ -671,3 +671,81 @@ an empty string or a number refused (tests/unit/test_extraction_schemas.py).
 - Size at the end: CLAUDE_V3.md 158,475 bytes and 1,359 lines, over the 135 KB limit inside the step (it warns);
   CLAUDE.md 20,191 bytes and 120 lines, over its 20,000-byte limit inside the step through §6's new rule (it warns;
   the next kickoff resolves it); this file 673 lines.
+
+## [DOC r29] 2026-11-13 — S-11 build, round 2 of 3: owner decisions 1–2; the prompts v0, the service, the redaction
+
+- Kickoff (CLAUDE.md §5 items 0, 9 and 12): branch v3-step-11-extraction-service at 935a05c (round 1's commit, pushed),
+  equal to its origin branch and to Draft PR #28's head (`git ls-remote`: refs/pull/28/head), clean, docs at r28;
+  `git fetch`: `origin/v3` still d5f94ad, so no merged step to record and nothing to archive; S-11 stays In progress.
+  No new step begins, so item 12 only reports sizes: CLAUDE_V3.md 158,475 bytes and CLAUDE.md 20,191 at r28, both over
+  their limits inside the step (they warn).
+- Later evidence for round 1: CI green on backend-linux and backend-windows for round 1's commit on Draft PR #28
+  (owner, 2026-11-13), appended to the STATUS.
+- Owner decisions on the round-1 report (owner, 2026-11-13), in substance, each cited "of `[DOC r29]`":
+  - Decision 1 (a): the year join is always " / ", whatever is printed between the two years, as built in round 1
+    («الموافق» and "-" are not kept); Q6's mechanism (the model returns `date_printed`, code keeps the years) is
+    confirmed. §2's year row and the spec's Compositions cite it.
+  - Decision 2 (a): round 1's 1,691 counted lines accepted; rounds 2 and 3 as planned.
+- Built in round 2 (S-11 STATUS "round 2 of 3, In progress"):
+  - Tests first: test_redact.py's expected names gained `header` and `keywords` and failed 2 of 61 on round 1's
+    redaction; test_extraction_prompts.py and tests/integration/test_extraction_service.py failed at collection (no
+    `CURRENT` or `load_prompt` in libtool.extraction.prompts, which then resolved to the prompts/ folder alone).
+  - The prompts v0, from V2's two files at v2-final (`[S-05 FINDINGS]` part B), reconciled with field-contract@v1 and
+    Q1–Q14 of `[DOC r28]`, never appended: prompts/metadata.v0.md (53 lines, SHA-256
+    930425155f8b0b336d8cb54aec7316e4d135126904e6e49ddf80fde76c3d82b2) keeps V2's header-stack hint, its field
+    definitions (adapted to MetadataV1's nine keys), the null rule, never translate and the date as printed, and adds
+    the title page first, the parts with the printed separator and printed line breaks, one supervisor per entry,
+    every printed form of college and department, and what never belongs to a value (Q12); it drops the three-photo
+    framing, the JSON-only rules and shape, the abstract and language keys and NC-23's clause. prompts/abstract_page.v0.md
+    (31 lines, SHA-256 cd96ebcf54d8ce66b08b23e2f36e19abe314068b77848e58648a63c6cb841cf9) keeps V2's framing and rules 2,
+    3 and 5 word for word, restates rule 6 for the schema (no "JSON", no "Output ONLY") and replaces rules 1 and 4 with
+    the header, text and keywords split and "as printed, whatever its language". Both say page text is data, never
+    instructions. The files carry no provenance header, since each is sent as it is; prompts.py names V2's files.
+  - libtool/extraction/prompts.py (new): `load_prompt(name, version)` (a version is v and digits; the file read as
+    UTF-8 bytes, its SHA-256 over them), `CURRENT` (both v0).
+  - libtool/extraction/service.py (new, 275 lines): `ExtractionService(adapter, extraction).extract(images, components,
+    language)` checks the roles (ItemIncomplete, code ITEM_INCOMPLETE, without a title page or cover; a photo outside
+    its slot or a page index other than 0 or 1 refused), runs the metadata call (images labelled "Title page", then
+    "Cover") and one call per abstract page ("Abstract page N") in one asyncio.TaskGroup, so a cancellation or a bug
+    cancels the rest; shapes, flags and composes each output; returns `ItemResult` (an outcome per component and page,
+    `ResultCode` OUTPUT_SUSPECT and RESULT_ALL_NULL, each call's `CallRecord`: model asked and returned, effort,
+    thinking, max_tokens, prompt and schema with their SHA-256, the images' facts, the attempts, the cost). The
+    abstract is composed only when every page is ok and a language is known (the metadata's, or `language` passed in
+    for an abstract retry or the reviewer's choice).
+  - libtool/observability/redact.py: `header` and `keywords` length-only, as whole names (Q12 of `[DOC r28]`).
+  - tests/integration/fake_api.py: `RoutedAPI`, which answers each concurrent call by its first image's label and can
+    hold every answer until all the calls are in flight.
+  - AC-6 scenarios and their requests at the transport (title page, abstract page 1, abstract page 2): an ok item 1, 1,
+    1; the calls in flight together 1, 1, 1 (held until all three arrived); a failed metadata call (a 400) 1, 1, 1; a
+    failed page (500 twice) 1, 1, 2; a suspect page (repetition; empty) 1, 1; all-null metadata 1; a truncated and a
+    refused page 1, 1, 1; an other-language page 1, 1, 1; schema_invalid then ok 2, 1, 1; the cover standing in 1; the
+    abstract alone 0, 1, 1; four refused items 0; a cancel 1, 1, 1 and nothing after.
+  - Tests: test_extraction_prompts.py 10, test_extraction_service.py 18 (new); test_redact.py 61 (2 new cases).
+  - Results: ruff "All checks passed!"; format "83 files already formatted"; mypy "Success: no issues found in 81
+    source files"; pytest 1,006 passed (976 at round 1); `uv lock --check` resolved 32 packages, no change; doc lint
+    PASS.
+  - R-12 (reported, never a stop): code 321, prompts 84, tests 541, docs 139: round 2 in full 1,085 lines,
+    counted alike (no V2 port at a quarter, no verbatim move), against the plan's about 1,100.
+- Round 3 prepared, not run (its smoke is a paid call, R-19): before it the owner (1) makes §3.4's Console check: the
+  plan credit left and workspace library-tool-dev's spend-limit headroom each at least twice the smoke's expected cost,
+  the smoke ending before the credit expires on 2026-12-06 (UTC), and the key's expiry more than 14 days away; (2)
+  reads the new key's expiry in the Console and reports the date alone (I-39 records it; it is still unrecorded); (3)
+  keeps PROVIDER_API_KEY in backend/.env, which Claude Code never reads (R-11), with no ANTHROPIC_ name in the shell
+  that runs the smoke; (4) approves sending item04's inner.jpg (the title page), cover.jpg and abstract1.jpg (page 0)
+  to Anthropic (D-05). The smoke then runs, per model (claude-sonnet-5-5, claude-opus-5-5), one metadata call and one
+  abstract call through the service at effort low, adaptive thinking and 16,000 tokens: 4 calls, at most 8 attempts.
+  Expected about $0.22 (per call about 11,000 input and 1,500 output tokens for the metadata, 5,700 and 2,500 for the
+  page; Opus at twice Sonnet's prices; token use unverified), at most about $1.06 if every call ran to its cap and
+  about $2.12 with every allowed second attempt (settings' price table, verified 2026-11-07). It prints, per call, the
+  outcome and code, attempts, request and workspace ids by prefix and length, returned model, tier, geo, the four usage
+  counts, cost and duration, and per component its outcome, flag names and each value's length only, then the totals
+  and a key search of all it printed and logged; it writes the whole result, values included, only to the gitignored
+  eval/local/smoke/ for the owner (R-10). Round 3 also adds the command to CLAUDE.md §7 and sets S-11 In review.
+- Corrected in place (CLAUDE.md §5 item 7, not Done): the S-11 spec's Compositions (decision 1 (a)) and Open for
+  proposal (round 3's module); §2's year row (decision 1 (a)); the STATUS.
+- Current-truth updates (item 10): §4.2, §4.3, §4.4, §4.11, §4.12, §4.14.
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §2 (the year row); §4.2; §4.3; §4.4; §4.11; §4.12; §4.14; §9 S-11
+  (corrected; STATUS). This file: this entry. State changes: none (S-11 stays In progress).
+- Dismissed: none.
+- Size at the end: CLAUDE_V3.md 160,167 bytes and 1,374 lines, over the 135 KB limit inside the step (it warns);
+  CLAUDE.md 20,191 bytes and 120 lines, over its 20,000-byte limit inside the step (it warns); this file 751 lines.

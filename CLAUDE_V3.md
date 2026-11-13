@@ -1,6 +1,6 @@
 # CLAUDE_V3.md — Library Tool V3 · Plan of record
 
-Doc set revision: r28 · 2026-11-13 · Now: S-11 (In progress) · Next: S-04
+Doc set revision: r29 · 2026-11-13 · Now: S-11 (In progress) · Next: S-04
 Rules: CLAUDE.md (auto-loaded) · Full records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md · Frozen: CLAUDE_V2.md, CLAUDE_V1.md
 
 ## §0 How to use this file
@@ -109,7 +109,7 @@ printed, never translated or transliterated (R-17), and flagged for the reviewer
 | title | Midad's one title field: the main title and its subtitle together, exactly as printed, original script, with the separator between them exactly as printed on the title page (no normalisation); a parallel title (the same title in the other language) is never entered, on English theses as on Arabic ones (owner, 2026-11-07). Wherever the title page breaks the title onto a new line with nothing printed between the parts (a subtitle on its own line, or a long title wrapped over several lines), the field gets one space; a printed separator is still kept exactly as printed (Q3 of `[DOC r28]`). Extracted in parts, `title_main`, `title_subtitle` and `title_parallel` (D-14), with the separator printed between the first two as `title_separator` (Q2 (a) of `[DOC r28]`); code composes `title`; `title_parallel` stays in the job result and is shown to the reviewer, never part of `title`. | cover, title page | text; null if not visible | yes |
 | author | The student's (a book's author's) name exactly as printed, original script, space for space: «عبدالرحمن» and «عبد الرحمن» are different values (owner, 2026-10-29; ds@v2 references follow the image, I-05), in printed name order, with every academic title, rank or label removed: أ.د.، د.، الأستاذ الدكتور، سعادة، الطالب and their English equivalents (owner, 2026-11-07). Never a label word such as «إعداد»; never a cited or studied author. | cover, title page | text; null if absent | yes |
 | supervisors | Every supervisor's name, main and co-supervisor alike, each exactly as printed, space for space, in printed name order, titles and ranks removed as for `author`; one entry per name, in the order printed; each name goes into its own Midad field (owner, 2026-11-07). Changed at @v1 from V2's one text `supervisor` to the list `supervisors`: schemas, validators, records, the CSV export (I-10), the ds@v2 references (I-05) and the review screen (S-28) carry a list; V2's records keep their one text as stored (R-17, I-46). | cover, title page | list of text in printed order; empty when none is printed (books) | at least one (owner, 2026-11-07) |
-| year | The year numbers only, in both calendars when both are printed, each with its calendar marker as printed (for example «1445هـ / 2024م»); a printed month or day is dropped (Q6 of `[DOC r28]`, from the owner's Midad experience). Never converted between calendars or digit scripts, never coerced to a number. The model returns the date as printed (`date_printed`); code keeps its 4-digit year numbers, each with the calendar marker printed after it, in printed order, joined with " / " as in the owner's example (R-18). | usually the cover bottom; title page | text; null if absent | yes |
+| year | The year numbers only, in both calendars when both are printed, each with its calendar marker as printed (for example «1445هـ / 2024م»); a printed month or day is dropped (Q6 of `[DOC r28]`, from the owner's Midad experience). Never converted between calendars or digit scripts, never coerced to a number. The model returns the date as printed (`date_printed`); code keeps its 4-digit year numbers, each with the calendar marker printed after it, in printed order, joined with " / " whatever is printed between them (R-18; decision 1 (a) of `[DOC r29]`). | usually the cover bottom; title page | text; null if absent | yes |
 | college | The college exactly as printed, never translated, in the template's language: on an English thesis the English name as printed, on an Arabic thesis the Arabic one (owner, 2026-11-07). | cover, title page | text; null if absent | yes |
 | department | As for college, for the department printed below it (owner, 2026-11-07). | cover, title page | text; null if absent | yes |
 | abstract | The abstract's own text in the template's language only (an Arabic thesis: its Arabic abstract; an English thesis: its English one), at most two pages, transcribed verbatim, top to bottom, never translated, summarised, shortened or corrected; without the student's name, student ID, title, heading («المستخلص» / "Abstract") or keywords line (owner, 2026-11-07). One transcription per page; the template-language pages joined in page-index order with a blank line; shown only when every page succeeded. | abstract pages | text; empty when no abstract page was given | when the thesis has an abstract page; with none it is saved empty, which Midad accepts, and the reviewer confirms "no abstract" explicitly rather than saving it empty silently (owner's planning note for S-28, 2026-11-07) |
@@ -305,7 +305,9 @@ Pytest is scoped to `backend/`, so V2's root `tests/` never runs in V3 suites; t
 Built in S-07 to S-10, file by file: moved verbatim to HISTORY `[DOC r27]` (CLAUDE.md §5 item 12).
 Built in S-11 round 1: libtool/extraction/{settings, schemas, flags, compose, year}.py, with validators.py and
 language.py adapted, and settings.toml's `[extraction]` table; tests/unit/test_extraction_{settings, schemas, flags,
-compose}.py, with test_{validators, language, settings}.py adapted.
+compose}.py, with test_{validators, language, settings}.py adapted; round 2: libtool/extraction/{prompts, service}.py
+and the drafts prompts/{metadata, abstract_page}.v0.md, redact.py's two new names; tests/unit/test_extraction_prompts.py,
+tests/integration/test_extraction_service.py and fake_api.py's `RoutedAPI`.
 - Backend setup, once (S-07): from the repo root `/Library/Frameworks/Python.framework/Versions/3.14/bin/python3.14
   -m venv --without-pip backend/.venv`; put uv 0.13.5 at `backend/.tools/uv` from its macOS wheel after checking the
   wheel's SHA-256 against `backend/uv-bootstrap.txt` (never pip, never the Homebrew uv); then in `backend/`:
@@ -321,7 +323,7 @@ compose}.py, with test_{validators, language, settings}.py adapted.
 |---|---|---|
 | settings | every tunable; startup validation (R-23); S-11: the `[extraction]` table (libtool/extraction/settings.py: each call's model, effort, thinking mode and output cap, §2's share, the flags' thresholds), each model checked against the price table; built in S-07: `load_settings` reads settings.toml, named environment variables and backend/.env and raises CONFIG_INVALID listing every problem; S-38: the `[logging]` table (`level`); S-10: the `[provider]` table (base URL, deadlines, the dated price table), `PROVIDER_BASE_URL`, `PROVIDER_PROXY_URL` and `PROVIDER_CA_FILE`, every name starting `ANTHROPIC_` refused (`refused_names`, which the provider client's factory also applies to the process environment, S-10 round 3), and `require_provider_key` for the provider client's factory | let values be hard-coded elsewhere |
 | api | HTTP shape, session dependency, idempotency headers, error envelope | hold business logic or call the provider |
-| extraction | one item: calls, validators, title composition, result; built in S-08: §2's language rule (`derive_language`) and metadata validation (`validate_metadata`); S-11 round 1: the draft schemas (MetadataV1, AbstractPageV1), the shape of their output (`validate_metadata`, `validate_page`), the flags (`metadata_flags`, `page_flags`, `is_suspect`) and the compositions (`compose_title`, `compose_year`, `choose_form`, `compose_metadata`, `compose_abstract`) | know HTTP or the database (the eval imports it, R-22) |
+| extraction | one item: calls, validators, title composition, result; built in S-08: §2's language rule (`derive_language`) and metadata validation (`validate_metadata`); S-11 round 1: the draft schemas (MetadataV1, AbstractPageV1), the shape of their output (`validate_metadata`, `validate_page`), the flags (`metadata_flags`, `page_flags`, `is_suspect`) and the compositions (`compose_title`, `compose_year`, `choose_form`, `compose_metadata`, `compose_abstract`); round 2: the prompt files and their loader (`load_prompt`) and the service (`ExtractionService.extract` → `ItemResult`) | know HTTP or the database (the eval imports it, R-22) |
 | provider | one Messages API call → typed outcome; usage and request ids; retry policy; dated price table; built in S-10 round 1: the cost of a call (`cost_micro_usd`); round 2, on plain data, no SDK import: the request contract (`build_arguments`) and the outcome classifier (`read_envelope`, `wants_schema_check`, `classify_response`, `classify_failure`); round 3: the retry policy (`second_attempt_wait`), the client (`build_client`, `ProviderClient.send`, `output_schema`: the one module that imports the SDK, public names only, decision 1 (b) of `[DOC r24]`) and the adapter (`Adapter.call` → `CallResult`, one log line per attempt); round 5: proved live on both models (scripts/live_check.py, `[DOC r26]`) | interpret domain meaning |
 | images | sniff → decode → orient → normalize → thumbnail → store; limits; built in S-09: `sniff_format` and `decode_image` (pixel limit, orientation, 8-bit RGB, no metadata), `normalize_image` (Claude's size per slot, JPEG, thumbnail), `decide_crop` (the page crop, each side at a verified page edge), `normalize_image_async` (the decode timeout) | trust file extensions or MIME types |
 | jobs | job states, claiming, heartbeat, deadlines, cancel, restart recovery, retention purge | call the provider outside the worker |
@@ -410,7 +412,13 @@ with a per-library export stays possible.
   in round 2): the lists, the verbatim separator and `validate_page` (validators.py); every flag above but other_language
   (flags.py), the word lists and thresholds as starting points (†, `[extraction.flags]`); the compositions of title,
   year (year.py), language, college, department, abstract and keywords, other_language and language_conflict among
-  them (compose.py); `page_status` compared case-insensitively (schemas.py; I-51 closed).
+  them (compose.py); `page_status` compared case-insensitively (schemas.py; I-51 closed). Built in S-11 round 2: the
+  prompts v0 (prompts/{metadata, abstract_page}.v0.md, loaded with their SHA-256 by prompts.py) and the service
+  (service.py): the roles checked (ItemIncomplete, the slots, page indexes 0 and 1), the metadata call ("Title page"
+  then "Cover") and one call per page ("Abstract page N") in one asyncio.TaskGroup through the adapter, each
+  output shaped, flagged and composed, an outcome per component and page (OUTPUT_SUSPECT, RESULT_ALL_NULL), and
+  each call's fingerprint part, attempts and cost (`CallRecord`); the abstract composed only when every page is ok
+  and the language is known (from the metadata, or the `language` passed in).
 - Result: an outcome per component and per abstract page (ok, failed, suspect) plus flags, fingerprint, usage and cost.
   Job end state: succeeded (all requested components ok), partial (some ok), failed, cancelled, or interrupted.
 
@@ -629,7 +637,8 @@ committed client differs.
   a container; None stays null), bytes `[redacted: N bytes]`, any other object `[object: TypeName]`; in every string an
   `sk-` key or the loaded key becomes `[redacted: key]`, a Bearer token `Bearer [redacted]`, a credential header written
   as text `Name: [redacted]` (to the line end), a URL's credentials `[redacted]@`, a base64 run of 256 or more
-  `[redacted: base64, N characters]`; a container inside itself `[cycle]`.
+  `[redacted: base64, N characters]`; a container inside itself `[cycle]`. S-11 round 2 adds `header` and `keywords`
+  to the length-only names, as whole names (Q12 of `[DOC r28]`).
 - Console log, built in S-38 round 2 (libtool/observability/logs.py): `configure_logging(settings)` installs one root
   handler at `[logging] level` (a second call replaces it; other handlers stay) and captures warnings as `py.warnings`
   records; `reset_logging()` undoes both. Each record is one ASCII JSON line on stderr: `time` (ISO-8601 UTC with
@@ -663,7 +672,8 @@ committed client differs.
   other provider 4xx) (contact the operator); PROVIDER_IMAGE_REJECTED (retake the photo); OUTPUT_TRUNCATED,
   OUTPUT_INVALID, OUTPUT_EMPTY, OUTPUT_REFUSED (a refusal carries its category), OUTPUT_SUSPECT (retry or type it);
   JOB_COST_CEILING (not attempted). Built in S-10 round 2: the fourteen provider and output codes an attempt can end
-  with (libtool/provider/types.py `Code`; OUTPUT_SUSPECT and JOB_COST_CEILING come with S-11 and S-22).
+  with (libtool/provider/types.py `Code`); OUTPUT_SUSPECT and RESULT_ALL_NULL built in S-11 round 2
+  (libtool/extraction/service.py `ResultCode`, with ItemIncomplete for ITEM_INCOMPLETE); JOB_COST_CEILING comes with S-22.
 - result warning: RESULT_ALL_NULL ("nothing was extracted, check the photos"; never a silent success).
 - job: JOB_INTERRUPTED, JOB_CANCELLED (honest state plus Retry); JOB_DEADLINE_EXCEEDED (set on each unfinished
   component; the job ends partial or failed, §4.7).
@@ -732,6 +742,8 @@ committed client differs.
   Built in S-10 round 4: tests/integration/test_provider_faults.py, each fault scenario below that reaches the
   adapter (its outcome, code and attempt count, exactly that many requests), the read timeout past the deadline on
   the adapter's injected clock and a hung call cancelled; fake_api.py holds the shared request, settings and call.
+  Built in S-11 round 2: tests/integration/test_extraction_service.py (the service on fake_api.py's `RoutedAPI`, which
+  answers each concurrent call by its first image's label and can hold every answer until all calls are in flight).
 - Browser E2E (stub): Playwright against the built SPA served by FastAPI, `PROVIDER_BASE_URL` pointing to a local fake
   provider that picks a scenario per image. Covers setup, login, logout; upload with HEIC and a corrupt file; extract →
   review → copy → save → done → edit (no duplicate record); the one-call test (click theme and navigation and reload
@@ -1200,7 +1212,7 @@ cited):
   as printed, or one space where the subtitle starts on its own line with nothing printed between, then the subtitle; a
   line break inside a part likewise one space (Q3 of `[DOC r28]`); never the parallel title; `year` = the 4-digit year
   numbers of `date_printed`, each with the calendar marker printed after it, in printed order, joined with " / " (the
-  owner's example), a month, day or other word dropped (Q6); `college` and `department` = the first printed form
+  owner's example; decision 1 (a) of `[DOC r29]`), a month, day or other word dropped (Q6); `college` and `department` = the first printed form
   in the template's script, otherwise the first form (with language_conflict); `language` by §2 through S-08's
   `derive_language`, its step 2 over every printed form, never asked of the model; `abstract` = the template-language
   pages' texts in page order joined with "\n\n", `keywords` their keywords joined with "\n"; an other-language page is
@@ -1224,8 +1236,8 @@ cited):
   fourth round costs one or two days of that margin.
 - Ledger (A.1): every row homed to S-11 or to §4.4 is cited in this spec; the §2 rows (K-02, K-20 to K-30, OD-01 to
   OD-06, OD-33, OD-34, M3) reach S-11 through field-contract@v1; A59 of `[S-36 FINDINGS]` stays unapplied (`[DOC r4]`).
-Open for proposal: the module names of rounds 2 and 3 (proposed: extraction/{prompts, service}.py; scripts/smoke.py;
-  round 1 built extraction/{settings, schemas, validators, flags, compose, year}.py); the word lists and the flags'
+Open for proposal: round 3's module (proposed: scripts/smoke.py; rounds 1 and 2 built extraction/{settings, schemas,
+  validators, flags, compose, year, prompts, service}.py); the word lists and the flags'
   thresholds, set in round 1 and measured from S-04 on.
 Out of scope (home): jobs, deadlines and cancel states (S-21; K-182's job part); result storage, the attempt log, budget
   and JOB_COST_CEILING (S-22; K-163, MF-26); required fields at save, the "no abstract" and "not printed" confirmations,
@@ -1289,20 +1301,23 @@ Touches (expected): round 1: backend/libtool/settings.py and settings.toml (`[ex
 R-12 (with the docs, calibrated on S-09's and S-10's actual counts, 1.1 to 1.9 times their estimates): round 1 about
   1,300 (code 540, tests 650, docs 120); round 2 about 1,100 (prompts 140, code 310, tests 530, docs 120); round 3 about
   450 (script 220, tests 80, docs 150); about 2,850 in all, each of rounds 1 and 2 over R-12's about 600 (Q1 (a)).
-STATUS · written 2026-11-13 on v3-step-11-extraction-service · round 1 of 3, In progress
+STATUS · written 2026-11-13 on v3-step-11-extraction-service · round 2 of 3, In progress (Draft PR #28)
 Merged: —
-Result: round 1 of 3: the [extraction] settings, the draft schemas, the validators and flags, and the compositions of
-  title, year, language, college, department, abstract and keywords, pure and unit-tested; no provider call
-Evidence: - [unit] AC-1 18 (test_extraction_settings.py) · AC-2 18 (through the client's `output_schema`) · AC-3 40
-  validators, 56 flags, 26 language (S-08's, with the share from settings) · AC-4 35 compositions; each changed test
-  first failed on the old code (109 settings tests, 5 files at collection) · [static] AC-9: ruff, format, mypy (77
-  files) clean; pytest 976 passed; `uv lock --check`; settings.py 396 lines; doc lint PASS · R-12 1,691 (code 702, tests 708, docs 281)
-Not verified: CI on round 1 (the owner reports it); rounds 2 and 3 (prompts, the service, the live smoke) unbuilt
-Deviations from spec: libtool/extraction/{settings, year}.py added (R-31; the flags' thresholds in settings, R-23); the
-  printed date with the year kept in code (Q6, R-18); confusable characters written as escapes, no pyproject change
-Scope proof: `git status --short` → the round-1 Touches and the four docs; untouched: provider/, images/, records/,
+Result: rounds 1-2 of 3: the [extraction] settings, draft schemas, validators, flags and compositions, the prompts v0
+  and the extraction service, its calls concurrent through the adapter, proved on the fake API; no provider call yet
+Evidence: - [unit] r1: AC-1 18, AC-2 18, AC-3 40 + 56 + 26, AC-4 35, each changed test failing first · r2: AC-5 10
+  (UTF-8 and SHA-256, every field named, what is carried and dropped pinned), test_redact.py 61 (`header` and
+  `keywords` failing first) · [integration, stub] r2: AC-6 and AC-7 18 (test_extraction_service.py, the requests of
+  each scenario exact) · [static] AC-9 each round: ruff, format, mypy (81 files) clean; pytest 1,006 passed; `uv lock
+  --check`; doc lint PASS · R-12 r1 1,691, r2 1,085
+Not verified: CI on round 2 (the owner reports it); the live smoke (round 3)
+Deviations from spec: r1: libtool/extraction/{settings, year}.py (R-31, R-23); the printed date, its year kept in code
+  (Q6, R-18); confusables as escapes · r2: the prompt files carry no header (sent verbatim; prompts.py names V2's)
+Scope proof: `git status --short` → the round's Touches and the four docs; untouched: provider/, images/, records/,
   auth/, domain/, the V2 runtime, eval/, data/, .github/, backend/.env, uv.lock
-Current-truth updates: §4.2, §4.3, §4.4, §4.14     Rules/decisions: CLAUDE.md §6 (the commit block)     Follow-ups: closed I-51
+Current-truth updates: §4.2, §4.3, §4.4, §4.11, §4.12, §4.14     Rules/decisions: CLAUDE.md §6     Follow-ups: closed I-51
+Later evidence (r29, 2026-11-13): CI green on backend-linux and backend-windows for round 1's commit on Draft PR #28
+  (owner, 2026-11-13)
 
 ## Appendix A — Templates
 

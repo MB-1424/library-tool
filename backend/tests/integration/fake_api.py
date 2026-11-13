@@ -121,6 +121,45 @@ class FakeAPI:
         return loaded
 
 
+@dataclass
+class RoutedAPI:
+    """A fake for concurrent calls (S-11's service): each request is answered from the script of the label of its first
+    image, since the calls arrive in no fixed order. With `together` set, no answer leaves until that many requests are
+    in flight, which only calls that run at the same time can reach."""
+
+    routes: dict[str, list[Scripted]]
+    together: int = 0
+    requests: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
+    _all_in: asyncio.Event = field(default_factory=asyncio.Event)
+
+    async def handle(self, request: httpx2.Request) -> httpx2.Response:
+        body: dict[str, Any] = json.loads(request.content)
+        label = str(body["messages"][0]["content"][0]["text"])
+        self.requests.append((label, body))
+        if len(self.requests) >= self.together:
+            self._all_in.set()
+        await self._all_in.wait()
+        script = self.routes.get(label)
+        if not script:
+            raise AssertionError(f"the fake API has no scripted response left for {label!r}")
+        item = script.pop(0)
+        if isinstance(item, BaseException):
+            raise item
+        if isinstance(item, httpx2.Response):
+            return item
+        return await item(request)
+
+    def transport(self) -> httpx2.MockTransport:
+        return httpx2.MockTransport(self.handle)
+
+    def counts(self) -> dict[str, int]:
+        """Requests received per label."""
+        counted: dict[str, int] = {}
+        for label, _ in self.requests:
+            counted[label] = counted.get(label, 0) + 1
+        return counted
+
+
 # --- one call through the fake ----------------------------------------------------------------------------------------
 
 BACKEND = Path(__file__).resolve().parents[2]
