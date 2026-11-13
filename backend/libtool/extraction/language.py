@@ -10,7 +10,8 @@ decides when one script holds at least the deciding share (settings' [extraction
 letters; (2) otherwise college and department, counted together, decide the same way; (3) otherwise it stays None and
 the reviewer picks. The title wins over college and department; when both decide and disagree, the result carries a
 conflict for the language_conflict flag. V2's "mixed" is never returned: it came from the parallel-language line inside
-V2's titles. S-11 adds `deciding_script` for the compositions and `has_foreign_letters` for the foreign_script flag.
+V2's titles. S-11 adds `deciding_script` for the compositions, `has_foreign_letters` for the foreign_script flag and
+`minority_share` for the two_languages_on_page flag.
 """
 
 from __future__ import annotations
@@ -93,6 +94,14 @@ def deciding_script(text: str, *, deciding_share: float) -> Language | None:
     if latin / letters >= deciding_share:
         return "english"
     return None
+
+
+def minority_share(text: str) -> float:
+    """The smaller of the text's Arabic and Latin letter counts as a share of both: 0 for a text in one script (or
+    none), about one half for a text that holds both about equally (the two_languages_on_page flag, 4.4)."""
+    arabic, latin = _count_scripts(text)
+    letters = arabic + latin
+    return min(arabic, latin) / letters if letters else 0.0
 
 
 def has_foreign_letters(text: str) -> bool:

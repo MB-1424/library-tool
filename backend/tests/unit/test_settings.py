@@ -97,6 +97,7 @@ repeat_words = 8
 repeat_times = 3
 hijri_years = [1300, 1500]
 gregorian_years = [1900, 2100]
+two_languages_min_share = 0.10
 """
 
 

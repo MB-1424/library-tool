@@ -209,6 +209,38 @@ def test_a_failed_metadata_call_keeps_the_abstract() -> None:
     assert chosen.abstract.result.abstract == FIRST + "\n\n" + SECOND
 
 
+@pytest.mark.parametrize(
+    "metadata",
+    [EMPTY_METADATA, METADATA | {"title_main": "١٤٤٣", "college_forms": [], "department_forms": []}],
+    ids=["all null", "no script decides"],
+)
+def test_a_language_passed_in_is_the_fallback_when_the_metadata_yields_none(metadata: dict[str, Any]) -> None:
+    # Decision 2 of [DOC r30]: an ok metadata call that derives no language never drops the reviewer's template choice.
+    result, fake = run_item(routes([answer(metadata)]), language="arabic")
+    assert fake.counts() == {"Title page": 1, "Abstract page 1": 1, "Abstract page 2": 1}
+    assert result.metadata is not None and result.metadata.result is not None
+    assert (result.metadata.outcome, result.metadata.result.language) == ("ok", None)
+    assert result.abstract is not None and result.abstract.result is not None
+    assert result.abstract.result.abstract == FIRST + "\n\n" + SECOND
+
+
+def test_a_language_the_metadata_derives_wins_over_one_passed_in() -> None:
+    result, _ = run_item(routes(), language="english")
+    assert result.abstract is not None and result.abstract.result is not None
+    assert (result.abstract.result.entered, result.abstract.result.left_out) == ((0, 1), ())
+
+
+def test_a_page_in_two_languages_is_entered_and_flagged() -> None:
+    # Decision 1 of [DOC r30]: code cannot split such a page, so it enters it and flags it for the reviewer, who removes
+    # the other language's part (S-28); the abstract prompt stays as written.
+    both = PAGE_1 | {"text": SECOND + "\n\n" + ENGLISH}
+    result, _ = run_item(routes(None, [answer(PAGE_0)], [answer(both)]))
+    assert result.abstract is not None and result.abstract.result is not None
+    page = result.abstract.pages[1]
+    assert (page.outcome, page.flags) == ("ok", (Flag(FlagName.TWO_LANGUAGES_ON_PAGE, "abstract", 1),))
+    assert result.abstract.result.entered == (0, 1)
+
+
 def test_a_failed_page_keeps_the_metadata() -> None:
     server = [error(500, "api_error"), error(500, "api_error")]
     result, fake = run_item(routes(None, [answer(PAGE_0)], server))

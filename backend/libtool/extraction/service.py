@@ -165,14 +165,16 @@ class ExtractionService:
         language: Language | None = None,
     ) -> ItemResult:
         """The components asked for, their calls concurrent. `language` composes the abstract when the metadata
-        component is not asked for or failed (an abstract retry, S-22; the reviewer's choice, S-28)."""
+        component is not asked for, failed or derived no language (an abstract retry, S-22; the reviewer's choice,
+        S-28): a language the metadata derives wins, and one passed in is never dropped for none (decision 2 of
+        CLAUDE_V3_HISTORY_2026Q4.md [DOC r30])."""
         _check(images)
         pages = sorted(images.abstract_pages.items()) if "abstract" in components else []
         async with asyncio.TaskGroup() as group:
             metadata_task = group.create_task(self._metadata(images)) if "metadata" in components else None
             page_tasks = [group.create_task(self._page(index, image)) for index, image in pages]
         metadata = metadata_task.result() if metadata_task is not None else None
-        if metadata is not None and metadata.result is not None:
+        if metadata is not None and metadata.result is not None and metadata.result.language is not None:
             language = metadata.result.language
         return ItemResult(metadata, self._abstract([task.result() for task in page_tasks], language))
 

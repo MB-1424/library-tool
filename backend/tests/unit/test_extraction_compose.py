@@ -155,6 +155,20 @@ def test_the_abstract_comes_from_the_template_language_pages() -> None:
     assert (english.abstract, english.keywords, english.left_out) == (ENGLISH_PAGE, "learning, data", (0,))
 
 
+def test_a_page_in_two_languages_is_entered_whatever_the_template() -> None:
+    # Decision 1 of [DOC r30]: code cannot split it, so it is never left out; page_flags flags it and the reviewer
+    # removes the other language's part. With 20% Arabic letters English decides the page, yet it holds both.
+    both = " ".join([f"word{i}" for i in range(80)] + [f"كلمة{i}" for i in range(20)])
+    for language in ("arabic", "english"):
+        assert compose_abstract(_pages((0, both, None)), language, extraction=EXTRACTION) == AbstractResult(
+            both, None, (0,), (), ()
+        )
+    # Below the share a page still goes by the script that decides it.
+    mostly = " ".join([f"word{i}" for i in range(95)] + [f"كلمة{i}" for i in range(5)])
+    left = compose_abstract(_pages((0, mostly, None)), "arabic", extraction=EXTRACTION)
+    assert left == AbstractResult(None, None, (), (0,), (Flag(FlagName.OTHER_LANGUAGE, "abstract", 0),))
+
+
 def test_two_pages_join_in_page_order_and_keywords_come_from_where_they_are_printed() -> None:
     second = "تتمة النص التجريبي في الصفحة الثانية"
     result = compose_abstract(

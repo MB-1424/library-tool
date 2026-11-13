@@ -1,6 +1,6 @@
 # CLAUDE_V3.md — Library Tool V3 · Plan of record
 
-Doc set revision: r29 · 2026-11-13 · Now: S-11 (In progress) · Next: S-04
+Doc set revision: r30 · 2026-11-13 · Now: S-11 (In review) · Next: S-04
 Rules: CLAUDE.md (auto-loaded) · Full records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md · Frozen: CLAUDE_V2.md, CLAUDE_V1.md
 
 ## §0 How to use this file
@@ -307,7 +307,9 @@ Built in S-11 round 1: libtool/extraction/{settings, schemas, flags, compose, ye
 language.py adapted, and settings.toml's `[extraction]` table; tests/unit/test_extraction_{settings, schemas, flags,
 compose}.py, with test_{validators, language, settings}.py adapted; round 2: libtool/extraction/{prompts, service}.py
 and the drafts prompts/{metadata, abstract_page}.v0.md, redact.py's two new names; tests/unit/test_extraction_prompts.py,
-tests/integration/test_extraction_service.py and fake_api.py's `RoutedAPI`.
+tests/integration/test_extraction_service.py and fake_api.py's `RoutedAPI`; round 3: the live smoke, scripts/smoke.py,
+with tests/unit/test_smoke.py, and decisions 1 and 2 of `[DOC r30]` in flags.py, compose.py, language.py, service.py
+and `[extraction.flags]`.
 - Backend setup, once (S-07): from the repo root `/Library/Frameworks/Python.framework/Versions/3.14/bin/python3.14
   -m venv --without-pip backend/.venv`; put uv 0.13.5 at `backend/.tools/uv` from its macOS wheel after checking the
   wheel's SHA-256 against `backend/uv-bootstrap.txt` (never pip, never the Homebrew uv); then in `backend/`:
@@ -315,7 +317,7 @@ tests/integration/test_extraction_service.py and fake_api.py's `RoutedAPI`.
 - Eval-photo check and D-33 contact sheet (S-09; the Mac only, never CI), in `backend/`:
   `.venv/bin/python -X warn_default_encoding -m evals.image_check` (writes the gitignored eval/local/)
 - Live check (S-10; the Mac only, after the §3.4 Console check, never CI), in `backend/`:
-  `.venv/bin/python -X warn_default_encoding -m scripts.live_check` (the S-11 live smoke comes later)
+  `.venv/bin/python -X warn_default_encoding -m scripts.live_check` (the S-11 live smoke: CLAUDE.md §7)
 
 4.3 Backend modules.
 
@@ -323,7 +325,7 @@ tests/integration/test_extraction_service.py and fake_api.py's `RoutedAPI`.
 |---|---|---|
 | settings | every tunable; startup validation (R-23); S-11: the `[extraction]` table (libtool/extraction/settings.py: each call's model, effort, thinking mode and output cap, §2's share, the flags' thresholds), each model checked against the price table; built in S-07: `load_settings` reads settings.toml, named environment variables and backend/.env and raises CONFIG_INVALID listing every problem; S-38: the `[logging]` table (`level`); S-10: the `[provider]` table (base URL, deadlines, the dated price table), `PROVIDER_BASE_URL`, `PROVIDER_PROXY_URL` and `PROVIDER_CA_FILE`, every name starting `ANTHROPIC_` refused (`refused_names`, which the provider client's factory also applies to the process environment, S-10 round 3), and `require_provider_key` for the provider client's factory | let values be hard-coded elsewhere |
 | api | HTTP shape, session dependency, idempotency headers, error envelope | hold business logic or call the provider |
-| extraction | one item: calls, validators, title composition, result; built in S-08: §2's language rule (`derive_language`) and metadata validation (`validate_metadata`); S-11 round 1: the draft schemas (MetadataV1, AbstractPageV1), the shape of their output (`validate_metadata`, `validate_page`), the flags (`metadata_flags`, `page_flags`, `is_suspect`) and the compositions (`compose_title`, `compose_year`, `choose_form`, `compose_metadata`, `compose_abstract`); round 2: the prompt files and their loader (`load_prompt`) and the service (`ExtractionService.extract` → `ItemResult`) | know HTTP or the database (the eval imports it, R-22) |
+| extraction | one item: calls, validators, title composition, result; built in S-08: §2's language rule (`derive_language`) and metadata validation (`validate_metadata`); S-11 round 1: the draft schemas (MetadataV1, AbstractPageV1), the shape of their output (`validate_metadata`, `validate_page`), the flags (`metadata_flags`, `page_flags`, `is_suspect`) and the compositions (`compose_title`, `compose_year`, `choose_form`, `compose_metadata`, `compose_abstract`); round 2: the prompt files and their loader (`load_prompt`) and the service (`ExtractionService.extract` → `ItemResult`); round 3: two_languages_on_page (`holds_two_languages`) and the `language` passed in kept as the fallback (decisions 1 and 2 of `[DOC r30]`); proved live on both models (scripts/smoke.py, `[DOC r30]`) | know HTTP or the database (the eval imports it, R-22) |
 | provider | one Messages API call → typed outcome; usage and request ids; retry policy; dated price table; built in S-10 round 1: the cost of a call (`cost_micro_usd`); round 2, on plain data, no SDK import: the request contract (`build_arguments`) and the outcome classifier (`read_envelope`, `wants_schema_check`, `classify_response`, `classify_failure`); round 3: the retry policy (`second_attempt_wait`), the client (`build_client`, `ProviderClient.send`, `output_schema`: the one module that imports the SDK, public names only, decision 1 (b) of `[DOC r24]`) and the adapter (`Adapter.call` → `CallResult`, one log line per attempt); round 5: proved live on both models (scripts/live_check.py, `[DOC r26]`) | interpret domain meaning |
 | images | sniff → decode → orient → normalize → thumbnail → store; limits; built in S-09: `sniff_format` and `decode_image` (pixel limit, orientation, 8-bit RGB, no metadata), `normalize_image` (Claude's size per slot, JPEG, thumbnail), `decide_crop` (the page crop, each side at a verified page edge), `normalize_image_async` (the decode timeout) | trust file extensions or MIME types |
 | jobs | job states, claiming, heartbeat, deadlines, cancel, restart recovery, retention purge | call the provider outside the worker |
@@ -378,8 +380,10 @@ with a per-library export stays possible.
     printed after their label, each a string or null.
     Code joins the texts of the pages in the template's language (`language`) in page-index order with "\n\n" into
     `abstract` and their keywords into `keywords`; a page in the other language is not entered, stays in the job result
-    and is shown flagged (`other_language`); with `language` null the reviewer's choice composes them (S-28); the
-    abstract is shown only when every page is ok.
+    and is shown flagged (`other_language`); a page whose text holds both languages is entered whatever the template
+    and flagged (`two_languages_on_page`), the reviewer removing the other language's part (decision 1 of
+    `[DOC r30]`); with `language` null the reviewer's choice composes them (S-28); the abstract is shown only when
+    every page is ok.
   - Message layout: images first, each after its text label, the instruction after the images. Every property is
     required (the output keeps the schema's order) and the union-typed ones stay within 16; no numeric or length
     constraints and no array `minItems` above 1 (the structured-outputs page, read 2026-11-13, `[DOC r27]`); no field
@@ -406,7 +410,9 @@ with a per-library export stays possible.
   the script of the other template, field-contract@v1; it replaces abstract_script_mismatch, whose never-hide rule for
   bilingual theses gave way to the template-language rule, `[DOC r27]`), abstract_repetition (loop),
   abstract_length_abnormal, page_partly_illegible, abstract_empty (no_text, or null or blank text, on an uploaded
-  abstract page). A repetition or abstract_empty flag makes the page outcome `suspect`: its text stays in the job
+  abstract page), two_languages_on_page (the smaller script holds at least `two_languages_min_share`, 0.10†, of an
+  abstract page's Arabic and Latin letters; never suspect, its text must be shown; decision 1 of `[DOC r30]`). A
+  repetition or abstract_empty flag makes the page outcome `suspect`: its text stays in the job
   result for diagnosis and is never shown. Built in S-08: trim, blank → null, exact keys and the language derivation
   (`validate_metadata`, `derive_language`). Built in S-11 round 1 (pure, unit-tested; the calls, prompts and result come
   in round 2): the lists, the verbatim separator and `validate_page` (validators.py); every flag above but other_language
@@ -418,7 +424,10 @@ with a per-library export stays possible.
   then "Cover") and one call per page ("Abstract page N") in one asyncio.TaskGroup through the adapter, each
   output shaped, flagged and composed, an outcome per component and page (OUTPUT_SUSPECT, RESULT_ALL_NULL), and
   each call's fingerprint part, attempts and cost (`CallRecord`); the abstract composed only when every page is ok
-  and the language is known (from the metadata, or the `language` passed in).
+  and the language is known (from the metadata, or the `language` passed in). Built in S-11 round 3 (decisions 1 and
+  2 of `[DOC r30]`): two_languages_on_page (flags.py `holds_two_languages` over language.py's `minority_share`,
+  `[extraction.flags] two_languages_min_share`), such a page entered by compose.py whatever the template; the
+  `language` passed in kept when the metadata derives none, a derived language still winning (service.py).
 - Result: an outcome per component and per abstract page (ok, failed, suspect) plus flags, fingerprint, usage and cost.
   Job end state: succeeded (all requested components ok), partial (some ok), failed, cancelled, or interrupted.
 
@@ -473,7 +482,9 @@ with a per-library export stays possible.
   response propagate to the classifier.
 - Live (S-10 round 5, `[DOC r26]`): the API took the whole request on claude-sonnet-5-5 and claude-opus-5-5 (`create`,
   the schema, effort low, adaptive thinking, `standard_only`, `inference_geo` global, the image transformation) and
-  returned the request id, the workspace id, service tier standard, inference geo global and both cache counts 0.
+  returned the request id, the workspace id, service tier standard, inference geo global and both cache counts 0;
+  S-11 round 3's smoke (`[DOC r30]`) found the same through the extraction service, with both schemas, the v0 prompts
+  and real photos, at `max_tokens` 16,000.
 
 4.6 Outcomes, retries, deadlines (D-34; Accepted, owner, 2026-11-07, with the classifier table of `[DOC r20]`: a 500
 with `timeout_error` counts as a timeout; a 429 without `retry-after` is PROVIDER_QUOTA_EXHAUSTED only with the
@@ -655,7 +666,8 @@ committed client differs.
   told apart), last provider success and failure, key-expiry countdown, month-to-date spend, age of the last backup.
 - Timing telemetry per item (uploaded, ready, review opened, saved, each copy) for hands-on time.
 - Scripts: the live check (built in S-10 round 5: scripts/live_check.py, by hand on the Mac, never CI); the S-11 live
-  smoke; drift canary (§3.6); weekly correction report (§3.6); diagnostic bundle (last N jobs and attempts, no
+  smoke (built in S-11 round 3: scripts/smoke.py, by hand on the Mac, never CI; values only in the gitignored
+  eval/local/smoke/); drift canary (§3.6); weekly correction report (§3.6); diagnostic bundle (last N jobs and attempts, no
   personal data).
 - FastAPI's OpenTelemetry auto-configuration stays off.
 
@@ -755,7 +767,10 @@ committed client differs.
   items before a UI step that touches extraction is Done, and on 5 items in S-30. Built in S-10 round 5: the live
   check, scripts/live_check.py (Sonnet and Opus on a small synthetic card, Sonnet on a 3,000 × 3,000 card that must
   end PROVIDER_IMAGE_REJECTED, a search of all its output for the key), its offline parts in
-  tests/unit/test_live_check.py; its run in `[DOC r26]`.
+  tests/unit/test_live_check.py; its run in `[DOC r26]`. Built in S-11 round 3: the live smoke, scripts/smoke.py
+  (item04's title page, cover and first abstract page through the extraction service on both models at effort low,
+  ids by prefix and length and values by length only in its output, the values in a new gitignored file, a search of
+  its output, log and file for the key), its offline parts in tests/unit/test_smoke.py; its run in `[DOC r30]`.
 - Fault injection, one test each: 429 with `retry-after` then success; the spend-cap 429 without `retry-after` (no
   retry); 402; the spend-limit and credit-balance 400s; 529 then success; 500 twice; 504; connect timeout; read timeout
   past the deadline; TLS failure; proxy failure; stop_reason max_tokens; a refusal with a category; schema-invalid
@@ -881,7 +896,7 @@ depend on S-15, and S-24 once S-06 and IT have answered (D-26), may start; front
 | 8 | S-08 | Port the pure V2 core with its tests | build | P1 | Done | S-07 | v3-step-08-port-core | PR #24 · 63e88be · 2026-10-30 |
 | 9 | S-09 | Image pipeline with fault matrix; HEIC decoder decision | build | P1 | Done | S-08 | v3-step-09-image-pipeline | PR #25 · cf15c62 · 2026-10-31 |
 | 10 | S-10 | Provider adapter: request contract, outcomes, retries, deadlines, pricing | build | P1 | Done | S-07, S-38 | v3-step-10-provider-adapter | PR #27 · d5f94ad · 2026-11-07 |
-| 11 | S-11 | Extraction service: schemas, draft prompts, validators, title composition, live smoke | build | P1 | In progress | S-09, S-10, I-04 | v3-step-11-extraction-service | — |
+| 11 | S-11 | Extraction service: schemas, draft prompts, validators, title composition, live smoke | build | P1 | In review | S-09, S-10, I-04 | v3-step-11-extraction-service | — |
 | 12 | S-12 | Eval harness, ds@v2 ground truth, V2 baseline re-scored | build | P1 | Proposed | S-11, I-05 | v3-step-12-eval-harness | — |
 | 13 | S-13 | Holdout capture and ground truth | owner | P1 | Proposed | I-04, I-35 | — | — |
 | 14 | S-14 | Develop and freeze prompts v1 on the dev set | measure | P1 | Proposed | S-12, S-37 | v3-step-14-prompts-v1 | — |
@@ -999,7 +1014,8 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
   abstract and keywords from the pages in its script (§4.4); one input and copy control per supervisor and a keywords
   field (field-contract@v1); the reviewer confirms "no abstract" explicitly when no abstract page was given (owner's
   planning note, 2026-11-07), and "not printed" for any other required field the item lacks (Q7 (a)); an other-language
-  abstract page shown flagged beside its photo; no classification field now (Q9 (a), I-53); Save disabled with its reason until the job ends,
+  abstract page shown flagged beside its photo; a page flagged `two_languages_on_page` entered in the abstract, the
+  reviewer removing the other language's part (decision 1 of `[DOC r30]`); no classification field now (Q9 (a), I-53); Save disabled with its reason until the job ends,
   the abstract shown only when every page is ok (§4.13); save; done; edit without a duplicate record; partial retry
   [browser-e2e, stub]; 3 live items.
 - S-29: records table, search, filters, detail, copy (each supervisor and the keywords on their own,
@@ -1030,7 +1046,8 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
 
 Owner queue, in order: I-05 and I-35 now (I-04
 answered 2026-11-07) · I-19 (the RunPod volume) with I-35 · the §3.4 Console check, the new key's expiry included
-(I-39), before the S-11 live smoke, the S-04 smoke and S-37, and the smoke approval (I-39) · S-06's open items (the
+(I-39), before the S-04 smoke and S-37 (the S-11 smoke ran after the check of 2026-11-13, without the key's expiry,
+`[DOC r30]`), and the smoke approval (I-39) · S-06's open items (the
 network test, possibly run remotely by a colleague; IT only after the library approves the prototype) · I-53's meeting
 with the library · I-06 before S-15 · I-03 and I-40 before S-34 · the rest when their step is Next.
 
@@ -1070,7 +1087,7 @@ Closed issues move to HISTORY as `[I-xx CLOSED]`.
 | I-34 | debt | L | V2 is frozen with known defects (double extraction on interaction, traceback on a corrupt upload, false "local processing" copy, missing edit path); V3 requirements cover them; V2 is not fixed unless I-01 says so | none unless V2 is demoed | — |
 | I-35 | question | H | Holdout: size (proposed 10–15 items), who photographs it on which phones, and whether the library must approve the staff time; the dev set has only 3 books (owner, 2026-10-29), so the holdout should add books (the owner's wider aim, I-18) | owner, now (I-04 answered 2026-11-07) | S-13 |
 | I-38 | debt | L | The V2 venv's console scripts (`venv/bin/pytest`, `venv/bin/streamlit`) still name the repo's old location in their first line since the move of 2026-10-16 and fail with "bad interpreter"; run V2 tools as `venv/bin/python -m <module>` (S-05 runs V2's suite this way) | none unless V2 is run | — |
-| I-39 | risk | M | The dev budget is the owner's plan credit: $100 per billing cycle, expiring at the cycle's end with no rollover, while the Console's spend counters reset on the 1st (UTC); a paid run that crosses the expiry or a limit stops mid-run (requests stop; nothing is charged). The current credit (the owner's Console check, 2026-11-07, `[DOC r26]`): $100.00 of $100.00 promotional credit for the API, granted 2026-11-03 and expiring 2026-12-06 (UTC). The dev-workspace key was replaced on 2026-11-08 (`[DOC r27]`): the old key (expiring 2027-01-19, `[S-03 RECORD]`) was disabled and deleted; the new key's expiry is unrecorded until the owner reads it in the Console before the next paid call (§3.4) | each paid run inside one cycle; the §3.4 Console check before every paid run; the evaluation (S-04, S-37) uses a later credit cycle, not the one expiring 2026-11-06 (owner, 2026-10-23; decision 19 cancelled); S-04's evaluation, which needs S-11 (I-04 answered 2026-11-07), must run before 2026-12-06 (`[DOC r26]`; the S-11 round plan, `[DOC r27]`) | — |
+| I-39 | risk | M | The dev budget is the owner's plan credit: $100 per billing cycle, expiring at the cycle's end with no rollover, while the Console's spend counters reset on the 1st (UTC); a paid run that crosses the expiry or a limit stops mid-run (requests stop; nothing is charged). The current credit (the owner's Console check, 2026-11-07, `[DOC r26]`): $100.00 of $100.00 promotional credit for the API, granted 2026-11-03 and expiring 2026-12-06 (UTC). The dev-workspace key was replaced on 2026-11-08 (`[DOC r27]`): the old key (expiring 2027-01-19, `[S-03 RECORD]`) was disabled and deleted; the new key's expiry is still unrecorded: the owner's Console check of 2026-11-13 ($100.00 of promotional credit left, expiring 2026-12-06 UTC; spend headroom above twice the expected cost) ran the S-11 smoke without it, an expired or invalid key ending PROVIDER_AUTH at no cost (`[DOC r30]`), so S-04's Console check reads it (§3.4) | each paid run inside one cycle; the §3.4 Console check before every paid run; the evaluation (S-04, S-37) uses a later credit cycle, not the one expiring 2026-11-06 (owner, 2026-10-23; decision 19 cancelled); S-04's evaluation, which needs S-11 (I-04 answered 2026-11-07), must run before 2026-12-06 (`[DOC r26]`; the S-11 round plan, `[DOC r27]`) | — |
 | I-40 | risk | H | The API credit belongs to the owner's personal Max plan and one linked Console organization (only support can change the link): if the plan lapses or the owner leaves, new credits stop; it cannot fund production or a university deployment | I-03 names a production payer and organization before S-34; switching is a new key plus a live smoke, no code change | S-34 |
 | I-46 | question | L | V2's database holds `language` values V3 never writes: `mixed` on 1 final_json row (2 extracted_json rows), and `arabic` on 2 final_json rows (3 extracted) whose titles are in Latin script (V2's model judgment before its Step 19, K-41); field-contract@v1 adds more such values: a one-text `supervisor` (V3 writes the list `supervisors`), titles holding the parallel line, names holding ranks; R-17 keeps stored values, so the records list, the edit screen and the CSV need a rule for showing and editing them (counts from a deleted copy, `[DOC r8]`) | owner, at the S-23 spec round | S-23 |
 | I-50 | risk | M | Absolute file paths in log lines (traceback frames, a `py.warnings` line's source) carry the OS account name; no redaction class covers a home-directory path (`[DOC r19]`, `[DOC r20]`) | S-18's spec round, before log files or the diagnostic bundle leave the machine | — |
@@ -1208,6 +1225,9 @@ cited):
   the §4.4 flags, each a rule in code (label, rank and degree-suffix word lists; `date_printed` with no digit, or with no
   4-digit year, a year outside 1300–1500 Hijri and 1900–2100 Gregorian† or two of one calendar; script counts;
   repetition; length); a repetition or empty flag makes the page `suspect` (OUTPUT_SUSPECT; its text kept, never shown).
+  An abstract page whose text holds both languages is flagged two_languages_on_page by script counts (R-18), never
+  suspect, and entered whatever the template, the reviewer removing the other language's part; the abstract prompt
+  stays as written (decision 1 of `[DOC r30]`).
 - Compositions (§2, D-14, R-18; K-41, K-42, K-60, K-64): `title` = main title, then the printed separator kept exactly
   as printed, or one space where the subtitle starts on its own line with nothing printed between, then the subtitle; a
   line break inside a part likewise one space (Q3 of `[DOC r28]`); never the parallel title; `year` = the 4-digit year
@@ -1221,12 +1241,16 @@ cited):
   (the adapter's code) or suspect; RESULT_ALL_NULL when every metadata value is null and every list empty; a failed
   component never discards the other's result; each call's part of the fingerprint (model asked and returned, effort,
   thinking, `max_tokens`, prompt and schema versions with SHA-256, image sizes and tokens), usage and cost; nulls
-  marked for §4.13's null state; a cancellation propagates (S-21 owns jobs).
+  marked for §4.13's null state; a cancellation propagates (S-21 owns jobs); a `language` passed in is the fallback
+  when the metadata call is ok but derives no language, so a reviewer's template choice is never dropped (decision 2
+  of `[DOC r30]`).
 - Logging (S-38): no extracted value in a message, label or exception; `header` and `keywords` join the redaction's
   length-only names (Q12 of `[DOC r28]`), with tests.
 - Live smoke (R-28, R-19; §4.14; both models, as `[DOC r4]` kept the outline): by hand on the Mac, never CI, after the
-  owner's §3.4 Console check with the new key's expiry read (I-39): per model one metadata call and one abstract call
-  through the service with the v0 prompts at effort low, adaptive thinking and `max_tokens` 16,000, on item04 (Q11 (a)):
+  owner's §3.4 Console check (2026-11-13; the new key's expiry left unread by the owner's choice, `[DOC r30]`; I-39)
+  and the D-05 approval of item04's three photos (decision 3 of `[DOC r30]`): per model one metadata call and one
+  abstract call through the service with the v0 prompts at effort low, adaptive thinking and `max_tokens` 16,000, on
+  item04 (Q11 (a)):
   ok outcomes with parsed outputs, request and workspace ids, cache counts 0, tier standard and geo global; values only
   in the gitignored eval/local/, never printed (R-10); about $0.25 expected, at most about $1.10 if every call ran to its
   cap (about $2.20 with every second attempt).
@@ -1293,31 +1317,36 @@ Touches (expected): round 1: backend/libtool/settings.py and settings.toml (`[ex
   (adapted); round 2: libtool/extraction/{prompts, service}.py and prompts/{metadata, abstract_page}.v0.md (new),
   libtool/observability/redact.py and tests/unit/test_redact.py (Q12), tests/unit/test_extraction_prompts.py and
   tests/integration/test_extraction_service.py (new), tests/integration/fake_api.py (helpers); round 3:
-  backend/scripts/smoke.py and tests/unit/test_smoke.py (new), pyproject.toml (mypy's files, if needed), CLAUDE.md §7
-  (its command); each round: the CLAUDE.md header, CLAUDE_V3.md (STATUS; current truth §4.2, §4.3, §4.4, §4.11, §4.14;
+  backend/scripts/smoke.py and tests/unit/test_smoke.py (new), CLAUDE.md §7 (its command), and for decisions 1 and 2
+  of `[DOC r30]` libtool/extraction/{flags, compose, language, service, settings}.py, settings.toml
+  (`two_languages_min_share`), tests/unit/test_extraction_{flags, compose, settings}.py, test_settings.py (the
+  helper's table) and tests/integration/test_extraction_service.py, with the S-28 outline; each round: the CLAUDE.md header, CLAUDE_V3.md (STATUS; current truth §4.2, §4.3, §4.4, §4.11, §4.14;
   I-51), the newest HISTORY file. Must not touch: the §4.2 V2 runtime files, venv/, eval/ (the smoke reads item04's
   photos only), data/, backend/.env, .github/, .claude/settings.json, libtool/{images, provider, records, auth,
   domain}/ (bug fixes per the stop conditions), pyproject.toml's dependencies, uv.lock.
 R-12 (with the docs, calibrated on S-09's and S-10's actual counts, 1.1 to 1.9 times their estimates): round 1 about
   1,300 (code 540, tests 650, docs 120); round 2 about 1,100 (prompts 140, code 310, tests 530, docs 120); round 3 about
   450 (script 220, tests 80, docs 150); about 2,850 in all, each of rounds 1 and 2 over R-12's about 600 (Q1 (a)).
-STATUS · written 2026-11-13 on v3-step-11-extraction-service · round 2 of 3, In progress (Draft PR #28)
+STATUS · written 2026-11-13 on v3-step-11-extraction-service · In review (rounds 1–3, Draft PR #28)
 Merged: —
-Result: rounds 1-2 of 3: the [extraction] settings, draft schemas, validators, flags and compositions, the prompts v0
-  and the extraction service, its calls concurrent through the adapter, proved on the fake API; no provider call yet
-Evidence: - [unit] r1: AC-1 18, AC-2 18, AC-3 40 + 56 + 26, AC-4 35, each changed test failing first · r2: AC-5 10
-  (UTF-8 and SHA-256, every field named, what is carried and dropped pinned), test_redact.py 61 (`header` and
-  `keywords` failing first) · [integration, stub] r2: AC-6 and AC-7 18 (test_extraction_service.py, the requests of
-  each scenario exact) · [static] AC-9 each round: ruff, format, mypy (81 files) clean; pytest 1,006 passed; `uv lock
-  --check`; doc lint PASS · R-12 r1 1,691, r2 1,085
-Not verified: CI on round 2 (the owner reports it); the live smoke (round 3)
-Deviations from spec: r1: libtool/extraction/{settings, year}.py (R-31, R-23); the printed date, its year kept in code
-  (Q6, R-18); confusables as escapes · r2: the prompt files carry no header (sent verbatim; prompts.py names V2's)
-Scope proof: `git status --short` → the round's Touches and the four docs; untouched: provider/, images/, records/,
-  auth/, domain/, the V2 runtime, eval/, data/, .github/, backend/.env, uv.lock
-Current-truth updates: §4.2, §4.3, §4.4, §4.11, §4.12, §4.14     Rules/decisions: CLAUDE.md §6     Follow-ups: closed I-51
+Result: the extraction service turns one item's role-tagged photos into field-contract@v1's fields, with flags and an
+  outcome per component and page, its calls concurrent through the adapter; proved on the fake API and live on both models
+Evidence: - [unit] r1: AC-1 18, AC-2 18, AC-3 40 + 56 + 26, AC-4 35 · r2: AC-5 10, test_redact.py 61 · r3: decisions 1
+  and 2 of `[DOC r30]` (flags 7, compose 1, settings 3), test_smoke.py 13; each changed test failing first (r3: 29) ·
+  [integration, stub] AC-6, AC-7: test_extraction_service.py 18 (r2), 22 (r3) · [integration, live] AC-8 (r3,
+  `[DOC r30]`): 4 calls ok in one attempt each on both models, ids, cache counts 0, standard, global, 155,778 micro-USD,
+  no value printed, no key · [static] AC-9 each round: ruff, format, mypy (83 files), pytest 1,034 passed, `uv lock
+  --check`, doc lint PASS · R-12 r1 1,691, r2 1,085, r3 767
+Not verified: CI on round 3 (the owner reports it); the new key's expiry (unread, the owner's choice; I-39)
+Deviations from spec: r1: extraction/{settings, year}.py (R-31, R-23); the year kept in code (Q6, R-18); confusables as
+  escapes · r2: prompt files without a header (sent verbatim) · r3: decisions 1 and 2 of `[DOC r30]`; no key expiry
+Scope proof: `git diff --name-only origin/v3` → the Touches and the four docs; untouched: provider/, images/, records/,
+  auth/, domain/, the V2 runtime, eval/ (item04's photos read), data/, .github/, backend/.env, pyproject.toml, uv.lock
+Current-truth updates: §4.2, §4.3, §4.4, §4.5, §4.11, §4.12, §4.14; I-39     Rules/decisions: CLAUDE.md §6, §7     Follow-ups: closed I-51
 Later evidence (r29, 2026-11-13): CI green on backend-linux and backend-windows for round 1's commit on Draft PR #28
   (owner, 2026-11-13)
+Later evidence (r30, 2026-11-13): CI green on backend-linux and backend-windows for round 2's commit 34328a2 on Draft
+  PR #28 (owner, 2026-11-13)
 
 ## Appendix A — Templates
 

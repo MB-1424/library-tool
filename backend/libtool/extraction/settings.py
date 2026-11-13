@@ -33,7 +33,8 @@ class ComponentSettings(BaseModel):
 
 class FlagSettings(BaseModel):
     """The flags' starting values (†; 4.4), measured from S-04 on: an abstract page's normal length, what counts as a
-    loop, and the plausible years of each calendar (§2: a 4-digit year outside both ranges is year_implausible)."""
+    loop, the plausible years of each calendar (§2: a 4-digit year outside both ranges is year_implausible), and the
+    smaller script's share of a page's letters that marks a page printed in two languages (two_languages_on_page)."""
 
     model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
 
@@ -43,6 +44,8 @@ class FlagSettings(BaseModel):
     repeat_times: int = Field(ge=2, le=20)
     hijri_years: list[int] = Field(min_length=2, max_length=2)
     gregorian_years: list[int] = Field(min_length=2, max_length=2)
+    # The smaller of two counts is at most half of both, so a share above one half could never be reached.
+    two_languages_min_share: float = Field(gt=0, le=0.5)
 
     @model_validator(mode="after")
     def _bounds_in_order(self) -> Self:

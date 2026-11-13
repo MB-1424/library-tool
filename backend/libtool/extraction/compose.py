@@ -9,15 +9,17 @@ never by the model (R-18), and pure: a value is joined or chosen, never edited (
 - The language: §2's rule (derive_language), its step 2 over every printed form of college and department.
 - College and department: the first printed form in the template's script, otherwise the first form, as printed.
 - The abstract and keywords: the texts and keywords of the pages in the template's script, in page order; a page in
-  the other script is left out and flagged; with no language yet they wait for the reviewer's choice (S-28 calls the
-  same function).
+  the other script is left out and flagged; a page that holds both scripts is entered whatever the template, since code
+  cannot split it, and page_flags flags it (two_languages_on_page) for the reviewer to remove the other language's part
+  (decision 1 of CLAUDE_V3_HISTORY_2026Q4.md [DOC r30]); with no language yet they wait for the reviewer's choice (S-28
+  calls the same function).
 """
 
 import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 
-from libtool.extraction.flags import Flag, FlagName, metadata_flags
+from libtool.extraction.flags import Flag, FlagName, holds_two_languages, metadata_flags
 from libtool.extraction.language import Language, deciding_script, derive_language
 from libtool.extraction.settings import ExtractionSettings
 from libtool.extraction.validators import CleanMetadata, CleanPage
@@ -115,7 +117,7 @@ def compose_abstract(
         text = page["text"]
         if text is None:
             continue
-        if _other_script([text], language, share):
+        if not holds_two_languages(text, rules=extraction.flags) and _other_script([text], language, share):
             left_out.append(index)
             flags.append(Flag(FlagName.OTHER_LANGUAGE, "abstract", index))
             continue

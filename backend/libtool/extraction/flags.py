@@ -11,7 +11,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 
-from libtool.extraction.language import has_foreign_letters
+from libtool.extraction.language import has_foreign_letters, minority_share
 from libtool.extraction.settings import FlagSettings
 from libtool.extraction.validators import CleanMetadata, CleanPage
 from libtool.extraction.year import printed_years
@@ -31,6 +31,7 @@ class FlagName(StrEnum):
     ABSTRACT_LENGTH_ABNORMAL = "abstract_length_abnormal"
     PAGE_PARTLY_ILLEGIBLE = "page_partly_illegible"
     ABSTRACT_EMPTY = "abstract_empty"
+    TWO_LANGUAGES_ON_PAGE = "two_languages_on_page"
 
 
 @dataclass(frozen=True)
@@ -129,12 +130,22 @@ def page_flags(index: int, page: CleanPage, *, rules: FlagSettings) -> list[Flag
         flags.append(Flag(FlagName.LABEL_LEAK, "keywords", index))
     texts = (("abstract", text), ("keywords", keywords))
     flags += [Flag(FlagName.FOREIGN_SCRIPT, field, index) for field, value in texts if _foreign([value])]
+    if holds_two_languages(text, rules=rules):
+        flags.append(Flag(FlagName.TWO_LANGUAGES_ON_PAGE, "abstract", index))
     return flags
 
 
 def is_suspect(flags: Iterable[Flag]) -> bool:
     """A page with a repetition or empty flag is suspect (4.4)."""
     return any(flag.name in SUSPECT for flag in flags)
+
+
+def holds_two_languages(text: str, *, rules: FlagSettings) -> bool:
+    """True when the smaller script holds at least `two_languages_min_share` of the text's Arabic and Latin letters: a
+    page that prints its abstract in both languages, which code cannot split by page (decision 1 of
+    CLAUDE_V3_HISTORY_2026Q4.md [DOC r30]); compose.py enters it whatever the template, and the reviewer removes the
+    other language's part. Never suspect: its text must be shown."""
+    return minority_share(text) >= rules.two_languages_min_share
 
 
 def _names_a_label(value: str | None) -> bool:

@@ -23,6 +23,7 @@ def test_committed_extraction_table_loads() -> None:
     flags = extraction.flags
     assert (flags.page_min_chars, flags.page_max_chars, flags.repeat_words, flags.repeat_times) == (100, 6_000, 8, 3)
     assert (flags.hijri_years, flags.gregorian_years) == ([1300, 1500], [1900, 2100])
+    assert flags.two_languages_min_share == 0.10  # decision 1 of [DOC r30]
 
 
 def test_the_table_is_required(tmp_path: Path) -> None:
@@ -64,6 +65,10 @@ def test_the_table_is_required(tmp_path: Path) -> None:
         ("hijri_years = [1300, 1500]", "hijri_years = [1500, 1300]", "extraction.flags: Value error, needs 4-digit"),
         ("gregorian_years = [1900, 2100]", "gregorian_years = [1400, 2100]", "extraction.flags: Value error, needs"),
         ("hijri_years = [1300, 1500]", "hijri_years = [1300]", "extraction.flags.hijri_years: List should have at"),
+        # The smaller script's share of a page's letters: above 0, and never above one half (decision 1 of [DOC r30]).
+        ("min_share = 0.10", "min_share = 0", "extraction.flags.two_languages_min_share: Input should be greater than"),
+        ("min_share = 0.10", "min_share = 0.6", "flags.two_languages_min_share: Input should be less than or equal"),
+        ("min_share = 0.10", "min_share = '0.1'", "flags.two_languages_min_share: Input should be a valid number"),
     ],
 )
 def test_invalid_values_are_refused_by_name(tmp_path: Path, old: str, new: str, expected: str) -> None:

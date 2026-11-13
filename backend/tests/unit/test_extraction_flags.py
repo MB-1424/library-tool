@@ -150,6 +150,23 @@ def test_each_page_flag_fires(values: dict[str, object], name: str, suspect: boo
     assert is_suspect(flags) is suspect
 
 
+def _two_scripts(arabic: int, english: int) -> str:
+    """Distinct words of 4 letters each, so the shares are the word counts' (digits are never letters)."""
+    return " ".join([f"كلمة{i}" for i in range(arabic)] + [f"word{i}" for i in range(english)])
+
+
+@pytest.mark.parametrize(
+    ("arabic", "english", "fires"),
+    [(50, 50, True), (80, 20, True), (90, 10, True), (10, 90, True), (95, 5, False), (100, 0, False), (0, 100, False)],
+)
+def test_a_page_in_two_languages_is_flagged_by_its_script_counts(arabic: int, english: int, fires: bool) -> None:
+    # Decision 1 of [DOC r30]: the smaller script holds at least two_languages_min_share (0.10†) of the text's Arabic
+    # and Latin letters; a signal for the reviewer, never a suspect page, since its text must be shown.
+    flags = page_flags(2, _page(text=_two_scripts(arabic, english)), rules=RULES)
+    assert (Flag(FlagName.TWO_LANGUAGES_ON_PAGE, "abstract", 2) in flags) is fires
+    assert not is_suspect(flags)
+
+
 def test_the_keywords_label_is_flagged_on_the_keywords() -> None:
     flags = page_flags(1, _page(keywords="Keywords: learning, data"), rules=RULES)
     assert _named(flags) == {("label_leak", "keywords")}

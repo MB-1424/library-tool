@@ -749,3 +749,96 @@ an empty string or a number refused (tests/unit/test_extraction_schemas.py).
 - Dismissed: none.
 - Size at the end: CLAUDE_V3.md 160,167 bytes and 1,374 lines, over the 135 KB limit inside the step (it warns);
   CLAUDE.md 20,191 bytes and 120 lines, over its 20,000-byte limit inside the step (it warns); this file 751 lines.
+
+## [DOC r30] 2026-11-13 — S-11 build, round 3 of 3: owner decisions 1–3, the Console check; two fixes; the live smoke; In review
+
+- Kickoff (CLAUDE.md §5 items 0, 9 and 12): branch v3-step-11-extraction-service at 34328a2 (round 2's commit, pushed),
+  equal to its origin branch and to Draft PR #28's head (`git ls-remote`: refs/pull/28/head), clean but for the
+  gitignored backend/.env; docs at r29; `git fetch`: `origin/v3` still d5f94ad, so no merged step to record and nothing
+  to archive; S-11 stays In progress until this round's end. No new step begins, so item 12 only reports sizes:
+  CLAUDE_V3.md 160,167 bytes and CLAUDE.md 20,191 at r29, both over their limits inside the step (they warn).
+- Read for this round, as the prompt asked: CLAUDE.md, CLAUDE_V3.md to its END line and this file in full;
+  CLAUDE_V3_HISTORY.md (4,716 lines, frozen) in full by a read-only subagent, which quoted every passage on this
+  round's topics (the S-11 smoke, live calls, D-05, `[S-03 RECORD]`, the ledger rows the spec cites, two-language
+  abstract pages, the language rule); none conflicts with this round.
+- Later evidence for round 2 (owner, 2026-11-13): CI green on backend-linux and backend-windows for round 2's commit
+  34328a2 on Draft PR #28, whose body the owner updated; appended to the STATUS.
+- Owner decisions on the round-2 report (owner, 2026-11-13), in substance, each cited "of `[DOC r30]`":
+  - Decision 1: an abstract page whose text holds both the Arabic and the English abstract cannot be split by page, so
+    code flags it (a new flag, `two_languages_on_page`, by script counts, R-18) and the reviewer removes the other
+    language's part; the abstract prompt stays as written; with tests written first. The eval photos put each language
+    on its own page, so the case is rare.
+  - Decision 2: round 2's flag 2 accepted: a `language` passed in is the fallback when the metadata call is ok but
+    yields no language, so a reviewer's template choice is never dropped; with a test written first.
+  - Decision 3 (D-05): sending item04's inner.jpg (the title page), cover.jpg and abstract1.jpg to Anthropic for the
+    smoke is approved.
+- The §3.4 Console check (owner, 2026-11-13): $100.00 of promotional credit left, applying to the API, expiring
+  2026-12-06 (UTC); the spend headroom above twice the smoke's expected cost; the new key in backend/.env. The new key's
+  expiry was not read: the owner chose to run the smoke without it, since an expired or invalid key ends PROVIDER_AUTH at
+  no cost. I-39 keeps the date open until S-04's Console check.
+- Built in round 3 (S-11 STATUS In review):
+  - Tests first: the new and changed tests failed 29 on round 2's code: the two fallback cases (the metadata's null
+    language replaced the one passed in, so no abstract was composed), eight on the missing `TWO_LANGUAGES_ON_PAGE`, the
+    compose case (a page of 80% Latin and 20% Arabic letters left out as other_language on an Arabic template) and 18
+    settings tests (the helper table's new key: "Extra inputs are not permitted"); all pass after the change.
+  - Decision 1: language.py `minority_share` (the smaller of the Arabic and Latin letter counts over both, by V2's
+    counting); flags.py `TWO_LANGUAGES_ON_PAGE` and `holds_two_languages` on the page's text, never suspect, since the
+    reviewer must see the text; compose.py enters such a page whatever the template, never leaving it out as
+    other_language; `[extraction.flags] two_languages_min_share` 0.10† (above 0 and at most 0.5, R-23). The smaller
+    script's share is 0.2% at most on ds@v1's 15 abstract references (computed read-only, shares only, R-10), so the
+    flag fires on none of them.
+  - Decision 2: service.py keeps the `language` passed in unless the metadata derives one; a test pins that a derived
+    language still wins.
+  - The smoke: backend/scripts/smoke.py, run by hand: the settings load the key from backend/.env (never read by
+    Claude Code, R-11); S-09's pipeline normalizes the three photos; one ExtractionService per model at effort low,
+    adaptive thinking and max_tokens 16,000, a model's two calls concurrent, the models one after the other. It prints
+    per call the outcome and code, attempts, HTTP status, duration, request and workspace ids by prefix and length, the
+    returned model, usage, tier, geo and cost, and per component its outcome, code, flag names and value lengths, then
+    the totals; the values go only into a new file in the gitignored eval/local/smoke/ (opened with "x", never
+    overwritten, §3.5); the printed lines, the log and the file's text are searched for the key and any `sk-` key before
+    anything is printed or written. tests/unit/test_smoke.py, 13 tests: the plan, each planned request through the
+    contract, no value printed while the file holds every value, each AC-8 expectation (a cache count, a missing count,
+    the tier, a failed call, a missing id, another model, no usage, a missing component), the path and the key search.
+  - The run (AC-8, [integration, live]; once, 2026-11-13 20:36 UTC, on the owner's Mac; this shell held no `ANTHROPIC_`
+    and no `PROVIDER_` name; the three photos, HEIF at 4536 × 8064, cut at top and bottom and sent at 1568 × 2374 (4,760
+    visual tokens), 1486 × 2464 (4,752) and 1652 × 2257 (4,779)):
+
+    | Model | Call | Outcome, code | Attempts | HTTP | Input, output tokens | Cache creation, read | Tier, geo | Cost µUSD | ms |
+    |---|---|---|---|---|---|---|---|---|---|
+    | claude-sonnet-5-5 | metadata | ok, — | 1 | 200 | 12,287, 231 | 0, 0 | standard, global | 26,884 | 6,338 |
+    | claude-sonnet-5-5 | abstract page 0 | ok, — | 1 | 200 | 6,226, 1,237 | 0, 0 | standard, global | 24,822 | 9,287 |
+    | claude-opus-5-5 | metadata | ok, — | 1 | 200 | 12,287, 266 | 0, 0 | standard, global | 54,468 | 4,828 |
+    | claude-opus-5-5 | abstract page 0 | ok, — | 1 | 200 | 6,226, 1,235 | 0, 0 | standard, global | 49,604 | 10,005 |
+
+    Every call returned a request id (`req_`, 28 characters), a workspace id (`wrkspc_`, 31 characters) and the model
+    asked. Components on both models: metadata ok with no code and no flag, the language arabic at step 1; abstract ok,
+    page 0 ok with no flag, keywords null (none printed), the composed abstract equal to the page's text. Lengths
+    (Sonnet, Opus): title 70, 90; author 34, 34; supervisors one name, 24, 24; year 14, 14; college 29, 33; department
+    25, 29; header 402, 400; text 1,383, 1,383. By equality only (R-10): the models agree on the author, supervisors,
+    the printed date, the parallel title and the abstract's text, and differ on the main title, the subtitle, the
+    college and department forms and the header. Total 155,778 micro-USD ($0.155778) against the plan's about $0.22,
+    each cost matching the price table (Sonnet's metadata call: 12,287 × $2 + 231 × $10 per million); output tokens
+    231 and 266 per metadata call and about 1,236 per page, against the estimate's 1,500 and 2,500. "no-key check: pass
+    (22 printed lines, 8 log lines and the result file searched)"; "AC-8 expectations: all held"; exit code 0; run
+    once, no rerun. The values are in the gitignored eval/local/smoke/smoke-20261113T203617Z.json, for the owner to
+    compare with the photos.
+  - Results on the final code: ruff "All checks passed!"; format "85 files already formatted"; mypy "Success: no issues
+    found in 83 source files"; pytest 1,034 passed (1,006 at round 2); `uv lock --check` resolved 32 packages, no
+    change; doc lint PASS.
+  - R-12 (reported, never a stop): code 328 (the decisions 49, the smoke 279), tests 245 (69, 176), docs 194: round 3
+    in full 767 lines, counted alike (no V2 port at a quarter, no verbatim move), against the plan's about 450 and
+    over R-12's about 600, through the two decisions and a larger smoke; S-11 in all 1,691, 1,085 and 767.
+- Corrected in place (CLAUDE.md §5 item 7, not Done): the S-11 spec's Validators and flags and Result (decisions 1
+  and 2), Live smoke (the Console check, the key's expiry unread, decision 3) and Touches (round 3: the decisions'
+  files; pyproject.toml not needed); the STATUS, now In review with every AC's evidence across the three rounds; the
+  S-28 outline (decision 1).
+- Current-truth updates (item 10): §4.2, §4.3, §4.4, §4.5, §4.11, §4.14; I-39 and the owner queue; CLAUDE.md §7.
+- IDs changed: CLAUDE.md header, §7. CLAUDE_V3: header; §4.2; §4.3; §4.4; §4.5; §4.11; §4.14; §6 row S-11 and the
+  S-28 outline; §7 owner queue, I-39; §9 S-11 (corrected; STATUS). This file: this entry. State changes: S-11 In
+  progress → In review (CLAUDE_V3 §6 and the header); D-05 stays Accepted (decision 3 is within it).
+- Checked and left unchanged: §2 (decision 1 changes how a page enters the composition, not what an approved
+  `abstract` holds, so field-contract@v1 stands); the prompts (decision 1); §4.12 (no new code); CLAUDE.md's rules.
+- Dismissed: none.
+- Size at the end: CLAUDE_V3.md 163,698 bytes and 1,403 lines, over the 135 KB limit inside the step (it warns);
+  CLAUDE.md 20,395 bytes and 122 lines, over its 20,000-byte limit inside the step (it warns; S-04's kickoff
+  resolves both, CLAUDE.md §5 item 12); this file 844 lines.
