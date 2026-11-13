@@ -1,6 +1,6 @@
 # CLAUDE.md — Library Tool · Rules for every session (V3 line)
 
-Doc set revision: r26 · 2026-11-07 · Plan of record: CLAUDE_V3.md · Records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md
+Doc set revision: r27 · 2026-11-13 · Plan of record: CLAUDE_V3.md · Records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md
 
 Claude Code loads this file automatically in every session and again after /compact. It holds the rules.
 The plan (field contract, measurement, architecture, decisions, steps, issues) lives in CLAUDE_V3.md.
@@ -109,13 +109,9 @@ Then stop. Do not commit.
 Each step that creates a command adds it here; until then the entry names the step that creates it.
 
 - Doc lint: `python3 tools/check_docs.py` (any python3 ≥ 3.9; created in S-02)
-- Backend setup, once (S-07): in CLAUDE_V3 §4.2 (moved verbatim, owner, 2026-11-06)
+- Backend setup, once (S-07; moved 2026-11-06), the eval-photo check (S-09) and the live check (S-10): in CLAUDE_V3 §4.2 (moved verbatim)
 - Backend checks, in `backend/` (S-07): `.venv/bin/python -m ruff check`, `.venv/bin/python -m ruff format --check`,
   `.venv/bin/python -m mypy`, `.venv/bin/python -X warn_default_encoding -m pytest`
-- Eval-photo check and D-33 contact sheet (S-09; the Mac only, never CI), in `backend/`:
-  `.venv/bin/python -X warn_default_encoding -m evals.image_check` (writes the gitignored eval/local/)
-- Live check (S-10; the Mac only, after the §3.4 Console check, never CI), in `backend/`:
-  `.venv/bin/python -X warn_default_encoding -m scripts.live_check` (the S-11 live smoke comes later)
 - Eval run and rescore: not yet available (the run: S-04, or S-12 if it comes first; rescore: S-12)
 - Frontend dev, tests, build and browser E2E: not yet available (S-25)
 
