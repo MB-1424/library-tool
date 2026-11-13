@@ -76,6 +76,28 @@ cache_write = 2.50
 cache_read = 0.10
 output = 10.00
 """
+# A valid [extraction] table (S-11), appended after the [provider] table: both calls use the helper's one priced model.
+EXTRACTION = """
+[extraction]
+language_deciding_share = 0.70
+[extraction.metadata]
+model = "claude-sonnet-5-5"
+effort = "medium"
+thinking = "adaptive"
+max_tokens = 16_000
+[extraction.abstract]
+model = "claude-sonnet-5-5"
+effort = "medium"
+thinking = "adaptive"
+max_tokens = 16_000
+[extraction.flags]
+page_min_chars = 100
+page_max_chars = 6_000
+repeat_words = 8
+repeat_times = 3
+hijri_years = [1300, 1500]
+gregorian_years = [1900, 2100]
+"""
 
 
 def _load(
@@ -86,8 +108,9 @@ def _load(
     images: str = IMAGES,
     logging_table: str = LOGGING,
     provider: str = PROVIDER,
+    extraction: str = EXTRACTION,
 ) -> Settings:
-    (tmp_path / "settings.toml").write_text(toml + images + logging_table + provider, encoding="utf-8")
+    (tmp_path / "settings.toml").write_text(toml + images + logging_table + provider + extraction, encoding="utf-8")
     if env is not None:
         (tmp_path / ".env").write_text(env, encoding="utf-8")
     return load_settings(tmp_path / "settings.toml", tmp_path / ".env", environ or {})

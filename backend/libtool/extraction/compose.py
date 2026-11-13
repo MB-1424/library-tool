@@ -1,0 +1,139 @@
+"""
+libtool/extraction/compose.py — the record's fields composed from what the calls read (CLAUDE_V3 §2, §4.4), in code,
+never by the model (R-18), and pure: a value is joined or chosen, never edited (R-17).
+
+- The title (D-14; Q2 (a) and Q3 of CLAUDE_V3_HISTORY_2026Q4.md [DOC r28]): the main title, the separator exactly as
+  printed or one space where the subtitle starts on its own line with nothing printed between, then the subtitle; a
+  line break inside a part is one space; never the parallel title.
+- The year (Q6): year.compose_year.
+- The language: §2's rule (derive_language), its step 2 over every printed form of college and department.
+- College and department: the first printed form in the template's script, otherwise the first form, as printed.
+- The abstract and keywords: the texts and keywords of the pages in the template's script, in page order; a page in
+  the other script is left out and flagged; with no language yet they wait for the reviewer's choice (S-28 calls the
+  same function).
+"""
+
+import re
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
+
+from libtool.extraction.flags import Flag, FlagName, metadata_flags
+from libtool.extraction.language import Language, deciding_script, derive_language
+from libtool.extraction.settings import ExtractionSettings
+from libtool.extraction.validators import CleanMetadata, CleanPage
+from libtool.extraction.year import compose_year
+
+# A printed line break, with the spaces around it: Midad's one title field takes one space there (Q3).
+_LINE_BREAK = re.compile(r"\s*\n\s*")
+
+
+@dataclass(frozen=True)
+class MetadataResult:
+    """The metadata component's record fields and flags; the parts it came from stay in the job result."""
+
+    title: str | None
+    author: str | None
+    supervisors: tuple[str, ...]
+    year: str | None
+    college: str | None
+    department: str | None
+    language: Language | None
+    language_step: int
+    flags: tuple[Flag, ...]
+
+
+@dataclass(frozen=True)
+class AbstractResult:
+    """The abstract and keywords from the template-language pages, which pages went in, which were left out, flags."""
+
+    abstract: str | None
+    keywords: str | None
+    entered: tuple[int, ...]
+    left_out: tuple[int, ...]
+    flags: tuple[Flag, ...]
+
+
+def compose_title(main: str | None, separator: str | None, subtitle: str | None) -> str | None:
+    """Midad's one title field from its printed parts; None without a main title (its parts stay in the result)."""
+    if main is None:
+        return None
+    if subtitle is None:
+        return _one_line(main)
+    return _one_line(main) + (" " if separator is None else _one_line(separator)) + _one_line(subtitle)
+
+
+def choose_form(forms: Sequence[str], language: Language | None, *, deciding_share: float) -> str | None:
+    """The first form in the template's script; otherwise the first form, as printed (never translated, R-17)."""
+    for form in forms if language is not None else ():
+        if deciding_script(form, deciding_share=deciding_share) == language:
+            return form
+    return forms[0] if forms else None
+
+
+def compose_metadata(clean: CleanMetadata, *, extraction: ExtractionSettings) -> MetadataResult:
+    """The record's metadata fields, the language and every metadata flag."""
+    share = extraction.language_deciding_share
+    colleges, departments = clean["college_forms"], clean["department_forms"]
+    decided = derive_language(
+        clean["title_main"], "\n".join(colleges) or None, "\n".join(departments) or None, deciding_share=share
+    )
+    flags = metadata_flags(clean, rules=extraction.flags)
+    if decided.conflict:
+        flags.append(Flag(FlagName.LANGUAGE_CONFLICT, "language"))
+    if decided.language is not None:
+        for field, values in (("author", [clean["author"]]), ("supervisors", clean["supervisors"])):
+            if _other_script(values, decided.language, share):
+                flags.append(Flag(FlagName.OTHER_LANGUAGE, field))
+    return MetadataResult(
+        title=compose_title(clean["title_main"], clean["title_separator"], clean["title_subtitle"]),
+        author=clean["author"],
+        supervisors=tuple(clean["supervisors"]),
+        year=compose_year(clean["date_printed"]),
+        college=choose_form(colleges, decided.language, deciding_share=share),
+        department=choose_form(departments, decided.language, deciding_share=share),
+        language=decided.language,
+        language_step=decided.step,
+        flags=tuple(flags),
+    )
+
+
+def compose_abstract(
+    pages: Mapping[int, CleanPage], language: Language | None, *, extraction: ExtractionSettings
+) -> AbstractResult | None:
+    """The abstract and keywords from the pages in `language`'s script, by page index; None until a language is
+    known. The caller passes the pages whose outcome is ok; a page without text enters nothing."""
+    if language is None:
+        return None
+    share = extraction.language_deciding_share
+    texts: list[str] = []
+    keywords: list[str] = []
+    entered: list[int] = []
+    left_out: list[int] = []
+    flags: list[Flag] = []
+    for index in sorted(pages):
+        page = pages[index]
+        text = page["text"]
+        if text is None:
+            continue
+        if _other_script([text], language, share):
+            left_out.append(index)
+            flags.append(Flag(FlagName.OTHER_LANGUAGE, "abstract", index))
+            continue
+        entered.append(index)
+        texts.append(text)
+        if page["keywords"] is not None:
+            keywords.append(page["keywords"])
+    joined = "\n".join(keywords) or None
+    if joined is not None and _other_script([joined], language, share):
+        flags.append(Flag(FlagName.OTHER_LANGUAGE, "keywords"))
+    return AbstractResult("\n\n".join(texts) or None, joined, tuple(entered), tuple(left_out), tuple(flags))
+
+
+def _one_line(text: str) -> str:
+    return _LINE_BREAK.sub(" ", text)
+
+
+def _other_script(values: Iterable[str | None], language: Language, share: float) -> bool:
+    """True when a value's deciding script is the other template's; a value without one is never flagged."""
+    scripts = (deciding_script(value, deciding_share=share) for value in values if value is not None)
+    return any(script is not None and script != language for script in scripts)

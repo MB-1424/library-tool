@@ -571,3 +571,103 @@ What these lock in (watch the signal; details in each HISTORY record):
 - Size at the end: CLAUDE_V3.md 152,990 bytes and 1,319 lines, 107,914 kept from d5f94ad: over the 135 KB limit and
   the 125 KB budget through this round's own text (the S-11 spec, 16,007 bytes, and the field contract), which item 12
   allows inside the step (the lint warns); CLAUDE.md 19,982 bytes and 120 lines; CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this file 573 lines.
+
+## [I-51 CLOSED] 2026-11-13 — page_status kept as an enum and compared case-insensitively
+
+Row at closing:
+| I-51 | risk | M | Structured outputs do not guarantee the capitalization of `enum` values (Anthropic's structured-outputs page, "Invalid outputs", read 2026-11-06), and AbstractPageV1's `page_status` is an enum (§4.4): a value that differs only in case could fail the schema or slip past a check | the S-11 spec proposes keeping the enum and comparing it case-insensitively in our own validation, as the page itself advises (read 2026-11-13); the owner decides (`[DOC r27]`); built in S-11 round 1 | — |
+Answer (owner, 2026-11-13; Q4 (a) of `[DOC r28]`): the enum stays in AbstractPageV1's schema, which still steers the
+model, and our own validation compares it case-insensitively, as Anthropic's structured-outputs page advises ("Compare
+enum values case-insensitively", read 2026-11-13). Built in S-11 round 1: libtool/extraction/schemas.py case-folds the
+value before the enum check, so "Transcribed", "NO_TEXT" and "Partly_Illegible" are accepted and "complete", "no text",
+an empty string or a number refused (tests/unit/test_extraction_schemas.py).
+
+## [DOC r28] 2026-11-13 — S-11 build, round 1 of 3: owner answers Q1–Q14; settings, schemas, validators, flags, compositions
+
+- Kickoff (CLAUDE.md §5 items 0, 9 and 12): branch v3-step-11-extraction-service at 82baaf1 (the spec round's commit,
+  pushed), equal to its origin branch, clean, docs at r27 (byte-equal to the r27 state the spec session wrote: the
+  commit's numstat and the S-11 spec block compared); `git fetch`: `origin/v3` still d5f94ad, so no merged step to
+  record and nothing to archive. S-11 Planned → In progress (definition of ready, A.1: S-09 and S-10 Done; I-04 closed;
+  Q1–Q14 answered; every AC tagged; rollback and stop conditions filled in; the ledger rows cited). No new step begins,
+  so item 12 only reports sizes: CLAUDE_V3.md 152,990 bytes at r27, over the 135 KB limit inside the step (it warns);
+  CLAUDE.md 19,982 bytes.
+- Owner answers to Q1–Q14 of `[DOC r27]` (owner, 2026-11-13), in substance, each cited "of `[DOC r28]`":
+  - Q1 (a): three build rounds as planned.
+  - Q2 (a): a `title_separator` key beside D-14's three parts; D-14 stands.
+  - Q3 (from the owner's Midad experience): wherever the title page breaks the title onto a new line with nothing
+    printed between the parts (a subtitle on its own line, or a long title wrapped over several lines), Midad's one title
+    field gets one space; a printed separator is still kept exactly as printed.
+  - Q4 (a): keep the `page_status` enum and compare case-insensitively; I-51 closes when built (closed in this round).
+  - Q5 (a): keep the abstract page's `header` field.
+  - Q6 (from the owner's Midad experience): the year field holds the year numbers only, in both calendars when both are
+    printed, with their calendar markers as printed (for example «1445هـ / 2024م»); a printed month or day is dropped.
+  - Q7 (a): a required field that the item does not print (a book's supervisors, college, department) is saved empty
+    only after the reviewer's explicit "not printed", like "no abstract"; no item type now.
+  - Q8 (a): a language (template) choice is required to save.
+  - Q9 (a) and Q10 (a): no classification field or CSV column now, and it is not required until the scheme is known
+    (I-53).
+  - Q11 (a): the round-3 live smoke runs on item04 on both models; values only in the gitignored eval/local/, never
+    printed.
+  - Q12: all six readings confirmed as stated: keywords without their label; names without position lines; degree
+    suffixes such as "MSc" removed as titles; stamps, seals, handwriting and library labels never values; the key named
+    `supervisors`; `header` and `keywords` added to S-38's length-only redaction, with tests (round 2).
+  - Q13 (a): "which Windows version the library PCs run" added to the S-06 checklist (item 7).
+  - Q14 (a): D-26's order against the owner's IT context is decided at the S-24 spec round (I-24 holds the context).
+  - Item 07's null `year` in ds@v1, whose title page prints one: a new reference defect, recorded under I-05.
+- Report format (owner, standing, 2026-11-13): the round's commit is given as ONE code block, its title on the first
+  line, a blank line, then the bullets and the Co-Authored-By line, ready to paste whole, never the title outside the
+  block; PR text only in a round that opens or updates a PR. Written into CLAUDE.md §6.
+- Q6's mechanism (R-18; raised in the round-1 report for confirmation): dropping a month or day is a deterministic
+  filter, so the model returns the date as printed (`date_printed`, in `year`'s place in MetadataV1) and code keeps its
+  4-digit years, each with the calendar marker printed right after it, in printed order, joined with " / " as in the
+  owner's example (year.py); what is printed between two years ("-", «الموافق») is not kept.
+- Applied (CLAUDE.md §5 item 7, nothing here is Done): §2 (the title row: Q2, Q3; the year row: Q6; the last column of
+  the language and classification rows: Q8, Q9, Q10; the general rules: Q12; the save rules: Q7, Q8); §4.4 (the
+  metadata schema's date: Q6; `page_status`: Q4; `header`: Q5; the title and year compositions; the year flags); §4.8
+  and §4.9 (no classification field or column: Q9); the S-23 and S-28 outlines (Q7, Q8, Q9); §7 owner queue, I-05 (Q6;
+  item 07), I-10 (Q9), I-24 (Q14), I-53 (Q9, Q10); S-06 checklist item 7 (Q13); the S-11 spec (header, Goal, Settings,
+  Schemas, Prompts, Validators and flags, Compositions, Logging, Live smoke, Rounds, Open for proposal, AC-1, AC-2,
+  AC-4, Touches).
+- Built in round 1 (S-11 STATUS "round 1 of 3, In progress"):
+  - Tests first: with the helper's `[extraction]` table and the adapted and new test files in place, the old code
+    failed 109 settings tests ("extraction: Extra inputs are not permitted"; the required table "DID NOT RAISE") and 5
+    files at collection (`Settings` has no `extraction`; no `PAGE_KEYS` in validators; no schemas, flags or compose
+    module).
+  - libtool/extraction/settings.py (new): `ComponentSettings` (model, effort and thinking as the contract's types,
+    `max_tokens` 1–21,333, between_tools only as the contract allows), `FlagSettings` (an abstract page's length, the
+    repetition rule, the two calendars' year ranges, in order and apart) and `ExtractionSettings` (the share above 0.5,
+    at most 1); libtool/settings.py (396 lines) holds it and checks each call's model against `[provider.prices]`;
+    settings.toml's `[extraction]`: both calls Sonnet at effort medium, adaptive thinking, 16,000 tokens (†), the share
+    0.70, the flags' starting values (†).
+  - libtool/extraction/schemas.py (new): MetadataV1 (9 keys, 6 union-typed) and AbstractPageV1 (4 keys, 3
+    union-typed), every property required, no extra keys, short descriptions asking for no reasoning; `page_status`
+    case-folded before the enum check.
+  - libtool/extraction/validators.py: S-08's `validate_metadata` adapted (the lists, `date_printed`, the verbatim
+    separator, no language) and `validate_page` new; V2's `_clean_text` byte-equal.
+  - libtool/extraction/language.py: the share a required keyword (no module constant left: one source, R-23);
+    `deciding_script` public; `has_foreign_letters` (Arabic, Latin and transliteration letters are not foreign).
+  - libtool/extraction/year.py (new): `printed_years`, `compose_year`. libtool/extraction/flags.py (new): `FlagName`,
+    `Flag`, `metadata_flags`, `page_flags`, `is_suspect`, the word lists and matching on a normalized copy only.
+    libtool/extraction/compose.py (new): `compose_title`, `choose_form`, `compose_metadata` (language_conflict and
+    other_language included), `compose_abstract`.
+  - Tests: test_extraction_settings.py 18, test_extraction_schemas.py 18, test_extraction_flags.py 56,
+    test_extraction_compose.py 35 (new); test_validators.py 40 (V2's 13 items adapted again to the draft keys, S-08's
+    3: two adapted, the language one moved to test_extraction_compose.py; the rest new); test_language.py 26 (V2's 15
+    and S-08's 11, their bodies unchanged, the share from settings through `partial`); test_settings.py's helper.
+  - Build finding: `\u` escapes written through the editing tool arrived as literal characters; the ones ruff's
+    confusables rule flags (U+06BE, the en dash, curly quotes), the regex's Arabic letters and the punctuation set are
+    now escapes in the files, so pyproject's `allowed-confusables` stays as the owner set it.
+  - Results: ruff "All checks passed!"; format "77 files already formatted"; mypy "Success: no issues found in 77
+    source files"; pytest 976 passed (825 at S-10's end); `uv lock --check` resolved 32 packages, no change; doc lint
+    PASS.
+  - R-12 (reported, never a stop): code 702, tests 708, docs 281: round 1 in full 1,691 lines,
+    counted alike (no V2 port at a quarter, no verbatim move), against the plan's about 1,300.
+- Current-truth updates (item 10): §4.2, §4.3, §4.4, §4.14.
+- IDs changed: CLAUDE.md header, §6. CLAUDE_V3: header; §2; §4.2; §4.3; §4.4; §4.8; §4.9; §4.14; §6 row S-11; §6
+  outlines S-23, S-28; §7 owner queue, I-05, I-10, I-24, I-51 (closed), I-53; §9 S-06 (item 7), S-11 (corrected;
+  STATUS). This file: `[I-51 CLOSED]` and this entry. State changes: S-11 Planned → In progress (CLAUDE_V3 §6 and the
+  header); I-51 open → closed.
+- Dismissed: none.
+- Size at the end: CLAUDE_V3.md 158,475 bytes and 1,359 lines, over the 135 KB limit inside the step (it warns);
+  CLAUDE.md 20,191 bytes and 120 lines, over its 20,000-byte limit inside the step through §6's new rule (it warns;
+  the next kickoff resolves it); this file 673 lines.

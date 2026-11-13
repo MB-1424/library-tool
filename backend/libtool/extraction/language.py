@@ -6,10 +6,11 @@
 libtool/extraction/language.py — a record's language, derived in code from its fields (CLAUDE_V3 §2; R-18).
 
 Its one use is choosing Midad's Arabic or English cataloguing template, so the language is binary: (1) the main title
-decides when one script holds at least DECIDING_SHARE of its Arabic and Latin letters; (2) otherwise college and
-department, counted together, decide the same way; (3) otherwise it stays None and the reviewer picks. The title wins
-over college and department; when both decide and disagree, the result carries a conflict for the language_conflict
-flag (S-11). V2's "mixed" is never returned: it came from the parallel-language line inside V2's titles.
+decides when one script holds at least the deciding share (settings' [extraction], 0.70†) of its Arabic and Latin
+letters; (2) otherwise college and department, counted together, decide the same way; (3) otherwise it stays None and
+the reviewer picks. The title wins over college and department; when both decide and disagree, the result carries a
+conflict for the language_conflict flag. V2's "mixed" is never returned: it came from the parallel-language line inside
+V2's titles. S-11 adds `deciding_script` for the compositions and `has_foreign_letters` for the foreign_script flag.
 """
 
 from __future__ import annotations
@@ -18,10 +19,6 @@ from dataclasses import dataclass
 from typing import Literal
 
 Language = Literal["arabic", "english"]
-
-# A script decides when it holds at least this share of the Arabic and Latin letters (§2: a starting value, to be
-# re-measured; a module constant until S-11 wires it into settings, R-23).
-DECIDING_SHARE = 0.70
 
 # Unicode blocks that hold Arabic-SCRIPT letters. Combined with str.isalpha()
 # below, this counts only real letters — Arabic-Indic DIGITS (U+0660-U+0669,
@@ -40,6 +37,13 @@ _LATIN_LETTER_RANGES = (
     (0x0041, 0x005A),  # A-Z
     (0x0061, 0x007A),  # a-z
     (0x00C0, 0x024F),  # Latin-1 Supplement + Latin Extended-A/B
+)
+
+# Letters that are no other script (S-11, the foreign_script flag only; the counting above is V2's, unchanged): the
+# spacing modifier letters and Latin Extended Additional of a romanized Arabic name, such as its ayn or its dotted h.
+_TRANSLITERATION_RANGES = (
+    (0x02B0, 0x02FF),  # Spacing Modifier Letters
+    (0x1E00, 0x1EFF),  # Latin Extended Additional
 )
 
 
@@ -77,26 +81,34 @@ class LanguageResult:
     conflict: bool
 
 
-def _deciding_script(text: str) -> Language | None:
-    """The script holding at least DECIDING_SHARE of the text's Arabic and Latin letters, or None (no letters, or
-    neither script reaches the share). Division, not multiplication: an exact 70% compares equal to the constant."""
+def deciding_script(text: str, *, deciding_share: float) -> Language | None:
+    """The script holding at least `deciding_share` of the text's Arabic and Latin letters, or None (no letters, or
+    neither script reaches the share). Division, not multiplication: an exact 70% compares equal to the share."""
     arabic, latin = _count_scripts(text)
     letters = arabic + latin
     if not letters:
         return None
-    if arabic / letters >= DECIDING_SHARE:
+    if arabic / letters >= deciding_share:
         return "arabic"
-    if latin / letters >= DECIDING_SHARE:
+    if latin / letters >= deciding_share:
         return "english"
     return None
 
 
+def has_foreign_letters(text: str) -> bool:
+    """True when a letter belongs to neither Arabic nor Latin script, such as Hebrew or Greek (foreign_script, 4.4)."""
+    ranges = _ARABIC_LETTER_RANGES + _LATIN_LETTER_RANGES + _TRANSLITERATION_RANGES
+    return any(ch.isalpha() and not _in_ranges(ord(ch), ranges) for ch in text)
+
+
 def derive_language(
-    title_main: str | None, college: str | None = None, department: str | None = None
+    title_main: str | None, college: str | None = None, department: str | None = None, *, deciding_share: float
 ) -> LanguageResult:
     """§2's three steps: the main title, then college and department together, then None for the reviewer."""
-    by_title = _deciding_script(title_main or "")
-    by_affiliation = _deciding_script(" ".join(part for part in (college, department) if part))
+    by_title = deciding_script(title_main or "", deciding_share=deciding_share)
+    by_affiliation = deciding_script(
+        " ".join(part for part in (college, department) if part), deciding_share=deciding_share
+    )
     if by_title is not None:
         return LanguageResult(by_title, 1, by_affiliation is not None and by_affiliation != by_title)
     if by_affiliation is not None:

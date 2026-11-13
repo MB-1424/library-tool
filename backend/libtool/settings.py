@@ -15,7 +15,18 @@ from pathlib import Path
 from typing import Literal, Self
 from urllib.parse import SplitResult, urlsplit
 
-from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SecretStr,
+    ValidationError,
+    ValidationInfo,
+    field_validator,
+    model_validator,
+)
+
+from libtool.extraction.settings import ExtractionSettings
 
 # Environment variable -> setting; a dotted setting is a key inside a table. Only these names are read;
 # backend/.env.example lists the same names (tested).
@@ -207,12 +218,26 @@ class Settings(BaseModel):
     images: ImageSettings
     logging: LoggingSettings
     provider: ProviderSettings
+    extraction: ExtractionSettings
     # Optional at load; the provider client's factory requires it (`require_provider_key`; Q5, owner, 2026-11-07).
     provider_api_key: SecretStr | None = None
     # The network as configured, never discovered from the environment or the OS (Q4, owner, 2026-11-07): a proxy only
     # when the network needs one, and a CA file, which replaces the OS trust store, only behind TLS inspection.
     provider_proxy_url: SecretStr | None = None
     provider_ca_file: str | None = None
+
+    @field_validator("extraction")
+    @classmethod
+    def _models_have_prices(cls, value: ExtractionSettings, info: ValidationInfo) -> ExtractionSettings:
+        # A model without a price row is refused before any call (4.11); `provider` is validated first, and when it
+        # failed its own problem is reported instead.
+        provider = info.data.get("provider")
+        if isinstance(provider, ProviderSettings):
+            calls = (("metadata", value.metadata), ("abstract", value.abstract))
+            missing = [f"{name}.model" for name, call in calls if call.model not in provider.prices.models]
+            if missing:
+                raise ValueError(f"{', '.join(missing)}: needs a row in [provider.prices]")
+        return value
 
     @field_validator("provider_api_key")
     @classmethod

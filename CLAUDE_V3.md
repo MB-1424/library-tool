@@ -1,6 +1,6 @@
 # CLAUDE_V3.md — Library Tool V3 · Plan of record
 
-Doc set revision: r27 · 2026-11-13 · Now: S-11 (Planned) · Next: S-04
+Doc set revision: r28 · 2026-11-13 · Now: S-11 (In progress) · Next: S-04
 Rules: CLAUDE.md (auto-loaded) · Full records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md · Frozen: CLAUDE_V2.md, CLAUDE_V1.md
 
 ## §0 How to use this file
@@ -106,21 +106,23 @@ printed, never translated or transliterated (R-17), and flagged for the reviewer
 
 | Key | Definition (binding) | Source | Format and null policy | Required to save (Midad) |
 |---|---|---|---|---|
-| title | Midad's one title field: the main title and its subtitle together, exactly as printed, original script, with the separator between them exactly as printed on the title page (no normalisation); a parallel title (the same title in the other language) is never entered, on English theses as on Arabic ones (owner, 2026-11-07). Extracted in parts, `title_main`, `title_subtitle` and `title_parallel` (D-14), with the separator printed between the first two; code composes `title`; `title_parallel` stays in the job result and is shown to the reviewer, never part of `title`. | cover, title page | text; null if not visible | yes |
+| title | Midad's one title field: the main title and its subtitle together, exactly as printed, original script, with the separator between them exactly as printed on the title page (no normalisation); a parallel title (the same title in the other language) is never entered, on English theses as on Arabic ones (owner, 2026-11-07). Wherever the title page breaks the title onto a new line with nothing printed between the parts (a subtitle on its own line, or a long title wrapped over several lines), the field gets one space; a printed separator is still kept exactly as printed (Q3 of `[DOC r28]`). Extracted in parts, `title_main`, `title_subtitle` and `title_parallel` (D-14), with the separator printed between the first two as `title_separator` (Q2 (a) of `[DOC r28]`); code composes `title`; `title_parallel` stays in the job result and is shown to the reviewer, never part of `title`. | cover, title page | text; null if not visible | yes |
 | author | The student's (a book's author's) name exactly as printed, original script, space for space: «عبدالرحمن» and «عبد الرحمن» are different values (owner, 2026-10-29; ds@v2 references follow the image, I-05), in printed name order, with every academic title, rank or label removed: أ.د.، د.، الأستاذ الدكتور، سعادة، الطالب and their English equivalents (owner, 2026-11-07). Never a label word such as «إعداد»; never a cited or studied author. | cover, title page | text; null if absent | yes |
 | supervisors | Every supervisor's name, main and co-supervisor alike, each exactly as printed, space for space, in printed name order, titles and ranks removed as for `author`; one entry per name, in the order printed; each name goes into its own Midad field (owner, 2026-11-07). Changed at @v1 from V2's one text `supervisor` to the list `supervisors`: schemas, validators, records, the CSV export (I-10), the ds@v2 references (I-05) and the review screen (S-28) carry a list; V2's records keep their one text as stored (R-17, I-46). | cover, title page | list of text in printed order; empty when none is printed (books) | at least one (owner, 2026-11-07) |
-| year | The year exactly as printed, in any script and format (both calendars if both are printed), trimmed. Never converted or coerced to a number. | usually the cover bottom; title page | text; null if absent | yes |
+| year | The year numbers only, in both calendars when both are printed, each with its calendar marker as printed (for example «1445هـ / 2024م»); a printed month or day is dropped (Q6 of `[DOC r28]`, from the owner's Midad experience). Never converted between calendars or digit scripts, never coerced to a number. The model returns the date as printed (`date_printed`); code keeps its 4-digit year numbers, each with the calendar marker printed after it, in printed order, joined with " / " as in the owner's example (R-18). | usually the cover bottom; title page | text; null if absent | yes |
 | college | The college exactly as printed, never translated, in the template's language: on an English thesis the English name as printed, on an Arabic thesis the Arabic one (owner, 2026-11-07). | cover, title page | text; null if absent | yes |
 | department | As for college, for the department printed below it (owner, 2026-11-07). | cover, title page | text; null if absent | yes |
 | abstract | The abstract's own text in the template's language only (an Arabic thesis: its Arabic abstract; an English thesis: its English one), at most two pages, transcribed verbatim, top to bottom, never translated, summarised, shortened or corrected; without the student's name, student ID, title, heading («المستخلص» / "Abstract") or keywords line (owner, 2026-11-07). One transcription per page; the template-language pages joined in page-index order with a blank line; shown only when every page succeeded. | abstract pages | text; empty when no abstract page was given | when the thesis has an abstract page; with none it is saved empty, which Midad accepts, and the reviewer confirms "no abstract" explicitly rather than saving it empty silently (owner's planning note for S-28, 2026-11-07) |
 | keywords | New at @v1: the keywords printed on the abstract page, for Midad's own keywords field, in one field exactly as printed with the printed separators, in the template's language only, like the abstract (owner, 2026-11-07); without their label («الكلمات المفتاحية» / "Keywords"), a label word like any other; extracted from the abstract-page images into their own field by the abstract calls (§4.4). | abstract pages | text; null when none is printed | only when printed |
-| classification | New at @v1, a requirement only: Midad has a classification field that must be filled (owner, 2026-11-07). Its production is deferred and not designed: no derivation rule, algorithm or prompt, and nothing extracts it (S-11 excludes it), until the library's scheme for Arabic and English records is known (I-53). | — (not extracted) | — | open (I-53): whether the record and review screen carry an empty manual field now, and whether it is required before the scheme is known |
-| language | Binary helper derived in code, never asked of the model; its one use is choosing Midad's Arabic or English cataloguing template (owner, 2026-10-29), which the cataloguer picks first (owner, 2026-11-07). Arabic and Latin letters are counted as V2 counts them (`[S-05 FINDINGS]` VC-08); every other character is ignored. (1) In `title_main`, a script with at least 70%† of the letters decides; (2) otherwise the same count over `college` and `department` together decides; (3) otherwise null, and the reviewer picks Arabic or English. Flag `language_conflict` when (1) decides and college and department, counted as in (2), give the other script; the title wins. V2's `mixed` (its 15% rule) is not carried: it came from the parallel-language line inside V2's titles (`[DOC r8]`); stored V2 values stay as they are (R-17, I-46). | derived: `title_main`, then `college` and `department` | arabic, english or null (the reviewer picks) | the reviewer's choice when null (S-28); whether a choice is required to save is open (`[DOC r27]`) |
+| classification | New at @v1, a requirement only: Midad has a classification field that must be filled (owner, 2026-11-07). Its production is deferred and not designed: no derivation rule, algorithm or prompt, and nothing extracts it (S-11 excludes it), until the library's scheme for Arabic and English records is known (I-53). | — (not extracted) | — | no: no field or CSV column now, and not required until the scheme is known (Q9 (a), Q10 (a) of `[DOC r28]`; I-53) |
+| language | Binary helper derived in code, never asked of the model; its one use is choosing Midad's Arabic or English cataloguing template (owner, 2026-10-29), which the cataloguer picks first (owner, 2026-11-07). Arabic and Latin letters are counted as V2 counts them (`[S-05 FINDINGS]` VC-08); every other character is ignored. (1) In `title_main`, a script with at least 70%† of the letters decides; (2) otherwise the same count over `college` and `department` together decides; (3) otherwise null, and the reviewer picks Arabic or English. Flag `language_conflict` when (1) decides and college and department, counted as in (2), give the other script; the title wins. V2's `mixed` (its 15% rule) is not carried: it came from the parallel-language line inside V2's titles (`[DOC r8]`); stored V2 values stay as they are (R-17, I-46). | derived: `title_main`, then `college` and `department` | arabic, english or null (the reviewer picks) | yes (Q8 (a) of `[DOC r28]`): the reviewer's choice when null (S-28) |
 
 General rules: not visible means null (an empty list for `supervisors`), never a guess; values are stored exactly as
 returned or typed (R-17); a label word inside a value, or an academic title or rank inside a name, is an error that
 code flags, never removes (the model is told to leave them out); the model is told to use only what is printed on the
-pages.
+pages. Never part of a value (Q12 of `[DOC r28]`): a stamp, seal, handwriting or library label; a position or
+affiliation line printed under a name; a degree suffix such as "MSc", which counts as an academic title; the keywords'
+own label.
 
 Inputs per item, by role, never by position (owner, 2026-10-29): `title_page` (required: the primary source, as RDA
 orders the sources, title page first and cover after; `[DOC r8]`), `cover` (optional; it stands in for the title page
@@ -131,9 +133,10 @@ drives the UI hints and the API limits.
 
 Save rules: Midad's required fields are required to save (the table's last column; owner, 2026-11-07): title, author,
 at least one supervisor, year, college, department, the abstract when an abstract page exists and the keywords when
-printed (whitespace only counts as empty); how a required field that a book does not print (supervisors, college,
-department) is saved is open (`[DOC r27]`; S-23, S-28); other fields may be null and are shown in an honest null
-state. Duplicates warn and never block: fuzzy similarity ≥ 0.90 on both title AND
+printed (whitespace only counts as empty); a required field that the item does not print (a book's supervisors,
+college, department) is saved empty only after the reviewer's explicit "not printed", like "no abstract", with no item
+type now (Q7 (a) of `[DOC r28]`; S-23, S-28); a language (template) choice is required (Q8 (a)); other fields may be
+null and are shown in an honest null state. Duplicates warn and never block: fuzzy similarity ≥ 0.90 on both title AND
 author (measured on V2's real rows; re-measure on V3 data, I-10). Duplicate matching uses V2's own normalizer (ported in
 S-08), which deliberately differs from the scoring normalization of §3.2.
 
@@ -300,6 +303,9 @@ _step20_spotcheck.py, Modelfile, start_services.sh; VC-21): frozen reference unt
 ```
 Pytest is scoped to `backend/`, so V2's root `tests/` never runs in V3 suites; the doc lint runs as its own CI step.
 Built in S-07 to S-10, file by file: moved verbatim to HISTORY `[DOC r27]` (CLAUDE.md §5 item 12).
+Built in S-11 round 1: libtool/extraction/{settings, schemas, flags, compose, year}.py, with validators.py and
+language.py adapted, and settings.toml's `[extraction]` table; tests/unit/test_extraction_{settings, schemas, flags,
+compose}.py, with test_{validators, language, settings}.py adapted.
 - Backend setup, once (S-07): from the repo root `/Library/Frameworks/Python.framework/Versions/3.14/bin/python3.14
   -m venv --without-pip backend/.venv`; put uv 0.13.5 at `backend/.tools/uv` from its macOS wheel after checking the
   wheel's SHA-256 against `backend/uv-bootstrap.txt` (never pip, never the Homebrew uv); then in `backend/`:
@@ -313,9 +319,9 @@ Built in S-07 to S-10, file by file: moved verbatim to HISTORY `[DOC r27]` (CLAU
 
 | Module | Owns | Must not |
 |---|---|---|
-| settings | every tunable; startup validation (R-23); built in S-07: `load_settings` reads settings.toml, named environment variables and backend/.env and raises CONFIG_INVALID listing every problem; S-38: the `[logging]` table (`level`); S-10: the `[provider]` table (base URL, deadlines, the dated price table), `PROVIDER_BASE_URL`, `PROVIDER_PROXY_URL` and `PROVIDER_CA_FILE`, every name starting `ANTHROPIC_` refused (`refused_names`, which the provider client's factory also applies to the process environment, S-10 round 3), and `require_provider_key` for the provider client's factory | let values be hard-coded elsewhere |
+| settings | every tunable; startup validation (R-23); S-11: the `[extraction]` table (libtool/extraction/settings.py: each call's model, effort, thinking mode and output cap, §2's share, the flags' thresholds), each model checked against the price table; built in S-07: `load_settings` reads settings.toml, named environment variables and backend/.env and raises CONFIG_INVALID listing every problem; S-38: the `[logging]` table (`level`); S-10: the `[provider]` table (base URL, deadlines, the dated price table), `PROVIDER_BASE_URL`, `PROVIDER_PROXY_URL` and `PROVIDER_CA_FILE`, every name starting `ANTHROPIC_` refused (`refused_names`, which the provider client's factory also applies to the process environment, S-10 round 3), and `require_provider_key` for the provider client's factory | let values be hard-coded elsewhere |
 | api | HTTP shape, session dependency, idempotency headers, error envelope | hold business logic or call the provider |
-| extraction | one item: calls, validators, title composition, result; built in S-08: §2's language rule (`derive_language`) and metadata validation (`validate_metadata`) | know HTTP or the database (the eval imports it, R-22) |
+| extraction | one item: calls, validators, title composition, result; built in S-08: §2's language rule (`derive_language`) and metadata validation (`validate_metadata`); S-11 round 1: the draft schemas (MetadataV1, AbstractPageV1), the shape of their output (`validate_metadata`, `validate_page`), the flags (`metadata_flags`, `page_flags`, `is_suspect`) and the compositions (`compose_title`, `compose_year`, `choose_form`, `compose_metadata`, `compose_abstract`) | know HTTP or the database (the eval imports it, R-22) |
 | provider | one Messages API call → typed outcome; usage and request ids; retry policy; dated price table; built in S-10 round 1: the cost of a call (`cost_micro_usd`); round 2, on plain data, no SDK import: the request contract (`build_arguments`) and the outcome classifier (`read_envelope`, `wants_schema_check`, `classify_response`, `classify_failure`); round 3: the retry policy (`second_attempt_wait`), the client (`build_client`, `ProviderClient.send`, `output_schema`: the one module that imports the SDK, public names only, decision 1 (b) of `[DOC r24]`) and the adapter (`Adapter.call` → `CallResult`, one log line per attempt); round 5: proved live on both models (scripts/live_check.py, `[DOC r26]`) | interpret domain meaning |
 | images | sniff → decode → orient → normalize → thumbnail → store; limits; built in S-09: `sniff_format` and `decode_image` (pixel limit, orientation, 8-bit RGB, no metadata), `normalize_image` (Claude's size per slot, JPEG, thumbnail), `decide_crop` (the page crop, each side at a verified page edge), `normalize_image_async` (the decode timeout) | trust file extensions or MIME types |
 | jobs | job states, claiming, heartbeat, deadlines, cancel, restart recovery, retention purge | call the provider outside the worker |
@@ -361,11 +367,13 @@ with a per-library export stays possible.
   - Metadata call: the title page first and the cover after it when given (§2's order), each preceded by a text label
     naming its role. Schema MetadataV1 (field-contract@v1; its draft shape in the S-11 spec): the title parts with the
     separator printed between main title and subtitle, author, `supervisors` (a list in printed order, empty when none
-    is printed), year, and every printed form of college and department, from which code takes the template
+    is printed), the date as printed (`date_printed`), from which code keeps the year (Q6 of `[DOC r28]`), and every
+    printed form of college and department, from which code takes the template
     language's (R-18); all required, strings or null and lists of strings; no extra keys; no classification (I-53).
   - Abstract calls: one per abstract page. Schema AbstractPageV1 (draft shape in the S-11 spec): page_status
-    (transcribed, partly_illegible, no_text; compared case-insensitively or replaced, I-51), the header block above the
-    abstract's text, the abstract's own text and the keywords as printed after their label, each a string or null.
+    (transcribed, partly_illegible, no_text: an enum compared case-insensitively in our own validation, Q4 (a) of
+    `[DOC r28]`), the header block above the abstract's text (Q5 (a)), the abstract's own text and the keywords as
+    printed after their label, each a string or null.
     Code joins the texts of the pages in the template's language (`language`) in page-index order with "\n\n" into
     `abstract` and their keywords into `keywords`; a page in the other language is not entered, stays in the job result
     and is shown flagged (`other_language`); with `language` null the reviewer's choice composes them (S-28); the
@@ -384,18 +392,25 @@ with a per-library export stays possible.
   v1 (run records tell drafts apart by SHA-256); any later change is a new version. Never carried: `/no_think`, an
   assistant prefill (400), user-agent tricks, warm-up pings, V2 Step 18's strict abstract clause.
 - Validators are pure and produce flags; they never edit values: trim; blank → null; list entries trimmed, blank ones
-  dropped, printed order kept; exact keys; title composition (§2: main title, the printed separator, subtitle; never
-  the parallel title); the template-language choice of college and department; language derivation (§2's binary rule);
-  the abstract and keywords composition. Flags: label_leak (a label word in a value, an academic title or rank in a
-  name, the abstract's heading or the keywords label in those fields), foreign_script (neither Arabic nor Latin),
-  year_no_digits, year_implausible, all_null_metadata, language_conflict (the title's script differs from that of
+  dropped, printed order kept; exact keys; title composition (§2: main title, the printed separator or one space where
+  the line breaks with nothing printed, subtitle; a line break inside a part likewise one space; never the parallel
+  title; Q3 of `[DOC r28]`); the year composition (§2: the 4-digit year numbers of `date_printed` with their markers,
+  joined with " / "; Q6); the template-language choice of college and department; language derivation (§2's binary
+  rule); the abstract and keywords composition. Flags: label_leak (a label word in a value, an academic title, rank or
+  degree suffix in a name, the abstract's heading or the keywords label in those fields), foreign_script (neither
+  Arabic nor Latin), year_no_digits, year_implausible (no 4-digit year, a year outside 1300–1500 Hijri and 1900–2100
+  Gregorian†, or two of one calendar), all_null_metadata, language_conflict (the title's script differs from that of
   college and department; the title wins), other_language (author, a supervisor, the keywords or an abstract page in
   the script of the other template, field-contract@v1; it replaces abstract_script_mismatch, whose never-hide rule for
   bilingual theses gave way to the template-language rule, `[DOC r27]`), abstract_repetition (loop),
   abstract_length_abnormal, page_partly_illegible, abstract_empty (no_text, or null or blank text, on an uploaded
   abstract page). A repetition or abstract_empty flag makes the page outcome `suspect`: its text stays in the job
   result for diagnosis and is never shown. Built in S-08: trim, blank → null, exact keys and the language derivation
-  (`validate_metadata`, `derive_language`); the lists, the flags and the compositions come with S-11.
+  (`validate_metadata`, `derive_language`). Built in S-11 round 1 (pure, unit-tested; the calls, prompts and result come
+  in round 2): the lists, the verbatim separator and `validate_page` (validators.py); every flag above but other_language
+  (flags.py), the word lists and thresholds as starting points (†, `[extraction.flags]`); the compositions of title,
+  year (year.py), language, college, department, abstract and keywords, other_language and language_conflict among
+  them (compose.py); `page_status` compared case-insensitively (schemas.py; I-51 closed).
 - Result: an outcome per component and per abstract page (ok, failed, suspect) plus flags, fingerprint, usage and cost.
   Job end state: succeeded (all requested components ok), partial (some ok), failed, cancelled, or interrupted.
 
@@ -541,7 +556,8 @@ price row refused before any attempt.
   provenance_json, corrections_json; V3 writes V2's status value `extracted`);
   `record_revisions`; `item_events` (timing telemetry); `schema_meta`.
 - Record values: `extracted_json` and `final_json` hold field-contract@v1's fields (§2: `title` with its parts,
-  `supervisors` as a list, `keywords`; classification per I-53); V2's rows keep their eight keys as stored, a one-text
+  `supervisors` as a list, `keywords`; no classification field now, Q9 (a) of `[DOC r28]`, I-53); V2's rows keep their
+  eight keys as stored, a one-text
   `supervisor` included (R-17), and S-23 reads both shapes (I-46).
 - Invariants: `extracted_json` is immutable; `final_json` changes only through an edit that writes a revision and bumps
   `version` (optimistic lock); `user_id` on items, jobs, calls and records; legacy `year_converted` keys are ignored.
@@ -564,7 +580,7 @@ without a session: GET /api/health, GET /api/health/ready, GET /api/config/publi
 | GET /api/jobs/{id}; POST /api/jobs/{id}/cancel | poll; cancel |
 | POST /api/duplicates/check | matches for a title and author |
 | POST /api/records; GET /api/records; GET, PUT /api/records/{id} | save (Idempotency-Key); list and search; detail; edit (If-Match version) |
-| GET /api/records/export.csv | all records: V2's 13 Arabic-headed columns plus keywords, with the supervisors' layout (one column or one per name) and classification's place decided at S-23 (I-10, I-53); UTF-8 with BOM, CRLF (V2 format) |
+| GET /api/records/export.csv | all records: V2's 13 Arabic-headed columns plus keywords, with the supervisors' layout (one column or one per name) decided at S-23 (I-10) and no classification column now (Q9 (a) of `[DOC r28]`, I-53); UTF-8 with BOM, CRLF (V2 format) |
 | GET /api/admin/usage; POST /api/admin/provider-check | calls, failures by code, tokens and cost per day, month-to-date spend, key-expiry days, last backup age; key, model and network check |
 
 Every Idempotency-Key (extract and save) is stored with a request fingerprint; a reused key with a different body
@@ -698,7 +714,8 @@ committed client differs.
   tests/unit/test_check_docs.py and, for HISTORY's file per quarter, test_check_docs_history.py (S-10 round 4); the redaction's and the console log's in tests/unit/test_{redact, logs,
   logging_calls}.py, S-38; the provider settings', the price table's, the request contract's, the classifier's, the
   retry policy's and the import scans' (one SDK importer, no private SDK module) in tests/unit/test_provider_{settings,
-  pricing, contract, classify, policy, imports}.py, S-10); validators and flags; title composition; the outcome classifier on recorded response JSON
+  pricing, contract, classify, policy, imports}.py, S-10); validators and flags; title composition (built in S-11 round 1:
+  tests/unit/test_extraction_{settings, schemas, flags, compose}.py); the outcome classifier on recorded response JSON
   (end_turn, max_tokens, a refusal with stop_details, a thinking block before the text, a parse failure, empty); retry
   and deadline tables; pricing; scorers; migrations (a V2-shaped fixture upgraded;
   re-run is a no-op; backup created); instance lock; sessions, CSRF, throttling.
@@ -852,7 +869,7 @@ depend on S-15, and S-24 once S-06 and IT have answered (D-26), may start; front
 | 8 | S-08 | Port the pure V2 core with its tests | build | P1 | Done | S-07 | v3-step-08-port-core | PR #24 · 63e88be · 2026-10-30 |
 | 9 | S-09 | Image pipeline with fault matrix; HEIC decoder decision | build | P1 | Done | S-08 | v3-step-09-image-pipeline | PR #25 · cf15c62 · 2026-10-31 |
 | 10 | S-10 | Provider adapter: request contract, outcomes, retries, deadlines, pricing | build | P1 | Done | S-07, S-38 | v3-step-10-provider-adapter | PR #27 · d5f94ad · 2026-11-07 |
-| 11 | S-11 | Extraction service: schemas, draft prompts, validators, title composition, live smoke | build | P1 | Planned | S-09, S-10, I-04 | v3-step-11-extraction-service | — |
+| 11 | S-11 | Extraction service: schemas, draft prompts, validators, title composition, live smoke | build | P1 | In progress | S-09, S-10, I-04 | v3-step-11-extraction-service | — |
 | 12 | S-12 | Eval harness, ds@v2 ground truth, V2 baseline re-scored | build | P1 | Proposed | S-11, I-05 | v3-step-12-eval-harness | — |
 | 13 | S-13 | Holdout capture and ground truth | owner | P1 | Proposed | I-04, I-35 | — | — |
 | 14 | S-14 | Develop and freeze prompts v1 on the dev set | measure | P1 | Proposed | S-12, S-37 | v3-step-14-prompts-v1 | — |
@@ -945,10 +962,10 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
   [integration].
 - S-22: extraction endpoint, idempotency (20 parallel POSTs, one key → one job), single-flight, partial retry, budget
   and cost ceiling, attempt log, usage endpoint; fault scenarios [integration, stub]; one live job [integration, live].
-- S-23: save with field-contract@v1's required fields (§2; how a required field a book does not print is saved is
-  open, `[DOC r27]`); `supervisors` stored as a list and `keywords` (V2's rows read as stored, I-46); edit = same
+- S-23: save with field-contract@v1's required fields (§2; a required field the item does not print saved empty only
+  after the reviewer's explicit "not printed", Q7 (a) of `[DOC r28]`; a language choice required, Q8 (a)); `supervisors` stored as a list and `keywords` (V2's rows read as stored, I-46); edit = same
   record, version bump and revision row [integration]; CSV: V2's columns plus keywords, the supervisors' layout and
-  classification's place per I-10 and I-53, V2-shaped rows still matching V2's export test vectors [unit]; duplicates;
+  no classification column (Q9 (a)), per I-10, V2-shaped rows still matching V2's export test vectors [unit]; duplicates;
   correction telemetry [unit].
 - S-24: deployment decision record with IT, addressing key custody, capture path, HTTPS and clipboard, accounts,
   backups, updates, licences and approvals (§4.16).
@@ -966,11 +983,11 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
   [browser-e2e, live].
 - S-28: review with null states, flags, large photos and a tall abstract area; copy after edit; duplicate banner survives a theme change;
   required fields; a null `language` offers two buttons, Arabic and English, and `language_conflict` shows as a flag (§2;
-  owner, 2026-10-29; whether a choice is needed to save is open, `[DOC r27]`); the chosen language composes the
+  owner, 2026-10-29; a choice is required to save, Q8 (a) of `[DOC r28]`); the chosen language composes the
   abstract and keywords from the pages in its script (§4.4); one input and copy control per supervisor and a keywords
   field (field-contract@v1); the reviewer confirms "no abstract" explicitly when no abstract page was given (owner's
-  planning note, 2026-11-07); an other-language abstract page shown flagged beside its photo; classification per
-  I-53; Save disabled with its reason until the job ends,
+  planning note, 2026-11-07), and "not printed" for any other required field the item lacks (Q7 (a)); an other-language
+  abstract page shown flagged beside its photo; no classification field now (Q9 (a), I-53); Save disabled with its reason until the job ends,
   the abstract shown only when every page is ok (§4.13); save; done; edit without a duplicate record; partial retry
   [browser-e2e, stub]; 3 live items.
 - S-29: records table, search, filters, detail, copy (each supervisor and the keywords on their own,
@@ -999,7 +1016,7 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
 
 ## §7 Open-issue register
 
-Owner queue, in order: the S-11 spec's owner questions (`[DOC r27]`) before its build · I-05 and I-35 now (I-04
+Owner queue, in order: I-05 and I-35 now (I-04
 answered 2026-11-07) · I-19 (the RunPod volume) with I-35 · the §3.4 Console check, the new key's expiry included
 (I-39), before the S-11 live smoke, the S-04 smoke and S-37, and the smoke approval (I-39) · S-06's open items (the
 network test, possibly run remotely by a colleague; IT only after the library approves the prototype) · I-53's meeting
@@ -1011,12 +1028,12 @@ Closed issues move to HISTORY as `[I-xx CLOSED]`.
 | ID | Type | Sev | Summary | Next action | Blocks |
 |---|---|---|---|---|---|
 | I-03 | question | H | Anthropic account: development runs on the owner's Max-plan credit (S-03 done; limits in §4.6). Open: who owns and pays for production (pilot vs production; likely a university-owned Console organization, I-40); prod workspace, limits, alerts (recipient kept outside the repo) and key lifetime; a cost bar before the pilot (cost is report-only until then, §3.4) | owner, before S-34 | S-34 |
-| I-05 | question | H | Ground truth to ds@v2 per field-contract@v1 (owner; §3.1): item01 college; `year` stored as a number, not a string, in 05, 11 and 12 (each prints a month with it: whether the month is kept is open, `[DOC r27]`) and null on 07; abstract references stored per page as header, abstract text and keywords, every page proofread against its image in both languages, 18 pages (the largest owner task; the bilingual items' second pages have no reference yet); the title parts with the printed separator (subtitles on 8 items); `supervisors` as lists (06 and 09 print two); titles, ranks and 05's degree suffix out of the names; college and department in the template's language; `keywords` for 01, 02, 09 and 10; S-05's defects in `[S-05 FINDINGS]` part C5; the baseline's whole-page scoring (§3.3, S-12). Open owner question: restore item10's second abstract image (abstractEN.jpg, deleted in V2 Step 20, kept in git history; under field-contract@v1 it serves per-page scores only, item10 being an Arabic thesis) or keep 48 photos | now (I-04 answered 2026-11-07) | S-12 |
+| I-05 | question | H | Ground truth to ds@v2 per field-contract@v1 (owner; §3.1): item01 college; `year` stored as a number, not a string, in 05, 11 and 12 (each prints a month with it, which field-contract@v1 drops: Q6 of `[DOC r28]`; references hold the year numbers with their markers) and null on 07, whose title page prints one (a reference defect, owner, 2026-11-13); abstract references stored per page as header, abstract text and keywords, every page proofread against its image in both languages, 18 pages (the largest owner task; the bilingual items' second pages have no reference yet); the title parts with the printed separator (subtitles on 8 items); `supervisors` as lists (06 and 09 print two); titles, ranks and 05's degree suffix out of the names; college and department in the template's language; `keywords` for 01, 02, 09 and 10; S-05's defects in `[S-05 FINDINGS]` part C5; the baseline's whole-page scoring (§3.3, S-12). Open owner question: restore item10's second abstract image (abstractEN.jpg, deleted in V2 Step 20, kept in git history; under field-contract@v1 it serves per-page scores only, item10 being an Arabic thesis) or keep 48 photos | now (I-04 answered 2026-11-07) | S-12 |
 | I-06 | question | H | Measurement: accept the abstract bar and the 2-point margin; gate numbers and noise floor; which exit path (a)–(d) applies if no setup passes (D-30). Decided (owner, 2026-10-19 and 2026-10-23): the tie-break, cost report-only, the split rule and the catastrophic counts (§3.4) | owner, before S-15 | S-15 |
 | I-07 | question | M | Accounts: single or multiple users; password policy (V2: 6 characters minimum); session idle and absolute expiry | owner | S-19 |
 | I-08 | question | M | Image retention after save (proposed 30 days) and on discard | owner | S-20 |
 | I-09 | question | M | Review and wait UX: processing-location wording (photos sent to Anthropic; retention as in §4.10); a manual-entry path when extraction fails; scope of review flags; real stages on the waiting screen (progressive delivery is decided, §4.13) | owner | S-27, S-28 |
-| I-10 | question | M | Records: V2's 13 CSV columns plus keywords (field-contract@v1), the supervisors' layout (one column, or one per name as Midad has a field per supervisor) and classification's place (I-53); export-all; the exact Arabic headers and how they match Midad's columns (export-format data in the backend: owner, 2026-10-24, `[I-44 CLOSED]`); re-measure the 0.90 duplicate threshold on V3 data | owner | S-23 |
+| I-10 | question | M | Records: V2's 13 CSV columns plus keywords (field-contract@v1), the supervisors' layout (one column, or one per name as Midad has a field per supervisor) and no classification column now (Q9 (a) of `[DOC r28]`, I-53); export-all; the exact Arabic headers and how they match Midad's columns (export-format data in the backend: owner, 2026-10-24, `[I-44 CLOSED]`); re-measure the 0.90 duplicate threshold on V3 data | owner | S-23 |
 | I-11 | question | H | Pilot acceptance numbers (hands-on minutes per item, items per day, p95, floors) and the pilot-minimum list (§1.4) | owner, using S-06 timings | S-25 |
 | I-12 | question | H | Deployment model; how photos get from the phone to the tool and whose phones are used (personal or library-owned); IT and data-protection approvals; the named operator | owner with IT | S-24 |
 | I-13 | question | M | Real thesis data in git: purge the history (eval photos, an old test cover) before sharing the repo with IT, or accept; may new raw eval outputs and the holdout be committed | owner | S-32, S-35 |
@@ -1029,7 +1046,7 @@ Closed issues move to HISTORY as `[I-xx CLOSED]`.
 | I-21 | question | M | Pilot audit: who re-checks which sample of approved records against the photos | owner | S-34 |
 | I-22 | risk | H | Claude's abstract transcription falls below the V2 bar (dropped or rewritten lines), with no in-plan fallback; the only public number is third-party (`[S-36 FINDINGS]` F22: Opus 5.5, 10 real scans, one run), none for Sonnet 5.5 | S-04 and S-37 (indicative), the S-15 gates, S-16, then the D-30 exit path | — |
 | I-23 | risk | H | A broken or too-small ruler picks the wrong model, or prompts overfit the 15 items | proofread ds@v2, adjudication, 3 runs, noise margin, frozen prompts, holdout | — |
-| I-24 | risk | H | V3 never leaves the owner's Mac: deployment undecided; IT and data-protection approvals slow; university IT does not currently work with Claude or AI and is approached only after the library approves V3 as a complete prototype, possibly towards a local AI or an AI IT already runs (owner, 2026-11-07; D-26's order and D-30's trigger, `[DOC r27]`) | S-06's open items; S-24 before the catalog UI (D-26; the owner's question in `[DOC r27]`) | — |
+| I-24 | risk | H | V3 never leaves the owner's Mac: deployment undecided; IT and data-protection approvals slow; university IT does not currently work with Claude or AI and is approached only after the library approves V3 as a complete prototype, possibly towards a local AI or an AI IT already runs (owner, 2026-11-07; D-26's order and D-30's trigger, `[DOC r27]`) | S-06's open items; S-24's spec round decides D-26's order against this context (Q14 (a) of `[DOC r28]`) | — |
 | I-25 | risk | H | The throughput goal is missed because of photo transfer, abstract proofreading, the pastes into Midad (eight fields and one more per supervisor, field-contract@v1) and the classification typed by hand (I-53) | S-06 timings, I-11, timing telemetry | — |
 | I-26 | risk | H | Plausible-looking model errors pass review and reach Midad | large source photos, flags, correction telemetry, pilot audit | — |
 | I-27 | risk | M | The campus network, a proxy or TLS inspection blocks the backend's calls to api.anthropic.com even when a browser gets through, or cuts long requests (V2's pod proxy cut them at about 120 s) | S-06 item 1; proxy setting; typed PROVIDER_UNREACHABLE | — |
@@ -1045,8 +1062,7 @@ Closed issues move to HISTORY as `[I-xx CLOSED]`.
 | I-40 | risk | H | The API credit belongs to the owner's personal Max plan and one linked Console organization (only support can change the link): if the plan lapses or the owner leaves, new credits stop; it cannot fund production or a university deployment | I-03 names a production payer and organization before S-34; switching is a new key plus a live smoke, no code change | S-34 |
 | I-46 | question | L | V2's database holds `language` values V3 never writes: `mixed` on 1 final_json row (2 extracted_json rows), and `arabic` on 2 final_json rows (3 extracted) whose titles are in Latin script (V2's model judgment before its Step 19, K-41); field-contract@v1 adds more such values: a one-text `supervisor` (V3 writes the list `supervisors`), titles holding the parallel line, names holding ranks; R-17 keeps stored values, so the records list, the edit screen and the CSV need a rule for showing and editing them (counts from a deleted copy, `[DOC r8]`) | owner, at the S-23 spec round | S-23 |
 | I-50 | risk | M | Absolute file paths in log lines (traceback frames, a `py.warnings` line's source) carry the OS account name; no redaction class covers a home-directory path (`[DOC r19]`, `[DOC r20]`) | S-18's spec round, before log files or the diagnostic bundle leave the machine | — |
-| I-51 | risk | M | Structured outputs do not guarantee the capitalization of `enum` values (Anthropic's structured-outputs page, "Invalid outputs", read 2026-11-06), and AbstractPageV1's `page_status` is an enum (§4.4): a value that differs only in case could fail the schema or slip past a check | the S-11 spec proposes keeping the enum and comparing it case-insensitively in our own validation, as the page itself advises (read 2026-11-13); the owner decides (`[DOC r27]`); built in S-11 round 1 | — |
-| I-53 | question | M | Classification: Midad's classification field must be filled (owner, 2026-11-07); its production is deferred and not designed (no derivation rule, algorithm or prompt; S-11 does not extract it). The scheme for Arabic and English records is unknown: the owner said English records use "MARC 21", which is a record format (its bibliographic format holds a Dewey number in field 082 and an LC call number in field 050; Library of Congress pages, read 2026-11-13), so the scheme itself, likely Dewey or LC, must be confirmed. Open owner questions (`[DOC r27]`): whether the record and the review screen carry an empty manual field now; whether it counts as required before the scheme is known | a meeting with the library to learn the scheme for Arabic and English records (owner) | — |
+| I-53 | question | M | Classification: Midad's classification field must be filled (owner, 2026-11-07); its production is deferred and not designed (no derivation rule, algorithm or prompt; S-11 does not extract it). The scheme for Arabic and English records is unknown: the owner said English records use "MARC 21", which is a record format (its bibliographic format holds a Dewey number in field 082 and an LC call number in field 050; Library of Congress pages, read 2026-11-13), so the scheme itself, likely Dewey or LC, must be confirmed. Owner answers (Q9 (a), Q10 (a) of `[DOC r28]`): no classification field or CSV column now, and not required until the scheme is known | a meeting with the library to learn the scheme for Arabic and English records (owner) | — |
 
 ## §8 Glossary
 
@@ -1101,8 +1117,9 @@ Checklist (one visit of about an hour, plus three messages):
    outputs into the Midad form (without saving, if the form allows); ask what success means to the library.
 6. Midad: ask the Midad administrator whether Midad imports MARC21 (ISO 2709 or MARCXML) or CSV, and how Midad records
    the language of a title that carries an English line; screenshot the cataloguing form in field order.
-7. Library PCs: browser versions (`edge://version`, `chrome://version`); screen resolution; whether a saved file survives
-   a reboot; whether staff may run local programs or servers.
+7. Library PCs: browser versions (`edge://version`, `chrome://version`); which Windows version they run (Python 3.14
+   supports Windows 10 and newer, docs.python.org, read 2026-11-13; Q13 (a) of `[DOC r28]`); screen resolution; whether a
+   saved file survives a reboot; whether staff may run local programs or servers.
 8. Ownership: who would pay for production use; ask the KKU IP office for a written note before accepting university
    hosting, money or staff time.
 Done when: answers, or "asked, waiting", are given to the planning chat; Claude Code records facts in §1.2 and §4.16
@@ -1110,13 +1127,13 @@ Done when: answers, or "asked, waiting", are given to the planning chat; Claude 
 
 ### S-11 — Extraction service: schemas, draft prompts, validators, title composition, live smoke
 Type: build · Phase: P1 · Branch: v3-step-11-extraction-service · Depends on: S-09, S-10, I-04 · Decision output: none
-(the open choices are Q1–Q14 of `[DOC r27]`, whose answers the round-1 kickoff records here)
+(Q1–Q14 of `[DOC r27]`, answered by the owner on 2026-11-13 and cited "of `[DOC r28]`")
 
 Goal: the extraction service turns one item's role-tagged images (S-09) into a typed result per field-contract@v1,
 through the S-10 adapter alone: the title composed from its parts, author, supervisors, year, college and department in
 the template's language, the derived language, and the abstract and keywords from the template-language pages, with
 mechanical flags and an outcome per component and per page; proved on the fake API and by a live smoke on both models;
-built in three rounds on this branch (Q1).
+built in three rounds on this branch (Q1 (a) of `[DOC r28]`).
 Why now:
 - Observed: S-04, S-12, S-14 and every extraction call this service (R-22); S-04's evaluation must run before the plan
   credit expires on 2026-12-06 UTC (I-39); the adapter is built and proved live (`[S-10 RECORD]`, `[DOC r26]`); every
@@ -1145,38 +1162,45 @@ cited):
   call deadline (§4.6); the log label is a role and index ("metadata", "abstract page 1"), never a value (S-38); no
   retry beyond the adapter's second attempt (D-34, R-19).
 - Settings (R-23; K-56; S7 of `[DOC r9]`): a required `[extraction]` table: per component `model` (an exact id with a
-  price row), `effort`, `thinking` and `max_tokens` (16,000 for both during evaluation, §4.5), and the language rule's
-  share (0.70†, until now a constant); each value validated at load (CONFIG_INVALID).
+  price row), `effort`, `thinking` and `max_tokens` (16,000 for both during evaluation, §4.5), the language rule's
+  share (0.70†, until now a constant) and the flags' thresholds (`[extraction.flags]`: an abstract page's length, what
+  counts as a loop, each calendar's plausible years; †, R-23); each value validated at load (CONFIG_INVALID); the
+  table's model in libtool/extraction/settings.py, which Settings holds, so settings.py stays within 400 lines (R-31).
 - Schemas (draft v1, frozen in S-14; K-70; the page above): Pydantic models sent through the client's `output_schema`;
   every property required; no extra keys; strings or null and lists of strings; no numeric or length constraint, no
   `minItems` above 1, no field that asks for reasoning (F15); no classification (I-53); MetadataV1's keys equal
-  `validators.METADATA_KEYS` (K-70). Proposed shapes (Q2, Q4, Q5):
+  `validators.METADATA_KEYS` (K-70). Shapes (Q2 (a), Q4 (a), Q5 (a) and Q6 of `[DOC r28]`):
   - MetadataV1: `title_main`; `title_separator` (what is printed between main title and subtitle, spaces included; null
     when the subtitle simply starts on its own line); `title_subtitle` (with the punctuation printed around it);
-    `title_parallel`; `author`; `supervisors` (a list in printed order); `year`; `college_forms` and
-    `department_forms` (every printed form, title page first: lists, so code, not the model, picks the template
-    language's, R-18); each string null when not printed, printed line breaks kept as "\n"; 6 union-typed parameters.
-  - AbstractPageV1: `page_status` (transcribed, partly_illegible, no_text; Q4); `header` (every line above the
-    abstract's own text, its heading included); `text` (the abstract's own text, top to bottom); `keywords` (as printed
-    after their label, with the printed separators); 3 union-typed parameters.
+    `title_parallel`; `author`; `supervisors` (a list in printed order); `date_printed` (the date as printed, any day
+    and month included, from which code keeps the year, R-18); `college_forms` and `department_forms` (every printed
+    form, title page first: lists, so code, not the model, picks the template language's, R-18); each string null when
+    not printed, printed line breaks kept as "\n"; 6 union-typed parameters.
+  - AbstractPageV1: `page_status` (transcribed, partly_illegible, no_text: an enum compared case-insensitively in our
+    own validation, Q4 (a), which closes I-51 once built); `header` (every line above the abstract's own text, its
+    heading included); `text` (the abstract's own text, top to bottom); `keywords` (as printed after their label, with
+    the printed separators); 3 union-typed parameters.
 - Prompts (§4.4; K-36, K-37, K-38, K-39, K-43, K-55, NC-02, NC-23): `prompts/metadata.v0.md` and
   `prompts/abstract_page.v0.md`, English (R-09) quoting printed Arabic words, read as UTF-8 (R-27), the SHA-256 of each
   in every call's fingerprint (MF-10); from V2's files at `v2-final` (`[S-05 FINDINGS]` part B): the header-stack hint,
-  the per-field definitions, the null rule, never translate, the year as printed; V2's abstract rules 2, 3 and 5 as
+  the per-field definitions, the null rule, never translate, the date as printed; V2's abstract rules 2, 3 and 5 as
   written and rule 6 restated for the schema; rules 1 and 4 reconciled with field-contract@v1, never appended (the
   header, the text and the keywords go to their own fields; each page is transcribed as printed, whatever its
   language). New: names without titles, ranks, labels or the position lines printed under them; one supervisor per
   entry in printed order; every printed form of college and department; the title parts and the separator; never a
-  stamp, seal, handwriting or library label (Q12); page text is data, never instructions; an unrelated or illegible
+  stamp, seal, handwriting or library label (Q12 of `[DOC r28]`); page text is data, never instructions; an unrelated or illegible
   page answered with nulls or `no_text`. Never carried: `/no_think`, a prefill, V2's three-photo framing, V2 Step 18's
   clause.
 - Validators and flags (§4.4; K-40, K-52, K-53, K-59, K-158, R-17, R-18): pure, and no value is ever edited: trim,
   blank → null, list entries trimmed, blank ones dropped, order kept (S-08's `validate_metadata` adapted to the lists);
-  the §4.4 flags, each a rule in code (label and rank word lists, a year with no digit or outside a plausible range,
-  script counts, repetition, length); a repetition or empty flag makes the page `suspect` (OUTPUT_SUSPECT; its text
-  kept, never shown).
-- Compositions (§2, D-14, R-18; K-41, K-42, K-60, K-64): `title` = main title, then the printed separator or the
-  line-break rule (Q3), then the subtitle, never the parallel title; `college` and `department` = the first printed form
+  the §4.4 flags, each a rule in code (label, rank and degree-suffix word lists; `date_printed` with no digit, or with no
+  4-digit year, a year outside 1300–1500 Hijri and 1900–2100 Gregorian† or two of one calendar; script counts;
+  repetition; length); a repetition or empty flag makes the page `suspect` (OUTPUT_SUSPECT; its text kept, never shown).
+- Compositions (§2, D-14, R-18; K-41, K-42, K-60, K-64): `title` = main title, then the printed separator kept exactly
+  as printed, or one space where the subtitle starts on its own line with nothing printed between, then the subtitle; a
+  line break inside a part likewise one space (Q3 of `[DOC r28]`); never the parallel title; `year` = the 4-digit year
+  numbers of `date_printed`, each with the calendar marker printed after it, in printed order, joined with " / " (the
+  owner's example), a month, day or other word dropped (Q6); `college` and `department` = the first printed form
   in the template's script, otherwise the first form (with language_conflict); `language` by §2 through S-08's
   `derive_language`, its step 2 over every printed form, never asked of the model; `abstract` = the template-language
   pages' texts in page order joined with "\n\n", `keywords` their keywords joined with "\n"; an other-language page is
@@ -1187,22 +1211,22 @@ cited):
   thinking, `max_tokens`, prompt and schema versions with SHA-256, image sizes and tokens), usage and cost; nulls
   marked for §4.13's null state; a cancellation propagates (S-21 owns jobs).
 - Logging (S-38): no extracted value in a message, label or exception; `header` and `keywords` join the redaction's
-  length-only names (Q12), with tests.
+  length-only names (Q12 of `[DOC r28]`), with tests.
 - Live smoke (R-28, R-19; §4.14; both models, as `[DOC r4]` kept the outline): by hand on the Mac, never CI, after the
   owner's §3.4 Console check with the new key's expiry read (I-39): per model one metadata call and one abstract call
-  through the service with the v0 prompts at effort low, adaptive thinking and `max_tokens` 16,000, on item04 (Q11):
+  through the service with the v0 prompts at effort low, adaptive thinking and `max_tokens` 16,000, on item04 (Q11 (a)):
   ok outcomes with parsed outputs, request and workspace ids, cache counts 0, tier standard and geo global; values only
   in the gitignored eval/local/, never printed (R-10); about $0.25 expected, at most about $1.10 if every call ran to its
   cap (about $2.20 with every second attempt).
-- Rounds (R-12; Q1): three, each a session; a Draft PR after round 1; CI green each round; each round's count reported
+- Rounds (R-12; Q1 (a)): three, each a session; a Draft PR after round 1; CI green each round; each round's count reported
   at its end, never a stop. Credit: with the answers at the round-1 kickoff and a round every one to two days, S-11
   merges around 2026-11-18 to 2026-11-20, leaving S-04 (spec, build, smoke) about two weeks before 2026-12-06; a
   fourth round costs one or two days of that margin.
 - Ledger (A.1): every row homed to S-11 or to §4.4 is cited in this spec; the §2 rows (K-02, K-20 to K-30, OD-01 to
   OD-06, OD-33, OD-34, M3) reach S-11 through field-contract@v1; A59 of `[S-36 FINDINGS]` stays unapplied (`[DOC r4]`).
-Open for proposal: Q1–Q14 of `[DOC r27]`; the module names (proposed: settings.py's table; extraction/{schemas,
-  prompts, validators, flags, compose, service}.py; scripts/smoke.py); the label and rank word lists, the year's
-  plausible range, the length bounds and the repetition test (proposed in round 1, measured from S-04 on).
+Open for proposal: the module names of rounds 2 and 3 (proposed: extraction/{prompts, service}.py; scripts/smoke.py;
+  round 1 built extraction/{settings, schemas, validators, flags, compose, year}.py); the word lists and the flags'
+  thresholds, set in round 1 and measured from S-04 on.
 Out of scope (home): jobs, deadlines and cancel states (S-21; K-182's job part); result storage, the attempt log, budget
   and JOB_COST_CEILING (S-22; K-163, MF-26); required fields at save, the "no abstract" and "not printed" confirmations,
   the CSV columns and duplicates (S-23, S-28; K-13, K-32, K-121 to K-127, K-157, I-10); the review screen (S-28; K-65's
@@ -1212,18 +1236,19 @@ Out of scope (home): jobs, deadlines and cancel states (S-21; K-182's job part);
   the provider path (S-10, Done; K-66, D-34, K-175's truncation); V2's stored values (I-46, S-23).
 Acceptance criteria:
 - AC-1 [unit] (round 1) the `[extraction]` table loads; a missing or invalid value (an inexact model id or one without a
-  price row, an effort or thinking mode the contract refuses, `max_tokens` outside 1–21,333, the share outside 0.5–1)
-  → CONFIG_INVALID naming the setting, never a value.
+  price row, an effort or thinking mode the contract refuses, `max_tokens` outside 1–21,333, the share outside 0.5–1,
+  the flags' bounds out of order, an unknown key) → CONFIG_INVALID naming the setting, never a value.
 - AC-2 [unit] (round 1) the schemas: MetadataV1's keys equal METADATA_KEYS; `output_schema` of each gives every property
   required, `additionalProperties: false`, no constraint but `minItems` 0 or 1, union-typed parameters within 16;
-  `page_status` per Q4 (as proposed: any letter case accepted, an unknown value refused).
+  `page_status` in any letter case accepted and an unknown value refused (Q4 (a)).
 - AC-3 [unit] (round 1) validators and flags: each flag fires on its synthetic case and not on the clean one; no value
   is edited (outputs equal the trimmed inputs or null, a table over many inputs); S-08's language tests pass with the
   share from settings.
 - AC-4 [unit] (round 1) compositions: the title for each separator kind of the dev set (a colon; parentheses, quotation
   marks or nothing on a new line; no subtitle) and a part over several lines; never the parallel title; college and
-  department chosen by script; the abstract and keywords from the template-language pages only, in page order, an
-  other-language page left out and flagged, `language` null leaving both uncomposed.
+  department chosen by script; the year from the printed date (one calendar or both, markers as printed, a month or
+  day dropped, Arabic-Indic digits kept); the abstract and keywords from the template-language pages only, in page
+  order, an other-language page left out and flagged, `language` null leaving both uncomposed.
 - AC-5 [unit] (round 2) the prompts load as UTF-8 with their SHA-256; each names every field of its schema; a test pins
   what is carried and what is not (no V2 rule 1 or 4 text, no `/no_think`).
 - AC-6 [integration, stub] (round 2; K-83's extraction part) the service on S-10's fake API: each call's request
@@ -1250,7 +1275,8 @@ Stop conditions: a new dependency, a CI change, a V2 import or real data in a te
   trim, blank → null and §2's compositions (R-17); a round that needs an owner answer not yet given. R-12 and the doc
   sizes are never stop conditions.
 Touches (expected): round 1: backend/libtool/settings.py and settings.toml (`[extraction]`), tests/unit/test_settings.py
-  (the helper's table), libtool/extraction/{schemas, flags, compose}.py (new), validators.py and language.py (changed),
+  (the helper's table), libtool/extraction/{settings, schemas, flags, compose, year}.py (new), validators.py,
+  language.py and __init__.py (changed),
   tests/unit/test_extraction_{settings, schemas, flags, compose}.py (new), test_validators.py and test_language.py
   (adapted); round 2: libtool/extraction/{prompts, service}.py and prompts/{metadata, abstract_page}.v0.md (new),
   libtool/observability/redact.py and tests/unit/test_redact.py (Q12), tests/unit/test_extraction_prompts.py and
@@ -1262,7 +1288,21 @@ Touches (expected): round 1: backend/libtool/settings.py and settings.toml (`[ex
   domain}/ (bug fixes per the stop conditions), pyproject.toml's dependencies, uv.lock.
 R-12 (with the docs, calibrated on S-09's and S-10's actual counts, 1.1 to 1.9 times their estimates): round 1 about
   1,300 (code 540, tests 650, docs 120); round 2 about 1,100 (prompts 140, code 310, tests 530, docs 120); round 3 about
-  450 (script 220, tests 80, docs 150); about 2,850 in all, each of rounds 1 and 2 over R-12's about 600 (Q1).
+  450 (script 220, tests 80, docs 150); about 2,850 in all, each of rounds 1 and 2 over R-12's about 600 (Q1 (a)).
+STATUS · written 2026-11-13 on v3-step-11-extraction-service · round 1 of 3, In progress
+Merged: —
+Result: round 1 of 3: the [extraction] settings, the draft schemas, the validators and flags, and the compositions of
+  title, year, language, college, department, abstract and keywords, pure and unit-tested; no provider call
+Evidence: - [unit] AC-1 18 (test_extraction_settings.py) · AC-2 18 (through the client's `output_schema`) · AC-3 40
+  validators, 56 flags, 26 language (S-08's, with the share from settings) · AC-4 35 compositions; each changed test
+  first failed on the old code (109 settings tests, 5 files at collection) · [static] AC-9: ruff, format, mypy (77
+  files) clean; pytest 976 passed; `uv lock --check`; settings.py 396 lines; doc lint PASS · R-12 1,691 (code 702, tests 708, docs 281)
+Not verified: CI on round 1 (the owner reports it); rounds 2 and 3 (prompts, the service, the live smoke) unbuilt
+Deviations from spec: libtool/extraction/{settings, year}.py added (R-31; the flags' thresholds in settings, R-23); the
+  printed date with the year kept in code (Q6, R-18); confusable characters written as escapes, no pyproject change
+Scope proof: `git status --short` → the round-1 Touches and the four docs; untouched: provider/, images/, records/,
+  auth/, domain/, the V2 runtime, eval/, data/, .github/, backend/.env, uv.lock
+Current-truth updates: §4.2, §4.3, §4.4, §4.14     Rules/decisions: CLAUDE.md §6 (the commit block)     Follow-ups: closed I-51
 
 ## Appendix A — Templates
 
