@@ -30,13 +30,15 @@ CYCLE = "[cycle]"
 # cookie, set-cookie, token and session_token by whole name, every name containing password, secret or api_key
 # (x-api-key, api_key, provider_api_key and secret among them; Q3 of CLAUDE_V3_HISTORY.md [DOC r17]) and every name
 # ending in _token (L1 of [DOC r18]). `token` is never a part, so usage fields such as `input_tokens` and the
-# rate-limit headers stay. Length only: the outline's names, the plurals of L3 as whole names, and names starting title.
+# rate-limit headers stay. Length only: the outline's names, the plurals of L3 as whole names, an abstract page's header
+# and keywords as whole names (S-11; Q12 of CLAUDE_V3_HISTORY_2026Q4.md [DOC r28]), and names starting title.
 REMOVED_NAMES = frozenset({"authorization", "proxy_authorization", "cookie", "set_cookie", "token", "session_token"})
 REMOVED_PARTS = ("password", "secret", "api_key")
 REMOVED_SUFFIX = "_token"
 LENGTH_NAMES = frozenset(
     {"abstract", "text", "author", "supervisor", "display_name", "username", "extracted_json", "final_json"}
     | {"authors", "supervisors", "abstracts"}
+    | {"header", "keywords"}
 )
 LENGTH_PREFIX = "title"
 

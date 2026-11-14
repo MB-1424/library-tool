@@ -144,3 +144,789 @@ both files, oldest first, in items 1, 2, 4, 5, 6 and 7 (I-52).
 - Size at the end: CLAUDE_V3.md 149,269 bytes and 1,316 lines, over the 135 KB limit and the 125 KB budget, and CLAUDE.md
   20,313 bytes and 124 lines, over its 20 KB limit: inside the step both only warn, and S-10's merge makes the next
   kickoff resolve them (CLAUDE.md §5 item 12); CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this file 146 lines.
+
+## [S-10 RECORD] 2026-11-13 — archived verbatim from CLAUDE_V3 §9 at the S-11 spec kickoff (r27)
+
+### S-10 — Provider adapter: request contract, outcomes, retries, deadlines, pricing
+Type: build · Phase: P1 · Branch: v3-step-10-provider-adapter · Depends on: S-07, S-38 · Decision output: D-34 (the
+owner, at the latest before round 3 builds the policy)
+
+Goal: every call to Claude goes through one adapter that sends exactly the §4.5 request with the owner's key and
+returns a typed outcome, with its §4.12 code, usage, cost and request id, after at most two attempts within fixed
+deadlines, logged without secrets or content; proved on a mock transport and by one live call per model; built in
+five rounds on this branch (R-12; Q1, owner, 2026-11-07).
+Why now:
+- Observed: S-04, S-11 and every extraction reach Claude only through this adapter (R-24, §6); V2 never retried
+  (NC-05), had one 360 s timeout tuned to a pod proxy (NC-09, K-165) and logged no failure (K-163, K-166).
+- Observed in the SDK's source (anthropic v2.3.0 and v2.6.0; `[DOC r20]`): `import anthropic` calls
+  `logging.basicConfig` when `ANTHROPIC_LOG` is `debug` or `info`, a plain root handler beside S-38's;
+  `ANTHROPIC_CUSTOM_HEADERS` adds headers to every request even with the key and base URL passed; the
+  `ANTHROPIC_OPEN_TELEMETRY*` names set tracing, span content included, unless the client is given its own option; the
+  default HTTP client adds proxies from the environment and from the macOS or Windows proxy settings unless a transport
+  is passed; the key goes out as `Authorization: Bearer`; `messages.parse` takes no `inference_geo` (`create` does); a
+  raw response's `parse()` checks the text against the schema, so a truncated or refused output raises before
+  `stop_reason` is read.
+- Observed (`[DOC r20]`): httpx2 verifies TLS against the OS trust store (truststore) and reads `HTTP(S)_PROXY`,
+  `NO_PROXY`, `SSL_CERT_FILE` and `SSL_CERT_DIR` unless `trust_env` is off; its timeouts bound each network wait, not
+  the request; the API also sends `timeout_error` with a 500; the §4.15 prices are unchanged.
+Decided (binding for this step; the §6 outline, §4.5 (D-32), §4.6, §4.12, §4.14 and the owner's rules cited):
+- Module (R-24, R-25, §4.3; MF-18): `backend/libtool/provider/` owns every Anthropic call; one module in it imports
+  `anthropic` and no other code does (a scan of libtool/, evals/, scripts/ and tests/); the rest works on plain data and
+  knows no domain meaning: S-11 passes in the Pydantic model, the images (S-09's JPEGs) and the texts.
+- Client (§4.5): `AsyncAnthropic` with `api_key` from `PROVIDER_API_KEY` and `base_url` from `PROVIDER_BASE_URL`, both
+  passed (R-11), `max_retries=0` (NC-05), explicit timeouts and its own `http_client`.
+- Request (§4.5, D-32; MF-19, OD-12, NC-10, PM-15), unit-tested field by field: `messages.with_raw_response.create`
+  (async, R-32), non-streaming, with `output_config.format` built from the caller's versioned Pydantic model by the
+  public `anthropic.transform_schema` (decision 1 (b) of `[DOC r24]`, owner, 2026-11-07, correcting
+  `with_raw_response.parse`, which anthropic 2.3.0's GA resource lacks, `[DOC r23]`; no private SDK module); an exact
+  `model` id (K-56); explicit `max_tokens` (16,000 for both call types during evaluation; thinking counts, K-48, K-49),
+  `output_config.effort` and `thinking` (`adaptive`; Sonnet's `between_tools` only for the S-04 arm);
+  `service_tier: "standard_only"`; `inference_geo: "global"` as `create`'s typed parameter (decision 3 (b) of
+  `[DOC r25]`, owner, 2026-11-07, correcting `extra_body`, chosen while the call was `parse`; the wire unchanged);
+  each image a base64 JPEG block after
+  its text label with `transformations: {"oversized_image": "error"}`, the instruction after the images; never
+  `temperature`, `top_p`, `top_k`, a prefill, `tools`, `tool_choice`, `cache_control`, `fallbacks` or `speed`.
+- Reading (R-24; K-58): the HTTP status and `error.type` first, then the envelope (`stop_reason`, `stop_details`, usage,
+  the returned model) before the schema; the output validated against the model in our own code (pydantic) only on
+  `end_turn` (decision 1 (b)); `max_tokens` → truncated (K-53, K-175);
+  `refusal` → refused with its category; a schema failure → schema_invalid; no text or blank text, a thinking-only
+  response included → empty (K-40, K-54, K-174).
+- Outcomes (§4.6, §4.12; K-66, MF-20): one pure classifier maps the status, `error.type`, `error.details.error_code`,
+  message prefixes, `retry-after`, the network exception chain and the envelope to an attempt outcome and a §4.12
+  provider or output code, tested on recorded synthetic JSON; retries and deadlines follow D-34 as the owner decides it
+  (MF-21, K-164, K-165, NC-09, K-182); a cancelled attempt is logged and its cancellation re-raised, never retried.
+- Logging (S-38; K-166): one line per attempt from logger `libtool.provider`, its data in named fields: attempt, model
+  requested and returned, outcome, code, HTTP status, error type and code, stop reason and refusal category,
+  `request-id`, `anthropic-workspace-id`, service tier, inference geo, the four usage counts, cost, duration and
+  `retry-after`; headers only as a mapping through `redact_fields`, an error body that is JSON parsed through `redact`,
+  any body that is not the API's own error shape, JSON or not, logged by its status and kind (`not_api`) only, never
+  its content (decision 4 (b) of `[DOC r25]`, owner, 2026-11-07; I-50's concern), the loaded key passed as a known
+  secret; never image bytes, prompt or output text.
+- Environment (Q3, owner, 2026-11-07): every name starting `ANTHROPIC_`, in any case, is refused at load in the
+  environment and backend/.env (CONFIG_INVALID), as S-07 refused `ANTHROPIC_API_KEY`: `ANTHROPIC_LOG` bypasses S-38's
+  handler, and a name the SDK adds later is covered too; the client's OpenTelemetry option is passed with traces and
+  propagation off.
+- Cost (§4.11): micro-dollars from the four usage fields (thinking billed as output) × a dated price table in
+  settings.toml with its source page and date, re-read on Anthropic's pricing page whenever the table changes and
+  before every measure step (A.3); a model without a price is refused, never costed at zero.
+- Settings (R-23, R-11; MF-28; C2 of `[S-05 FINDINGS]`): a required `[provider]` table, every value validated at load;
+  the key and a proxy URL (it may hold credentials) only from the environment or backend/.env; the key required only by
+  the provider client's factory (`require_provider_key`), so the tests, the image check and the app's other paths run
+  without it (Q8 of `[DOC r6]`; Q5, owner, 2026-11-07).
+- Pins (Q3 and Q4 of `[DOC r7]`, owner, 2026-10-29; C3 of `[S-05 FINDINGS]`): S-10 installs and pins `anthropic` (2.x)
+  and `httpx2` only, each the latest release at least 7 days old at install time, `exclude-newer` moved to that cutoff,
+  re-read on PyPI at install with dates and licences; transitive packages come with the lock. Tests use httpx2's
+  `MockTransport` (§4.14), no test dependency; I-42 closes in round 1 with §4.14's note corrected (respx needs the
+  `httpx` package and `httpx2.alias_httpx()` for the whole process).
+- Tests (R-10, R-19, R-24; MF-53, K-190, NC-36): synthetic keys built at runtime, synthetic images and texts, no
+  cassette, no recorded real response; integration tests inject the mock transport through the adapter's factory and
+  import no SDK; no provider call outside the live check.
+- Live check (R-28, R-19): one minimal call per model (claude-sonnet-5-5, claude-opus-5-5) with a synthetic image
+  through the adapter, the key loaded by the app from backend/.env, which the owner fills and Claude Code never reads,
+  prints or logs (R-11), run only after the owner's Console check on §3.4's terms (round 5), with an oversized
+  synthetic image on Sonnet that must come back PROVIDER_IMAGE_REJECTED, never downscaled (Q6, owner, 2026-11-07).
+- D-34 (Q2, owner, 2026-11-07): the classifier and policy table of `[DOC r20]`; attempt timeout 450 s† (wall clock,
+  also httpx2's read wait), connect 10 s†, backoff 2–4 s, `retry-after` honoured up to 20 s; call deadline 2 × 450 + 20
+  = 920 s and job deadline 950 s derived in code, never set; S-04's smoke logs each attempt's duration and output
+  tokens, from which its report proposes the new attempt timeout (§4.6).
+- Network (Q4, owner, 2026-11-07): the proxy (`PROVIDER_PROXY_URL`) and a CA file (`PROVIDER_CA_FILE`) only from
+  settings, nothing discovered from the environment or the OS, through the adapter's own httpx2 transport with
+  `trust_env` and redirects off (a 3xx or a body that is not the API's → unreachable), in place of §4.5's
+  `DefaultAsyncHttpxClient(proxy=...)`, which adds the environment's and the OS's proxies; TLS trusts the OS store
+  unless a CA file is set; the base URL in settings.toml, `PROVIDER_BASE_URL` overriding it: https only for the host
+  api.anthropic.com and http only on 127.0.0.1 for §4.14's fake provider, anything else (look-alike hosts, a userinfo
+  part, other ports or schemes) refused at startup, with tests (decision 2 (a), owner, 2026-11-07; round 2).
+- Rounds (R-12; Q1, owner, 2026-11-07; revised sizes, decision 1 (a), owner, 2026-11-07): 1, 975 lines counted and
+  accepted: pins, settings, prices (AC-1, AC-2, AC-6); 2 ≈ 1,100: types, the request contract, the classifier (AC-3's
+  unit part, AC-4) and decision 2's base-URL host rule; 3 ≈ 1,200: the policy (D-34 accepted), the client, the adapter
+  and its log line (AC-3's wire part, AC-5, AC-8, AC-9); 4 ≈ 800: the fault scenarios (AC-7) and I-52 (AC-12, decision 3
+  (a), owner, 2026-11-07), with decisions 3 (b) and 4 (b) of `[DOC r25]`; 5 ≈ 550: the live check (AC-10), current truth, In review, with
+  decision 3 (a) of `[DOC r26]` (older HISTORY files frozen); AC-11 each round; a Draft PR after
+  round 1; CI green each round; each round's count reported at its end, never a stop.
+Open for proposal (Q1 to Q6 are decided above, the round-1 kickoff, owner, 2026-11-07):
+- Modules (R-31): provider/{types, contract, classify, policy, pricing, client, adapter}.py, client.py the one SDK
+  importer, the envelope read from the raw JSON body before the schema check (built: `read_envelope`, round 2);
+  scripts/live_check.py.
+Out of scope (home): prompts, schemas, validators, flags, RESULT_ALL_NULL and OUTPUT_SUSPECT (S-11; K-54, K-174,
+  K-175); the attempt-log table, stored error bodies, budget, JOB_COST_CEILING and usage (S-22; K-163, K-184, MF-26,
+  PM-14); jobs, cancel states and the JOB_ codes (S-21; K-182); the health view, provider check and key-expiry countdown
+  (S-18, S-29; K-170, K-232, MF-27); Arabic copy and stage names (S-27, S-28; K-141, K-176, NC-30, H2); upload, auth and
+  save codes (S-19, S-20, S-23; K-13, K-67, K-109, K-142); log files and paths in log lines (S-18; I-50); the S-11 smoke
+  with real prompts (§4.14); the processing-location wording (OD-15; I-09).
+Acceptance criteria:
+- AC-1 [static] (round 1) `anthropic` and `httpx2` pinned exactly by the 7-day rule, re-read on PyPI at install
+  (version, upload time, licence, Python support); `uv lock --check`; the installed SDK's source read and recorded with
+  file and line: what `ANTHROPIC_LOG` does, its loggers and what they log, the key header, every environment name read.
+- AC-2 [unit] (round 1) the committed `[provider]` table loads; each missing or invalid value, a refused environment
+  name (Q3) and a provider process without the key (Q5) → CONFIG_INVALID naming the setting, never the value.
+- AC-3 [unit] (round 2) the request field by field as Decided, for each call shape (one image, two images, Sonnet's
+  `between_tools`), each banned field absent; [integration, stub] (round 3) the JSON body and headers that the mock
+  transport receives match it, with `anthropic-version` and no header from the environment.
+- AC-4 [unit] (round 2) the classifier on recorded synthetic JSON: each row of the D-34 table, including end_turn,
+  max_tokens, a refusal with its category, a thinking block before the text, a thinking-only response, a schema
+  failure, an empty text, an unknown stop reason, each status and `error.type`, the spend-limit and credit-balance
+  messages, `enforced_spend_limit_reached`, a 500 `timeout_error`, an image 400 and each network failure kind.
+- AC-5 [unit] (round 3) the retry and deadline tables: at most two attempts; the second only for D-34's classes;
+  `retry-after` honoured or not by its value; the jitter in range (seeded); the remaining-deadline rule; the derived
+  deadlines; nothing retried after a cancel.
+- AC-6 [unit] (round 1) cost per model from the four usage fields in micro-dollars, the `us` multiplier, an unknown
+  model refused, the table's date and source present.
+- AC-7 [integration, stub] (round 4) each §4.14 fault scenario that reaches the adapter, on the mock transport: 429 with
+  `retry-after` then success; the spend-cap 429; 402; the spend-limit and credit-balance 400s; 529 then success; 500
+  twice; 504; connect timeout; read timeout past the deadline; DNS, TLS and proxy failures; max_tokens; a refusal;
+  schema-invalid, empty and thinking-only output; 401 expired key; 404 model; an image 400; a hung call cancelled: each
+  gives its outcome, code and attempt count, and exactly that many requests reach the transport.
+- AC-8 [integration, stub] (round 3) one redacted line per attempt with the Decided fields; at `[logging] level` DEBUG
+  every line (the SDK's and httpx2's included) holds no synthetic key, no base64 run and no synthetic text value, and
+  keeps the request id.
+- AC-9 [unit] (round 3) the import scans: one module imports `anthropic`, and no code reaches a private (`_`-prefixed)
+  SDK module (decision 1 (b) of `[DOC r24]`); each scan fails on what is seeded.
+- AC-10 [integration, live] (round 5) the live check: each model ok with a valid parsed output, request id and
+  workspace id returned, cache tokens 0, service tier and inference geo returned, cost computed (Q6: the oversized
+  image); the output holds no key; the total cost reported.
+- AC-11 [static] (each round) ruff, format and mypy clean, no blanket ignore; modules ≤ 400 lines (R-31); pytest with
+  `-X warn_default_encoding` green; `uv lock --check`; `git status --short` only Touches; the R-12 count; doc lint
+  PASS; [manual] the owner reports both CI jobs green.
+- AC-12 [unit] (round 4; I-52, decision 3 (a), owner, 2026-11-07) CLAUDE_V3_HISTORY_2026Q4.md starts per HISTORY's own
+  rule, CLAUDE_V3_HISTORY.md's last entry pointing to it and nothing in the old file rewritten; the doc lint reads both
+  files for items 1, 2, 4, 5 and 6 (an ID defined in either counts; each file only grows from its base), with tests
+  that fail first on the round-3 lint.
+Evidence to show: the AC commands with output; the pins re-read; the SDK's source facts; a synthetic line per outcome;
+  the live check's lines and total cost; the R-12 count per round.
+Rollback: revert the PR (code, tests, settings.toml's `[provider]` table, pyproject.toml and uv.lock, docs); no data,
+  schema or CI change; the untracked backend/.env stays the owner's.
+Stop conditions: the installed SDK lacks `messages.with_raw_response.create` with its `inference_geo` parameter, the
+  public `transform_schema`, `max_retries` or `http_client`, each checked in the combination the code uses (the lesson
+  of `[DOC r24]`; `extra_body` unused since decision 3 (b) of `[DOC r25]`), or the request needs a field §4.5 bans; the work needs a dependency beyond the two pins and their
+  transitive packages, a CI workflow change, a V2 import or real data (R-10, R-25, R-26); the SDK's import or use needs
+  a warning filter or an implicit encoding under pytest's `filterwarnings = ["error"]` (R-27); a provider call outside
+  the live check, or the live check before the owner's Console check (R-19); the key would have to be read, printed or
+  logged by Claude Code (R-11); a live request rejected for a §4.5 field (reported; no workaround); an existing test
+  needs a change beyond the settings helper's new `[provider]` table and Q5's key rule; observability/ needs a change
+  beyond a bug fix with its failing test first
+  (R-28). R-12 and the doc sizes are never stop conditions.
+Touches (expected): round 1: backend/pyproject.toml, uv.lock, settings.toml, .env.example, libtool/settings.py,
+  libtool/provider/ (new: __init__, pricing), tests/unit/test_settings.py (the helper's `[provider]` table),
+  test_provider_{settings, pricing}.py (new); CLAUDE_V3 §4.5 and §4.6 (Q2, Q4), §4.14 (I-42), §4.15; round 2:
+  provider/{types, contract, classify}.py, tests/unit/test_provider_{contract, classify}.py, and for decision 2
+  libtool/settings.py, settings.toml (a comment) and tests/unit/test_provider_settings.py; round 3: provider/{policy,
+  client, adapter}.py, tests/unit/test_provider_{policy, imports}.py and tests/integration/ (new: the fake on httpx2's
+  MockTransport, the wire and log tests; not tests/fakes/), libtool/settings.py (`refused_names`), and for decision 1
+  (b) of `[DOC r24]` provider/contract.py and tests/unit/test_provider_contract.py; round 4: tests/integration/ (the fault scenarios; fake_api.py's shared call), libtool/provider/adapter.py (the clock
+  for the deadline scenario; decision 4 (b) of `[DOC r25]`), for decision 3 (b) of `[DOC r25]` provider/contract.py
+  and tests/unit/test_provider_contract.py, and for I-52 tools/check_docs.py, backend/tests/unit/test_check_docs_history.py
+  (new, beside test_check_docs.py, R-31), CLAUDE_V3_HISTORY_2026Q4.md (new), CLAUDE_V3_HISTORY.md's last entry (`[I-52 CLOSED]`),
+  CLAUDE.md §0 and §5 (the HISTORY files named) and the CLAUDE_V3 header; round 5: backend/scripts/ (new: live_check), pyproject.toml (mypy files), CLAUDE.md §7, and tests/unit/test_live_check.py
+  (new: the offline parts), classify.py's note and tests/unit/test_provider_classify.py (the API's image message), for
+  decision 3 (a) of `[DOC r26]` tools/check_docs.py, test_check_docs_history.py and CLAUDE.md §5 item 6, and for
+  decision 2 (a) of `[DOC r26]` CLAUDE_V3 §0, with I-39 and the S-04 outline (the credit's expiry); each round: the CLAUDE.md
+  header, CLAUDE_V3.md (STATUS; current truth §4.2, §4.3, §4.5, §4.6, §4.11, §4.12, §4.14, §4.15; D-34's row),
+  HISTORY. Must not touch: the §4.2 V2 runtime files, venv/, eval/, data/, backend/.env, .github/,
+  .claude/settings.json, libtool/{images, records, auth, domain, extraction}/.
+STATUS · written 2026-11-07 on v3-step-10-provider-adapter · In review (rounds 1–5, Draft PR #27)
+Merged: PR #27 · d5f94ad · 2026-11-07
+Result: every call to Claude goes through one adapter (public SDK names only) that sends the §4.5 request, classifies
+  each attempt under D-34 within fixed deadlines, and costs and logs it without secrets; proved live on both models
+Evidence: - [static] AC-1 (r1): the 7-day pins, `uv lock --check`, the SDK's source (`[DOC r21]`) · [unit] AC-2 61, AC-6 23
+  (r1); AC-3 30, AC-4 77 (r2–r5); AC-5 14, AC-9 4 (r3); AC-12 13, each new test failing first on the lint before it (r4,
+  r5) · [integration, stub] AC-3's wire part, AC-8 (r3); AC-7 26 (r4) · [integration, live] AC-10 (r5, `[DOC r26]`): both
+  models ok, the oversized card PROVIDER_IMAGE_REJECTED in one attempt, 2,820 micro-USD, no key · [static] AC-11 each
+  round: ruff, format, mypy, lint PASS; [manual] CI green r1–r4 (owner) · pytest 825 passed · R-12 975, 1,249, 1,433, 999, 455
+Not verified: CI on round 5 (the owner reports it); the lint on a git base that already holds a continuation file
+Deviations from spec: r1: the settings tests apart, the helper's `[provider]` table, the stop condition reworded; r2: the host rule;
+  r3: tests/integration/'s fake, `refused_names`, decision 1 (b) of `[DOC r24]`; r4: the lint tests apart, the adapter's clock, item 7; r5: test_live_check.py
+Scope proof: `git diff --name-only origin/v3` → the Touches and the four docs; untouched: the V2 runtime, venv/, eval/,
+  data/, .github/, backend/.env and libtool/{images, records, auth, domain, extraction}/
+Current-truth updates: §0, §4.2, §4.3, §4.5, §4.6, §4.10, §4.11, §4.12, §4.14, §4.15; D-32, D-34, I-39     Rules/decisions: D-34 Accepted     Follow-ups: closed I-42, I-52 · opened I-51
+Later evidence (r22, 2026-11-07): CI green on backend-linux and backend-windows for round 1's commit on the Draft PR
+  (owner, 2026-11-07)
+Later evidence (r23, 2026-11-07): CI green on backend-linux and backend-windows for round 2's commit on the Draft PR
+  (owner, 2026-11-07)
+Later evidence (r25, 2026-11-07): CI green on backend-linux and backend-windows for round 3's commit on the Draft PR
+  (owner, 2026-11-07)
+Later evidence (r26, 2026-11-07): CI green on backend-linux and backend-windows for round 4's commit on Draft PR #27
+  (owner, 2026-11-07)
+Later evidence (r27, 2026-11-13): CI green on backend-linux and backend-windows for round 5's commit on PR #27
+  (owner, 2026-11-07)
+
+## [I-04 CLOSED] 2026-11-13 — Field contract v1: every item answered from the owner's Midad cataloguing experience
+
+Row at closing:
+| I-04 | question | H | Field contract v1; it stays @v0 until every item is answered. Answered (owner, 2026-10-29; §2): names exactly as printed, space for space; `language` is needed and binary, with its three-step rule and the `language_conflict` flag; the title page is the required primary source and the cover optional. Open, each for the S-06 visit (the owner's question sheet holds them): the title rule (S-06 visit; wait for the Midad form screenshot); academic ranks and degree suffixes (S-06 visit); several supervisors (S-06 visit); Arabic or English college and department names on English theses (S-06 visit); required fields (S-06 visit); maximum abstract pages, bilingual order (V2's upload screen took exactly one abstract page and required it) and the student-ID line in the abstract header (S-06 visit) | owner, from the S-06 visit | S-11, S-13 |
+
+Answer (owner, 2026-11-07; source: the owner's own Midad cataloguing experience as a former trainee at the library, in
+place of the S-06 visit): every open item is answered, the title rule, academic ranks and degree suffixes, several
+supervisors, the language of college and department on English theses, the required fields, the maximum abstract pages,
+the bilingual order and the student-ID line; the answers are recorded in `[DOC r27]` and §2 is field-contract@v1. The
+owner also added two fields, `keywords` and `classification` (a requirement only, I-53). The questions the answers
+raised are owner questions of `[DOC r27]`, not I-04 items.
+
+## [DOC r27] 2026-11-13 — S-11 spec round: kickoff (S-10 Done and archived; compaction; the key rotated); field-contract@v1; the S-11 spec
+
+- Kickoff (CLAUDE.md §5 items 0, 9 and 12): branch v3-step-11-extraction-service at d5f94ad, equal to `origin/v3` and
+  to its origin branch, clean, docs at r26. `git fetch`: S-10's PR #27 is merged into `v3` as a merge commit (d5f94ad,
+  2026-11-07 14:58 +0300, "Merge pull request #27 from MB-1424/v3-step-10-provider-adapter"; parents f93d075, the
+  previous `v3` tip, and 2ab45c6, round 5's commit); no step is In progress or In review on another branch.
+- State changes: S-10 In review → Done (Merged: PR #27 · d5f94ad · 2026-11-07); S-11 Proposed → Planned (this spec
+  round; the §9 spec replaces its §6 outline); header Now S-11 (Planned), Next S-04; I-04 closed (`[I-04 CLOSED]`);
+  I-53 added; field-contract@v0 → @v1 (§2).
+- S-10's STATUS before the move: the Merged line filled, and "Later evidence (r27, 2026-11-13): CI green on
+  backend-linux and backend-windows for round 5's commit on PR #27 (owner, 2026-11-07)" appended (A.2), as the prompt
+  gives it.
+- Archival (item 9): `[S-10 RECORD]` (201 lines, 20,997 bytes, SHA-256
+  c45ddc741aceaa1998ce56a465f26697646167006790c8ead074ae57f687e687) moved verbatim; it equals §9 lines 1064–1262 at
+  d5f94ad but for the two kickoff edits above. The record goes to this file: CLAUDE_V3_HISTORY.md is frozen since S-10's
+  merge (decision 3 (a) of `[DOC r26]`).
+- Compaction (item 12): after item 9, CLAUDE_V3.md held 128,432 bytes, over the 125 KB budget, and CLAUDE.md 20,313
+  bytes, over its 20,000-byte limit. Moved verbatim, largest first, blocks that no unfinished step relies on (a one-line
+  pointer left at each; the CLAUDE_V3.md blocks byte-equal between the fences below):
+  - CLAUDE_V3 §4.2's file list of S-07 to S-10 (lines 261–279 at d5f94ad; 19 lines, 2,024 bytes, SHA-256
+    edead833d8e7524da8257488a5ac06a6cfd89af16009a07f7ad68773a5c0d5db): the files are in the repo and in each step's
+    record.
+  - CLAUDE_V3 §5's watch table "What these lock in" (lines 795–807; 13 lines, 1,478 bytes, SHA-256
+    70ea8b03aa8e748dd3c8c668024a0f1a7e8680a76e1b10d55e3c1a26232b61b8): each decision's record keeps its consequences.
+  - CLAUDE_V3 §4.4's S-09 rounds 3 to 5 text, the decode timeout and the crop internals (lines 331–342; 12 lines, 1,367
+    bytes, SHA-256 eb01bf14d1e4c71e98b3d4206951aa9987c125853ab27e8e94fddd78e8e5c6bf): D-33's row keeps the rule.
+  - CLAUDE.md §7's two Mac-only commands, the eval-photo check (S-09) and the live check (S-10) (lines 115–118; 4
+    lines, 385 bytes, SHA-256 96bbe8b5bbf5006e46bc5ccf740c4f847c59660a236d3a500e30d82a28c54ce8), into CLAUDE_V3 §4.2
+    after the backend setup moved there at r18; §7's pointer for that setup now names all three, one line.
+  - Sizes at the kickoff's end: CLAUDE_V3.md 149,269 → 124,346 bytes (1,316 → 1,080 lines; 123,324 kept from d5f94ad);
+    CLAUDE.md 20,313 → 19,982 bytes (124 → 120 lines; 19,708 kept).
+  - The three CLAUDE_V3.md blocks, in the order above, each byte-equal between its fences:
+```
+Built in S-07: in `backend/`, pyproject.toml, uv.lock, uv-bootstrap.txt, .env.example, settings.toml,
+libtool/settings.py, tests/{conftest.py, unit/}; gitignored `.venv/` (Python 3.14.10, no pip) and `.tools/` (uv).
+Built in S-08: libtool/{records, auth, domain, extraction}/ and evals/, V2's pure core ported with its tests
+(`[S-05 FINDINGS]` part B), in tests/unit/test_{duplicates, export_csv, abstract_metric, passwords, language,
+validators}.py. Built in S-09 round 1: libtool/images/{errors, sniff, decode}.py and settings.toml's `[images]` table,
+with tests/unit/test_image_{sniff, decode}.py; round 2: libtool/images/{sizing, normalize}.py and the eval-photo check
+evals/image_check.py, with tests/unit/test_image_{sizing, normalize}.py; round 3: libtool/images/crop.py, the timeout
+in normalize.py and evals/contact_sheet.py, with tests/unit/test_image_{crop, timeout}.py (round 5: the crop's
+synthetic scenes in tests/unit/crop_scenes.py); the check writes only the
+gitignored eval/local/. Built in S-38 round 1: libtool/observability/{__init__, redact}.py and settings.toml's
+`[logging]` table, with tests/unit/test_redact.py; round 2: libtool/observability/logs.py, with
+tests/unit/test_{logs, logging_calls}.py. Built in S-10 round 1: libtool/provider/{__init__, pricing}.py and
+settings.toml's `[provider]` table (with `[provider.prices]`), with tests/unit/test_provider_{settings, pricing}.py;
+round 2: libtool/provider/{types, contract, classify}.py, with tests/unit/test_provider_{contract, classify}.py;
+round 3: libtool/provider/{policy, client, adapter}.py, with tests/unit/test_provider_{policy, imports}.py and the
+first integration tests, tests/integration/{fake_api, test_provider_adapter}.py; round 4: the fault scenarios,
+tests/integration/test_provider_faults.py, and HISTORY's second file, CLAUDE_V3_HISTORY_2026Q4.md, which the doc lint reads
+with the first (tests/unit/test_check_docs_history.py); round 5: the live check, scripts/{__init__, live_check}.py, with
+tests/unit/test_live_check.py.
+```
+```
+What these lock in (watch the signal; details in each HISTORY record):
+
+| Decision | Locks in | Watch |
+|---|---|---|
+| D-30 one provider | no in-plan fallback for an accuracy gap or an outage; data processed outside Saudi Arabia; the dev budget is the owner's plan credit (I-39, I-40) | S-04, S-37 and S-15 results; outage length; the university's review |
+| D-31 Sonnet and Opus | weights are pinned per id, the serving around them can change; a retirement comes with at least 60 days' notice | Anthropic's deprecations page and release notes; canary; correction rates |
+| D-09, D-19 SQLite, additive migrations | one writer at a time; local disk only; V2 columns stay until S-35 (R-29) | deployment choice; migration count |
+| D-18 one process | a restart interrupts every running job; one instance per DATA_DIR | interrupted jobs in the attempt log |
+| D-21 originals deleted | a later image-size change cannot reach existing items without new photos | S-16 sweeps |
+| D-13 per-page calls | cost and latency grow with the number of pages; no cross-page context | per-page outcomes |
+| D-05 privacy | covers development; a university deployment makes the university the sender of personal data abroad | S-06 approval answer |
+| R-13 human gate | throughput is bounded by review and proofreading time, not model speed | timing telemetry in the pilot |
+| D-25 15-item dev set | decisions within noise; gap between eval photos and staff photos | repeat spread; holdout vs dev |
+```
+```
+  Built in S-09 round 3, step 1's timeout, and rounds 4 and 5, step 4's crop per side at verified page edges
+  (`[DOC r15]`, `[DOC r16]`): `normalize_image_async` runs the work in a worker thread under `decode_timeout_s` (20 s†)
+  and ends with IMAGE_DECODE_TIMEOUT and one log record (the thread runs on); `decide_crop` (libtool/images/crop.py,
+  Pillow only) scans each side in from the border for unbroken straight edges over `min_edge_length` (0.5†) starting
+  in the photo's outer quarter, measures the band just inside and just outside each (median grey and colour, texture)
+  and cuts at the first with the page's own surface inside (plain; on paper, at most `paper_tolerance` (45†) darker
+  than the photo's middle third, which `min_paper_light` (120†) tells from a cover's board) and, outside, a surface
+  darker by `min_light_step` (15†) or more coloured by `min_colour_step` (8†), widened by `margin` (3%† of the photo's
+  width or height); it stops at a line with the same surface on both sides, texture beyond it over
+  `max_outside_texture` (0.45†) or a page-like surface beyond; any other side keeps the photo's border with its reason;
+  with no side cut the photo stays whole; the result holds each side's outcome and measures. On the 48 eval photos: 43
+  cut on 76 sides, 5 whole (`[DOC r16]`; round 4: 27 cut on 30 sides, 21 whole).
+```
+- Key rotation (owner, 2026-11-08): the dev-workspace key was accidentally exposed in a chat; the owner disabled and
+  then deleted it in the Console (its cost showed $0.00), created a new key in workspace library-tool-dev, stored it in
+  the password manager and replaced PROVIDER_API_KEY in backend/.env, all by the owner's own hand. The old key's expiry was 2027-01-19
+  (`[S-03 RECORD]`, `[DOC r26]`); the new key's expiry is unrecorded until the owner reads it in the Console before the
+  next paid call (§3.4; I-39). Claude Code never read, opened or printed backend/.env (R-11). The binding docs state no
+  key date: I-39 now records the rotation; §4.10's `PROVIDER_KEY_EXPIRES` takes the new date when S-18 or S-29 builds
+  the countdown.
+- The field contract (owner, 2026-11-07), in substance; the source of every item: the owner's own Midad cataloguing
+  experience (former trainee at the library), 2026-11-07, which replaces "S-06 visit" for these items:
+  - Midad templates: the cataloguer first picks an Arabic or an English template; every field of the English template
+    is filled in English and every field of the Arabic template in Arabic. `language` (binary, unchanged) exists to pick
+    the template.
+  - Title: the main title and subtitle together in Midad's one title field; the separator between them exactly as
+    printed on the title page (no normalisation); the parallel title in the other language is never entered (English
+    theses alike).
+  - Author and supervisors: every academic title or rank removed (أ.د.، د.، الأستاذ الدكتور، سعادة، الطالب, and English
+    equivalents); otherwise exactly as printed, space for space, in printed name order.
+  - Supervisors: several supervisors (main and co-supervisor) each go in their own Midad field, so `supervisor` becomes
+    a list of names (at least one); the change is named in the schema, validators, record, export, eval references and
+    UI outlines (§2's `supervisors`).
+  - College and department: in the template's language, as printed (an English thesis: English as printed).
+  - Required in Midad: title, author, supervisor (at least one), year, college, department, abstract. The abstract is
+    required only when the thesis has an abstract page; with no abstract page it is saved empty (Midad accepts it).
+    Planning note for S-28: the reviewer confirms "no abstract" explicitly rather than saving empty silently.
+  - Abstract: only the abstract in the template's language is entered (an Arabic thesis: the Arabic abstract only; an
+    English thesis: the English one); at most two pages; the field holds the abstract text only, without the student's
+    name, student ID, title, the heading ("المستخلص" / "Abstract") or the keywords line.
+  - New field `keywords`: printed on the abstract page; Midad has its own keywords field; entered in one field exactly
+    as printed, with the printed separators; template language only, like the abstract; required only when printed;
+    extracted from the abstract-page images into its own field.
+  - New field `classification`: Midad has a classification field that must be filled; recorded as a requirement only.
+    Its production is deferred and not designed now: no derivation rule, no algorithm, no prompt (the owner described
+    part of the Arabic staff rule and asked that it not be used or recorded as a rule). I-53: next action, a meeting with
+    the library to learn the scheme for Arabic and English records; the owner said English records use "MARC 21", which
+    is a record format, so the scheme itself (likely Dewey or LC) must be confirmed. S-11 does not extract it.
+  - Applied: §1.1; §1.5 (classification moved from "Never" to the deferred list; K-09's home); §2 (version, templates,
+    every row, the general rules, inputs and save rules); §3.1, §3.2 (edit_burden@v1 over the eight fields, defined over
+    V2's seven before any run computed it), §3.3; §4.4 (calls, schemas, prompts, validators, flags: other_language
+    replaces abstract_script_mismatch, whose never-hide rule for bilingual pages, `[DOC r4]`, gave way to the owner's
+    template-language rule); §4.8; §4.9; §4.13; the outlines of S-04, S-12, S-13, S-23, S-27, S-28, S-29 and S-37;
+    I-05, I-10, I-18, I-25, I-35, I-46; §8; A.3. field-contract@v1 holds from this revision; no run or reference exists
+    yet, so a later version before S-12 needs no re-scoring.
+- S-06 (owner, 2026-11-07): the cataloguing questions are answered; the network test, IT approval, capture timing and
+  the library PCs stay open for S-24 (the owner is in another city; a colleague at the library may run the network test
+  remotely). Owner context: university IT does not currently work with Claude or AI; V3 is a complete prototype shown
+  to the library first, and IT is approached only after the library approves (possibly a local AI or an AI IT already
+  runs). S-06 stays Planned with that note in its spec; I-24 records the context. The planning chat's proposal of
+  2026-11-11 (the library PCs' Windows version) is raised as Q13, not applied.
+- Eval photos (a read-only survey of all 48 photos by a subagent, converted copies in the session's scratchpad and
+  deleted; counts and item numbers only, R-10): 9 master's theses, 3 PhD theses (04, 09, 10), 3 books (13, 14, 15);
+  inner.jpg is the title page on all 15 (as `[DOC r11]` found), cover.jpg a thesis's bound board or a book's cover;
+  printed keywords on 4 items (01, 02, 09, 10; 6 photos); more than one supervisor on 2 (06, 09: two each); an abstract
+  longer than two photographed pages in one language on none (05 and 12 end on their second page; an English abstract,
+  not photographed, shows through on 02, 03 and 04); abstracts in both languages on 4 (01, 06, 08, 09); a subtitle on 8
+  (01, 02, 03, 04, 07, 10, 14, 15; 13 borderline): after a colon on 07, in parentheses on 02, 03 and 15, in quotation
+  marks on 10, after a line break alone on 01, 04 and 14; a parallel title on 2 (03, 04); college and department in
+  both languages on no title page (07's cover only; its title page has neither); a header block with an ID-like number
+  on the abstract pages of 5 items (01, 02, 03, 04, 10); a rank before every thesis supervisor; a degree suffix after
+  05's author; position lines under names on 01, 03, 04, 10, 13 and 15; stamps on 01, 02 and 10 and handwriting on 02,
+  04 and 10. The references (types and counts only): every thesis supervisor reference keeps its rank and is one text
+  (06 holds both names in it); `year` is a number on 05, 11 and 12, the items that print a month, and null on 07, whose
+  title page prints one; keywords inside the abstract references of 01, 02, 09 and 10.
+- What it means for ds@v2 (I-05): the four bilingual references already hold each thesis's template language (Arabic
+  on 01 and 09, English on 06 and 08), so the abstract field's references stand once cut to the text, while per-page
+  scores need new references for the other four pages; every page splits into header, text and keywords; 2 supervisor
+  references become two-name lists and all 12 lose their ranks; 05's author loses its suffix; 8 titles get their
+  subtitle and separator as parts; keywords references on 4 items; 07's year and the month question (Q6); restoring
+  item10's abstractEN.jpg now serves per-page scores only.
+- External facts verified (pages read 2026-11-13): https://platform.claude.com/docs/en/build-with-claude/structured-outputs
+  (supported: array `minItems` only 0 or 1, `enum` of strings, `required` and `additionalProperties: false`; not
+  supported: numeric and string-length constraints, other array constraints; "Enum value casing": "Compare enum values
+  case-insensitively"; required properties keep the schema's order; per request at most 16 union-typed and 24 optional
+  parameters, else "Schema is too complex for compilation"; the SDK's `transform_schema` moves unsupported constraints
+  into descriptions); https://www.loc.gov/marc/bibliographic/bd082.html ("082 - Dewey Decimal Classification Number",
+  MARC 21 Format for Bibliographic Data) and https://www.loc.gov/marc/bibliographic/bd050.html ("050 - Library of
+  Congress Call Number"); https://docs.python.org/3.14/using/windows.html ("Python 3.14 supports Windows 10 and newer",
+  PEP 11). Unverified: which scheme the library uses (I-53); Midad's title field being one line (Q3).
+- The S-11 spec (§9), drafted from the §6 outline, the prompt's points, §2 at @v1, §4.4, §4.5, §4.6, §4.12 and §0's
+  spec-round rules, with the ledger rows homed to S-11, §4.4 or §2 (a grep of both HISTORY files for "S-11", "4.4",
+  "§2" and "I-04", and the S-11 parts named in `[S-09 RECORD]` and `[DOC r20]`), each cited: under Decided K-33, K-36,
+  K-37, K-38, K-39, K-40, K-41, K-42, K-43, K-45, K-52, K-53, K-54, K-55, K-56, K-59, K-60, K-64, K-65, K-70, K-158,
+  K-162, K-169, K-174, K-182, MF-05, MF-10, MF-23, NC-02, NC-07, NC-23 and NC-32; with AC-6 K-83's extraction part;
+  under Out of scope with their homes K-09, K-13, K-32, K-34, K-49, K-50, K-51, K-66, K-72, K-73, K-121 to K-127, K-133,
+  K-143, K-157, K-163, K-175's truncation, K-183, MF-06, MF-24, MF-26, MF-33, NC-11, NC-12, PM-14, H2 and L4; the §2
+  rows K-02, K-20 to K-30, OD-01 to OD-06, OD-33, OD-34 and M3 through field-contract@v1; A59 unapplied (`[DOC r4]`).
+  The R-12 estimates are calibrated on S-09's and S-10's actual counts (1.1 to 1.9 times their estimates).
+- Owner questions raised in the report, not applied (the round-1 kickoff records the answers in the S-11 spec):
+  - Q1 Rounds: (a) three, about 1,300, 1,100 and 450 lines with the docs (recommended); (b) four, round 1 split; (c)
+    two, rounds 2 and 3 together.
+  - Q2 The title's separator: (a) a `title_separator` key beside D-14's three parts (recommended); (b) the separator
+    kept as the first characters of `title_subtitle`; (c) one title string plus `title_parallel`, D-14 superseded.
+  - Q3 A printed line break in the title field: (a) one space (recommended); (b) kept; (c) another rule.
+  - Q4 I-51: (a) the enum kept and compared case-insensitively (recommended); (b) a plain string; (c) two booleans.
+  - Q5 The abstract page's `header`: (a) kept (recommended); (b) dropped.
+  - Q6 A year printed with a month: (a) the year alone, as printed (recommended); (b) the whole date line.
+  - Q7 A required field a book does not print: (a) saved empty only after the reviewer's explicit "not printed"
+    (recommended); (b) required for theses only, with an item type; (c) only title and author block a save.
+  - Q8 A language choice to save: (a) required (recommended); (b) not required.
+  - Q9 Classification now: (a) no field until the scheme is known (recommended); (b) an empty manual field now.
+  - Q10 Classification required before the scheme is known: (a) no (recommended); (b) yes.
+  - Q11 The live smoke's pages: (a) item04, values only in the gitignored eval/local/ (recommended); (b) synthetic
+    English pages.
+  - Q12 Six readings to confirm: keywords without their label; names without position lines; a degree suffix is a
+    title; stamps, seals, handwriting and labels are never values; the key `supervisors`; `header` and `keywords`
+    length-only in the redaction.
+  - Q13 The S-06 checklist gains the library PCs' Windows version: (a) yes (recommended); (b) no.
+  - Q14 D-26's order against the owner's context (IT after the library's approval): (a) decided at the S-24 spec round
+    (recommended); (b) D-26 amended now; (c) D-26 kept.
+- Corrected in place (not Done; CLAUDE.md §5 item 7): the S-04, S-12, S-13, S-23, S-27, S-28, S-29 and S-37 outlines;
+  the S-11 outline, replaced by the §9 spec; S-06's spec (its status note); §6's preamble (I-04 answered).
+- IDs changed: CLAUDE.md header, §7. CLAUDE_V3: header; §1.1; §1.5; §2; §3.1; §3.2; §3.3; §4.2 (the pointer and the
+  moved commands); §4.4; §4.8; §4.9; §4.13; §5 (the pointer); §6 preamble, rows S-10 and S-11; §6 outlines S-04, S-11
+  (removed), S-12, S-13, S-23, S-27, S-28, S-29, S-37; §7 owner queue, I-04 (closed), I-05, I-10, I-18, I-24, I-25,
+  I-35, I-39, I-46, I-51, I-53 (added); §8; §9 S-06 (status), S-10 (archived), S-11 (spec added); A.3. This file:
+  `[S-10 RECORD]`, `[I-04 CLOSED]` and this entry.
+- Checked and left unchanged: CLAUDE.md's rules (none lists or counts the fields; R-17 and R-18 already cover code that
+  flags and composes); CLAUDE_V3 §0, §1.2 to §1.4, §3.4 to §3.6 (generic per field; A.3 takes the keywords' pooling),
+  §4.1, §4.3, §4.5 to §4.7, §4.10 (no key date), §4.11, §4.12, §4.14 to §4.16; D-13 (calls per page stand); D-14 (its
+  three parts stand; Q2 may change it); D-26 and D-30 (Q14; I-24); the S-14, S-15, S-20 and S-22 outlines (they name
+  no field; S-20's 0–2 abstract pages stand); I-09, I-11, I-14.
+- Dismissed:
+  - dismissed: an I-row for the title page and the abstract header printing a name or subtitle differently (04, 10 and
+    others) — §2 names the title page as the source and the abstract calls extract no metadata.
+  - dismissed: reordering §2's Source column — as in `[DOC r8]`, the inputs paragraph carries the order.
+- Documentation domains: platform.claude.com, www.loc.gov, docs.python.org
+- Size at the end: CLAUDE_V3.md 152,990 bytes and 1,319 lines, 107,914 kept from d5f94ad: over the 135 KB limit and
+  the 125 KB budget through this round's own text (the S-11 spec, 16,007 bytes, and the field contract), which item 12
+  allows inside the step (the lint warns); CLAUDE.md 19,982 bytes and 120 lines; CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this file 573 lines.
+
+## [I-51 CLOSED] 2026-11-13 — page_status kept as an enum and compared case-insensitively
+
+Row at closing:
+| I-51 | risk | M | Structured outputs do not guarantee the capitalization of `enum` values (Anthropic's structured-outputs page, "Invalid outputs", read 2026-11-06), and AbstractPageV1's `page_status` is an enum (§4.4): a value that differs only in case could fail the schema or slip past a check | the S-11 spec proposes keeping the enum and comparing it case-insensitively in our own validation, as the page itself advises (read 2026-11-13); the owner decides (`[DOC r27]`); built in S-11 round 1 | — |
+Answer (owner, 2026-11-13; Q4 (a) of `[DOC r28]`): the enum stays in AbstractPageV1's schema, which still steers the
+model, and our own validation compares it case-insensitively, as Anthropic's structured-outputs page advises ("Compare
+enum values case-insensitively", read 2026-11-13). Built in S-11 round 1: libtool/extraction/schemas.py case-folds the
+value before the enum check, so "Transcribed", "NO_TEXT" and "Partly_Illegible" are accepted and "complete", "no text",
+an empty string or a number refused (tests/unit/test_extraction_schemas.py).
+
+## [DOC r28] 2026-11-13 — S-11 build, round 1 of 3: owner answers Q1–Q14; settings, schemas, validators, flags, compositions
+
+- Kickoff (CLAUDE.md §5 items 0, 9 and 12): branch v3-step-11-extraction-service at 82baaf1 (the spec round's commit,
+  pushed), equal to its origin branch, clean, docs at r27 (byte-equal to the r27 state the spec session wrote: the
+  commit's numstat and the S-11 spec block compared); `git fetch`: `origin/v3` still d5f94ad, so no merged step to
+  record and nothing to archive. S-11 Planned → In progress (definition of ready, A.1: S-09 and S-10 Done; I-04 closed;
+  Q1–Q14 answered; every AC tagged; rollback and stop conditions filled in; the ledger rows cited). No new step begins,
+  so item 12 only reports sizes: CLAUDE_V3.md 152,990 bytes at r27, over the 135 KB limit inside the step (it warns);
+  CLAUDE.md 19,982 bytes.
+- Owner answers to Q1–Q14 of `[DOC r27]` (owner, 2026-11-13), in substance, each cited "of `[DOC r28]`":
+  - Q1 (a): three build rounds as planned.
+  - Q2 (a): a `title_separator` key beside D-14's three parts; D-14 stands.
+  - Q3 (from the owner's Midad experience): wherever the title page breaks the title onto a new line with nothing
+    printed between the parts (a subtitle on its own line, or a long title wrapped over several lines), Midad's one title
+    field gets one space; a printed separator is still kept exactly as printed.
+  - Q4 (a): keep the `page_status` enum and compare case-insensitively; I-51 closes when built (closed in this round).
+  - Q5 (a): keep the abstract page's `header` field.
+  - Q6 (from the owner's Midad experience): the year field holds the year numbers only, in both calendars when both are
+    printed, with their calendar markers as printed (for example «1445هـ / 2024م»); a printed month or day is dropped.
+  - Q7 (a): a required field that the item does not print (a book's supervisors, college, department) is saved empty
+    only after the reviewer's explicit "not printed", like "no abstract"; no item type now.
+  - Q8 (a): a language (template) choice is required to save.
+  - Q9 (a) and Q10 (a): no classification field or CSV column now, and it is not required until the scheme is known
+    (I-53).
+  - Q11 (a): the round-3 live smoke runs on item04 on both models; values only in the gitignored eval/local/, never
+    printed.
+  - Q12: all six readings confirmed as stated: keywords without their label; names without position lines; degree
+    suffixes such as "MSc" removed as titles; stamps, seals, handwriting and library labels never values; the key named
+    `supervisors`; `header` and `keywords` added to S-38's length-only redaction, with tests (round 2).
+  - Q13 (a): "which Windows version the library PCs run" added to the S-06 checklist (item 7).
+  - Q14 (a): D-26's order against the owner's IT context is decided at the S-24 spec round (I-24 holds the context).
+  - Item 07's null `year` in ds@v1, whose title page prints one: a new reference defect, recorded under I-05.
+- Report format (owner, standing, 2026-11-13): the round's commit is given as ONE code block, its title on the first
+  line, a blank line, then the bullets and the Co-Authored-By line, ready to paste whole, never the title outside the
+  block; PR text only in a round that opens or updates a PR. Written into CLAUDE.md §6.
+- Q6's mechanism (R-18; raised in the round-1 report for confirmation): dropping a month or day is a deterministic
+  filter, so the model returns the date as printed (`date_printed`, in `year`'s place in MetadataV1) and code keeps its
+  4-digit years, each with the calendar marker printed right after it, in printed order, joined with " / " as in the
+  owner's example (year.py); what is printed between two years ("-", «الموافق») is not kept.
+- Applied (CLAUDE.md §5 item 7, nothing here is Done): §2 (the title row: Q2, Q3; the year row: Q6; the last column of
+  the language and classification rows: Q8, Q9, Q10; the general rules: Q12; the save rules: Q7, Q8); §4.4 (the
+  metadata schema's date: Q6; `page_status`: Q4; `header`: Q5; the title and year compositions; the year flags); §4.8
+  and §4.9 (no classification field or column: Q9); the S-23 and S-28 outlines (Q7, Q8, Q9); §7 owner queue, I-05 (Q6;
+  item 07), I-10 (Q9), I-24 (Q14), I-53 (Q9, Q10); S-06 checklist item 7 (Q13); the S-11 spec (header, Goal, Settings,
+  Schemas, Prompts, Validators and flags, Compositions, Logging, Live smoke, Rounds, Open for proposal, AC-1, AC-2,
+  AC-4, Touches).
+- Built in round 1 (S-11 STATUS "round 1 of 3, In progress"):
+  - Tests first: with the helper's `[extraction]` table and the adapted and new test files in place, the old code
+    failed 109 settings tests ("extraction: Extra inputs are not permitted"; the required table "DID NOT RAISE") and 5
+    files at collection (`Settings` has no `extraction`; no `PAGE_KEYS` in validators; no schemas, flags or compose
+    module).
+  - libtool/extraction/settings.py (new): `ComponentSettings` (model, effort and thinking as the contract's types,
+    `max_tokens` 1–21,333, between_tools only as the contract allows), `FlagSettings` (an abstract page's length, the
+    repetition rule, the two calendars' year ranges, in order and apart) and `ExtractionSettings` (the share above 0.5,
+    at most 1); libtool/settings.py (396 lines) holds it and checks each call's model against `[provider.prices]`;
+    settings.toml's `[extraction]`: both calls Sonnet at effort medium, adaptive thinking, 16,000 tokens (†), the share
+    0.70, the flags' starting values (†).
+  - libtool/extraction/schemas.py (new): MetadataV1 (9 keys, 6 union-typed) and AbstractPageV1 (4 keys, 3
+    union-typed), every property required, no extra keys, short descriptions asking for no reasoning; `page_status`
+    case-folded before the enum check.
+  - libtool/extraction/validators.py: S-08's `validate_metadata` adapted (the lists, `date_printed`, the verbatim
+    separator, no language) and `validate_page` new; V2's `_clean_text` byte-equal.
+  - libtool/extraction/language.py: the share a required keyword (no module constant left: one source, R-23);
+    `deciding_script` public; `has_foreign_letters` (Arabic, Latin and transliteration letters are not foreign).
+  - libtool/extraction/year.py (new): `printed_years`, `compose_year`. libtool/extraction/flags.py (new): `FlagName`,
+    `Flag`, `metadata_flags`, `page_flags`, `is_suspect`, the word lists and matching on a normalized copy only.
+    libtool/extraction/compose.py (new): `compose_title`, `choose_form`, `compose_metadata` (language_conflict and
+    other_language included), `compose_abstract`.
+  - Tests: test_extraction_settings.py 18, test_extraction_schemas.py 18, test_extraction_flags.py 56,
+    test_extraction_compose.py 35 (new); test_validators.py 40 (V2's 13 items adapted again to the draft keys, S-08's
+    3: two adapted, the language one moved to test_extraction_compose.py; the rest new); test_language.py 26 (V2's 15
+    and S-08's 11, their bodies unchanged, the share from settings through `partial`); test_settings.py's helper.
+  - Build finding: `\u` escapes written through the editing tool arrived as literal characters; the ones ruff's
+    confusables rule flags (U+06BE, the en dash, curly quotes), the regex's Arabic letters and the punctuation set are
+    now escapes in the files, so pyproject's `allowed-confusables` stays as the owner set it.
+  - Results: ruff "All checks passed!"; format "77 files already formatted"; mypy "Success: no issues found in 77
+    source files"; pytest 976 passed (825 at S-10's end); `uv lock --check` resolved 32 packages, no change; doc lint
+    PASS.
+  - R-12 (reported, never a stop): code 702, tests 708, docs 281: round 1 in full 1,691 lines,
+    counted alike (no V2 port at a quarter, no verbatim move), against the plan's about 1,300.
+- Current-truth updates (item 10): §4.2, §4.3, §4.4, §4.14.
+- IDs changed: CLAUDE.md header, §6. CLAUDE_V3: header; §2; §4.2; §4.3; §4.4; §4.8; §4.9; §4.14; §6 row S-11; §6
+  outlines S-23, S-28; §7 owner queue, I-05, I-10, I-24, I-51 (closed), I-53; §9 S-06 (item 7), S-11 (corrected;
+  STATUS). This file: `[I-51 CLOSED]` and this entry. State changes: S-11 Planned → In progress (CLAUDE_V3 §6 and the
+  header); I-51 open → closed.
+- Dismissed: none.
+- Size at the end: CLAUDE_V3.md 158,475 bytes and 1,359 lines, over the 135 KB limit inside the step (it warns);
+  CLAUDE.md 20,191 bytes and 120 lines, over its 20,000-byte limit inside the step through §6's new rule (it warns;
+  the next kickoff resolves it); this file 673 lines.
+
+## [DOC r29] 2026-11-13 — S-11 build, round 2 of 3: owner decisions 1–2; the prompts v0, the service, the redaction
+
+- Kickoff (CLAUDE.md §5 items 0, 9 and 12): branch v3-step-11-extraction-service at 935a05c (round 1's commit, pushed),
+  equal to its origin branch and to Draft PR #28's head (`git ls-remote`: refs/pull/28/head), clean, docs at r28;
+  `git fetch`: `origin/v3` still d5f94ad, so no merged step to record and nothing to archive; S-11 stays In progress.
+  No new step begins, so item 12 only reports sizes: CLAUDE_V3.md 158,475 bytes and CLAUDE.md 20,191 at r28, both over
+  their limits inside the step (they warn).
+- Later evidence for round 1: CI green on backend-linux and backend-windows for round 1's commit on Draft PR #28
+  (owner, 2026-11-13), appended to the STATUS.
+- Owner decisions on the round-1 report (owner, 2026-11-13), in substance, each cited "of `[DOC r29]`":
+  - Decision 1 (a): the year join is always " / ", whatever is printed between the two years, as built in round 1
+    («الموافق» and "-" are not kept); Q6's mechanism (the model returns `date_printed`, code keeps the years) is
+    confirmed. §2's year row and the spec's Compositions cite it.
+  - Decision 2 (a): round 1's 1,691 counted lines accepted; rounds 2 and 3 as planned.
+- Built in round 2 (S-11 STATUS "round 2 of 3, In progress"):
+  - Tests first: test_redact.py's expected names gained `header` and `keywords` and failed 2 of 61 on round 1's
+    redaction; test_extraction_prompts.py and tests/integration/test_extraction_service.py failed at collection (no
+    `CURRENT` or `load_prompt` in libtool.extraction.prompts, which then resolved to the prompts/ folder alone).
+  - The prompts v0, from V2's two files at v2-final (`[S-05 FINDINGS]` part B), reconciled with field-contract@v1 and
+    Q1–Q14 of `[DOC r28]`, never appended: prompts/metadata.v0.md (53 lines, SHA-256
+    930425155f8b0b336d8cb54aec7316e4d135126904e6e49ddf80fde76c3d82b2) keeps V2's header-stack hint, its field
+    definitions (adapted to MetadataV1's nine keys), the null rule, never translate and the date as printed, and adds
+    the title page first, the parts with the printed separator and printed line breaks, one supervisor per entry,
+    every printed form of college and department, and what never belongs to a value (Q12); it drops the three-photo
+    framing, the JSON-only rules and shape, the abstract and language keys and NC-23's clause. prompts/abstract_page.v0.md
+    (31 lines, SHA-256 cd96ebcf54d8ce66b08b23e2f36e19abe314068b77848e58648a63c6cb841cf9) keeps V2's framing and rules 2,
+    3 and 5 word for word, restates rule 6 for the schema (no "JSON", no "Output ONLY") and replaces rules 1 and 4 with
+    the header, text and keywords split and "as printed, whatever its language". Both say page text is data, never
+    instructions. The files carry no provenance header, since each is sent as it is; prompts.py names V2's files.
+  - libtool/extraction/prompts.py (new): `load_prompt(name, version)` (a version is v and digits; the file read as
+    UTF-8 bytes, its SHA-256 over them), `CURRENT` (both v0).
+  - libtool/extraction/service.py (new, 275 lines): `ExtractionService(adapter, extraction).extract(images, components,
+    language)` checks the roles (ItemIncomplete, code ITEM_INCOMPLETE, without a title page or cover; a photo outside
+    its slot or a page index other than 0 or 1 refused), runs the metadata call (images labelled "Title page", then
+    "Cover") and one call per abstract page ("Abstract page N") in one asyncio.TaskGroup, so a cancellation or a bug
+    cancels the rest; shapes, flags and composes each output; returns `ItemResult` (an outcome per component and page,
+    `ResultCode` OUTPUT_SUSPECT and RESULT_ALL_NULL, each call's `CallRecord`: model asked and returned, effort,
+    thinking, max_tokens, prompt and schema with their SHA-256, the images' facts, the attempts, the cost). The
+    abstract is composed only when every page is ok and a language is known (the metadata's, or `language` passed in
+    for an abstract retry or the reviewer's choice).
+  - libtool/observability/redact.py: `header` and `keywords` length-only, as whole names (Q12 of `[DOC r28]`).
+  - tests/integration/fake_api.py: `RoutedAPI`, which answers each concurrent call by its first image's label and can
+    hold every answer until all the calls are in flight.
+  - AC-6 scenarios and their requests at the transport (title page, abstract page 1, abstract page 2): an ok item 1, 1,
+    1; the calls in flight together 1, 1, 1 (held until all three arrived); a failed metadata call (a 400) 1, 1, 1; a
+    failed page (500 twice) 1, 1, 2; a suspect page (repetition; empty) 1, 1; all-null metadata 1; a truncated and a
+    refused page 1, 1, 1; an other-language page 1, 1, 1; schema_invalid then ok 2, 1, 1; the cover standing in 1; the
+    abstract alone 0, 1, 1; four refused items 0; a cancel 1, 1, 1 and nothing after.
+  - Tests: test_extraction_prompts.py 10, test_extraction_service.py 18 (new); test_redact.py 61 (2 new cases).
+  - Results: ruff "All checks passed!"; format "83 files already formatted"; mypy "Success: no issues found in 81
+    source files"; pytest 1,006 passed (976 at round 1); `uv lock --check` resolved 32 packages, no change; doc lint
+    PASS.
+  - R-12 (reported, never a stop): code 321, prompts 84, tests 541, docs 139: round 2 in full 1,085 lines,
+    counted alike (no V2 port at a quarter, no verbatim move), against the plan's about 1,100.
+- Round 3 prepared, not run (its smoke is a paid call, R-19): before it the owner (1) makes §3.4's Console check: the
+  plan credit left and workspace library-tool-dev's spend-limit headroom each at least twice the smoke's expected cost,
+  the smoke ending before the credit expires on 2026-12-06 (UTC), and the key's expiry more than 14 days away; (2)
+  reads the new key's expiry in the Console and reports the date alone (I-39 records it; it is still unrecorded); (3)
+  keeps PROVIDER_API_KEY in backend/.env, which Claude Code never reads (R-11), with no ANTHROPIC_ name in the shell
+  that runs the smoke; (4) approves sending item04's inner.jpg (the title page), cover.jpg and abstract1.jpg (page 0)
+  to Anthropic (D-05). The smoke then runs, per model (claude-sonnet-5-5, claude-opus-5-5), one metadata call and one
+  abstract call through the service at effort low, adaptive thinking and 16,000 tokens: 4 calls, at most 8 attempts.
+  Expected about $0.22 (per call about 11,000 input and 1,500 output tokens for the metadata, 5,700 and 2,500 for the
+  page; Opus at twice Sonnet's prices; token use unverified), at most about $1.06 if every call ran to its cap and
+  about $2.12 with every allowed second attempt (settings' price table, verified 2026-11-07). It prints, per call, the
+  outcome and code, attempts, request and workspace ids by prefix and length, returned model, tier, geo, the four usage
+  counts, cost and duration, and per component its outcome, flag names and each value's length only, then the totals
+  and a key search of all it printed and logged; it writes the whole result, values included, only to the gitignored
+  eval/local/smoke/ for the owner (R-10). Round 3 also adds the command to CLAUDE.md §7 and sets S-11 In review.
+- Corrected in place (CLAUDE.md §5 item 7, not Done): the S-11 spec's Compositions (decision 1 (a)) and Open for
+  proposal (round 3's module); §2's year row (decision 1 (a)); the STATUS.
+- Current-truth updates (item 10): §4.2, §4.3, §4.4, §4.11, §4.12, §4.14.
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §2 (the year row); §4.2; §4.3; §4.4; §4.11; §4.12; §4.14; §9 S-11
+  (corrected; STATUS). This file: this entry. State changes: none (S-11 stays In progress).
+- Dismissed: none.
+- Size at the end: CLAUDE_V3.md 160,167 bytes and 1,374 lines, over the 135 KB limit inside the step (it warns);
+  CLAUDE.md 20,191 bytes and 120 lines, over its 20,000-byte limit inside the step (it warns); this file 751 lines.
+
+## [DOC r30] 2026-11-13 — S-11 build, round 3 of 3: owner decisions 1–3, the Console check; two fixes; the live smoke; In review
+
+- Kickoff (CLAUDE.md §5 items 0, 9 and 12): branch v3-step-11-extraction-service at 34328a2 (round 2's commit, pushed),
+  equal to its origin branch and to Draft PR #28's head (`git ls-remote`: refs/pull/28/head), clean but for the
+  gitignored backend/.env; docs at r29; `git fetch`: `origin/v3` still d5f94ad, so no merged step to record and nothing
+  to archive; S-11 stays In progress until this round's end. No new step begins, so item 12 only reports sizes:
+  CLAUDE_V3.md 160,167 bytes and CLAUDE.md 20,191 at r29, both over their limits inside the step (they warn).
+- Read for this round, as the prompt asked: CLAUDE.md, CLAUDE_V3.md to its END line and this file in full;
+  CLAUDE_V3_HISTORY.md (4,716 lines, frozen) in full by a read-only subagent, which quoted every passage on this
+  round's topics (the S-11 smoke, live calls, D-05, `[S-03 RECORD]`, the ledger rows the spec cites, two-language
+  abstract pages, the language rule); none conflicts with this round.
+- Later evidence for round 2 (owner, 2026-11-13): CI green on backend-linux and backend-windows for round 2's commit
+  34328a2 on Draft PR #28, whose body the owner updated; appended to the STATUS.
+- Owner decisions on the round-2 report (owner, 2026-11-13), in substance, each cited "of `[DOC r30]`":
+  - Decision 1: an abstract page whose text holds both the Arabic and the English abstract cannot be split by page, so
+    code flags it (a new flag, `two_languages_on_page`, by script counts, R-18) and the reviewer removes the other
+    language's part; the abstract prompt stays as written; with tests written first. The eval photos put each language
+    on its own page, so the case is rare.
+  - Decision 2: round 2's flag 2 accepted: a `language` passed in is the fallback when the metadata call is ok but
+    yields no language, so a reviewer's template choice is never dropped; with a test written first.
+  - Decision 3 (D-05): sending item04's inner.jpg (the title page), cover.jpg and abstract1.jpg to Anthropic for the
+    smoke is approved.
+- The §3.4 Console check (owner, 2026-11-13): $100.00 of promotional credit left, applying to the API, expiring
+  2026-12-06 (UTC); the spend headroom above twice the smoke's expected cost; the new key in backend/.env. The new key's
+  expiry was not read: the owner chose to run the smoke without it, since an expired or invalid key ends PROVIDER_AUTH at
+  no cost. I-39 keeps the date open until S-04's Console check.
+- Built in round 3 (S-11 STATUS In review):
+  - Tests first: the new and changed tests failed 29 on round 2's code: the two fallback cases (the metadata's null
+    language replaced the one passed in, so no abstract was composed), eight on the missing `TWO_LANGUAGES_ON_PAGE`, the
+    compose case (a page of 80% Latin and 20% Arabic letters left out as other_language on an Arabic template) and 18
+    settings tests (the helper table's new key: "Extra inputs are not permitted"); all pass after the change.
+  - Decision 1: language.py `minority_share` (the smaller of the Arabic and Latin letter counts over both, by V2's
+    counting); flags.py `TWO_LANGUAGES_ON_PAGE` and `holds_two_languages` on the page's text, never suspect, since the
+    reviewer must see the text; compose.py enters such a page whatever the template, never leaving it out as
+    other_language; `[extraction.flags] two_languages_min_share` 0.10† (above 0 and at most 0.5, R-23). The smaller
+    script's share is 0.2% at most on ds@v1's 15 abstract references (computed read-only, shares only, R-10), so the
+    flag fires on none of them.
+  - Decision 2: service.py keeps the `language` passed in unless the metadata derives one; a test pins that a derived
+    language still wins.
+  - The smoke: backend/scripts/smoke.py, run by hand: the settings load the key from backend/.env (never read by
+    Claude Code, R-11); S-09's pipeline normalizes the three photos; one ExtractionService per model at effort low,
+    adaptive thinking and max_tokens 16,000, a model's two calls concurrent, the models one after the other. It prints
+    per call the outcome and code, attempts, HTTP status, duration, request and workspace ids by prefix and length, the
+    returned model, usage, tier, geo and cost, and per component its outcome, code, flag names and value lengths, then
+    the totals; the values go only into a new file in the gitignored eval/local/smoke/ (opened with "x", never
+    overwritten, §3.5); the printed lines, the log and the file's text are searched for the key and any `sk-` key before
+    anything is printed or written. tests/unit/test_smoke.py, 13 tests: the plan, each planned request through the
+    contract, no value printed while the file holds every value, each AC-8 expectation (a cache count, a missing count,
+    the tier, a failed call, a missing id, another model, no usage, a missing component), the path and the key search.
+  - The run (AC-8, [integration, live]; once, 2026-11-13 20:36 UTC, on the owner's Mac; this shell held no `ANTHROPIC_`
+    and no `PROVIDER_` name; the three photos, HEIF at 4536 × 8064, cut at top and bottom and sent at 1568 × 2374 (4,760
+    visual tokens), 1486 × 2464 (4,752) and 1652 × 2257 (4,779)):
+
+    | Model | Call | Outcome, code | Attempts | HTTP | Input, output tokens | Cache creation, read | Tier, geo | Cost µUSD | ms |
+    |---|---|---|---|---|---|---|---|---|---|
+    | claude-sonnet-5-5 | metadata | ok, — | 1 | 200 | 12,287, 231 | 0, 0 | standard, global | 26,884 | 6,338 |
+    | claude-sonnet-5-5 | abstract page 0 | ok, — | 1 | 200 | 6,226, 1,237 | 0, 0 | standard, global | 24,822 | 9,287 |
+    | claude-opus-5-5 | metadata | ok, — | 1 | 200 | 12,287, 266 | 0, 0 | standard, global | 54,468 | 4,828 |
+    | claude-opus-5-5 | abstract page 0 | ok, — | 1 | 200 | 6,226, 1,235 | 0, 0 | standard, global | 49,604 | 10,005 |
+
+    Every call returned a request id (`req_`, 28 characters), a workspace id (`wrkspc_`, 31 characters) and the model
+    asked. Components on both models: metadata ok with no code and no flag, the language arabic at step 1; abstract ok,
+    page 0 ok with no flag, keywords null (none printed), the composed abstract equal to the page's text. Lengths
+    (Sonnet, Opus): title 70, 90; author 34, 34; supervisors one name, 24, 24; year 14, 14; college 29, 33; department
+    25, 29; header 402, 400; text 1,383, 1,383. By equality only (R-10): the models agree on the author, supervisors,
+    the printed date, the parallel title and the abstract's text, and differ on the main title, the subtitle, the
+    college and department forms and the header. Total 155,778 micro-USD ($0.155778) against the plan's about $0.22,
+    each cost matching the price table (Sonnet's metadata call: 12,287 × $2 + 231 × $10 per million); output tokens
+    231 and 266 per metadata call and about 1,236 per page, against the estimate's 1,500 and 2,500. "no-key check: pass
+    (22 printed lines, 8 log lines and the result file searched)"; "AC-8 expectations: all held"; exit code 0; run
+    once, no rerun. The values are in the gitignored eval/local/smoke/smoke-20261113T203617Z.json, for the owner to
+    compare with the photos.
+  - Results on the final code: ruff "All checks passed!"; format "85 files already formatted"; mypy "Success: no issues
+    found in 83 source files"; pytest 1,034 passed (1,006 at round 2); `uv lock --check` resolved 32 packages, no
+    change; doc lint PASS.
+  - R-12 (reported, never a stop): code 328 (the decisions 49, the smoke 279), tests 245 (69, 176), docs 194: round 3
+    in full 767 lines, counted alike (no V2 port at a quarter, no verbatim move), against the plan's about 450 and
+    over R-12's about 600, through the two decisions and a larger smoke; S-11 in all 1,691, 1,085 and 767.
+- Corrected in place (CLAUDE.md §5 item 7, not Done): the S-11 spec's Validators and flags and Result (decisions 1
+  and 2), Live smoke (the Console check, the key's expiry unread, decision 3) and Touches (round 3: the decisions'
+  files; pyproject.toml not needed); the STATUS, now In review with every AC's evidence across the three rounds; the
+  S-28 outline (decision 1).
+- Current-truth updates (item 10): §4.2, §4.3, §4.4, §4.5, §4.11, §4.14; I-39 and the owner queue; CLAUDE.md §7.
+- IDs changed: CLAUDE.md header, §7. CLAUDE_V3: header; §4.2; §4.3; §4.4; §4.5; §4.11; §4.14; §6 row S-11 and the
+  S-28 outline; §7 owner queue, I-39; §9 S-11 (corrected; STATUS). This file: this entry. State changes: S-11 In
+  progress → In review (CLAUDE_V3 §6 and the header); D-05 stays Accepted (decision 3 is within it).
+- Checked and left unchanged: §2 (decision 1 changes how a page enters the composition, not what an approved
+  `abstract` holds, so field-contract@v1 stands); the prompts (decision 1); §4.12 (no new code); CLAUDE.md's rules.
+- Dismissed: none.
+- Size at the end: CLAUDE_V3.md 163,698 bytes and 1,403 lines, over the 135 KB limit inside the step (it warns);
+  CLAUDE.md 20,395 bytes and 122 lines, over its 20,000-byte limit inside the step (it warns; S-04's kickoff
+  resolves both, CLAUDE.md §5 item 12); this file 844 lines.
+
+## [DOC r31] 2026-11-14 — S-11 build, round 4 of 4 (before the merge): owner decisions 1–3; the smoke reviewed; the tashkeel rule
+
+- Kickoff (CLAUDE.md §5 items 0, 9 and 12): branch v3-step-11-extraction-service at 7f84a0d (round 3's commit, pushed),
+  equal to its origin branch and to Draft PR #28's head (`git ls-remote`: refs/pull/28/head), clean but for the
+  gitignored backend/.env; docs at r30, as this session wrote them (7f84a0d's numstat and the docs' sizes equal round
+  3's); `git fetch`: `origin/v3` still d5f94ad, PR #28 unmerged, so no merged step to record and nothing to archive.
+  S-11 In review → In progress for round 4 (header and §6), as S-09's rounds 4 and 5 went (`[DOC r15]`, `[DOC r16]`).
+  No new step begins, so item 12 only reports sizes: CLAUDE_V3.md 163,698 bytes and CLAUDE.md 20,395 at r30, both over
+  their limits inside the step (they warn).
+- Read for this round: CLAUDE.md and CLAUDE_V3.md at r30 (this session read r29 in full, to the END line, and wrote
+  r30, committed unchanged as 7f84a0d; §2, §3, §4.4, the S-04, S-12 and S-14 outlines, §7 and the S-11 spec re-read for
+  this round); this file's `[DOC r30]`; CLAUDE_V3_HISTORY.md unchanged since d5f94ad (frozen; read in full in round 3).
+- Later evidence for round 3 (owner, 2026-11-14): CI green on backend-linux and backend-windows for round 3's commit
+  7f84a0d on Draft PR #28; appended to the STATUS.
+- Owner decisions on the round-3 report (owner, 2026-11-14), in substance, each cited "of `[DOC r31]`":
+  - Decision 1 (a): round 2's 1,085 and round 3's 767 counted lines accepted.
+  - Decision 2 (a): I-54 (keywords on a two-language page) recorded for S-14 (§7).
+  - Decision 3 (a): the 0.10† share kept, and a flagged page entered whatever the template.
+- The owner's review of the smoke (owner, 2026-11-14, comparing eval/local/smoke/'s values with item04's photos; values
+  not recorded, R-10): both models were right on every field and on the abstract text; the only difference was that
+  Opus copied the title's, college's and department's Arabic diacritics (tashkeel) as printed and Sonnet left them out
+  of the metadata while keeping them in the abstract. From the owner's Midad experience, catalogued fields do not carry
+  tashkeel; item04 is the only eval item whose metadata prints any.
+- The tashkeel rule (owner, 2026-11-14), in three parts, cited "the tashkeel rule (a), (b) or (c) of `[DOC r31]`":
+  - (a) Catalogued metadata fields (title and its parts, author, supervisors, college, department, year) have Arabic
+    diacritics (tashkeel) removed by code, a deterministic composition step (R-18) like the title's line-break rule, so a
+    model that copies the print faithfully and one that omits tashkeel give the same value. The model is not asked to
+    do it; the prompts stay unchanged; the raw `parts` keep the model's output as returned.
+  - (b) The abstract text and the keywords are never changed for tashkeel: whether the model returns them with or
+    without tashkeel, both are acceptable as printed (keywords are single words where tashkeel can matter).
+  - (c) Tashkeel is never an accuracy criterion: every scorer and comparison (S-04, S-12, S-14, S-15, the abstract
+    metric) ignores Arabic diacritics on both sides; accuracy is measured on letters, words and spaces only. Recorded
+    in §2's general rules and §3.2.
+- The code-point set (proposed in this round's report and built for (a); the same for (c)): fathatan, dammatan,
+  kasratan, fatha, damma, kasra, shadda and sukun (U+064B–U+0652) and the superscript alef (U+0670), a vowel sign of
+  category Mn despite its Unicode name, which unvocalized print never shows. Left out: maddah above and hamza above and
+  below (U+0653–U+0655), which decomposed text uses for the hamza forms of alef, waw and yeh, and the wavy hamza below
+  (U+065F): hamza forms; the vowel signs of other orthographies (U+0656–U+065E: Kashmiri, Pashto and others, absent
+  from Arabic print); tatweel (U+0640); every letter; the Quranic annotation signs (U+0610–U+061A, U+06D6–U+06ED), which
+  a title quoting a verse in Uthmani script could carry (left as printed until such a case appears).
+- S-08's abstract metric and (c): backend/evals/abstract_metric.py (V2's, ported unchanged) scores on V2's Layer 1, NFD
+  with every combining mark dropped, so each harakah and the superscript alef are already ignored, alef-seated hamza
+  and madda fold to a bare alef and the hamza of waw and yeh stays; it keeps shadda on purpose (line 114's `_SHADDA`
+  test, defended in its docstring and comments), and two of its ported V2 tests pin that
+  (test_layer1_strips_harakat_but_keeps_shadda, test_layer3_does_not_strip_article_or_shadda). The code change is one
+  line, but its docstring, comments and two ported tests change with it, so it is not the one-line change this round
+  allows: left to the S-12 outline, with a pointer in S-04's (whichever step scores first makes it). §3.2's L1 now drops
+  shadda too (it said "except shadda"), reconciled, not appended (K-39); no number exists yet, so the metric versions
+  stay @v1. The duplicates normalizer (S-08, records/duplicates.py) already strips U+064B–U+065F, U+0670 and tatweel.
+- Built in round 4 (S-11 STATUS In review):
+  - Tests first: on round 3's code tests/unit/test_extraction_tashkeel.py failed at collection (no module
+    libtool.extraction.tashkeel), and 8 tests failed: the 7 cases of test_extraction_compose.py's table (title,
+    subtitle, author, supervisors, date, college and department, each printed with tashkeel, composed unlike the same
+    part without it) and test_extraction_service.py's parts test (the composed title kept the part's fatha); the
+    abstract and keywords test passed before and after, pinning (b). All pass after the change.
+  - libtool/extraction/tashkeel.py (new, 24 lines): `TASHKEEL` and `strip_tashkeel` (str.translate over those code
+    points alone). compose.py: `compose_metadata` composes title, author, supervisors, year, college and department
+    from copies of the parts without tashkeel, each trimmed again (a part of tashkeel alone becoming null), the
+    separator verbatim, and the year from the date without it, so a mark printed on the Hijri marker cannot cut it
+    short; the parts, the language, the flags, the abstract and the keywords keep the model's text.
+  - Tests: test_extraction_tashkeel.py 17 (the set by name and category; each mark removed wherever it sits; the hamza
+    forms precomposed and decomposed, other orthographies' vowel signs, letters, tatweel, digits, the Hijri marker and
+    Latin text kept); test_extraction_compose.py 8 (the table, and the abstract and keywords keeping theirs);
+    test_extraction_service.py 1 (the parts keep the model's output; the record field has none).
+  - Results: ruff "All checks passed!"; format "87 files already formatted"; mypy "Success: no issues found in 85
+    source files"; pytest 1,060 passed (1,034 at round 3); `uv lock --check` resolved 32 packages, no change; doc lint
+    PASS. No provider call: the smoke is not re-run (owner).
+  - R-12 (reported, never a stop): code 52 (tashkeel.py 24, compose.py 28), tests 103, docs 182: round 4 in full
+    337 lines, counted alike (no V2 port at a quarter, no verbatim move), against the plan's about 250; S-11 in all
+    1,691, 1,085, 767 and 337.
+- Corrected in place (CLAUDE.md §5 item 7, not Done): the S-11 spec's Compositions (the tashkeel rule), Rounds (a
+  fourth), Touches (round 4) and R-12 (round 4's estimate); the STATUS, In review with round 4's evidence; the S-04,
+  S-12 and S-14 outlines.
+- Current-truth updates (item 10): §2 (the general rules), §3.2 (L1 and the tashkeel rule (c)), §4.2, §4.3, §4.4,
+  §4.14; §7 I-54.
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §2; §3.2; §4.2; §4.3; §4.4; §4.14; §6 outlines S-04, S-12 and
+  S-14; §7 I-54 (added); §9 S-11 (corrected; STATUS). This file: this entry. State changes: S-11 In review → In
+  progress → In review (round 4; header Now S-11 (In review)); I-54 opened.
+- Checked and left unchanged: field-contract@v1's version (no run or reference exists yet, as for Q2–Q12 of
+  `[DOC r28]` and decision 1 (a) of `[DOC r29]`); §2's rows (the general rules carry the exception, as for the title's
+  line breaks); the prompts (the tashkeel rule (a)); CLAUDE.md's rules, R-17 included (§2's compositions are what is
+  extracted, as Q3 and Q6 already read; the round's report raises its wording); §3.6's correction telemetry (outside
+  (c)'s list); scripts/smoke.py (it prints the composed fields' lengths).
+- Dismissed: none.
+- Size at the end: CLAUDE_V3.md 168,084 bytes and 1,441 lines, over the 135 KB limit inside the step (it warns);
+  CLAUDE.md 20,395 bytes and 122 lines, over its 20,000-byte limit inside the step (it warns; S-04's kickoff
+  resolves both, CLAUDE.md §5 item 12); this file 932 lines.

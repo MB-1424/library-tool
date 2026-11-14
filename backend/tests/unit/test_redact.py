@@ -105,6 +105,10 @@ LENGTH_NAMES = [
     "authors",
     "supervisors",
     "abstracts",
+    # S-11 (Q12 of [DOC r28]): an abstract page's header holds the student's name and number; its keywords are page
+    # text.
+    "header",
+    "keywords",
 ]
 
 
@@ -308,6 +312,11 @@ def test_in_one_line_text_a_credential_header_hides_the_rest_of_the_line() -> No
 def test_the_plurals_are_length_only_as_whole_names_only() -> None:
     fields = {"author_count": 2, "abstract_pages": 1, "supervisor_rank": "synthetic rank"}
     assert redact(fields) == fields  # L3: whole names only
+    # header and keywords too: whole names only, so neither an HTTP headers mapping nor a keyword count is touched.
+    assert redact({"headers": {"request-id": "req_synthetic"}, "keywords_count": 2}) == {
+        "headers": {"request-id": "req_synthetic"},
+        "keywords_count": 2,
+    }
 
 
 def test_redact_fields_keeps_a_mapping_a_mapping() -> None:

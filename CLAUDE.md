@@ -1,6 +1,6 @@
 # CLAUDE.md — Library Tool · Rules for every session (V3 line)
 
-Doc set revision: r26 · 2026-11-07 · Plan of record: CLAUDE_V3.md · Records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md
+Doc set revision: r31 · 2026-11-14 · Plan of record: CLAUDE_V3.md · Records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md
 
 Claude Code loads this file automatically in every session and again after /compact. It holds the rules.
 The plan (field contract, measurement, architecture, decisions, steps, issues) lives in CLAUDE_V3.md.
@@ -99,7 +99,7 @@ The evidence type must match the claim. Component tests never count as [browser-
 - Not verified: what and why ("none" only if true).
 - Flagged: anything you disagreed with, found suspicious or out of scope (as proposed I-rows), and any doc-vs-code mismatch.
 - Owner decisions needed: each with options, consequences and your recommendation.
-- For the owner: the round's one commit (all its changed files, whole; its title per CLAUDE_V3 §0; its body listing the topics as bullets; a rename staged by `git mv` goes in it) and a ready-to-paste PR title and body.
+- For the owner: the round's one commit (all its changed files, whole; its title per CLAUDE_V3 §0; its body listing the topics as bullets; a rename staged by `git mv` goes in it) as ONE code block, ready to paste whole: the title on its first line, a blank line, then the bullets and the Co-Authored-By line, never the title outside the block; a PR title and body only in a round that opens or updates a PR (owner, 2026-11-13).
 - Handoff: rN · Now S-xx (state) · Next S-yy · owner items due: I-…
 
 Then stop. Do not commit.
@@ -109,13 +109,11 @@ Then stop. Do not commit.
 Each step that creates a command adds it here; until then the entry names the step that creates it.
 
 - Doc lint: `python3 tools/check_docs.py` (any python3 ≥ 3.9; created in S-02)
-- Backend setup, once (S-07): in CLAUDE_V3 §4.2 (moved verbatim, owner, 2026-11-06)
+- Backend setup, once (S-07; moved 2026-11-06), the eval-photo check (S-09) and the live check (S-10): in CLAUDE_V3 §4.2 (moved verbatim)
 - Backend checks, in `backend/` (S-07): `.venv/bin/python -m ruff check`, `.venv/bin/python -m ruff format --check`,
   `.venv/bin/python -m mypy`, `.venv/bin/python -X warn_default_encoding -m pytest`
-- Eval-photo check and D-33 contact sheet (S-09; the Mac only, never CI), in `backend/`:
-  `.venv/bin/python -X warn_default_encoding -m evals.image_check` (writes the gitignored eval/local/)
-- Live check (S-10; the Mac only, after the §3.4 Console check, never CI), in `backend/`:
-  `.venv/bin/python -X warn_default_encoding -m scripts.live_check` (the S-11 live smoke comes later)
+- Live smoke (S-11; the Mac only, after the §3.4 Console check, never CI), in `backend/`:
+  `.venv/bin/python -X warn_default_encoding -m scripts.smoke` (values only in the gitignored eval/local/smoke/)
 - Eval run and rescore: not yet available (the run: S-04, or S-12 if it comes first; rescore: S-12)
 - Frontend dev, tests, build and browser E2E: not yet available (S-25)
 

@@ -1,7 +1,8 @@
 # Ported from V2 tests/test_derive_language.py at v2-final (4b243bb) in S-08 (R-25): its 15 test items adapted to
 # §2's binary rule (owner, 2026-10-29): 14 keep their input and expected value, the bilingual title now expects None
 # (neither script reaches 70% and no college or department is given); the docstring, comments, imports and
-# annotations follow V3. The tests after them are new.
+# annotations follow V3. The tests after them are new. S-11 moved the share into settings ([extraction], R-23; S7 of
+# [DOC r9]): every test runs with the committed value through `partial`, the V2 items' bodies unchanged.
 """Unit tests for libtool/extraction/language.py: §2's binary language rule.
 
 derive_language decides a record's language in code (R-18): the main title's script decides when it holds at least
@@ -10,9 +11,19 @@ otherwise college and department together decide; otherwise the language stays N
 returns V2's "mixed".
 """
 
+from functools import partial
+from pathlib import Path
+
 import pytest
 
-from libtool.extraction.language import DECIDING_SHARE, LanguageResult, derive_language
+from libtool.extraction.language import LanguageResult
+from libtool.extraction.language import derive_language as derive_with_share
+from libtool.settings import load_settings
+
+SHARE = load_settings(
+    Path(__file__).resolve().parents[2] / "settings.toml", None, {}
+).extraction.language_deciding_share
+derive_language = partial(derive_with_share, deciding_share=SHARE)
 
 
 @pytest.mark.parametrize(
@@ -83,7 +94,7 @@ def test_nothing_decides_and_the_reviewer_picks() -> None:
 
 
 def test_exactly_70_percent_decides_and_just_below_does_not() -> None:
-    assert DECIDING_SHARE == 0.70
+    assert SHARE == 0.70
     assert derive_language("ب" * 7 + " " + "x" * 3).language == "arabic"
     assert derive_language("x" * 7 + " " + "ب" * 3).language == "english"
     assert derive_language("ب" * 69 + " " + "x" * 31) == LanguageResult(None, 3, False)
