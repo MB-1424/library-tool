@@ -13,6 +13,9 @@ never by the model (R-18), and pure: a value is joined or chosen, never edited (
   cannot split it, and page_flags flags it (two_languages_on_page) for the reviewer to remove the other language's part
   (decision 1 of CLAUDE_V3_HISTORY_2026Q4.md [DOC r30]); with no language yet they wait for the reviewer's choice (S-28
   calls the same function).
+- Tashkeel (the tashkeel rule of CLAUDE_V3_HISTORY_2026Q4.md [DOC r31]): title, author, supervisors, year, college and
+  department are composed from copies of the parts without it (tashkeel.py), so the record carries none; the parts,
+  the language, the flags, the abstract and the keywords see the text as the model returned it.
 """
 
 import re
@@ -22,6 +25,7 @@ from dataclasses import dataclass
 from libtool.extraction.flags import Flag, FlagName, holds_two_languages, metadata_flags
 from libtool.extraction.language import Language, deciding_script, derive_language
 from libtool.extraction.settings import ExtractionSettings
+from libtool.extraction.tashkeel import strip_tashkeel
 from libtool.extraction.validators import CleanMetadata, CleanPage
 from libtool.extraction.year import compose_year
 
@@ -73,7 +77,7 @@ def choose_form(forms: Sequence[str], language: Language | None, *, deciding_sha
 
 
 def compose_metadata(clean: CleanMetadata, *, extraction: ExtractionSettings) -> MetadataResult:
-    """The record's metadata fields, the language and every metadata flag."""
+    """The record's metadata fields, without tashkeel, the language and every metadata flag."""
     share = extraction.language_deciding_share
     colleges, departments = clean["college_forms"], clean["department_forms"]
     decided = derive_language(
@@ -86,13 +90,18 @@ def compose_metadata(clean: CleanMetadata, *, extraction: ExtractionSettings) ->
         for field, values in (("author", [clean["author"]]), ("supervisors", clean["supervisors"])):
             if _other_script(values, decided.language, share):
                 flags.append(Flag(FlagName.OTHER_LANGUAGE, field))
+    separator = clean["title_separator"]
     return MetadataResult(
-        title=compose_title(clean["title_main"], clean["title_separator"], clean["title_subtitle"]),
-        author=clean["author"],
-        supervisors=tuple(clean["supervisors"]),
-        year=compose_year(clean["date_printed"]),
-        college=choose_form(colleges, decided.language, deciding_share=share),
-        department=choose_form(departments, decided.language, deciding_share=share),
+        title=compose_title(
+            _plain(clean["title_main"]),
+            None if separator is None else strip_tashkeel(separator) or None,  # verbatim: its spaces are printed text
+            _plain(clean["title_subtitle"]),
+        ),
+        author=_plain(clean["author"]),
+        supervisors=tuple(name for name in map(_plain, clean["supervisors"]) if name is not None),
+        year=compose_year(_plain(clean["date_printed"])),
+        college=_plain(choose_form(colleges, decided.language, deciding_share=share)),
+        department=_plain(choose_form(departments, decided.language, deciding_share=share)),
         language=decided.language,
         language_step=decided.step,
         flags=tuple(flags),
@@ -133,6 +142,11 @@ def compose_abstract(
 
 def _one_line(text: str) -> str:
     return _LINE_BREAK.sub(" ", text)
+
+
+def _plain(value: str | None) -> str | None:
+    """A part of a catalogued field without tashkeel, trimmed again; a part of tashkeel alone becomes None."""
+    return None if value is None else strip_tashkeel(value).strip() or None
 
 
 def _other_script(values: Iterable[str | None], language: Language, share: float) -> bool:

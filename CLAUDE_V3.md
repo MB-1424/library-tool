@@ -1,6 +1,6 @@
 # CLAUDE_V3.md — Library Tool V3 · Plan of record
 
-Doc set revision: r30 · 2026-11-13 · Now: S-11 (In review) · Next: S-04
+Doc set revision: r31 · 2026-11-14 · Now: S-11 (In review) · Next: S-04
 Rules: CLAUDE.md (auto-loaded) · Full records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md · Frozen: CLAUDE_V2.md, CLAUDE_V1.md
 
 ## §0 How to use this file
@@ -124,6 +124,15 @@ pages. Never part of a value (Q12 of `[DOC r28]`): a stamp, seal, handwriting or
 affiliation line printed under a name; a degree suffix such as "MSc", which counts as an academic title; the keywords'
 own label.
 
+Tashkeel (owner, 2026-11-14, the tashkeel rule of `[DOC r31]`; from the owner's Midad experience, catalogued fields
+carry no Arabic diacritics): (a) code removes fathatan, dammatan, kasratan, fatha, damma, kasra, shadda and sukun
+(U+064B–U+0652) and the superscript alef (U+0670) from `title` (every part), `author`, `supervisors`, `year`, `college`
+and `department` as it composes them (R-18), like the title's line-break rule, so a model that copies the print and
+one that leaves them out give the same value: an exception, like the line breaks, to these rows' "exactly as printed".
+The model is not asked; the prompts are unchanged; the parts keep the model's output; letters, the hamza forms
+(U+0653–U+0655 and U+065F included) and tatweel are never touched. (b) The abstract and the keywords are never changed
+for tashkeel: with it or without it, both are as printed. (c) Tashkeel is never an accuracy criterion (§3.2).
+
 Inputs per item, by role, never by position (owner, 2026-10-29): `title_page` (required: the primary source, as RDA
 orders the sources, title page first and cover after; `[DOC r8]`), `cover` (optional; it stands in for the title page
 when a book has none or it is damaged), `abstract_page` 0–2 (the abstract's pages in the template's language, at most
@@ -182,8 +191,13 @@ question (I-05; `[S-05 FINDINGS]` VC-19).
 
 3.2 Metrics. Each has a version; numbers from different versions are never compared. A list field (`supervisors`) is
 scored as its entries joined by a newline in printed order.
-- L1 normalization (scoring only): NFD; drop combining marks except shadda; hamza and madda dropped only on an alef
+- L1 normalization (scoring only): NFD; drop combining marks, shadda included; hamza and madda dropped only on an alef
   (أ إ آ → ا), kept on ؤ and ئ; NFC; whitespace collapsed. L2 (abstract only): ى → ي and ة → ه.
+- Tashkeel is never an accuracy criterion (the tashkeel rule (c) of `[DOC r31]`, owner, 2026-11-14): every scorer and
+  comparison (S-04, S-12, S-14, S-15, the abstract metric) ignores Arabic diacritics on both sides, at least §2's set,
+  and measures letters, words and spaces only; so L1 drops shadda, which it kept until r31. S-08's ported
+  abstract_metric.py still keeps shadda (V2's Layer 1, defended in its docstring and pinned by two of its ported
+  tests): the first step that scores with it, S-04 or S-12, changes it (the S-12 outline).
 - `field_strict@v1`: exact match after L1. `field_lenient@v1`: strict plus field folds (tatweel, dash forms, digit
   script, punctuation, letter case). Both are reported per field.
 - `abstract_acc@v1`: accuracy = 1 − CER on L1+L2 text, clamped to [0, 1]; V2's metric code ported unchanged in S-08
@@ -197,7 +211,7 @@ scored as its entries joined by a newline in printed order.
   year, college, department, abstract, keywords; defined over V2's seven before any run computed it) of
   Levenshtein(L1(expected), L1(actual)) = characters the librarian must change per item; reported in total and split
   into metadata and abstract (keywords, from the abstract calls, with the abstract), and also without L1 as a
-  diagnostic.
+  diagnostic (tashkeel still ignored on both sides).
 - Critical errors: wrong digits in `year`; a value where the truth is null; a label word, title or rank inside a value.
 - Reliability: item-run outcomes by code; retries used. Stability: per-field agreement across repeats; per-item
   abstract spread. Latency p50/p95 per item and per call. Cost per item; tokens by type.
@@ -309,7 +323,8 @@ compose}.py, with test_{validators, language, settings}.py adapted; round 2: lib
 and the drafts prompts/{metadata, abstract_page}.v0.md, redact.py's two new names; tests/unit/test_extraction_prompts.py,
 tests/integration/test_extraction_service.py and fake_api.py's `RoutedAPI`; round 3: the live smoke, scripts/smoke.py,
 with tests/unit/test_smoke.py, and decisions 1 and 2 of `[DOC r30]` in flags.py, compose.py, language.py, service.py
-and `[extraction.flags]`.
+and `[extraction.flags]`; round 4: libtool/extraction/tashkeel.py with tests/unit/test_extraction_tashkeel.py, and
+compose.py (the tashkeel rule (a) of `[DOC r31]`).
 - Backend setup, once (S-07): from the repo root `/Library/Frameworks/Python.framework/Versions/3.14/bin/python3.14
   -m venv --without-pip backend/.venv`; put uv 0.13.5 at `backend/.tools/uv` from its macOS wheel after checking the
   wheel's SHA-256 against `backend/uv-bootstrap.txt` (never pip, never the Homebrew uv); then in `backend/`:
@@ -325,7 +340,7 @@ and `[extraction.flags]`.
 |---|---|---|
 | settings | every tunable; startup validation (R-23); S-11: the `[extraction]` table (libtool/extraction/settings.py: each call's model, effort, thinking mode and output cap, §2's share, the flags' thresholds), each model checked against the price table; built in S-07: `load_settings` reads settings.toml, named environment variables and backend/.env and raises CONFIG_INVALID listing every problem; S-38: the `[logging]` table (`level`); S-10: the `[provider]` table (base URL, deadlines, the dated price table), `PROVIDER_BASE_URL`, `PROVIDER_PROXY_URL` and `PROVIDER_CA_FILE`, every name starting `ANTHROPIC_` refused (`refused_names`, which the provider client's factory also applies to the process environment, S-10 round 3), and `require_provider_key` for the provider client's factory | let values be hard-coded elsewhere |
 | api | HTTP shape, session dependency, idempotency headers, error envelope | hold business logic or call the provider |
-| extraction | one item: calls, validators, title composition, result; built in S-08: §2's language rule (`derive_language`) and metadata validation (`validate_metadata`); S-11 round 1: the draft schemas (MetadataV1, AbstractPageV1), the shape of their output (`validate_metadata`, `validate_page`), the flags (`metadata_flags`, `page_flags`, `is_suspect`) and the compositions (`compose_title`, `compose_year`, `choose_form`, `compose_metadata`, `compose_abstract`); round 2: the prompt files and their loader (`load_prompt`) and the service (`ExtractionService.extract` → `ItemResult`); round 3: two_languages_on_page (`holds_two_languages`) and the `language` passed in kept as the fallback (decisions 1 and 2 of `[DOC r30]`); proved live on both models (scripts/smoke.py, `[DOC r30]`) | know HTTP or the database (the eval imports it, R-22) |
+| extraction | one item: calls, validators, title composition, result; built in S-08: §2's language rule (`derive_language`) and metadata validation (`validate_metadata`); S-11 round 1: the draft schemas (MetadataV1, AbstractPageV1), the shape of their output (`validate_metadata`, `validate_page`), the flags (`metadata_flags`, `page_flags`, `is_suspect`) and the compositions (`compose_title`, `compose_year`, `choose_form`, `compose_metadata`, `compose_abstract`); round 2: the prompt files and their loader (`load_prompt`) and the service (`ExtractionService.extract` → `ItemResult`); round 3: two_languages_on_page (`holds_two_languages`) and the `language` passed in kept as the fallback (decisions 1 and 2 of `[DOC r30]`); proved live on both models (scripts/smoke.py, `[DOC r30]`); round 4: the catalogued fields composed without tashkeel (`strip_tashkeel`, the tashkeel rule (a) of `[DOC r31]`) | know HTTP or the database (the eval imports it, R-22) |
 | provider | one Messages API call → typed outcome; usage and request ids; retry policy; dated price table; built in S-10 round 1: the cost of a call (`cost_micro_usd`); round 2, on plain data, no SDK import: the request contract (`build_arguments`) and the outcome classifier (`read_envelope`, `wants_schema_check`, `classify_response`, `classify_failure`); round 3: the retry policy (`second_attempt_wait`), the client (`build_client`, `ProviderClient.send`, `output_schema`: the one module that imports the SDK, public names only, decision 1 (b) of `[DOC r24]`) and the adapter (`Adapter.call` → `CallResult`, one log line per attempt); round 5: proved live on both models (scripts/live_check.py, `[DOC r26]`) | interpret domain meaning |
 | images | sniff → decode → orient → normalize → thumbnail → store; limits; built in S-09: `sniff_format` and `decode_image` (pixel limit, orientation, 8-bit RGB, no metadata), `normalize_image` (Claude's size per slot, JPEG, thumbnail), `decide_crop` (the page crop, each side at a verified page edge), `normalize_image_async` (the decode timeout) | trust file extensions or MIME types |
 | jobs | job states, claiming, heartbeat, deadlines, cancel, restart recovery, retention purge | call the provider outside the worker |
@@ -402,7 +417,7 @@ with a per-library export stays possible.
   the line breaks with nothing printed, subtitle; a line break inside a part likewise one space; never the parallel
   title; Q3 of `[DOC r28]`); the year composition (§2: the 4-digit year numbers of `date_printed` with their markers,
   joined with " / "; Q6); the template-language choice of college and department; language derivation (§2's binary
-  rule); the abstract and keywords composition. Flags: label_leak (a label word in a value, an academic title, rank or
+  rule); the abstract and keywords composition; the catalogued fields' tashkeel removed (§2). Flags: label_leak (a label word in a value, an academic title, rank or
   degree suffix in a name, the abstract's heading or the keywords label in those fields), foreign_script (neither
   Arabic nor Latin), year_no_digits, year_implausible (no 4-digit year, a year outside 1300–1500 Hijri and 1900–2100
   Gregorian†, or two of one calendar), all_null_metadata, language_conflict (the title's script differs from that of
@@ -427,7 +442,11 @@ with a per-library export stays possible.
   and the language is known (from the metadata, or the `language` passed in). Built in S-11 round 3 (decisions 1 and
   2 of `[DOC r30]`): two_languages_on_page (flags.py `holds_two_languages` over language.py's `minority_share`,
   `[extraction.flags] two_languages_min_share`), such a page entered by compose.py whatever the template; the
-  `language` passed in kept when the metadata derives none, a derived language still winning (service.py).
+  `language` passed in kept when the metadata derives none, a derived language still winning (service.py). Built in
+  S-11 round 4 (the tashkeel rule (a) and (b) of `[DOC r31]`): compose.py composes title, author, supervisors, year,
+  college and department from copies of the parts without tashkeel (tashkeel.py: `TASHKEEL`, U+064B–U+0652 and
+  U+0670, and `strip_tashkeel`), trimmed again, a part of tashkeel alone becoming null, the separator kept verbatim;
+  the parts, the language, the flags, the abstract and the keywords keep the model's text.
 - Result: an outcome per component and per abstract page (ok, failed, suspect) plus flags, fingerprint, usage and cost.
   Job end state: succeeded (all requested components ok), partial (some ok), failed, cancelled, or interrupted.
 
@@ -737,7 +756,8 @@ committed client differs.
   logging_calls}.py, S-38; the provider settings', the price table's, the request contract's, the classifier's, the
   retry policy's and the import scans' (one SDK importer, no private SDK module) in tests/unit/test_provider_{settings,
   pricing, contract, classify, policy, imports}.py, S-10); validators and flags; title composition (built in S-11 round 1:
-  tests/unit/test_extraction_{settings, schemas, flags, compose}.py); the outcome classifier on recorded response JSON
+  tests/unit/test_extraction_{settings, schemas, flags, compose}.py; round 4: test_extraction_tashkeel.py); the outcome
+  classifier on recorded response JSON
   (end_turn, max_tokens, a refusal with stop_details, a thinking block before the text, a parse failure, empty); retry
   and deadline tables; pricing; scorers; migrations (a V2-shaped fixture upgraded;
   re-run is a no-op; backup created); instance lock; sessions, CSRF, throttling.
@@ -953,7 +973,9 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
   setups that run it). Under field-contract@v1 (`[DOC r27]`) the spec round fixes which abstract pages each item sends
   (the template language's, and the other-language pages of 01, 06, 08 and 09 only for per-page scores) and scores
   each page against ds@v1's whole-page references by joining the header, text and keywords S-11's abstract calls
-  return. The smoke measures the output speed that sets the attempt
+  return; its scorers ignore tashkeel on both sides (§3.2; the tashkeel rule (c) of `[DOC r31]`), so if they score
+  before S-12, S-04 makes the abstract metric's shadda change of the S-12 outline. The smoke measures the output
+  speed that sets the attempt
   timeout (§4.6) and shows the owner the crops; report [eval, live]; after it only setups clearly worse on
   every measure are dropped; stop for the owner's approval. A paid run waits for the §3.4 Console check, in a later
   credit cycle (I-39). Deadline: the current credit expires 2026-12-06 (UTC), so S-04's evaluation runs before then,
@@ -962,13 +984,18 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
   [unit], on the S-04 runner and scorers where they exist; owner repairs and proofreads ground truth to ds@v2 per
   field-contract@v1 (I-05; §3.1: the title parts and separator, `supervisors` lists, names without ranks, college and
   department in the template's language, per-page header, text and keywords); the baseline's whole-page scoring (§3.3);
-  V2 baseline report on ds@v2 [eval] (no live calls).
+  V2 baseline report on ds@v2 [eval] (no live calls). The tashkeel rule (c) of `[DOC r31]`: every scorer ignores
+  tashkeel on both sides (§3.2), so S-08's ported abstract_metric.py drops shadda too: its Layer 1 (the `_SHADDA` test
+  in `strip_combining_marks`), its docstring and comments, and its two ported tests that pin shadda
+  (test_layer1_strips_harakat_but_keeps_shadda, test_layer3_does_not_strip_article_or_shadda) change together, unless
+  S-04 made the change first; no number exists yet, so the metric versions stay @v1.
 - S-13: 10–15 new items photographed by staff (I-35), the abstract pages in each thesis's own language (at most two;
   field-contract@v1); ground truth per field-contract@v1; stored in the gitignored
   `eval/holdout/` (R-10, I-13); optional PP-OCRv5 baseline (I-19). This outline is the owner checklist; Claude Code
   records the results in §3.1 and its `[DOC rN]` entry.
 - S-14: at most 4 measured iterations on all 15 items, each run on both models (setups chosen from the S-37 report),
-  each with a run id and prompt version [eval, live]; ends by freezing prompts v1 and schemas v1.
+  each with a run id and prompt version [eval, live]; ends by freezing prompts v1 and schemas v1; I-54 (decision 2 (a)
+  of `[DOC r31]`).
 - S-15: the §3.4 protocol with numbers fixed in the spec: the Sonnet and Opus setups left after S-37, 3 runs each on
   ds@v2 with the frozen prompts; adjudication → ds@v2.1; decision record with gates and selection numbers [eval, live];
   timeouts recalibrated from the measured speed and p95; image token counts recorded.
@@ -1092,6 +1119,7 @@ Closed issues move to HISTORY as `[I-xx CLOSED]`.
 | I-46 | question | L | V2's database holds `language` values V3 never writes: `mixed` on 1 final_json row (2 extracted_json rows), and `arabic` on 2 final_json rows (3 extracted) whose titles are in Latin script (V2's model judgment before its Step 19, K-41); field-contract@v1 adds more such values: a one-text `supervisor` (V3 writes the list `supervisors`), titles holding the parallel line, names holding ranks; R-17 keeps stored values, so the records list, the edit screen and the CSV need a rule for showing and editing them (counts from a deleted copy, `[DOC r8]`) | owner, at the S-23 spec round | S-23 |
 | I-50 | risk | M | Absolute file paths in log lines (traceback frames, a `py.warnings` line's source) carry the OS account name; no redaction class covers a home-directory path (`[DOC r19]`, `[DOC r20]`) | S-18's spec round, before log files or the diagnostic bundle leave the machine | — |
 | I-53 | question | M | Classification: Midad's classification field must be filled (owner, 2026-11-07); its production is deferred and not designed (no derivation rule, algorithm or prompt; S-11 does not extract it). The scheme for Arabic and English records is unknown: the owner said English records use "MARC 21", which is a record format (its bibliographic format holds a Dewey number in field 082 and an LC call number in field 050; Library of Congress pages, read 2026-11-13), so the scheme itself, likely Dewey or LC, must be confirmed. Owner answers (Q9 (a), Q10 (a) of `[DOC r28]`): no classification field or CSV column now, and not required until the scheme is known | a meeting with the library to learn the scheme for Arabic and English records (owner) | — |
+| I-54 | risk | L | Keywords on a two-language abstract page: two_languages_on_page checks the page's text only (decision 1 of `[DOC r30]`), so such a page's keywords may print both languages unflagged, the joined keywords' other_language check finding nothing when neither script holds the 70% share | S-14, with the flags' measured thresholds (decision 2 (a) of `[DOC r31]`) | — |
 
 ## §8 Glossary
 
@@ -1237,6 +1265,9 @@ cited):
   `derive_language`, its step 2 over every printed form, never asked of the model; `abstract` = the template-language
   pages' texts in page order joined with "\n\n", `keywords` their keywords joined with "\n"; an other-language page is
   left out and flagged; with `language` null both wait for the reviewer's choice (one pure function, which S-28 reuses).
+  Title (every part), author, supervisors, year, college and department are composed without tashkeel (U+064B–U+0652
+  and U+0670), the parts keeping the model's output, the abstract and keywords theirs (the tashkeel rule (a) and (b)
+  of `[DOC r31]`).
 - Result (§4.4, §4.6, §4.12; K-54, K-65, K-162, K-174, MF-10, MF-23, NC-32): per component and per page ok, failed
   (the adapter's code) or suspect; RESULT_ALL_NULL when every metadata value is null and every list empty; a failed
   component never discards the other's result; each call's part of the fingerprint (model asked and returned, effort,
@@ -1257,7 +1288,8 @@ cited):
 - Rounds (R-12; Q1 (a)): three, each a session; a Draft PR after round 1; CI green each round; each round's count reported
   at its end, never a stop. Credit: with the answers at the round-1 kickoff and a round every one to two days, S-11
   merges around 2026-11-18 to 2026-11-20, leaving S-04 (spec, build, smoke) about two weeks before 2026-12-06; a
-  fourth round costs one or two days of that margin.
+  fourth round costs one or two days of that margin. A fourth round before the merge, the tashkeel rule (a) of
+  `[DOC r31]`, with no provider call (owner, 2026-11-14).
 - Ledger (A.1): every row homed to S-11 or to §4.4 is cited in this spec; the §2 rows (K-02, K-20 to K-30, OD-01 to
   OD-06, OD-33, OD-34, M3) reach S-11 through field-contract@v1; A59 of `[S-36 FINDINGS]` stays unapplied (`[DOC r4]`).
 Open for proposal: round 3's module (proposed: scripts/smoke.py; rounds 1 and 2 built extraction/{settings, schemas,
@@ -1320,33 +1352,39 @@ Touches (expected): round 1: backend/libtool/settings.py and settings.toml (`[ex
   backend/scripts/smoke.py and tests/unit/test_smoke.py (new), CLAUDE.md §7 (its command), and for decisions 1 and 2
   of `[DOC r30]` libtool/extraction/{flags, compose, language, service, settings}.py, settings.toml
   (`two_languages_min_share`), tests/unit/test_extraction_{flags, compose, settings}.py, test_settings.py (the
-  helper's table) and tests/integration/test_extraction_service.py, with the S-28 outline; each round: the CLAUDE.md header, CLAUDE_V3.md (STATUS; current truth §4.2, §4.3, §4.4, §4.11, §4.14;
+  helper's table) and tests/integration/test_extraction_service.py, with the S-28 outline; round 4:
+  libtool/extraction/tashkeel.py and tests/unit/test_extraction_tashkeel.py (new), compose.py,
+  tests/unit/test_extraction_compose.py and tests/integration/test_extraction_service.py, and for the owner's answers
+  §2, §3.2, the S-04, S-12 and S-14 outlines and I-54; each round: the CLAUDE.md header, CLAUDE_V3.md (STATUS; current
+  truth §4.2, §4.3, §4.4, §4.11, §4.14;
   I-51), the newest HISTORY file. Must not touch: the §4.2 V2 runtime files, venv/, eval/ (the smoke reads item04's
   photos only), data/, backend/.env, .github/, .claude/settings.json, libtool/{images, provider, records, auth,
   domain}/ (bug fixes per the stop conditions), pyproject.toml's dependencies, uv.lock.
 R-12 (with the docs, calibrated on S-09's and S-10's actual counts, 1.1 to 1.9 times their estimates): round 1 about
   1,300 (code 540, tests 650, docs 120); round 2 about 1,100 (prompts 140, code 310, tests 530, docs 120); round 3 about
-  450 (script 220, tests 80, docs 150); about 2,850 in all, each of rounds 1 and 2 over R-12's about 600 (Q1 (a)).
-STATUS · written 2026-11-13 on v3-step-11-extraction-service · In review (rounds 1–3, Draft PR #28)
+  450 (script 220, tests 80, docs 150); about 2,850 in all, each of rounds 1 and 2 over R-12's about 600 (Q1 (a));
+  round 4 (owner, 2026-11-14) about 250.
+STATUS · written 2026-11-14 on v3-step-11-extraction-service · In review (rounds 1–4, Draft PR #28)
 Merged: —
-Result: the extraction service turns one item's role-tagged photos into field-contract@v1's fields, with flags and an
-  outcome per component and page, its calls concurrent through the adapter; proved on the fake API and live on both models
-Evidence: - [unit] r1: AC-1 18, AC-2 18, AC-3 40 + 56 + 26, AC-4 35 · r2: AC-5 10, test_redact.py 61 · r3: decisions 1
-  and 2 of `[DOC r30]` (flags 7, compose 1, settings 3), test_smoke.py 13; each changed test failing first (r3: 29) ·
-  [integration, stub] AC-6, AC-7: test_extraction_service.py 18 (r2), 22 (r3) · [integration, live] AC-8 (r3,
-  `[DOC r30]`): 4 calls ok in one attempt each on both models, ids, cache counts 0, standard, global, 155,778 micro-USD,
-  no value printed, no key · [static] AC-9 each round: ruff, format, mypy (83 files), pytest 1,034 passed, `uv lock
-  --check`, doc lint PASS · R-12 r1 1,691, r2 1,085, r3 767
-Not verified: CI on round 3 (the owner reports it); the new key's expiry (unread, the owner's choice; I-39)
+Result: the extraction service turns one item's photos into field-contract@v1's fields, with flags and an outcome per component and page, through the adapter; proved on the fake API and live on both models
+Evidence: - [unit] r1: AC-1 18, AC-2 18, AC-3 40 + 56 + 26, AC-4 35 · r2: AC-5 10, test_redact.py 61 · r3: flags 7,
+  compose 1, settings 3 (`[DOC r30]`), test_smoke.py 13 · r4: test_extraction_tashkeel.py 17, compose 8 (`[DOC r31]`);
+  every changed test failing first · [integration, stub] AC-6, AC-7: test_extraction_service.py 18, 22, 23 (r2–r4) ·
+  [integration, live] AC-8 (r3, `[DOC r30]`): 4 calls ok on both models, ids, cache counts 0, standard, global, 155,778
+  micro-USD, no value printed, no key · [static] AC-9 each round: ruff, format, mypy (85 files), pytest 1,060 passed,
+  `uv lock --check`, doc lint PASS · R-12 r1 1,691, r2 1,085, r3 767, r4 337
+Not verified: CI on round 4 (the owner reports it); the new key's expiry (unread, the owner's choice; I-39); round 4's compositions live (no provider call, owner)
 Deviations from spec: r1: extraction/{settings, year}.py (R-31, R-23); the year kept in code (Q6, R-18); confusables as
-  escapes · r2: prompt files without a header (sent verbatim) · r3: decisions 1 and 2 of `[DOC r30]`; no key expiry
+  escapes · r2: prompt files without a header (sent verbatim) · r3: decisions 1 and 2 of `[DOC r30]`; no key expiry · r4: the round itself, tashkeel.py (`[DOC r31]`)
 Scope proof: `git diff --name-only origin/v3` → the Touches and the four docs; untouched: provider/, images/, records/,
-  auth/, domain/, the V2 runtime, eval/ (item04's photos read), data/, .github/, backend/.env, pyproject.toml, uv.lock
-Current-truth updates: §4.2, §4.3, §4.4, §4.5, §4.11, §4.12, §4.14; I-39     Rules/decisions: CLAUDE.md §6, §7     Follow-ups: closed I-51
+  auth/, domain/, evals/, the V2 runtime, eval/ (item04's photos read), data/, .github/, backend/.env, pyproject.toml, uv.lock
+Current-truth updates: §2, §3.2, §4.2, §4.3, §4.4, §4.5, §4.11, §4.12, §4.14; I-39, I-54     Rules/decisions: CLAUDE.md §6, §7     Follow-ups: closed I-51 · opened I-54
 Later evidence (r29, 2026-11-13): CI green on backend-linux and backend-windows for round 1's commit on Draft PR #28
   (owner, 2026-11-13)
 Later evidence (r30, 2026-11-13): CI green on backend-linux and backend-windows for round 2's commit 34328a2 on Draft
   PR #28 (owner, 2026-11-13)
+Later evidence (r31, 2026-11-14): CI green on backend-linux and backend-windows for round 3's commit 7f84a0d on Draft
+  PR #28 (owner, 2026-11-14)
 
 ## Appendix A — Templates
 

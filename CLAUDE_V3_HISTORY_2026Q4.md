@@ -842,3 +842,91 @@ an empty string or a number refused (tests/unit/test_extraction_schemas.py).
 - Size at the end: CLAUDE_V3.md 163,698 bytes and 1,403 lines, over the 135 KB limit inside the step (it warns);
   CLAUDE.md 20,395 bytes and 122 lines, over its 20,000-byte limit inside the step (it warns; S-04's kickoff
   resolves both, CLAUDE.md §5 item 12); this file 844 lines.
+
+## [DOC r31] 2026-11-14 — S-11 build, round 4 of 4 (before the merge): owner decisions 1–3; the smoke reviewed; the tashkeel rule
+
+- Kickoff (CLAUDE.md §5 items 0, 9 and 12): branch v3-step-11-extraction-service at 7f84a0d (round 3's commit, pushed),
+  equal to its origin branch and to Draft PR #28's head (`git ls-remote`: refs/pull/28/head), clean but for the
+  gitignored backend/.env; docs at r30, as this session wrote them (7f84a0d's numstat and the docs' sizes equal round
+  3's); `git fetch`: `origin/v3` still d5f94ad, PR #28 unmerged, so no merged step to record and nothing to archive.
+  S-11 In review → In progress for round 4 (header and §6), as S-09's rounds 4 and 5 went (`[DOC r15]`, `[DOC r16]`).
+  No new step begins, so item 12 only reports sizes: CLAUDE_V3.md 163,698 bytes and CLAUDE.md 20,395 at r30, both over
+  their limits inside the step (they warn).
+- Read for this round: CLAUDE.md and CLAUDE_V3.md at r30 (this session read r29 in full, to the END line, and wrote
+  r30, committed unchanged as 7f84a0d; §2, §3, §4.4, the S-04, S-12 and S-14 outlines, §7 and the S-11 spec re-read for
+  this round); this file's `[DOC r30]`; CLAUDE_V3_HISTORY.md unchanged since d5f94ad (frozen; read in full in round 3).
+- Later evidence for round 3 (owner, 2026-11-14): CI green on backend-linux and backend-windows for round 3's commit
+  7f84a0d on Draft PR #28; appended to the STATUS.
+- Owner decisions on the round-3 report (owner, 2026-11-14), in substance, each cited "of `[DOC r31]`":
+  - Decision 1 (a): round 2's 1,085 and round 3's 767 counted lines accepted.
+  - Decision 2 (a): I-54 (keywords on a two-language page) recorded for S-14 (§7).
+  - Decision 3 (a): the 0.10† share kept, and a flagged page entered whatever the template.
+- The owner's review of the smoke (owner, 2026-11-14, comparing eval/local/smoke/'s values with item04's photos; values
+  not recorded, R-10): both models were right on every field and on the abstract text; the only difference was that
+  Opus copied the title's, college's and department's Arabic diacritics (tashkeel) as printed and Sonnet left them out
+  of the metadata while keeping them in the abstract. From the owner's Midad experience, catalogued fields do not carry
+  tashkeel; item04 is the only eval item whose metadata prints any.
+- The tashkeel rule (owner, 2026-11-14), in three parts, cited "the tashkeel rule (a), (b) or (c) of `[DOC r31]`":
+  - (a) Catalogued metadata fields (title and its parts, author, supervisors, college, department, year) have Arabic
+    diacritics (tashkeel) removed by code, a deterministic composition step (R-18) like the title's line-break rule, so a
+    model that copies the print faithfully and one that omits tashkeel give the same value. The model is not asked to
+    do it; the prompts stay unchanged; the raw `parts` keep the model's output as returned.
+  - (b) The abstract text and the keywords are never changed for tashkeel: whether the model returns them with or
+    without tashkeel, both are acceptable as printed (keywords are single words where tashkeel can matter).
+  - (c) Tashkeel is never an accuracy criterion: every scorer and comparison (S-04, S-12, S-14, S-15, the abstract
+    metric) ignores Arabic diacritics on both sides; accuracy is measured on letters, words and spaces only. Recorded
+    in §2's general rules and §3.2.
+- The code-point set (proposed in this round's report and built for (a); the same for (c)): fathatan, dammatan,
+  kasratan, fatha, damma, kasra, shadda and sukun (U+064B–U+0652) and the superscript alef (U+0670), a vowel sign of
+  category Mn despite its Unicode name, which unvocalized print never shows. Left out: maddah above and hamza above and
+  below (U+0653–U+0655), which decomposed text uses for the hamza forms of alef, waw and yeh, and the wavy hamza below
+  (U+065F): hamza forms; the vowel signs of other orthographies (U+0656–U+065E: Kashmiri, Pashto and others, absent
+  from Arabic print); tatweel (U+0640); every letter; the Quranic annotation signs (U+0610–U+061A, U+06D6–U+06ED), which
+  a title quoting a verse in Uthmani script could carry (left as printed until such a case appears).
+- S-08's abstract metric and (c): backend/evals/abstract_metric.py (V2's, ported unchanged) scores on V2's Layer 1, NFD
+  with every combining mark dropped, so each harakah and the superscript alef are already ignored, alef-seated hamza
+  and madda fold to a bare alef and the hamza of waw and yeh stays; it keeps shadda on purpose (line 114's `_SHADDA`
+  test, defended in its docstring and comments), and two of its ported V2 tests pin that
+  (test_layer1_strips_harakat_but_keeps_shadda, test_layer3_does_not_strip_article_or_shadda). The code change is one
+  line, but its docstring, comments and two ported tests change with it, so it is not the one-line change this round
+  allows: left to the S-12 outline, with a pointer in S-04's (whichever step scores first makes it). §3.2's L1 now drops
+  shadda too (it said "except shadda"), reconciled, not appended (K-39); no number exists yet, so the metric versions
+  stay @v1. The duplicates normalizer (S-08, records/duplicates.py) already strips U+064B–U+065F, U+0670 and tatweel.
+- Built in round 4 (S-11 STATUS In review):
+  - Tests first: on round 3's code tests/unit/test_extraction_tashkeel.py failed at collection (no module
+    libtool.extraction.tashkeel), and 8 tests failed: the 7 cases of test_extraction_compose.py's table (title,
+    subtitle, author, supervisors, date, college and department, each printed with tashkeel, composed unlike the same
+    part without it) and test_extraction_service.py's parts test (the composed title kept the part's fatha); the
+    abstract and keywords test passed before and after, pinning (b). All pass after the change.
+  - libtool/extraction/tashkeel.py (new, 24 lines): `TASHKEEL` and `strip_tashkeel` (str.translate over those code
+    points alone). compose.py: `compose_metadata` composes title, author, supervisors, year, college and department
+    from copies of the parts without tashkeel, each trimmed again (a part of tashkeel alone becoming null), the
+    separator verbatim, and the year from the date without it, so a mark printed on the Hijri marker cannot cut it
+    short; the parts, the language, the flags, the abstract and the keywords keep the model's text.
+  - Tests: test_extraction_tashkeel.py 17 (the set by name and category; each mark removed wherever it sits; the hamza
+    forms precomposed and decomposed, other orthographies' vowel signs, letters, tatweel, digits, the Hijri marker and
+    Latin text kept); test_extraction_compose.py 8 (the table, and the abstract and keywords keeping theirs);
+    test_extraction_service.py 1 (the parts keep the model's output; the record field has none).
+  - Results: ruff "All checks passed!"; format "87 files already formatted"; mypy "Success: no issues found in 85
+    source files"; pytest 1,060 passed (1,034 at round 3); `uv lock --check` resolved 32 packages, no change; doc lint
+    PASS. No provider call: the smoke is not re-run (owner).
+  - R-12 (reported, never a stop): code 52 (tashkeel.py 24, compose.py 28), tests 103, docs 182: round 4 in full
+    337 lines, counted alike (no V2 port at a quarter, no verbatim move), against the plan's about 250; S-11 in all
+    1,691, 1,085, 767 and 337.
+- Corrected in place (CLAUDE.md §5 item 7, not Done): the S-11 spec's Compositions (the tashkeel rule), Rounds (a
+  fourth), Touches (round 4) and R-12 (round 4's estimate); the STATUS, In review with round 4's evidence; the S-04,
+  S-12 and S-14 outlines.
+- Current-truth updates (item 10): §2 (the general rules), §3.2 (L1 and the tashkeel rule (c)), §4.2, §4.3, §4.4,
+  §4.14; §7 I-54.
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §2; §3.2; §4.2; §4.3; §4.4; §4.14; §6 outlines S-04, S-12 and
+  S-14; §7 I-54 (added); §9 S-11 (corrected; STATUS). This file: this entry. State changes: S-11 In review → In
+  progress → In review (round 4; header Now S-11 (In review)); I-54 opened.
+- Checked and left unchanged: field-contract@v1's version (no run or reference exists yet, as for Q2–Q12 of
+  `[DOC r28]` and decision 1 (a) of `[DOC r29]`); §2's rows (the general rules carry the exception, as for the title's
+  line breaks); the prompts (the tashkeel rule (a)); CLAUDE.md's rules, R-17 included (§2's compositions are what is
+  extracted, as Q3 and Q6 already read; the round's report raises its wording); §3.6's correction telemetry (outside
+  (c)'s list); scripts/smoke.py (it prints the composed fields' lengths).
+- Dismissed: none.
+- Size at the end: CLAUDE_V3.md 168,084 bytes and 1,441 lines, over the 135 KB limit inside the step (it warns);
+  CLAUDE.md 20,395 bytes and 122 lines, over its 20,000-byte limit inside the step (it warns; S-04's kickoff
+  resolves both, CLAUDE.md §5 item 12); this file 932 lines.

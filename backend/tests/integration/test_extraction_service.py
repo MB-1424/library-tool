@@ -241,6 +241,14 @@ def test_a_page_in_two_languages_is_entered_and_flagged() -> None:
     assert result.abstract.result.entered == (0, 1)
 
 
+def test_the_record_fields_lose_tashkeel_while_the_parts_keep_it() -> None:
+    # The tashkeel rule (a) of [DOC r31]: code removes it from the catalogued fields; the parts stay as returned.
+    printed = "".join(char if char == " " else char + chr(0x064E) for char in "عنوان تجريبي")
+    result, _ = run_item(routes([answer(METADATA | {"title_main": printed, "title_subtitle": None})]))
+    assert result.metadata is not None and result.metadata.parts is not None and result.metadata.result is not None
+    assert (result.metadata.parts["title_main"], result.metadata.result.title) == (printed, "عنوان تجريبي")
+
+
 def test_a_failed_page_keeps_the_metadata() -> None:
     server = [error(500, "api_error"), error(500, "api_error")]
     result, fake = run_item(routes(None, [answer(PAGE_0)], server))

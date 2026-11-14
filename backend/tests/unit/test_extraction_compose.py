@@ -3,6 +3,7 @@ title page breaks the line with nothing printed, a printed separator kept exactl
 the year numbers with their markers), college and department in the template's script, §2's language (moved here from
 the validator in S-11), and the abstract and keywords from the template-language pages. Synthetic values only (R-10)."""
 
+import itertools
 from pathlib import Path
 
 import pytest
@@ -186,6 +187,49 @@ def test_an_empty_page_enters_nothing_and_no_page_gives_no_abstract() -> None:
         None, None, (), (), ()
     )
     assert compose_abstract({}, "english", extraction=EXTRACTION) == AbstractResult(None, None, (), (), ())
+
+
+def _vocalized(plain: str) -> str:
+    """`plain` as a page might print it: a diacritic after every Arabic letter (not tatweel), cycling through the
+    tashkeel set; item04's title page prints some on its title, college and department (synthetic text only, R-10)."""
+    marks = itertools.cycle(
+        [chr(code) for code in (0x064E, 0x0650, 0x064F, 0x0652, 0x0651, 0x064B, 0x064C, 0x064D, 0x0670)]
+    )
+    return "".join(
+        char + next(marks) if 0x0621 <= ord(char) <= 0x064A and ord(char) != 0x0640 else char for char in plain
+    )
+
+
+@pytest.mark.parametrize(
+    ("key", "plain"),
+    [
+        ("title_main", "دراسة تجريبية في تصنيف المكتبات"),
+        ("title_subtitle", "(نموذج تجريبي)"),
+        ("author", "اسم الطالب التجريبي"),
+        ("supervisors", ["اسم المشرف الأول", "اسم المشرف الثاني"]),
+        ("date_printed", "١٤٤٥هـ / ٢٠٢٤م"),
+        ("college_forms", ["كلية العلوم التجريبية"]),
+        ("department_forms", ["قسم الفحص التجريبي"]),
+    ],
+)
+def test_tashkeel_leaves_each_catalogued_field(key: str, plain: str | list[str]) -> None:
+    # The tashkeel rule (a) of [DOC r31]: a model that copies the print's tashkeel and one that leaves it out give the
+    # same record fields (R-18); the parts keep what the model returned.
+    printed = [_vocalized(value) for value in plain] if isinstance(plain, list) else _vocalized(plain)
+    base: dict[str, object] = {"title_main": "عنوان تجريبي", "title_subtitle": "(فرعي)"}
+    copied, omitted = validate_metadata(base | {key: printed}), validate_metadata(base | {key: plain})
+    assert dict(copied)[key] == printed
+    composed = compose_metadata(copied, extraction=EXTRACTION)
+    assert composed == compose_metadata(omitted, extraction=EXTRACTION)
+    assert composed != compose_metadata(validate_metadata(base), extraction=EXTRACTION)  # the field took part
+
+
+def test_the_abstract_and_keywords_keep_their_tashkeel() -> None:
+    # The tashkeel rule (b) of [DOC r31]: with or without tashkeel, both stay as the model returned them.
+    text, keywords = _vocalized(ARABIC_PAGE), _vocalized("تعلم، بيانات")
+    assert compose_abstract(_pages((0, text, keywords)), "arabic", extraction=EXTRACTION) == AbstractResult(
+        text, keywords, (0,), (), ()
+    )
 
 
 def test_keywords_in_the_other_language_are_flagged() -> None:
