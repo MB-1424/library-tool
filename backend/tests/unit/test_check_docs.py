@@ -206,8 +206,13 @@ def _filler(tag: str, lines: int) -> str:
     return "".join(f"filler {tag} {n:04d} {'x' * 80}\n" for n in range(lines))
 
 
-PLAN_OVER = 1500  # 1,500 lines of 95 bytes: 142,500 bytes, above CLAUDE_V3.md's 135 KB limit
+PLAN_OVER = 1700  # 1,700 lines of 95 bytes: 161,500 bytes, above CLAUDE_V3.md's limit (160 KB, temporary until S-39)
 RULES_OVER = 220  # 220 lines of 95 bytes: above CLAUDE.md's 200 lines and 20,000 bytes
+# Q11 of CLAUDE_V3_HISTORY_2026Q4.md [DOC r33] (owner, 2026-11-15): CLAUDE_V3.md's budget and limit are raised from
+# 125 KB and 135 KB to 145 KB and 160 KB until S-39 splits the plan. 1,500 lines (142,500 bytes) sit between the old
+# limit and the new budget; 1,550 lines (147,250 bytes) between the new budget and the new limit.
+PLAN_BETWEEN = 1500
+PLAN_OVER_BUDGET = 1550
 
 
 def _in_step(plan_added: str = "", rules_added: str = "") -> tuple[dict[str, str], dict[str, str]]:
@@ -277,7 +282,7 @@ def test_inside_a_step_a_plan_over_its_limit_only_warns(
     code, out = _lint_pair(_in_step(plan_added=_filler("p", PLAN_OVER)), tmp_path, monkeypatch, capsys)
     assert code == 0, out
     assert "FAIL" not in out
-    assert "WARN [item 7] CLAUDE_V3.md is 142," in out
+    assert "WARN [item 7] CLAUDE_V3.md is 161," in out
     assert "allowed inside a step" in out
 
 
@@ -297,11 +302,11 @@ def test_a_kickoff_that_archives_the_excess_passes_and_the_new_steps_text_only_w
     pair = _kickoff(
         archived=_filler("a", PLAN_OVER), added=_filler("n", PLAN_OVER), rules_added=_filler("r", RULES_OVER)
     )
-    assert len(pair[0][PLAN].encode("utf-8")) > 135_000  # the base was over the limit before the kickoff
+    assert len(pair[0][PLAN].encode("utf-8")) > 160_000  # the base was over the limit before the kickoff
     code, out = _lint_pair(pair, tmp_path, monkeypatch, capsys)
     assert code == 0, out
     assert "FAIL" not in out
-    assert "WARN [item 7] CLAUDE_V3.md is 142," in out
+    assert "WARN [item 7] CLAUDE_V3.md is 161," in out
     assert "WARN [item 7] CLAUDE.md is 221 lines" in out
 
 
@@ -310,7 +315,7 @@ def test_a_kickoff_that_keeps_a_plan_over_its_limit_fails(
 ) -> None:
     code, out = _lint_pair(_kickoff(kept=_filler("k", PLAN_OVER)), tmp_path, monkeypatch, capsys)
     assert code == 1, out
-    assert "FAIL [item 7] CLAUDE_V3.md keeps 142," in out
+    assert "FAIL [item 7] CLAUDE_V3.md keeps 161," in out
     assert "the kickoff of S-02" in out
 
 
@@ -321,3 +326,40 @@ def test_a_kickoff_that_keeps_a_rules_file_over_its_limits_fails(
     assert code == 1, out
     assert "FAIL [item 7] CLAUDE.md keeps 220 lines" in out  # its header line is rewritten, not kept
     assert "FAIL [item 7] CLAUDE.md keeps 20," in out
+
+
+# Q11 of [DOC r33]: the temporary limits, each test failing on the r32 lint (135 KB limit, 125 KB budget).
+
+
+def test_inside_a_step_a_plan_between_the_old_limit_and_the_temporary_budget_does_not_warn(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code, out = _lint_pair(_in_step(plan_added=_filler("p", PLAN_BETWEEN)), tmp_path, monkeypatch, capsys)
+    assert code == 0, out
+    assert "[item 7]" not in out
+
+
+def test_a_kickoff_keeping_a_plan_between_the_old_and_the_temporary_limit_passes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code, out = _lint_pair(_kickoff(kept=_filler("k", PLAN_BETWEEN)), tmp_path, monkeypatch, capsys)
+    assert code == 0, out
+    assert "FAIL" not in out
+
+
+def test_a_plan_over_the_temporary_budget_warns_naming_it_temporary(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code, out = _lint_pair(_in_step(plan_added=_filler("p", PLAN_OVER_BUDGET)), tmp_path, monkeypatch, capsys)
+    assert code == 0, out
+    assert "over the 145 KB budget, temporary until S-39" in out
+    assert "limit 160 KB" not in out
+
+
+def test_a_kickoff_keeping_a_plan_over_the_temporary_limit_fails_naming_it_temporary(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code, out = _lint_pair(_kickoff(kept=_filler("k", PLAN_OVER)), tmp_path, monkeypatch, capsys)
+    assert code == 1, out
+    assert "FAIL [item 7] CLAUDE_V3.md keeps 161," in out
+    assert "(limit 160 KB, temporary until S-39)" in out

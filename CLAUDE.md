@@ -1,6 +1,6 @@
 # CLAUDE.md — Library Tool · Rules for every session (V3 line)
 
-Doc set revision: r32 · 2026-11-14 · Plan of record: CLAUDE_V3.md · Records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md
+Doc set revision: r33 · 2026-11-15 · Plan of record: CLAUDE_V3.md · Records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md
 
 Claude Code loads this file automatically in every session and again after /compact. It holds the rules.
 The plan (field contract, measurement, architecture, decisions, steps, issues) lives in CLAUDE_V3.md.
@@ -89,7 +89,7 @@ The evidence type must match the claim. Component tests never count as [browser-
 9. Archival, at every kickoff reconciliation (owner, 2026-10-30): move the spec and STATUS of the step that item 0 sets Done (merged, or a finished owner step) from CLAUDE_V3 §9 to HISTORY verbatim as `[S-## RECORD]`; the index row stays.
 10. When writing a step's STATUS, move its durable facts into the topical sections (CLAUDE_V3 §2, §3, §4) and list them under "Current-truth updates".
 11. Scope: the edits this protocol requires (revision headers, STATUS and its current-truth moves (item 10), CLAUDE_V3 §6 and header states, archival and compaction (items 9, 12), recorded owner answers, `[DOC rN]`) are always in scope; a step's Touches and Must-not-touch lists govern everything else.
-12. Size (owner, 2026-11-06): inside a step, CLAUDE.md and CLAUDE_V3.md may pass their size limits in any round; nothing stops and the lint only warns. Before the next step begins, its kickoff resolves the size: if after item 9 a doc is over a limit, or CLAUDE_V3.md over its 125 KB budget, it moves blocks that no unfinished step relies on, largest first, verbatim, leaving a one-line pointer (from CLAUDE_V3.md into a HISTORY entry; from CLAUDE.md, never a rule, into CLAUDE_V3); list the moves in `[DOC rN]`. The lint fails a kickoff when the text its docs keep from the base (the previous step's end) passes a limit. Never paraphrase a moved block or rewrite from a copy.
+12. Size (owner, 2026-11-06): inside a step, CLAUDE.md and CLAUDE_V3.md may pass their size limits in any round; nothing stops and the lint only warns. Before the next step begins, its kickoff resolves the size: if after item 9 a doc is over a limit, or CLAUDE_V3.md over its 125 KB budget (temporarily 145 KB until S-39, Q11 of `[DOC r33]`), it moves blocks that no unfinished step relies on, largest first, verbatim, leaving a one-line pointer (from CLAUDE_V3.md into a HISTORY entry; from CLAUDE.md, never a rule, into CLAUDE_V3); list the moves in `[DOC rN]`. The lint fails a kickoff when the text its docs keep from the base (the previous step's end) passes a limit. Never paraphrase a moved block or rewrite from a copy.
 
 ## 6. Report format (end of every task)
 

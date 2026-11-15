@@ -56,6 +56,18 @@ def _word(token: str) -> str:
     return _MARKS.sub("", token.strip(_EDGE_PUNCTUATION)).translate(_ALEFS).casefold()
 
 
+def match_word(token: str) -> str:
+    """One token as the flags match it (public for S-04's reference side, evals/references.py; scoring only, R-17)."""
+    return _word(token)
+
+
+def is_label_word(token: str) -> bool:
+    """True when one token is a label, academic title, rank or degree suffix, never part of a name (§2): a word
+    label_leak finds in an author or supervisor (public for S-04's reference side, which leaves such words out of
+    ds@v1's name references; scoring only, R-17)."""
+    return _word(token) in _NAME_WORDS or token.strip(_EDGE_PUNCTUATION) in _CAPITAL_DEGREES
+
+
 def _words(text: str) -> list[str]:
     return [word for word in (_word(token) for token in text.split()) if word]
 
@@ -80,8 +92,9 @@ _EDGE_LABELS = frozenset(
 )
 # An abstract's heading, which field-contract@v1 keeps out of the abstract (§2).
 _HEADINGS = frozenset(_word(word) for word in ("المستخلص", "الملخص", "ملخص", "مستخلص", "abstract", "summary"))
-# The keywords' own label, kept out of both the abstract and the keywords (§2; Q12 of [DOC r28]).
-_KEYWORDS_LABELS = tuple(
+# The keywords' own label, kept out of both the abstract and the keywords (§2; Q12 of [DOC r28]); public, as words for
+# `match_word`, since S-04's reference side removes it from ds@v1's page references (evals/references.py).
+KEYWORDS_LABELS = tuple(
     tuple(_words(label)) for label in ("الكلمات المفتاحية", "الكلمات الدالة", "كلمات مفتاحية", "keywords", "key words")
 )
 
@@ -124,9 +137,9 @@ def page_flags(index: int, page: CleanPage, *, rules: FlagSettings) -> list[Flag
         flags.append(Flag(FlagName.ABSTRACT_REPETITION, "abstract", index))
     if not rules.page_min_chars <= len(text) <= rules.page_max_chars:
         flags.append(Flag(FlagName.ABSTRACT_LENGTH_ABNORMAL, "abstract", index))
-    if (words and words[0] in _HEADINGS) or any(_holds(words, label) for label in _KEYWORDS_LABELS):
+    if (words and words[0] in _HEADINGS) or any(_holds(words, label) for label in KEYWORDS_LABELS):
         flags.append(Flag(FlagName.LABEL_LEAK, "abstract", index))
-    if keywords is not None and any(_words(keywords)[: len(label)] == list(label) for label in _KEYWORDS_LABELS):
+    if keywords is not None and any(_words(keywords)[: len(label)] == list(label) for label in KEYWORDS_LABELS):
         flags.append(Flag(FlagName.LABEL_LEAK, "keywords", index))
     texts = (("abstract", text), ("keywords", keywords))
     flags += [Flag(FlagName.FOREIGN_SCRIPT, field, index) for field, value in texts if _foreign([value])]
@@ -151,10 +164,7 @@ def holds_two_languages(text: str, *, rules: FlagSettings) -> bool:
 def _names_a_label(value: str | None) -> bool:
     if value is None:
         return False
-    tokens = value.split()
-    return any(_word(token) in _NAME_WORDS for token in tokens) or any(
-        token.strip(_EDGE_PUNCTUATION) in _CAPITAL_DEGREES for token in tokens
-    )
+    return any(is_label_word(token) for token in value.split())
 
 
 def _edges_a_label(value: str | None) -> bool:

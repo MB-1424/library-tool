@@ -1468,3 +1468,114 @@ Built in S-10 round 2: the fourteen provider and output codes an attempt can end
 built in S-11 round 1:
   tests/unit/test_extraction_{settings, schemas, flags, compose}.py; round 4: test_extraction_tashkeel.py
 ```
+
+## [DOC r33] 2026-11-15 — S-04 build, round 1 of 3: owner answers Q1–Q15; the scorers, the reference side, the temporary lint limits; S-39 added
+
+- Kickoff (CLAUDE.md §5 items 0, 9 and 12): branch v3-step-04-feasibility-spike at 9b22959 (the spec round's commit,
+  pushed), equal to its origin branch, clean but for the gitignored backend/.env; docs at r32, as this session wrote
+  them (9b22959's numstat and the docs' sizes equal the spec round's: CLAUDE.md 19,930 bytes, CLAUDE_V3.md 150,098, this
+  file 1,470 lines); `git fetch`: `origin/v3` still f6892ad, so no merged step to record and nothing to archive. S-04
+  Planned → In progress (definition of ready, A.1: S-02, S-03, S-09, S-10, S-11 and S-36 Done; Q1–Q15 answered below;
+  every AC tagged; rollback and stop conditions filled in; the ledger rows cited). No new step begins, so item 12 only
+  reports sizes: CLAUDE_V3.md 150,098 bytes at r32, over the 135 KB limit inside the step (it warned); CLAUDE.md 19,930.
+- Read for this round: CLAUDE.md, CLAUDE_V3.md (to its END line) and this file at r32, as this session wrote them after
+  reading r31 in full in the spec round, committed unchanged as 9b22959; CLAUDE_V3_HISTORY.md unchanged since d5f94ad
+  (frozen; read in full in the spec round, `[DOC r32]`); re-read for this round: the S-04 spec, §3.2, §4.2, §4.14,
+  D-31, §6, §7, A.2, CLAUDE.md §5 and §6, and the code the round builds on (evals/abstract_metric.py and its tests,
+  extraction/{flags, language, year, tashkeel, compose, validators}.py, tools/check_docs.py and its tests).
+- Owner answers to Q1–Q15 of `[DOC r32]` (owner, 2026-11-15), in substance, each cited "of `[DOC r33]`":
+  - Q1 (a): three build rounds (about 1,500, 1,450 and 400 lines with the docs).
+  - Q2 (a): item15 is the smoke's book.
+  - Q3 (a): item11 is in the smoke.
+  - Q4 (a): abstract effort low on Sonnet and Opus, amending D-31's grid (abstract both at low, medium and high).
+  - Q5 (a): the `between_tools` arm at effort medium.
+  - Q6 (a): the metadata comparison (the title page alone against the title page plus the cover) for every metadata
+    setup.
+  - Q7 (a): the template-language abstract pages only, as a librarian uploads them.
+  - Q8 (a): the references plan as the S-04 spec proposed it.
+  - Q9 (a): D-05: sending the photos of items 06, 15 and 11 to Anthropic for the smoke is approved (item04's by
+    decision 3 of `[DOC r30]`).
+  - Q10 (a): a $10 run cap.
+  - Q11, the owner's own option: the doc lint's CLAUDE_V3.md budget and limit raised temporarily (the numbers proposed
+    by Claude Code; built in this round: 145 KB and 160 KB), tests first, in this round; a new docs step after S-37
+    splits CLAUDE_V3.md so that its built and current-truth text lives in its own file, read by the lint, after which
+    the temporary limits return to their old values (125 KB and 135 KB); the step added to §6 with an outline and its
+    dependency on S-37 (S-39), and the raised limits marked temporary wherever they are stated.
+  - Q12 (a): CLAUDE.md's S-01 and S-02 exception stays where r32 moved it (CLAUDE_V3 §0).
+  - Q13 (a): R-17 names "CLAUDE_V3 §2", as applied at r32.
+  - Q14 (a): S-04's report proposes the attempt timeout; S-37's spec round changes settings.toml on the owner's
+    approval.
+  - Q15 (b): dismissed (owner); nothing about it is recorded (no I-row and no note; D-30 and I-06 unchanged).
+- Applied in place (CLAUDE.md §5 item 7; nothing here is Done): the S-04 spec (its header, Goal, Why now and Decided's
+  header; Grids (Q4, Q5), Smoke (Q2, Q3, Q6), Timeout (Q14) and Paid run (Q9, Q10); References (Q8) and Pages sent (Q7)
+  moved from Open for proposal to Decided; Out of scope (Q14); AC-7 and Stop conditions (Q9); Touches (Q11); the
+  pre-registration (Q2 to Q10); Rounds (Q1, Q11)); D-31's row (its state and abstract grid, Q4); §6: S-04 In progress,
+  S-39 added (its row and outline, Q11); the S-37 outline (Q14); §7's owner queue (Q1–Q15 answered; Q9); CLAUDE.md §5
+  item 12 (Q11: the budget's temporary 145 KB).
+- Q11's numbers, proposed and built: CLAUDE_V3.md's budget 145 KB and limit 160 KB, temporary until S-39. S-04's end is
+  expected near 156 KB (inside a step the limit only warns); the kickoff after it, with S-04's spec and STATUS moved to
+  HISTORY (about 19 KB), keeps about 139 KB, under both; S-37's own text takes the file to about 151 KB inside S-37 (it
+  warns) and S-39's kickoff back to about 141 KB. Marked temporary in tools/check_docs.py (`PLAN_BUDGET_KB`,
+  `PLAN_LIMIT_KB`, `TEMPORARY` in both messages, the docstring), tests/unit/test_check_docs.py and CLAUDE.md §5 item
+  12; CLAUDE_V3.md states the numbers only in S-39's outline.
+- Built in round 1 (S-04 STATUS "round 1 of 3, In progress"):
+  - Tests first: with the adapted and new tests in place and no code changed, pytest on test_abstract_metric.py and
+    test_check_docs.py gave "6 failed, 46 passed": test_layer1_strips_harakat_and_shadda and
+    test_layer3_does_not_strip_article on S-08's Layer 1, which kept shadda; the four Q11 tests on the r32 lint ("FAIL
+    [item 7] CLAUDE_V3.md keeps 142,697 bytes (limit 135 KB) from the base" and "WARN [item 7] CLAUDE_V3.md is 142,853
+    bytes (limit 135 KB): allowed inside a step"); test_eval_scoring.py and test_eval_references.py failed at collection
+    ("No module named 'evals.scoring'", "No module named 'evals.references'"). All pass after the change.
+  - evals/abstract_metric.py (the tashkeel rule (c) of `[DOC r31]`): Layer 1 drops shadda like every other combining
+    mark (V2's `_SHADDA` exception and constant gone), its docstrings and header say so; the alef fold and the kept waw
+    and yeh hamza unchanged (decision 3 (a) of `[DOC r32]`). Its tests: the two that pinned shadda adapted and renamed
+    (test_layer1_strips_harakat_and_shadda, test_layer3_does_not_strip_article), the other 30 unchanged.
+  - evals/scoring.py (new, 232 lines, pure): `strict_operand` (field_strict@v1: a list joined by "\n" in
+    printed order, L1, whitespace collapsed), `lenient_operand` (field_lenient@v1: tatweel, dash forms, decimal digits,
+    punctuation as a space, case), `score_field` → `FieldScore` (matches, edits, reference length, invented, missed),
+    `wrong_year_digits`, `label_errors` (from flags.py's label_leak flags), `page_operand` (header, text and keywords
+    joined), `score_page` → `PageScore` (abstract_acc@v1 through `abstract_cer_accuracy`, edits on L1 and L2,
+    longest_deletion_run@v1 by a word-level alignment traced back match first, word_recall@v1, and §3.4's checks:
+    empty, below_half, deletion_run (8 words), translated (by §2's deciding share, passed in), summarised (under half the
+    reference's length), looped (the repetition flag, passed in)), `pooled_accuracy` and `edit_burden` (the scored
+    fields and the pages, never edit_burden@v1). The thresholds are metric definitions (@v1), not tunables.
+  - evals/references.py (new, 177 lines): `item_photos` (inner.jpg the title page, cover.jpg the cover, the
+    template-language pages: abstract1.jpg and abstract2.jpg, or on a two-language thesis abstractEN.jpg for English and
+    abstract1.jpg for Arabic, VC-35), `load_reference` (expected.json read once as UTF-8 bytes, its SHA-256 over them,
+    ds@v1's `supervisor` read as `supervisors`) with the reference side and its counts: `strip_name_labels` (flags.py's
+    `is_label_word`), `compose_reference_year` (year.py's `compose_year` after `strip_tashkeel`; a number read as its
+    digits; a reference without a 4-digit year kept), `strip_keywords_label` (flags.py's `KEYWORDS_LABELS` matched by
+    `match_word`); `REPORTED_ONLY` (01 college, 06 and 09 supervisors, 07 year), `KEYWORDS_PRINTED` (01, 02, 09, 10),
+    `scored`, `keywords_expected`. It opens files for reading only.
+  - libtool/extraction/flags.py, no behaviour change: `KEYWORDS_LABELS` public (renamed from its private name),
+    `match_word` and `is_label_word` new and public, `_names_a_label` now built on `is_label_word`; its 63 tests pass
+    unchanged.
+  - tools/check_docs.py (Q11): the constants above, both item-7 messages naming the temporary limit or budget, the
+    module docstring; tests/unit/test_check_docs.py: 4 new tests (above), and 3 tests whose plan of 142,500 bytes the
+    new limit no longer catches now use 161,500 bytes.
+  - Tests: test_eval_scoring.py 36 and test_eval_references.py 40 (new), test_abstract_metric.py 32 (2 adapted),
+    test_check_docs.py 20 (4 new, 3 adapted); synthetic values only, the datasets in a temporary folder (R-10).
+  - ds@v1, read only, counts alone (R-10): `load_reference` and `item_photos` on all 15 items found the keywords label on
+    exactly 01, 02, 09 and 10 (the §3.1 survey), took a rank off every thesis supervisor reference (two on 06, 07 and
+    12) and off the author references of 05, 13 and 15, composed every year that is present, and gave 14
+    template-language pages (two on 05 and 12, none on 13–15); eval/'s 63 files byte-equal before and after.
+  - Build finding (as `[DOC r28]`): the editing tools decode `\u` escapes into the characters, so the confusable dashes
+    and the invisible tatweel in the new modules' constants were rewritten as escapes by a script; ruff's confusables
+    rule caught them.
+  - Results: ruff "All checks passed!"; format "91 files already formatted"; mypy "Success: no issues found in 89 source
+    files"; pytest 1,140 passed (1,060 at r32); `uv lock --check` resolved 32 packages, no change; doc lint PASS (one
+    warning: the temporary budget).
+  - R-12 (reported, never a stop): code 498, tests 547, docs 255: round 1 in full 1,300 lines, counted alike
+    (no V2 port at a quarter, no verbatim move), against the plan's about 1,500.
+- Current-truth updates (item 10): §3.2 (the shadda change built), §4.2 and §4.14 (the files), D-31 (Q4), §6 (S-04,
+  S-39, the S-12 and S-37 outlines).
+- IDs changed: CLAUDE.md header, §5 item 12. CLAUDE_V3: header; §3.2; §4.2; §4.14; §5 D-31; §6 rows S-04 and S-39
+  (added), the S-12 and S-37 outlines and S-39's (added); §7 owner queue; §9 S-04 (corrected; STATUS). This file: this
+  entry. State changes: S-04 Planned → In progress; D-31 stays Accepted, its abstract grid amended (Q4 (a) of
+  `[DOC r33]`, owner, 2026-11-15); S-39 added, Proposed.
+- Checked and left unchanged: D-11's row (S-39's spec round writes the layout's record); D-30 and I-06 (Q15); §3.4 (the
+  indicative runs measure "the D-31 grids", which now hold abstract low); the prompts; settings.toml (no tunable
+  changed); the S-01 and S-02 exception and R-17 (Q12, Q13).
+- Dismissed: Q15 of `[DOC r32]` — the owner's answer (b), 2026-11-15.
+- Size at the end: CLAUDE_V3.md 153,380 bytes and 1,316 lines, over the temporary 145 KB budget and under
+  the 160 KB limit inside the step (it warns); CLAUDE.md 19,982 bytes and 120 lines;
+  CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this file 1,581 lines.

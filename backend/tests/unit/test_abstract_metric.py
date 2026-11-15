@@ -1,7 +1,10 @@
 # Ported from V2 tests/test_abstract_metric.py at v2-final (4b243bb) in S-08 (R-25): its 32 test items unchanged; this
 # header, the imports (levenshtein and cer_accuracy now come from libtool/domain/edit_distance.py, and no sys.path
 # change is needed), the annotations mypy --strict needs (with three type-ignore[operator] comments where V2 compares a
-# result typed float | None), ruff format's layout and V3 file names differ.
+# result typed float | None), ruff format's layout and V3 file names differ. Changed in S-04 round 1 for the tashkeel
+# rule (c) of CLAUDE_V3_HISTORY_2026Q4.md [DOC r31] (tashkeel never counts, so Layer 1 drops shadda too): two tests,
+# renamed to what they now pin (test_layer1_strips_harakat_and_shadda, test_layer3_does_not_strip_article), and the
+# docstring's Layer-3 line; the other 30 items unchanged.
 """Unit tests for evals/abstract_metric.py — the CER-based abstract metric (Step 21).
 
 Covers the behaviour that motivated replacing difflib:
@@ -9,7 +12,8 @@ Covers the behaviour that motivated replacing difflib:
   - a COMPLETE-but-noisy abstract outscores a TRUNCATED one under CER (the ranking
     difflib got backwards because it rewards contiguity),
   - the deliberate 3-layer Arabic normalisation (Layer 1 hamza/diacritic folding via
-    NFD, Layer 2 ى/ة folding, and NO Layer-3 folding of ال or shadda),
+    NFD, shadda dropped with every other mark, Layer 2 ى/ة folding, and NO Layer-3
+    folding of ال),
   - empty / None handling, and
   - CER staying monotonic on a digit/punctuation-heavy string (where difflib went
     non-monotonic).
@@ -163,10 +167,11 @@ def test_alef_hamza_confusion_still_folds_to_match() -> None:
     assert abstract_cer_accuracy("الأنشطة الطلابية", "الانشطة الطلابية") == 1.0
 
 
-def test_layer1_strips_harakat_but_keeps_shadda() -> None:
-    # Shadda marks gemination (real content) → preserved (Layer 3 boundary).
+def test_layer1_strips_harakat_and_shadda() -> None:
+    # Tashkeel is never an accuracy criterion (the tashkeel rule (c) of [DOC r31]), shadda included → dropped.
     with_shadda = "د" + SHADDA + "رس"
-    assert SHADDA in strip_combining_marks(with_shadda)
+    assert SHADDA not in strip_combining_marks(with_shadda)
+    assert strip_combining_marks(with_shadda) == "درس"
     # A fatha (incidental vocalisation) → removed.
     with_fatha = "د" + FATHA + "رس"
     assert FATHA not in strip_combining_marks(with_fatha)
@@ -212,12 +217,13 @@ def test_layer2_recovers_maksura_marbuta_confusion_under_cer() -> None:
 # ---------------------------------------------------------------------------
 # Layer 3 — heavier foldings are deliberately NOT applied
 # ---------------------------------------------------------------------------
-def test_layer3_does_not_strip_article_or_shadda() -> None:
+def test_layer3_does_not_strip_article() -> None:
     # The definite article ال is NOT stripped (it carries meaning).
     assert normalize_for_scoring("الكتاب") == "الكتاب"
-    # Shadda survives the full scoring pipeline (Layer 1 keeps it; Layers 2/collapse
-    # don't touch it) — a gemination error must remain visible to the metric.
-    assert SHADDA in normalize_for_scoring("د" + SHADDA + "رس")
+    # Shadda leaves the full scoring pipeline (Layer 1 drops it with every other mark):
+    # a transcription with or without it scores the same (the tashkeel rule (c)).
+    assert normalize_for_scoring("د" + SHADDA + "رس") == "درس"
+    assert abstract_cer_accuracy("د" + SHADDA + "رس", "درس") == 1.0
     # A real letter-level error (not a trivial ة/ى or hamza case) is NOT hidden:
     # درس vs درص differ by one letter → CER strictly below 1.0.
     assert abstract_cer_accuracy("درس", "درص") < 1.0  # type: ignore[operator]
