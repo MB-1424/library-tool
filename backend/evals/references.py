@@ -22,12 +22,24 @@ from libtool.extraction.year import compose_year
 DATASET = "ds@v1"
 # The record fields S-04 compares with ds@v1 (field-contract@v1's names; ds@v1 calls `supervisors` "supervisor").
 METADATA_FIELDS = ("title", "author", "supervisors", "year", "college", "department", "language")
-# ds@v1's defects that no rule repairs: these fields are reported only, never pooled (Q8 (a); §3.1).
+# ds@v1's defects that no rule repairs, each with its kind (never a value, R-10): these fields are reported only, each
+# field-run counted as a reference defect, never pooled (Q8 (a); §3.1; AC-9 of [DOC r36], owner, 2026-11-16, which found
+# every metadata miss of the S-04 smoke a reference defect; I-05 repairs them in ds@v2).
+REFERENCE_DEFECTS: Mapping[tuple[str, str], str] = {
+    ("item01", "college"): "the reference names another college",
+    ("item04", "author"): "a space printed inside the name is missing",
+    ("item04", "title"): "a colon the title page does not print",
+    ("item04", "year"): "the Hijri marker without its printed tatweel form",
+    ("item06", "supervisors"): "two names in one text",
+    ("item07", "year"): "null, although the title page prints one",
+    ("item09", "supervisors"): "two names in one text",
+    ("item15", "college"): "a book that prints no college",
+    ("item15", "department"): "a book that prints no department",
+    ("item15", "year"): "spaces and a marker form the title page does not print",
+}
 REPORTED_ONLY: Mapping[str, frozenset[str]] = {
-    "item01": frozenset({"college"}),  # the reference is wrong
-    "item06": frozenset({"supervisors"}),  # two names in one text
-    "item07": frozenset({"year"}),  # null, although the title page prints one
-    "item09": frozenset({"supervisors"}),  # two names in one text
+    item: frozenset(field for (owner, field) in REFERENCE_DEFECTS if owner == item)
+    for item in sorted({item for item, _ in REFERENCE_DEFECTS})
 }
 # The items whose abstract page prints keywords (§3.1, the photo survey of [DOC r27]); ds@v1 has no keywords
 # reference, so keywords are reported only, and an output on any other item counts as invented.

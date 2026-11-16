@@ -34,9 +34,10 @@ def _wait(classification: Classification, *, attempt: int = 1, elapsed_s: float 
 
 
 def test_the_committed_deadlines() -> None:
-    assert (PROVIDER.attempt_timeout_s, PROVIDER.connect_timeout_s, PROVIDER.retry_after_max_s) == (450.0, 10.0, 20.0)
+    # Q3 (a) of [DOC r37] (owner, 2026-11-16): 280 s, the largest of the S-04 smoke's proposals ([DOC r35]).
+    assert (PROVIDER.attempt_timeout_s, PROVIDER.connect_timeout_s, PROVIDER.retry_after_max_s) == (280.0, 10.0, 20.0)
     assert (PROVIDER.backoff_min_s, PROVIDER.backoff_max_s, PROVIDER.job_margin_s) == (2.0, 4.0, 30.0)
-    assert (PROVIDER.call_deadline_s, PROVIDER.job_deadline_s) == (920.0, 950.0)  # 2 x 450 + 20; + 30
+    assert (PROVIDER.call_deadline_s, PROVIDER.job_deadline_s) == (580.0, 610.0)  # 2 x 280 + 20; + 30
     assert MAX_ATTEMPTS == 2
 
 
@@ -66,11 +67,11 @@ def test_never_a_third_attempt() -> None:
     ("elapsed_s", "after", "allowed"),
     [
         (0.0, 20.0, True),
-        (450.0, 20.0, True),  # the first attempt used its whole timeout: 920 - 470 = 450 still fits
-        (450.5, 20.0, False),
-        (466.0, 4.0, True),  # the boundary: exactly one attempt timeout left
-        (466.1, 4.0, False),
-        (900.0, 0.0, False),
+        (280.0, 20.0, True),  # the first attempt used its whole timeout: 580 - 300 = 280 still fits
+        (280.5, 20.0, False),
+        (296.0, 4.0, True),  # the boundary: exactly one attempt timeout left
+        (296.1, 4.0, False),
+        (560.0, 0.0, False),
     ],
 )
 def test_the_second_attempt_starts_only_if_a_whole_attempt_fits(elapsed_s: float, after: float, allowed: bool) -> None:

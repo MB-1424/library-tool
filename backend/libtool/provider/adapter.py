@@ -32,7 +32,8 @@ logger = logging.getLogger("libtool.provider")
 
 @dataclass(frozen=True)
 class Attempt:
-    """One attempt as the attempt log will keep it (S-22): its outcome and what the response said about itself."""
+    """One attempt as the attempt log will keep it (S-22): its outcome and what the response said about itself; its
+    thinking and redacted-thinking blocks counted, never read, None without a message (Q2 (a) of [DOC r37])."""
 
     number: int
     classification: Classification
@@ -42,6 +43,7 @@ class Attempt:
     returned_model: str | None = None
     usage: Usage | None = None
     cost_micro_usd: int | None = None
+    thinking_blocks: int | None = None
 
 
 @dataclass(frozen=True)
@@ -146,6 +148,7 @@ class Adapter:
             returned_model=envelope.model if envelope is not None else None,
             usage=usage,
             cost_micro_usd=self._cost(model, usage),
+            thinking_blocks=envelope.thinking_blocks if envelope is not None else None,
         )
 
     def _cost(self, model: str, usage: Usage | None) -> int | None:
@@ -188,6 +191,8 @@ class Adapter:
             "output_tokens": usage.output_tokens if usage is not None else None,
             "cache_creation_input_tokens": usage.cache_creation_input_tokens if usage is not None else None,
             "cache_read_input_tokens": usage.cache_read_input_tokens if usage is not None else None,
+            "thinking_tokens": usage.thinking_tokens if usage is not None else None,
+            "thinking_blocks": attempt.thinking_blocks,
             "cost_micro_usd": attempt.cost_micro_usd,
             "duration_ms": round(attempt.duration_s * 1000),
             "retry_after_s": c.retry_after_s,

@@ -2183,3 +2183,125 @@ Later evidence (r36, 2026-11-16): CI green on backend-linux and backend-windows 
   limit through this round's own text (the S-37 spec, 18,363 bytes), which item 12 allows inside the step (the lint
   warns), keeping 133,529 bytes from ad62cb3; CLAUDE.md 19,995 bytes and 121 lines, keeping 19,651;
   CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this file 2,185 lines.
+
+## [DOC r37] 2026-11-16 — S-37 build, round 1 of 2: owner answers Q1–Q10; the full plan, the statistics, the thinking count, the timeout; round 2 prepared
+
+- Kickoff (CLAUDE.md §5 items 0, 9 and 12): branch v3-step-37-full-indicative-run at d205206 (the spec round's commit,
+  pushed), equal to its origin branch, clean but for the gitignored backend/.env; docs at r36, as this session wrote
+  them (d205206's numstat equals the spec round's: CLAUDE.md +3/−4, CLAUDE_V3.md +201/−218, this file +380/−0; sizes
+  19,995 and 154,494 bytes, this file 2,185 lines); `git fetch`: `origin/v3` still ad62cb3, so no merged step to
+  record and nothing to archive. S-37 Planned → In progress (definition of ready, A.1: S-04 Done; Q1–Q10 answered
+  below; every AC tagged; rollback and stop conditions filled in; the ledger rows cited). No new step begins, so item
+  12 only reports sizes: CLAUDE_V3.md 154,494 bytes at r36, over the temporary 145 KB budget and under the 160 KB limit
+  (it warns); CLAUDE.md 19,995 bytes.
+- Read for this round: CLAUDE.md, CLAUDE_V3.md (to its END line) and this file at r36, as this session wrote them after
+  reading r35 in full in the spec round, committed unchanged as d205206; CLAUDE_V3_HISTORY.md unchanged since d5f94ad
+  (frozen; read in full in the spec round by this session and three read-only subagents, `[DOC r36]`); re-read for this
+  round: the S-37 spec, §3.4, §3.5, §4.5, §4.6, D-34, §7, and the code the round builds on (evals/{runner, run, report,
+  render, records, references, scoring}.py, provider/{types, classify, adapter}.py, settings.toml and their tests).
+- Owner answers to Q1–Q10 of `[DOC r36]` (owner, 2026-11-16), in substance, each cited "of `[DOC r37]`":
+  - Q1 (a): two rounds; round 1 on the fake API, round 2 the paid run and the report, on code CI has passed.
+  - Q2 (a): read `usage.output_tokens_details.thinking_tokens` when present and count thinking and redacted-thinking
+    blocks (never their content) in provider/{types, classify, adapter}.py and evals/records.py, with tests first;
+    kept in each attempt's record and log line.
+  - Q3 (a): `attempt_timeout_s` 280 for every call, set in round 1 before the paid run (deadlines derived); the tests
+    that pin the committed value changed first; S-37's report re-proposes it from all calls.
+  - Q4 (a): a setup is marked when another setup of its component (for metadata, within the same variant) is strictly
+    better on every S-04 measure and lower in edit burden by more than the noise margin; setups within every margin of
+    each other listed as ties.
+  - Q5 (a): a $40 run cap.
+  - Q6 (a): seed 20261116.
+  - Q7 (a): Claude Code runs the paid command after the owner's checklist.
+  - Q8 (a): the report gives the marks, the ties and the cover comparison; the owner records which setups go on and
+    whether the metadata call takes the cover.
+  - Q9 (a): the I-row for lint item 4's gap (a STATUS's line count checked only once its step is Done) added, next
+    action at S-39's spec round: I-55.
+  - Q10 (a): item04's note keeps the substance without the printed form; `[DOC r36]` stands as written.
+- Applied in place (CLAUDE.md §5 item 7; S-37 is not Done): the S-37 spec's decision line, Decided's header, Marking
+  (Q4), Thinking (Q2), Report (Q8), Timeout (Q3), Paid run (Q1, Q5, Q7), Open for proposal (Q2's modules), AC-5, AC-6,
+  Stop conditions and Touches (Q2's and Q3's files, §4.6 and D-34's row), the pre-registration (Q4, Q5, Q6) and Rounds
+  (Q1); §7 I-55 (added, Q9) and the owner queue.
+- Built in round 1 (S-37 STATUS "round 1 of 2, In progress"):
+  - Tests first: with the new and changed tests in place and no code changed, pytest stopped at 4 modules failing at
+    collection (test_eval_references.py: "cannot import name 'REFERENCE_DEFECTS'"; test_eval_stats.py and
+    test_eval_report.py: "No module named 'evals.stats'"; test_eval_runner.py: "cannot import name 'run_plan'") and,
+    the provider's tests alone, "13 failed, 244 passed": test_the_committed_deadlines and two boundary cases (280.5 and
+    296.1 s, which 450 s still allowed) in test_provider_policy.py, test_committed_provider_table_loads, the 7 envelope
+    cases of test_provider_classify.py, and test_provider_adapter.py's log-line test (its two new fields) and its new
+    thinking test. test_provider_faults.py's deadline scenario, moved to 560 s of the 580 s call deadline, passed
+    before and after: an adaptation, since no second attempt fits in either. All pass after the change.
+  - Q3 (a): settings.toml's `attempt_timeout_s` 280.0 and its comment (call deadline 580 s, job deadline 610 s,
+    derived); no code change.
+  - Q2 (a): provider/types.py's `Usage.thinking_tokens` and `Envelope.thinking_blocks` (defaults None and 0, so every
+    caller stays as it was); classify.py's `read_envelope` counts the thinking and redacted-thinking blocks by type and
+    reads `usage.output_tokens_details.thinking_tokens` through the same check as the other counts, an absent or
+    unreadable value None, never a reason to doubt the message; adapter.py's `Attempt.thinking_blocks` and two log
+    fields, `thinking_tokens` and `thinking_blocks` (S-38's redaction keeps names ending in `_tokens`); evals/records.py
+    keeps both on each attempt, and each execution's run.
+  - evals/references.py: `REFERENCE_DEFECTS`, the ten ds@v1 defects each with its kind, never a value (S-04's four and
+    AC-9's six), from which `REPORTED_ONLY` is derived.
+  - evals/runner.py: `ItemRun.repeat`; `full_plan` (666 item-runs, 702 calls on ds@v1), which refuses an item without
+    its title page or cover, the metadata comparison's premise; `PlanKind` with `SMOKE` and `FULL` (all 15 items, 3
+    runs, the $40 cap); `plan_id` names each item-run's run only in a plan of several runs, so the smoke's id stays
+    S-04's (a test pins the old form); the expected output per call from the smoke's measured highest (metadata 300, a
+    page 1,250) in place of S-04's assumptions, which moves the smoke's printed expected cost, never its id; the
+    progress line names the run.
+  - evals/report.py: `ExecutionScore.repeat` and `burden` (a scored execution's ds@v1 edit burden: the scored fields'
+    edits and the pages' edits; a metadata call the model failed counts every scored field typed by hand, as a failed
+    page scores as an empty page-run; None when §3.4 does not score it, B2); `CallStat`'s effort and thinking counts;
+    `strictly_better`, S-04's strict comparison made public for Q4 (a).
+  - evals/stats.py (new, 340 lines; pure but `stability`, which compares an item's repeats in memory and keeps
+    counts): `paired` (§3.4's noise margin), `item_burdens`, `setup_margins` (for metadata within each variant),
+    `cover_margins`, `marks` (Q4 (a)), `tie_groups` (each largest set whose every pair ties), `per_run`, `stability`,
+    `abstract_spread`, `thinking`, `defects` and `build`.
+  - evals/render.py: the title from the record's step and plan kind; with S-37's statistics the sections Runs,
+    Stability, Noise margins and ties, Cover comparison, Thinking by effort and Reference defects, and Q4 (a)'s rule in
+    Marked; S-04's report otherwise unchanged.
+  - evals/run.py: `run_plan(settings, kind, ...)`, with `smoke` its S-04 wrapper; `--plan smoke|full` (smoke by
+    default, so S-04's command is unchanged); the run id `s37-full-<UTC time>`; run.json's `plan_kind`, `runs` and each
+    plan entry's run; the statistics and Q4 (a)'s marks for a plan of several runs. CLAUDE.md §7: `--plan full`.
+  - Results: ruff "All checks passed!"; format "100 files already formatted"; mypy "Success: no issues found in 98
+    source files"; pytest 1,183 passed (1,155 at r35; 28 new: stats 12, runner 5, report 3, classifier 7, adapter 1);
+    `uv lock --check` (backend/.tools/uv 0.13.5) "Resolved 32 packages", no change; modules ≤ 400 lines (report.py
+    383, runner.py 368, stats.py 340, run.py 328); doc lint PASS.
+  - Dry runs (no call; no backend/.env loaded; this shell held no `ANTHROPIC_` and no `PROVIDER_` name): on a synthetic
+    15-item dataset, plan 69c5e32ded37 for seed 20261116: 666 item-runs, 702 calls (450 metadata, 252 pages), $16.27
+    expected, $170.93 ceiling ($341.87 with every second attempt), the $40 cap; on ds@v1 (read only; eval/ unchanged),
+    `.venv/bin/python -X warn_default_encoding -m evals.run --plan full --seed 20261116` printed plan 66c24979dc3e: the
+    same counts, 44 photos (15 title pages, 15 covers, 14 pages; 39 cut, 5 whole; 4,698 to 4,784 visual tokens),
+    $23.77 expected, $178.44 ceiling ($356.87), the $40 cap; about 35 s, the photos' normalization.
+  - R-12 (reported, never a stop): code 752 (stats.py 340), tests 578 (test_eval_stats.py 258), docs 248: round 1 in
+    full 1,578 lines, counted alike (no V2 port at a quarter, no verbatim move), against the spec's about 1,200.
+- Round 2 prepared, not run (the paid run, R-19; Q1 (a), Q7 (a)): CI green on round 1's commit first; then the owner (1)
+  makes §3.4's Console check: the promotional credit left, and workspace library-tool-dev's own monthly spend limit
+  and its headroom (not only the organization's $90), each at least twice the expected cost, about $48; the run ending
+  before the credit expires on 2026-12-06 (UTC); the key's expiry (2026-12-31) more than 14 days after the run; (2)
+  keeps PROVIDER_API_KEY in backend/.env, which Claude Code never reads (R-11), with no `ANTHROPIC_` name in the shell
+  that runs it; (3) may rerun the dry run, which should print plan 66c24979dc3e while the photos, references, prices
+  and code stay as they are. Claude Code then runs `.venv/bin/python -X warn_default_encoding -m evals.run --plan full
+  --seed 20261116 --confirm 66c24979dc3e`: 702 calls, one item-run at a time, about an hour at the smoke's latencies
+  (unverified); it writes eval/runs/s37-full-<UTC time>/ (run.json, scores.json and report.md, committed in round 2)
+  and raw/ (results.jsonl and log.jsonl, gitignored). The prices are re-read on Anthropic's pricing page that day.
+- Owner questions raised in the report, not applied (round 2's kickoff records the answers):
+  - B1 Marking with counts at zero: S-04's strict comparison, which Q4 (a) keeps, reads an equal count (failures,
+    critical errors, catastrophic page-runs) as not better, so on a clean run neither of two setups can mark the
+    other, whatever the margin: (a) kept as decided, the ties and margins carrying the evidence (recommended: it is
+    D-31's "clearly worse on every measure" read literally); (b) a count "no worse", the other measures strictly
+    better, an amendment of D-31's rule.
+  - B2 A metadata call the model failed, in the burden: (a) every scored field typed by hand, as built (recommended:
+    §3.2's edit burden counts what the librarian types, and a failed page already scores empty); (b) left out of its
+    item's mean.
+- Corrected in place (CLAUDE.md §5 item 7, not Done): the S-37 spec (above); the STATUS, round 1 of 2.
+- Current-truth updates (item 10): §3.5 (each record's runs, thinking counts and burdens), §4.2 (the files), §4.5 (the
+  thinking count the attempt log keeps), §4.6 (280 s), §4.14 (the tests), D-34's values (580 s and 610 s); §7 I-55 and
+  the owner queue; CLAUDE.md §7 (the command).
+- IDs changed: CLAUDE.md header, §7. CLAUDE_V3: header; §3.5; §4.2; §4.5; §4.6; §4.14; §5 D-34 (its values); §6 S-37;
+  §7 owner queue, I-55 (added); §9 S-37 (corrected; STATUS). This file: this entry. State changes: S-37 Planned → In
+  progress; I-55 opened (Q9 (a)); D-34 stays Accepted, its rule unchanged and the values it states updated.
+- Checked and left unchanged: §4.8 (`provider_calls`' columns are S-22's to set; the counts are there for it); the
+  prompts; libtool/ beyond the provider's three files; D-31 (no setup dropped); the S-12, S-14 and S-15 outlines.
+- Dismissed: none.
+- Size at the end: CLAUDE_V3.md 158,517 bytes and 1,352 lines, over the temporary 145 KB budget and under the 160 KB
+  limit inside the step (it warns); CLAUDE.md 20,062 bytes and 121 lines, over its 20,000-byte limit through §7's
+  full-run command, allowed inside the step (it warns; the next kickoff resolves it, CLAUDE.md §5 item 12);
+  CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this file 2,307 lines.

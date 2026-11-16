@@ -13,6 +13,7 @@ import pytest
 from evals.references import (
     KEYWORDS_PRINTED,
     METADATA_FIELDS,
+    REFERENCE_DEFECTS,
     REPORTED_ONLY,
     compose_reference_year,
     item_photos,
@@ -123,7 +124,15 @@ def test_the_fields_reported_only_and_the_keywords_survey() -> None:
     assert scored("item06", "author")
     assert scored("item15", "supervisors")  # a book's null truth is scored
     assert not scored("item04", "keywords")  # no ds@v1 reference: reported only
-    assert set(REPORTED_ONLY) == {"item01", "item06", "item07", "item09"}
+    # AC-9 of [DOC r36] (owner, 2026-11-16): every metadata miss of the S-04 smoke is a reference defect.
+    assert not any(scored("item04", name) for name in ("author", "title", "year"))
+    assert not any(scored("item15", name) for name in ("college", "department", "year"))
+    assert scored("item04", "college") and scored("item15", "title") and scored("item15", "author")
+    assert set(REPORTED_ONLY) == {"item01", "item04", "item06", "item07", "item09", "item15"}
+    assert sorted(REFERENCE_DEFECTS) == sorted(
+        (item, name) for item, names in REPORTED_ONLY.items() for name in names
+    )  # ten fields, each with its reason as a kind, never a value (R-10)
+    assert len(REFERENCE_DEFECTS) == 10 and all(REFERENCE_DEFECTS.values())
     assert keywords_expected("item02")
     assert not keywords_expected("item04")
     assert KEYWORDS_PRINTED == {"item01", "item02", "item09", "item10"}

@@ -1,6 +1,6 @@
 # CLAUDE_V3.md — Library Tool V3 · Plan of record
 
-Doc set revision: r36 · 2026-11-16 · Now: S-37 (Planned) · Next: S-12
+Doc set revision: r37 · 2026-11-16 · Now: S-37 (In progress) · Next: S-12
 Rules: CLAUDE.md (auto-loaded) · Full records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md · Frozen: CLAUDE_V2.md, CLAUDE_V1.md
 
 ## §0 How to use this file
@@ -291,7 +291,10 @@ owner's backups. Raw outputs are never overwritten. Reports state n and denomina
 failed item. Built in S-04 round 2 (evals/run.py, evals/records.py): run.json (the plan, its seed and id, the prices'
 date, the prompts' and references' SHA-256, each photo's crop and sent bytes' SHA-256, and each execution's outcomes,
 codes, flags and attempts, with ids by prefix and length), scores.json and report.md, committed; raw/results.jsonl
-(every result, values included) and raw/log.jsonl, gitignored (`eval/runs/*/raw/`); every file opened new.
+(every result, values included) and raw/log.jsonl, gitignored (`eval/runs/*/raw/`); every file opened new. S-37
+round 1: each record names its plan kind and runs and each execution its run (a plan of several runs only, so a
+smoke's plan id stays S-04's), each attempt its thinking counts (Q2 (a) of `[DOC r37]`), each score its ds@v1 edit
+burden; a full run's report adds evals/stats.py's statistics (the run id `s37-full-<UTC time>`).
 
 3.6 Production quality signals.
 - Every provider call stores its part of the fingerprint (§8) in `provider_calls`; the job stores the rest (§4.8).
@@ -336,7 +339,10 @@ Built in S-04 round 1: evals/{scoring, references}.py, the shadda change in eval
 public names and tools/check_docs.py's temporary limits (Q11 of `[DOC r33]`), with tests/unit/test_eval_{scoring,
 references}.py, test_abstract_metric.py's two adapted tests and test_check_docs.py's limit tests. Round 2:
 evals/{runner, records, report, render, run}.py, .gitignore's `eval/runs/*/raw/` and CLAUDE.md §7's command, with
-tests/integration/test_eval_runner.py and tests/unit/test_eval_report.py.
+tests/integration/test_eval_runner.py and tests/unit/test_eval_report.py. Built in S-37 round 1: evals/stats.py, the
+full plan and `--plan full` (runner.py, run.py), the reference-defect table (references.py), the report's S-37
+sections (report.py, render.py), the thinking count (provider/{types, classify, adapter}.py, records.py) and
+settings.toml's 280 s, with tests/unit/test_eval_stats.py and the changed tests of S-04 and S-10.
 - Backend setup, once (S-07): from the repo root `/Library/Frameworks/Python.framework/Versions/3.14/bin/python3.14
   -m venv --without-pip backend/.venv`; put uv 0.13.5 at `backend/.tools/uv` from its macOS wheel after checking the
   wheel's SHA-256 against `backend/uv-bootstrap.txt` (never pip, never the Homebrew uv); then in `backend/`:
@@ -462,8 +468,10 @@ with a per-library export stays possible.
   silently (§4.4).
 - Validate the output against the model (our own check) only when `stop_reason == "end_turn"`; `max_tokens` → truncated; `refusal` → refused, with
   `stop_details.category`; a parse failure → schema_invalid. No client request-id header exists, so the attempt log keeps
-  the returned `request-id`, `anthropic-workspace-id`, `usage.service_tier` and `usage.inference_geo`. Error bodies are
-  redacted before they are logged or stored.
+  the returned `request-id`, `anthropic-workspace-id`, `usage.service_tier` and `usage.inference_geo`, and since S-37
+  round 1 `usage.output_tokens_details.thinking_tokens` (None when absent) and the count of thinking and
+  redacted-thinking blocks, never their content (Q2 (a) of `[DOC r37]`). Error bodies are redacted before they are
+  logged or stored.
 - Built in S-10 round 2, the request contract: moved verbatim to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12).
 - SDK client: `max_retries=0`; explicit timeouts (§4.6); the key from `PROVIDER_API_KEY` and the base URL from
   `PROVIDER_BASE_URL` (https only for the host api.anthropic.com, http only on 127.0.0.1 for the fake provider, any
@@ -499,7 +507,8 @@ OUTPUT_INVALID, not retried; 502 and 503 are not retried). Built in S-10 rounds 
   infrastructure failure) (owner, 2026-10-23); the S-04 smoke measures the speed and S-15 recalibrates with the
   production cap; until then 450 s†, the time the SDK itself assumes for 16,000 tokens (`[S-36 FINDINGS]` F8). The
   S-04 smoke's report (`[DOC r35]`; outputs of 149 to 1,243 tokens) proposes 250 s (Opus) and 280 s (Sonnet) for
-  metadata calls, 130 s and 150 s for pages; S-37's spec round proposes the change (Q14 (a) of `[DOC r33]`).
+  metadata calls, 130 s and 150 s for pages; S-37 round 1 set 280 s† for every call, the largest (Q3 (a) of
+  `[DOC r37]`): call deadline 580 s, job deadline 610 s.
   call_deadline = 2 × attempt_timeout + maximum backoff; job_deadline = call_deadline + 30 s (components run
   concurrently). A timeout is retried only if the remaining call deadline ≥ attempt_timeout. Settings validation
   enforces these relations; the eval uses the same values. On breach the unfinished component fails
@@ -690,7 +699,7 @@ committed client differs.
   HISTORY `[DOC r32]` (CLAUDE.md §5 item 12)); the outcome classifier on recorded response JSON
   (end_turn, max_tokens, a refusal with stop_details, a thinking block before the text, a parse failure, empty); retry
   and deadline tables; pricing; scorers (built in S-04 round 1: tests/unit/test_eval_{scoring, references}.py) and the report
-  (round 2: test_eval_report.py);
+  (round 2: test_eval_report.py); S-37's statistics (round 1: test_eval_stats.py);
   migrations (a V2-shaped fixture upgraded;
   re-run is a no-op; backup created); instance lock; sessions, CSRF, throttling.
 - Integration (stub): the test client with an httpx2 mock transport injected into the adapter's `AsyncAnthropic`
@@ -701,7 +710,7 @@ committed client differs.
   budget cap; error envelope; no traceback in any 500 body; `/api/health` answers in under 200 ms during an
   extraction, a 48 MP HEIC upload and a login. Built in S-10 rounds 3 and 4 and S-11 round 2: moved verbatim
   to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12). Built in S-04 round 2: tests/integration/test_eval_runner.py (S-04's runner and run
-  command on fake_api.py's `RoutedAPI`).
+  command on fake_api.py's `RoutedAPI`), with S-37's full plan since S-37 round 1.
 - Browser E2E (stub): Playwright against the built SPA served by FastAPI, `PROVIDER_BASE_URL` pointing to a local fake
   provider that picks a scenario per image. Covers setup, login, logout; upload with HEIC and a corrupt file; extract →
   review → copy → save → done → edit (no duplicate record); the one-call test (click theme and navigation and reload
@@ -810,7 +819,7 @@ it had when written, and later state changes are listed in `[DOC rN]` entries. I
 | D-31 | Accepted (explicit, 2026-10-19; grids and rule 2026-10-23; abstract low 2026-11-15) | claude-sonnet-5-5 and claude-opus-5-5 are compared by numbers (owner). The indicative S-04 smoke and S-37 full run on ds@v1 drop only setups clearly worse on every measure; S-15 compares the remaining setups on ds@v2 with frozen prompts, 3 runs each, and picks the winner by §3.4 (its tie-break and split rule). Grids: metadata Sonnet at effort low, medium and high, Opus at low and medium; abstract both at low, medium and high (low added: Q4 (a) of `[DOC r33]`); adaptive thinking | claude-haiku-5-5 as a candidate (owner, 2026-10-19) | A retirement notice; a drift-canary alert (§3.6); production cost matters (Haiku); a new Sonnet or Opus model id |
 | D-32 | Accepted (explicit, 2026-10-23) | Every call uses the Messages API through the `anthropic` SDK (exact pin) with structured outputs (a versioned Pydantic model sent as `output_config.format`; through `messages.with_raw_response.create` with the public `transform_schema` and our own validation since decision 1 (b) of `[DOC r24]`, owner, 2026-11-07, in place of `messages.parse`) under the request contract of §4.5 (explicit effort, thinking and `max_tokens`; no sampling parameters, prefill, tools, caching or server-side fallbacks; oversized images rejected; key and base URL passed explicitly from `PROVIDER_API_KEY` and `PROVIDER_BASE_URL`) | SDK and account defaults; JSON without a schema or parsed from free text (NC-24); forced tool use or a prefill to obtain JSON; the Message Batches API for evals (an eval-only path, R-22) | A new SDK major version; Anthropic changes structured outputs or the parameters a model accepts; zero data retention granted |
 | D-33 | Accepted (explicit, 2026-10-31; S-09 round 5) | The backend normalizes and sizes every image per slot within Claude's limits (§4.4), as built in S-09 with the crop on (owner, 2026-10-31): decode by content (HEIC on the server), orient, strip metadata, cut each side only at a verified page edge (texture alone never verifies one; on a cover the board stands in for the paper; a margin of 3%† of the photo), a side left uncut staying uncut for safety and the full photo when no side is verified, resize to a long edge ≤ 2576 px and ≤ 4,784 visual tokens, encode JPEG; every image block sets `oversized_image: "error"` | Provider auto-sizing (Claude's silent downscale); one size for all slots; client-side processing | Anthropic changes the image limits or tiers; S-14 or S-16 measurements favour another size or crop; S-04 or S-37 show that crop area or page size affects Claude's reading: then only the rules for the uncut sides are refined, the verified-edge logic staying (owner, 2026-10-31) |
-| D-34 | Accepted (explicit, 2026-11-07; S-10 Q2) | Retry policy and deadlines §4.6, with the classifier table of `[DOC r20]` (owner, 2026-11-07): SDK retries off; at most two attempts per call, the second only for transient outcomes: timeout, unreachable, 500 `api_error`, 504 or any `timeout_error`, 529, a 429 with `retry-after` ≤ 20 s, schema_invalid and empty; never on quota, auth, image, refusal or truncated, nor on 502, 503 or anything unlisted; a 429 without `retry-after` is PROVIDER_QUOTA_EXHAUSTED only with the spend-cap code or message, otherwise PROVIDER_RATE_LIMITED; the attempt timeout (450 s† until S-04, within 60–600 s) outlasts a call that runs to `max_tokens` at the measured speed, so such a call is a model failure, never a timeout; the call and job deadlines (920 s, 950 s) are derived, never set; a body that is not the API's JSON is unreachable whatever its HTTP status (a firewall's HTML 403 or 504 means the network, with one retry), never PROVIDER_AUTH or a timeout (decision 2 (a) of `[DOC r23]`, owner, 2026-11-07) | SDK default retries; no retries at all | A measured transient failure rate above 2% |
+| D-34 | Accepted (explicit, 2026-11-07; S-10 Q2) | Retry policy and deadlines §4.6, with the classifier table of `[DOC r20]` (owner, 2026-11-07): SDK retries off; at most two attempts per call, the second only for transient outcomes: timeout, unreachable, 500 `api_error`, 504 or any `timeout_error`, 529, a 429 with `retry-after` ≤ 20 s, schema_invalid and empty; never on quota, auth, image, refusal or truncated, nor on 502, 503 or anything unlisted; a 429 without `retry-after` is PROVIDER_QUOTA_EXHAUSTED only with the spend-cap code or message, otherwise PROVIDER_RATE_LIMITED; the attempt timeout (450 s† until S-04; 280 s† since S-37 round 1, Q3 (a) of `[DOC r37]`; within 60–600 s) outlasts a call that runs to `max_tokens` at the measured speed, so such a call is a model failure, never a timeout; the call and job deadlines (920 s, 950 s; 580 s, 610 s since S-37 round 1) are derived, never set; a body that is not the API's JSON is unreachable whatever its HTTP status (a firewall's HTML 403 or 504 means the network, with one retry), never PROVIDER_AUTH or a timeout (decision 2 (a) of `[DOC r23]`, owner, 2026-11-07) | SDK default retries; no retries at all | A measured transient failure rate above 2% |
 
 What these lock in, a watch table per decision: moved verbatim to HISTORY `[DOC r27]` (CLAUDE.md §5 item 12).
 
@@ -863,7 +872,7 @@ depend on S-15, and S-24 once S-06 and IT have answered (D-26), may start; front
 | 34 | S-34 | Supervised pilot and audit; go or no-go | measure | P4 | Proposed | S-33, I-03, I-20, I-21 | v3-step-34-pilot | — |
 | 35 | S-35 | Cutover: v3 into main; delete RunPod resources; real-data decision; SAIP readiness | chore | P5 | Proposed | S-34, I-13 | v3-step-35-cutover | — |
 | 36 | S-36 | Bind the docs to Claude (Anthropic) as the only model provider | docs | P0 | Done | S-02 | v3-step-36-claude-provider | PR #21 · cc8a588 · 2026-10-23 |
-| 37 | S-37 | Full indicative run on all 15 items; statistics; report | measure | P1 | Planned | S-04 | v3-step-37-full-indicative-run | — |
+| 37 | S-37 | Full indicative run on all 15 items; statistics; report | measure | P1 | In progress | S-04 | v3-step-37-full-indicative-run | — |
 | 38 | S-38 | JSON logging with redaction | build | P1 | Done | S-07 | v3-step-38-json-logging | PR #26 · f93d075 · 2026-11-06 |
 | 39 | S-39 | Split CLAUDE_V3.md: its built and current-truth text into its own file | docs | P1 | Proposed | S-37 | v3-step-39-split-current-truth | — |
 
@@ -967,8 +976,8 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
 
 ## §7 Open-issue register
 
-Owner queue, in order: the S-37 spec's questions (Q1–Q10 of `[DOC r36]`) before its round 1 · the §3.4 Console check
-before S-37's paid run (round 2, before 2026-12-06 UTC), and the dev key's renewal before it expires on 2026-12-31
+Owner queue, in order: CI green on S-37's round 1, then the §3.4 Console check (the workspace's own spend limit and
+headroom read) before its paid run (round 2, before 2026-12-06 UTC), and the dev key's renewal before it expires on 2026-12-31
 (I-39) · I-05 and I-35 now (I-04 answered 2026-11-07; I-05 holds the smoke's reference defects, AC-9 of `[DOC r36]`) ·
 I-19 (the RunPod volume) with I-35 · S-06's open items (the
 network test, possibly run remotely by a colleague; IT only after the library approves the prototype) · I-53's meeting
@@ -1016,6 +1025,7 @@ Closed issues move to HISTORY as `[I-xx CLOSED]`.
 | I-50 | risk | M | Absolute file paths in log lines (traceback frames, a `py.warnings` line's source) carry the OS account name; no redaction class covers a home-directory path (`[DOC r19]`, `[DOC r20]`) | S-18's spec round, before log files or the diagnostic bundle leave the machine | — |
 | I-53 | question | M | Classification: Midad's classification field must be filled (owner, 2026-11-07); its production is deferred and not designed (no derivation rule, algorithm or prompt; S-11 does not extract it). The scheme for Arabic and English records is unknown: the owner said English records use "MARC 21", which is a record format (its bibliographic format holds a Dewey number in field 082 and an LC call number in field 050; Library of Congress pages, read 2026-11-13), so the scheme itself, likely Dewey or LC, must be confirmed. Owner answers (Q9 (a), Q10 (a) of `[DOC r28]`): no classification field or CSV column now, and not required until the scheme is known | a meeting with the library to learn the scheme for Arabic and English records (owner) | — |
 | I-54 | risk | L | Keywords on a two-language abstract page: two_languages_on_page checks the page's text only (decision 1 of `[DOC r30]`), so such a page's keywords may print both languages unflagged, the joined keywords' other_language check finding nothing when neither script holds the 70% share | S-14, with the flags' measured thresholds (decision 2 (a) of `[DOC r31]`) | — |
+| I-55 | debt | L | Lint item 4 counts a STATUS's lines against A.2's 15 only once its step is Done, so a STATUS over the limit passes every round of its step and fails the next kickoff (S-04's held 16 at ad62cb3; the S-37 spec kickoff joined one line, `[DOC r36]`) | S-39's spec round, which changes the lint (Q9 (a) of `[DOC r37]`) | — |
 
 ## §8 Glossary
 
@@ -1081,7 +1091,7 @@ Done when: answers, or "asked, waiting", are given to the planning chat; Claude 
 ### S-37 — Full indicative run on all 15 items; statistics; report
 Type: measure · Phase: P1 · Branch: v3-step-37-full-indicative-run · Depends on: S-04 · Decision output: none (D-31: no
 model decision; at AC-9 the owner records the setups carried to S-14 and S-15 and the cover's use; Q1–Q10 of
-`[DOC r36]`, answered at the round-1 kickoff)
+`[DOC r36]`, answered by the owner on 2026-11-16 and cited "of `[DOC r37]`")
 
 Goal: S-04's runner, scorers and report run every D-31 setup and the metadata comparison 3 times on all 15 items of
 ds@v1 through the S-11 service and the S-10 adapter, ds@v1's known defects reported only, and report per setup and
@@ -1106,7 +1116,7 @@ Why now:
 Decided (binding: D-05, D-30 to D-34, R-10, R-19, R-21, R-22, R-24, §3.2, §3.4, §3.5, `[S-04 RECORD]`'s Decided list as
 built, decisions 11, 14, 15, 18 and 20 to 23 of `[DOC r4]` (19 cancelled, `[I-41 CLOSED]`), the tashkeel rule (c) of
 `[DOC r31]`, Q4, Q6, Q7 and Q8 of `[DOC r33]`, decision 2 (a) of `[DOC r35]`, AC-9 and its decisions (a) to (c) of
-`[DOC r36]`):
+`[DOC r36]`, Q1 to Q10 of `[DOC r37]`):
 - Pipeline (R-22, R-24; I-41; K-81, K-82, K-173, MF-12): S-04's runner, scorers, records and report in `backend/evals/`,
   no new pipeline: the photos by role through S-09's `normalize_image_async` with the committed `[images]` settings,
   the crop on, once per item, so every setup reads the same bytes (decision 15; SHA-256 recorded); a setup an
@@ -1136,21 +1146,26 @@ built, decisions 11, 14, 15, 18 and 20 to 23 of `[DOC r4]` (19 cancelled, `[I-41
   (the 5 metadata setups within each variant, the 6 abstract setups) the paired per-item differences of that burden
   and §3.4's noise margin, max(2 × their standard error, 5% of the lower burden), over the 15 items (metadata) or the
   12 with pages; the metadata comparison as each setup's two variants on the same margin, with cost and latency.
-- Marking (decision 23 of `[DOC r4]`; decision 2 (a) of `[DOC r35]`): as Q4 answers (proposed: within its component,
-  for metadata within each variant, another setup strictly better on every S-04 measure and lower in mean edit burden
-  by more than the margin); the setups within every margin of each other listed as ties; only the owner drops a setup.
-- Thinking (`[DOC r36]`; Anthropic's steering page, read 2026-11-16): per setup and call kind, output tokens by effort;
-  with Q2 (a) the thinking tokens and thinking blocks of every attempt; the report says what the counts show, no more.
+- Marking (decision 23 of `[DOC r4]`; decision 2 (a) of `[DOC r35]`; Q4 (a) of `[DOC r37]`): a setup is marked when
+  another setup of its component (for metadata, within the same variant) is strictly better on every S-04 measure and
+  lower in mean edit burden by more than the margin; the setups within every margin of each other listed as ties; only
+  the owner drops a setup.
+- Thinking (`[DOC r36]`; Anthropic's steering page, read 2026-11-16; Q2 (a) of `[DOC r37]`): per setup and call kind,
+  output tokens by effort, and each attempt's `usage.output_tokens_details.thinking_tokens` when present and its
+  thinking and redacted-thinking blocks, counted, never their content, kept in its record and log line; the report
+  says what the counts show, no more.
 - Report (§3.4, §3.5; K-79, K-84, K-85, K-91, MF-10, MF-11, M7, PM-04): indicative, never a gate or a model choice
   (D-31; nothing adopted from it, R-21): S-04's sections, plus the spread, stability, margins, marks and ties, the
   cover comparison, thinking by effort, the reference-defect counts, the timeout proposals from all calls and the crops
   beside each item's scores (D-33's trigger); failed items named. For S-14 and S-15 it states, per component, the
   setups not marked and the ties among them, and per metadata setup whether the cover changed the edit burden beyond
-  the margin, at what cost and latency (Q8); the owner records the setups carried and the cover's use (§6's P1 exit);
+  the margin, at what cost and latency (Q8 (a) of `[DOC r37]`); the owner records the setups carried and the cover's
+  use (§6's P1 exit);
   the model is S-15's (D-31); I-22 gains the indicative abstract numbers.
-- Timeout (§4.6, D-34; Q14 (a) of `[DOC r33]`; K-164, K-165, K-182, NC-09, MF-21): `attempt_timeout_s` as Q3 answers,
-  set in round 1 before the paid run (60 to 600 s; the deadlines derived, never set); the report proposes it again
-  from all calls; S-15 recalibrates with the production cap.
+- Timeout (§4.6, D-34; Q14 (a) of `[DOC r33]`; K-164, K-165, K-182, NC-09, MF-21): `attempt_timeout_s` 280 s for
+  every call, the largest of S-04's proposals (Q3 (a) of `[DOC r37]`), set in round 1 before the paid run, the tests
+  that pin the committed value changed first; the call deadline (580 s) and the job deadline (610 s) derived, never
+  set; the report proposes it again from all calls; S-15 recalibrates with the production cap.
 - Accounting (§3.4; K-48, K-49, K-53, K-175): as S-04's runner: model-attributable outcomes count (a truncated or
   looping page reported); infrastructure outcomes reported and the item-run repeated once; any other 4xx aborts the
   run and nothing from it is scored.
@@ -1158,8 +1173,9 @@ built, decisions 11, 14, 15, 18 and 20 to 23 of `[DOC r4]` (19 cancelled, `[I-41
   credit left and the workspace's spend-limit headroom each at least twice the expected cost, the run ending before
   2026-12-06 UTC, the key's expiry more than 14 days away); D-05 for the photos of all 15 items (owner, 2026-11-16,
   `[DOC r36]`); the dry run prints the plan, its id, the expected cost, the ceiling and the cap and calls nothing;
-  calls only on `--confirm` with that id; no item-run starts whose worst case could pass the run cap (Q5); the prices
-  re-read that day (A.3); who runs it: Q7.
+  calls only on `--confirm` with that id; no item-run starts whose worst case could pass the $40 run cap (Q5 (a) of
+  `[DOC r37]`); the prices re-read that day (A.3); Claude Code runs the paid command after the owner's checklist (Q7
+  (a) of `[DOC r37]`), on code CI has passed (Q1 (a)).
 - Data (R-10, R-11): as S-04's: eval/runs/<run_id>/ committed with numbers, ids by prefix and length and SHA-256s
   only, the values only in its gitignored raw/; every printed line and written file searched for the key; tests
   synthetic only.
@@ -1174,7 +1190,7 @@ Open for proposal:
   run id `s37-full-<UTC time>` and the record's step S-37 (evals/run.py); the reference-defect table
   (evals/references.py); the spread, stability, margins, marks, ties and cover comparison in a new evals/stats.py
   (report.py holds 348 lines); render.py's new sections; the expected output per call from the smoke's measured tokens
-  in place of S-04's assumptions; with Q2 (a), provider/{types, classify}.py and evals/records.py.
+  in place of S-04's assumptions; Q2 (a)'s count in provider/{types, classify, adapter}.py and evals/records.py.
 Out of scope (home): ds@v2, the manifest, rescore and the V2 baseline (S-12; I-05); gates, configurations and the model
   decision (S-15, I-06); prompts and schemas (S-14); image parameters and crop rules (S-16, D-33); the `between_tools`
   arm (AC-9 decision (b)); jobs, the attempt log and budgets (S-21, S-22); the production cap and its timeout (S-15).
@@ -1190,11 +1206,11 @@ Acceptance criteria:
   without confirmation; the cap stop; a billing 400 aborting with nothing scored; an infrastructure outcome repeated
   once; run id, step and repeats in the records, no value outside raw/; the key search; S-04's smoke plan unchanged.
 - AC-4 [unit] (round 1) the report from synthetic records: each new section and S-04's; no value or request id printed.
-- AC-5 [unit] (round 1; Q2 (a)) the thinking count from synthetic bodies: `output_tokens_details.thinking_tokens` read
-  from the usage when present, none when absent; thinking and redacted-thinking blocks counted, never their content;
-  both kept in the attempt's record and log line.
-- AC-6 [unit] (round 1; Q3 (a) or (c)) the committed timeout loads with its derived deadlines; the tests that pin the
-  committed values changed first.
+- AC-5 [unit] (round 1; Q2 (a) of `[DOC r37]`) the thinking count from synthetic bodies:
+  `output_tokens_details.thinking_tokens` read from the usage when present, none when absent or unreadable; thinking
+  and redacted-thinking blocks counted, never their content; both kept in the attempt's record and log line.
+- AC-6 [unit] (round 1; Q3 (a) of `[DOC r37]`) the committed timeout, 280 s, loads with its derived deadlines (580 s
+  and 610 s); the tests that pin the committed values changed first.
 - AC-7 [eval, live] (round 2) the full run once, after the Console check: ds@v1, the metric names @v1, n, run id, date,
   seed and plan id; every call ok or typed; the report shown; the cost against the plan; prices re-read; no key in any
   output.
@@ -1211,25 +1227,26 @@ Stop conditions: a premise false (a photo or reference missing, the plan not 702
   alone); a new dependency, a CI change, a V2 import or real data in a test, fixture, log, doc or committed run file
   (R-10, R-25, R-26); a provider call outside round 2's run or before the Console check (R-19); a billing, quota or
   configuration 4xx in the run (§3.4: abort and report); the run cap reached (stop and report what ran); the key read,
-  printed or logged by Claude Code (R-11); a change to libtool/ beyond Q2's and Q3's answers, or a bug fix without its
-  failing test first (R-28); an edit to eval/item*/ (I-05); a run that cannot end before 2026-12-06 UTC (it waits,
+  printed or logged by Claude Code (R-11); a change to libtool/ beyond Q2 (a)'s provider files and Q3 (a)'s settings
+  value, or a bug fix without its failing test first (R-28); an edit to eval/item*/ (I-05); a run that cannot end before 2026-12-06 UTC (it waits,
   I-39). R-12 and the doc sizes are never stop conditions.
 Touches (expected): round 1: backend/evals/{runner, run, references, report, render}.py, evals/stats.py (new),
   tests/unit/test_eval_{stats (new), report, references}.py, tests/integration/test_eval_runner.py, CLAUDE.md §7 (the
-  full run's command); for Q2 (a) libtool/provider/{types, classify, adapter}.py, evals/records.py and their tests; for
-  Q3 backend/settings.toml (`attempt_timeout_s` and its comment) and the tests that pin it
-  (tests/unit/test_provider_{settings, policy}.py; with (c) also libtool/settings.py and the adapter); round 2:
+  full run's command); for Q2 (a) libtool/provider/{types, classify, adapter}.py, evals/records.py and their tests
+  (tests/unit/test_provider_classify.py, tests/integration/test_provider_adapter.py); for Q3 (a) backend/settings.toml
+  (`attempt_timeout_s` and its comment) and the tests that pin it (tests/unit/test_provider_{settings, policy}.py,
+  the deadline scenario of tests/integration/test_provider_faults.py), with §4.6 and D-34's row; round 2:
   eval/runs/<run_id>/ (new, numbers only) and fixes with failing tests first; each round: the CLAUDE.md header,
   CLAUDE_V3.md (STATUS; current truth §3.4, §3.5, §4.2, §4.6, §4.14; I-22), the newest HISTORY file. Must not touch:
   the §4.2 V2 runtime, venv/, eval/item*/ (read only), data/, backend/.env, .github/, .claude/settings.json, the
   prompts, libtool/ beyond Q2 and Q3, pyproject.toml's dependencies, uv.lock.
-Pre-registration (A.3; fixed by Q1 to Q10 of `[DOC r36]` before any run):
+Pre-registration (A.3; fixed by Q1 to Q10 of `[DOC r37]` before any run):
 - Dataset: ds@v1 (eval/ at `v2-final`, read only; §3.1's and AC-9's defects flagged), each image's and reference's
   SHA-256 recorded per run; all 15 items.
 - Configurations and runs: 5 metadata setups × 2 variants and 6 abstract setups, adaptive thinking, `max_tokens`
   16,000, no arm; 3 runs: 666 item-runs, 702 calls.
-- Order and seed: item × setup × variant × repeat in one random interleaved order, seed 20261116 (Q6); one item-run at
-  a time, its calls as the service runs them.
+- Order and seed: item × setup × variant × repeat in one random interleaved order, seed 20261116 (Q6 (a) of
+  `[DOC r37]`); one item-run at a time, its calls as the service runs them.
 - Metrics and normalization: field_strict@v1, field_lenient@v1, abstract_acc@v1, longest_deletion_run@v1,
   word_recall@v1, the ds@v1 edit burden; L1 without shadda, with the alef fold; L2 on pages; tashkeel never counted.
 - Pooling: per setup and variant over the runs: lenient and strict over the scored fields (the composed title, the
@@ -1239,12 +1256,12 @@ Pre-registration (A.3; fixed by Q1 to Q10 of `[DOC r36]` before any run):
 - Outcomes: §3.4's accounting (above). Noise margin: max(2 × the standard error of the paired per-item differences of
   the ds@v1 edit burden, 5% of the lower burden), per pair of setups of a component (for metadata within a variant)
   and per metadata setup's two variants, each item's burden the mean of its runs. Tie-break: none (no selection,
-  D-31); the marking per Q4. Gate thresholds: none (indicative).
-- Stop and abort: §3.4's other-4xx abort; the run cap (Q5); a run that cannot end before 2026-12-06 UTC waits.
+  D-31); the marking per Q4 (a). Gate thresholds: none (indicative).
+- Stop and abort: §3.4's other-4xx abort; the $40 run cap (Q5 (a)); a run that cannot end before 2026-12-06 UTC waits.
 - Budget, from the smoke's measured calls (7,529 input tokens on the title page alone, 12,282 with the cover, about 200
   output; a page 6,207 input, its output scaled by its reference's length, 0.74 tokens a character in Arabic and 0.31
   in English): expected about $22.02 (Sonnet $8.65, Opus $13.37), $23.79 at the smoke's highest outputs (300; 1,250 a
-  page); ceiling $178.45 with every call at its cap, $356.91 with every allowed second attempt; the cap (Q5) binds
+  page); ceiling $178.45 with every call at its cap, $356.91 with every allowed second attempt; the $40 cap binds
   first; the Console check needs about $48 of credit and of the workspace's headroom (twice $23.79):
 
   | Window (UTC) | Credit (owner, 2026-11-16) | Spend-limit headroom (§4.6) | S-37 |
@@ -1257,13 +1274,28 @@ Pre-registration (A.3; fixed by Q1 to Q10 of `[DOC r36]` before any run):
   5.5 $4 / $20 per million input / output tokens, no long-context tier, as settings.toml's table of 2026-11-07);
   re-read on the run's day.
 - Reported, not gated: everything under Report.
-Rounds (R-12; Q1): two, each a session: 1, the full plan, the reference defects, the statistics, the report's sections
+Rounds (R-12; Q1 (a) of `[DOC r37]`): two, each a session: 1, the full plan, the reference defects, the statistics, the report's sections
   and Q2's and Q3's answers on the fake API, about 1,200 lines with the docs (code 520, tests 420, docs 220), over
   R-12's about 600; 2, the Console check, the dry run, the paid run (about an hour, unverified), the report and In
   review, about 300 (eval/runs/ excluded); calibrated on S-04's actuals (1,300 and 1,876 against about 1,500 and
   1,450); CI green on round 1 before the paid run; each round's count reported, never a stop. Dates: the answers and
   round 1 by about 2026-11-17, round 2 by about 2026-11-20, leaving about two weeks before 2026-12-06 for a repeat if a
   run aborts.
+STATUS · written 2026-11-16 on v3-step-37-full-indicative-run · round 1 of 2, In progress
+Merged: —
+Result: round 1 built the full plan, the reference defects, evals/stats.py, the report's S-37 sections, the thinking
+  count and the 280 s timeout, on the fake API; the full plan's dry run on ds@v1 prints plan 66c24979dc3e, 702 calls, $23.77 expected
+Evidence: - [unit] AC-1 test_eval_stats.py 12; AC-2 test_eval_references.py's defects test; AC-4 test_eval_report.py 3 new;
+  AC-5 test_provider_classify.py 7 new; AC-6 test_provider_{policy, settings}.py's committed values · [integration, stub]
+  AC-3 test_eval_runner.py 5 new (a full run of 144 calls on three items); AC-5 test_provider_adapter.py 1 new and the
+  log fields; every new or changed test failing first (4 modules at collection, 13 tests) · [static] AC-8: ruff, format,
+  mypy (98 files), pytest 1,183 passed, `uv lock --check`, doc lint PASS, modules ≤ 400 lines · R-12 r1 1,578
+Not verified: AC-7 and AC-9 (round 2); CI on round 1 (the owner reports it); whether the API returns the thinking count for these models (round 2)
+Deviations from spec: r1: a metadata call the model failed costs every scored field typed by hand (B2 of `[DOC r37]`);
+  S-04's expected outputs replaced by the smoke's measured highest; the faults test's deadline scenario adapted, passing before and after
+Scope proof: `git status --short` and the untracked files → the Touches and the three docs; untouched: eval/, libtool/ but
+  provider/{types, classify, adapter}.py, the V2 runtime, data/, .github/, backend/.env, pyproject.toml, uv.lock
+Current-truth updates: §3.5, §4.2, §4.5, §4.6, §4.14; D-34's numbers; §7 I-55     Rules/decisions: none     Follow-ups: opened I-55
 
 ## Appendix A — Templates
 

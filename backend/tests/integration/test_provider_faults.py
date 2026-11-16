@@ -157,16 +157,16 @@ def test_a_refusal_keeps_its_category() -> None:
 
 
 def test_a_read_timeout_past_the_deadline_gets_no_second_attempt() -> None:
-    # The first attempt takes 900 s of the 920 s call deadline, so no whole 450 s attempt fits after it (D-34).
+    # The first attempt takes 560 s of the 580 s call deadline, so no whole 280 s attempt fits after it (D-34).
     clock = Clock()
 
     async def slow_timeout(request: httpx2.Request) -> httpx2.Response:
-        clock.now += 900.0
+        clock.now += 560.0
         raise httpx2.ReadTimeout("synthetic")
 
     result, fake, sleeps = run_call([slow_timeout, ok()], clock=clock)
     assert (len(fake.requests), result.outcome, result.code, sleeps) == (1, Outcome.TIMEOUT, Code.PROVIDER_TIMEOUT, [])
-    assert result.attempts[0].duration_s == 900.0
+    assert result.attempts[0].duration_s == 560.0
 
 
 async def _cancel_a_hung_call(settings: Settings) -> int:

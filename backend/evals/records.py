@@ -1,7 +1,8 @@
 """
-evals/records.py — what S-04's committed run record keeps (CLAUDE_V3 §3.5; the S-04 spec's Data item): each execution
-and each photo as numbers, codes, flag names, prompt and schema names with their SHA-256, and request and workspace
-ids by prefix and length, never an extracted or reference value (R-10); the values go to raw/ alone (evals/run.py).
+evals/records.py — what the committed run record keeps (CLAUDE_V3 §3.5; the S-04 and S-37 specs' Data item): each
+execution (with its run, for S-37's repeats) and each photo as numbers, codes, flag names, prompt and schema names with
+their SHA-256, request and workspace ids by prefix and length, and each attempt's thinking counts (Q2 (a) of [DOC r37]),
+never an extracted or reference value or a thinking text (R-10); the values go to raw/ alone (evals/run.py).
 """
 
 import dataclasses
@@ -23,6 +24,7 @@ def execution_facts(execution: Execution) -> dict[str, object]:
         "item": run.item,
         "setup": run.setup.name,
         "variant": run.variant,
+        "repeat": run.repeat,
         "repeated": execution.repeated,
         "verdict": execution.verdict,
         "seconds": round(execution.seconds, 3),
@@ -135,7 +137,8 @@ def _attempt_facts(attempt: Attempt) -> dict[str, object]:
         "request_id": masked(attempt.request_id),
         "workspace_id": masked(attempt.workspace_id),
         "returned_model": attempt.returned_model,
-        "usage": dataclasses.asdict(attempt.usage) if attempt.usage is not None else None,
+        "usage": dataclasses.asdict(attempt.usage) if attempt.usage is not None else None,  # thinking_tokens with it
+        "thinking_blocks": attempt.thinking_blocks,
         "cost_micro_usd": attempt.cost_micro_usd,
     }
 
