@@ -1,6 +1,6 @@
 # CLAUDE.md — Library Tool · Rules for every session (V3 line)
 
-Doc set revision: r35 · 2026-11-16 · Plan of record: CLAUDE_V3.md · Records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md
+Doc set revision: r36 · 2026-11-16 · Plan of record: CLAUDE_V3.md · Records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md
 
 Claude Code loads this file automatically in every session and again after /compact. It holds the rules.
 The plan (field contract, measurement, architecture, decisions, steps, issues) lives in CLAUDE_V3.md.
@@ -109,9 +109,8 @@ Then stop. Do not commit.
 Each step that creates a command adds it here; until then the entry names the step that creates it.
 
 - Doc lint: `python3 tools/check_docs.py` (any python3 ≥ 3.9; created in S-02)
-- Backend setup, once (S-07; moved 2026-11-06), the eval-photo check (S-09), the live check (S-10) and the live smoke (S-11): in CLAUDE_V3 §4.2 (moved verbatim)
-- Backend checks, in `backend/` (S-07): `.venv/bin/python -m ruff check`, `.venv/bin/python -m ruff format --check`,
-  `.venv/bin/python -m mypy`, `.venv/bin/python -X warn_default_encoding -m pytest`
+- Backend setup, once (S-07; moved 2026-11-06), the backend checks (S-07; moved 2026-11-16), the eval-photo check (S-09),
+  the live check (S-10) and the live smoke (S-11): in CLAUDE_V3 §4.2 (moved verbatim)
 - Eval run (S-04; the Mac only, never CI), in `backend/`: `.venv/bin/python -X warn_default_encoding -m evals.run --seed <n>`
   prints the plan and its cost and calls nothing; the paid smoke adds `--confirm <plan id>`, after the §3.4 Console check
   (rescore: S-12)
