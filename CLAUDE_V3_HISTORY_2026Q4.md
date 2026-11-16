@@ -1694,3 +1694,112 @@ built in S-11 round 1:
   the 160 KB limit inside the step (it warns); CLAUDE.md 20,149 bytes and 122 lines, over its 20,000-byte
   limit inside the step (it warns; decision 4 (a) moves "Backend checks" at the next kickoff); CLAUDE_V3_HISTORY.md
   4,716 lines, frozen; this file 1,696 lines.
+
+## [DOC r35] 2026-11-16 — S-04 build, round 3 of 3: owner decisions 1–4, the Console check; the paid smoke; S-04 In review for AC-9
+
+- Kickoff (CLAUDE.md §5 items 0, 9 and 12): branch v3-step-04-feasibility-spike at 6ce92f5 (round 2's commit, pushed),
+  equal to its origin branch and to Draft PR #29's head, clean but for the gitignored backend/.env; docs at r34, as this
+  session wrote them (6ce92f5's numstat equals round 2's: .gitignore 3, CLAUDE.md 6, CLAUDE_V3.md 62, this file 115 and
+  the seven new modules and tests); `git fetch`: `origin/v3` still f6892ad, so no merged step to record and nothing to
+  archive; S-04 stays In progress until this round's end. No new step begins, so item 12 only reports sizes:
+  CLAUDE_V3.md 155,032 bytes at r34 (over the temporary 145 KB budget, under the temporary 160 KB limit) and CLAUDE.md
+  20,149 bytes (over its 20,000-byte limit; decision 4 (a) of `[DOC r34]` moves "Backend checks" at the next kickoff),
+  both allowed inside the step (they warn).
+- Read for this round: CLAUDE.md, CLAUDE_V3.md (to its END line) and this file at r34, as this session wrote them,
+  committed unchanged as 6ce92f5; CLAUDE_V3_HISTORY.md unchanged since d5f94ad (frozen; read in full in the spec round);
+  re-read for this round: the S-04 spec and STATUS, §3.4, §4.6, §7's I-39 and owner queue, and the round's code.
+- Later evidence for round 2 (owner, 2026-11-16), appended to the STATUS: CI green on backend-linux and backend-windows
+  for round 2's commit 6ce92f5 on Draft PR #29.
+- Owner decisions on the round-2 report (owner, given in the round-3 prompt, 2026-11-16), in substance, each cited "of
+  `[DOC r35]`":
+  - Decision 1 (a): round 2's 1,876 counted lines accepted.
+  - Decision 2 (a): the strict marking rule kept (a setup is marked only when another of its component is strictly
+    better on every measure).
+  - Decision 3 (a): seed 20261116 for the paid smoke.
+  - Decision 4 (a): Claude Code runs the paid command after the owner's checklist.
+- The §3.4 Console check (owner, 2026-11-16): the organization's credit $99.85 left (promotional, applying to the API,
+  expiring 2026-12-06 UTC); spend this month $0.16 of a $90 limit that resets 2026-12-01; the key in workspace
+  library-tool-dev, created 2026-11-08, expires 2026-12-31, more than 14 days after this run and after S-37's window.
+  Recorded in I-39, with the note that the key must be renewed before 2026-12-31. Twice the expected cost, about $6.02,
+  sits well inside both the credit and the limit's headroom.
+- The prices re-read on 2026-11-16 at https://platform.claude.com/docs/en/about-claude/pricing (A.3): Claude Sonnet 5.5
+  $2 / $2.50 / $4 / $0.10 / $10 and Claude Opus 5.5 $4 / $5 / $8 / $0.20 / $20 per million tokens (input / 5-minute and
+  1-hour cache writes / cache hits / output), `inference_geo: "us"` at 1.1x: unchanged from settings.toml's table
+  (verified 2026-11-07), so the table and the plan id stand.
+- The dry run (no call; this shell held no `ANTHROPIC_` and no `PROVIDER_` name; backend/.env not loaded):
+  `.venv/bin/python -X warn_default_encoding -m evals.run --seed 20261116` printed plan 8007e461a780, as `[DOC r34]`
+  expected: 61 item-runs and 61 calls (40 metadata, 21 abstract pages), the 11 photos as before, $3.01 expected,
+  $15.24 ceiling ($30.48 with every allowed second attempt), the $10 run cap.
+- The paid smoke (R-19; decision 4 (a)), once, by Claude Code on the owner's Mac after the owner's checklist:
+  `.venv/bin/python -X warn_default_encoding -m evals.run --seed 20261116 --confirm 8007e461a780`, its shell without an
+  `ANTHROPIC_` name, the key loaded by the app's settings from backend/.env, which Claude Code did not read (R-11). Run
+  s04-smoke-20261116T064411Z, 06:44:11 to 06:49:14 UTC (about 5 minutes, 284 s in item-runs; `[DOC r34]` guessed 15
+  to 25 minutes), exit code 0: 61 executions, 61 calls, 61 attempts, each ok at its first attempt with `end_turn` and
+  the requested model returned; no retry, repeat, abort or stop; service tier standard, inference geo global, no cache
+  tokens; anthropic 2.3.0; spent 1,836,738 micro-USD ($1.8367) against $3.01 expected (the output below the plan's
+  assumption), the cap's worst-case check never binding.
+- Key and values (R-10, R-11): the run's key search passed on every printed line and written file (no exit 3); no
+  `sk-`-shaped text in any file; the committed run.json, scores.json and report.md checked against every string of 4
+  or more characters among raw/results.jsonl's values (66): the only matches are identifiers (setup and thinking-mode
+  names, the stop reason, the service tier and geo, call labels), SHA-256s and one English page header that is the
+  generic word the report uses as a heading; request and workspace ids only masked (prefix and length); raw/ and
+  eval/local/ ignored (`git check-ignore`).
+- Results (indicative: ds@v1 with its defects flagged, one run, n = 4 items; D-31: no gate, no model choice; the
+  report: eval/runs/s04-smoke-20261116T064411Z/report.md):
+  - Metadata (field_strict@v1, field_lenient@v1; 27 field-runs per setup and variant): all ten setup-variants alike:
+    strict 21/27 (78%), lenient 23/27 (85%), 0 critical, 33 edits; lenient per field title 4/4, author 3/4,
+    supervisors 3/3, year 3/4, college 3/4, department 3/4, language 4/4; no wrong-digit year, no invented value. Each
+    item's composed values were the same in every setup and variant (raw title parts and printed-date forms varied
+    without changing one). The misses, the same in all ten: item04's author (lenient, 1 edit) and its title and year
+    (strict only, 1 edit each); item15's college (16 edits), department (11) and year (3), lenient; item06's
+    supervisors reported only (Q8 (a)). Whether they are reading errors or ds@v1 reference conventions (§3.1, I-05)
+    is the owner's check by eye (AC-9); no reference changed (I-05).
+  - Abstract (abstract_acc@v1, longest_deletion_run@v1, word_recall@v1; 3 page-runs per setup: item04's Arabic page,
+    item06's and item11's English pages): all six setups and the arm alike: pooled 99.1%, lowest 98.1%, longest
+    deletion run 1 word, word recall 98.3%, 0 catastrophic, 31 edits per Arabic page, 0 keywords invented; per page
+    98.15% (item04: 31 edits over 1,672 reference characters, word recall 95.2%), 99.34% (item06: 10 over 1,511) and
+    99.64% (item11: 9 over 2,490).
+  - Outcomes, latency, speed and cost (p50 / p95 per call; output tokens per second; cost per item-run, one call or
+    one page): metadata on the title page alone, Sonnet 2.6–2.9 / 2.8–3.3 s, 64–67, $0.0169–0.0170; Opus 3.2–3.3 /
+    3.6–4.3 s, 54–55, $0.0341; with the cover, Sonnet 3.7–4.1 / 4.2–5.4 s, 46–49, $0.0264; Opus 4.4 / 4.5–5.3 s,
+    41–43, $0.0530–0.0531; pages, Sonnet 4.5–5.6 / 7.9–8.7 s, 136–149, $0.0207; Opus 7.0–7.3 / 9.3–9.4 s, 104–109,
+    $0.0413; the arm 6.5 / 8.4 s, 117, $0.0207. Tokens per call: 7,529 in on the title page alone, 12,282 with the
+    cover, 149 to 298 out; pages 6,206 to 6,207 in, 481 to 1,243 out; about the same at every effort, so effort
+    changed nothing measurable on these items.
+  - Marked: none (every comparison ties on accuracy; decision 2 (a)'s strict rule). The arm scored as the grid, with
+    Sonnet medium adaptive's output (2,474 against 2,477 tokens over three pages) and a p50 of 6.5 s against 5.3 s:
+    adaptive thinking added no time here, so by decision 11's rule the arm does not join S-37 (the owner's call at
+    AC-9).
+  - Timeout (§4.6: the intercept plus 16,000 tokens at the slowest measured seconds per token plus 30 s†, up to a whole
+    10 s): Opus metadata 250 s (16 attempts; 3.3 s; 0.01344 s per token), Opus page 130 s (9; 2.7 s; 0.00603), Sonnet
+    metadata 280 s (24; 3.3 s; 0.01528), Sonnet page 150 s (12; 2.2 s; 0.00701); extrapolated from outputs of at most
+    1,243 tokens, the metadata slopes from outputs of 149 to 298 tokens; 450 s† stays until S-37's spec round (Q14 (a)).
+  - Crops (D-33; the contact sheet eval/local/contact_sheet.html, written by `-m evals.image_check`, gitignored: 48
+    photos, all within its checks): item04's three photos cut at the top and bottom (kept 0.852, 0.932, 0.768),
+    item06's too (0.82, 0.826, 0.893), item11's title page and page at the top (0.973, 0.952) and its cover at the top,
+    right and bottom (0.82), item15's title page uncut and its cover at the top (0.968); every photo sent at 4,730 to
+    4,784 visual tokens. No pattern in one run: the most cut page (item04's, 0.768) scored lowest, and the uncut title
+    page (item15's) had the most misses; the owner judges by eye.
+- AC-9, the owner's: the report, the crops on the contact sheet and the misses by eye in raw/results.jsonl
+  (gitignored); then the approval of S-37 with the setups to drop, or not; then the PR's review.
+- Results of the checks: ruff "All checks passed!"; format "98 files already formatted"; mypy "Success: no issues
+  found in 96 source files"; pytest 1,155 passed; `uv lock --check` resolved 32 packages, no change; doc lint PASS
+  (warnings: CLAUDE.md 20,149 bytes and CLAUDE_V3.md over the temporary budget, both allowed inside the step).
+- R-12 (reported, never a stop): round 3 160 lines, the docs alone (no code; eval/runs/'s three files excluded),
+  against the plan's about 400.
+- Corrected in place (CLAUDE.md §5 item 7, not Done): the S-04 STATUS, round 3 of 3, In review, with round 2's Later
+  evidence.
+- Current-truth updates (item 10): §3.4 (the token use and cost per call measured), §4.6 (the smoke's timeout
+  proposals); I-39 (the key's expiry); §7's owner queue.
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §3.4; §4.6; §6 (S-04); §7 owner queue and I-39; §9 S-04 (STATUS).
+  This file: this entry. State changes: S-04 In progress → In review (round 3 of 3, 2026-11-16; AC-9 the owner's);
+  I-39 updated (the key's expiry, 2026-12-31, and its renewal before then).
+- Checked and left unchanged: D-31 (the grids as run); the S-37 outline (it takes S-04's report, the setups not
+  dropped and the timeout proposal); I-22 (its next action names S-04 and S-37; S-37's numbers update it);
+  settings.toml (450 s† stays until S-37's spec round, Q14 (a)); CLAUDE.md §7 (the command as run); libtool/ and
+  backend/evals/ (no change in round 3).
+- Dismissed: none.
+- Size at the end: CLAUDE_V3.md 156,023 bytes and 1,337 lines, over the temporary 145 KB budget and under
+  the 160 KB limit inside the step (it warns); CLAUDE.md 20,149 bytes and 122 lines, over its 20,000-byte
+  limit inside the step (it warns; decision 4 (a) of `[DOC r34]` moves "Backend checks" at the next kickoff);
+  CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this file 1,805 lines.

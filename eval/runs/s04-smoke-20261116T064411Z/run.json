@@ -1,0 +1,4776 @@
+{
+ "run_id": "s04-smoke-20261116T064411Z",
+ "step": "S-04",
+ "dataset": "ds@v1",
+ "started_utc": "2026-11-16T06:44:11.115496+00:00",
+ "finished_utc": "2026-11-16T06:49:14.020433+00:00",
+ "seed": 20261116,
+ "plan_id": "8007e461a780",
+ "items": [
+  "item04",
+  "item06",
+  "item11",
+  "item15"
+ ],
+ "max_tokens": 16000,
+ "cap_micro_usd": 10000000,
+ "expected_micro_usd": 3013736,
+ "ceiling_micro_usd": 15242236,
+ "spent_micro_usd": 1836738,
+ "stopped": null,
+ "prices": {
+  "verified": "2026-11-07",
+  "source": "https://platform.claude.com/docs/en/about-claude/pricing"
+ },
+ "sdk": {
+  "anthropic": "2.3.0"
+ },
+ "prompts": {
+  "metadata": "930425155f8b0b336d8cb54aec7316e4d135126904e6e49ddf80fde76c3d82b2",
+  "abstract_page": "cd96ebcf54d8ce66b08b23e2f36e19abe314068b77848e58648a63c6cb841cf9"
+ },
+ "references": {
+  "item04": "770fb38294e41fbc20bd08d7fbc4871c3bc0bfb902777d0b413e215f99792c56",
+  "item06": "61d31ae0606a640f00ec42b49bb580d7c5fe3f77549d6f357653aa06754aff3b",
+  "item11": "cb2b40a0fe84ac5c14d66f3ac5cc476f5443400eedac06d101cc49d43642b1ea",
+  "item15": "04178f4769e0171c4d3dec3f04ca79d411ff6f90eeab0b6f64852a36ba7f73f7"
+ },
+ "photos": [
+  {
+   "item": "item04",
+   "role": "title_page",
+   "index": 0,
+   "source_format": "HEIF",
+   "source_px": [
+    4536,
+    8064
+   ],
+   "source_sha256": "37513c16e9648a0bc6200ac6dd3eb6d07aff5a400ff1ffab3502933228ca2a7b",
+   "crop_box": [
+    0,
+    766,
+    4536,
+    7634
+   ],
+   "sides_cut": [
+    "top",
+    "bottom"
+   ],
+   "kept_share": 0.852,
+   "sent_px": [
+    1568,
+    2374
+   ],
+   "visual_tokens": 4760,
+   "sent_sha256": "95acf2e2897b139b5aa38ebe0f225d4efc144ec7265e93c653807391e71091ea"
+  },
+  {
+   "item": "item04",
+   "role": "cover",
+   "index": 1,
+   "source_format": "HEIF",
+   "source_px": [
+    4536,
+    8064
+   ],
+   "source_sha256": "bdcef915c85b11a009aa649429d6dfe5e526859f1224f75420ccb060ae109a02",
+   "crop_box": [
+    0,
+    430,
+    4536,
+    7949
+   ],
+   "sides_cut": [
+    "top",
+    "bottom"
+   ],
+   "kept_share": 0.932,
+   "sent_px": [
+    1486,
+    2464
+   ],
+   "visual_tokens": 4752,
+   "sent_sha256": "b934421cd0ef233409a62c8dd99dadf2ef293eb1884946b25ad981eba6847109"
+  },
+  {
+   "item": "item04",
+   "role": "abstract_page",
+   "index": 2,
+   "source_format": "HEIF",
+   "source_px": [
+    4536,
+    8064
+   ],
+   "source_sha256": "d858eceef3455aaf620b986eec77de335f9ca6fa6fc888b77bf16500a74cc8e1",
+   "crop_box": [
+    0,
+    1165,
+    4536,
+    7361
+   ],
+   "sides_cut": [
+    "top",
+    "bottom"
+   ],
+   "kept_share": 0.768,
+   "sent_px": [
+    1652,
+    2257
+   ],
+   "visual_tokens": 4779,
+   "sent_sha256": "34f3ffd712f88a018af891698f83f7aae41d244afab8905166d63a10d7baf927"
+  },
+  {
+   "item": "item06",
+   "role": "title_page",
+   "index": 0,
+   "source_format": "HEIF",
+   "source_px": [
+    4536,
+    8064
+   ],
+   "source_sha256": "083cb02e4ce522fce88c992c3bc69da843b233e9778c4ae14ca69e6aebb64e02",
+   "crop_box": [
+    0,
+    955,
+    4536,
+    7571
+   ],
+   "sides_cut": [
+    "top",
+    "bottom"
+   ],
+   "kept_share": 0.82,
+   "sent_px": [
+    1593,
+    2324
+   ],
+   "visual_tokens": 4731,
+   "sent_sha256": "786353752e2f817ca4249f13ffa3e3c8b85a031f3807487d27364c7ff33c2a39"
+  },
+  {
+   "item": "item06",
+   "role": "cover",
+   "index": 1,
+   "source_format": "HEIF",
+   "source_px": [
+    4536,
+    8064
+   ],
+   "source_sha256": "bcdd83ba077ab9f491df78573d8085433bef9fd8a52ed128f1981c096488c32a",
+   "crop_box": [
+    0,
+    892,
+    4536,
+    7550
+   ],
+   "sides_cut": [
+    "top",
+    "bottom"
+   ],
+   "kept_share": 0.826,
+   "sent_px": [
+    1583,
+    2324
+   ],
+   "visual_tokens": 4731,
+   "sent_sha256": "5f5bf1098b36bbc884c5bb154502ca7d03007db8be9c98ac92cd687dc64c5741"
+  },
+  {
+   "item": "item06",
+   "role": "abstract_page",
+   "index": 2,
+   "source_format": "HEIF",
+   "source_px": [
+    4536,
+    8064
+   ],
+   "source_sha256": "1e1f6be721961a5329df9eb166a57aebc50c73f7ca0e26fea374b9410d8fc479",
+   "crop_box": [
+    0,
+    682,
+    4536,
+    7886
+   ],
+   "sides_cut": [
+    "top",
+    "bottom"
+   ],
+   "kept_share": 0.893,
+   "sent_px": [
+    1516,
+    2408
+   ],
+   "visual_tokens": 4730,
+   "sent_sha256": "dd5bc0fb74fc30307a84465f0b902bd4b655c69325ec19e3d538e0036288e2bf"
+  },
+  {
+   "item": "item11",
+   "role": "title_page",
+   "index": 0,
+   "source_format": "HEIF",
+   "source_px": [
+    3213,
+    5712
+   ],
+   "source_sha256": "6769550f6687c2cf9ea0a46724d30bc6f11aed0d082e385feb39e14fd14e7e24",
+   "crop_box": [
+    0,
+    155,
+    3213,
+    5712
+   ],
+   "sides_cut": [
+    "top"
+   ],
+   "kept_share": 0.973,
+   "sent_px": [
+    1457,
+    2520
+   ],
+   "visual_tokens": 4770,
+   "sent_sha256": "1a39d2b000875ee79ce7a31dfd87fa32b890a0d4f68fb411df79e7812435c713"
+  },
+  {
+   "item": "item11",
+   "role": "cover",
+   "index": 1,
+   "source_format": "HEIF",
+   "source_px": [
+    3213,
+    5712
+   ],
+   "source_sha256": "b53a2fe3df07a39deee2e524e32da11626ebd7181b1536bd6b5237cec1e920da",
+   "crop_box": [
+    0,
+    646,
+    3191,
+    5363
+   ],
+   "sides_cut": [
+    "top",
+    "right",
+    "bottom"
+   ],
+   "kept_share": 0.82,
+   "sent_px": [
+    1572,
+    2324
+   ],
+   "visual_tokens": 4731,
+   "sent_sha256": "b83d1fcd0037a914ef9cd2765d03f38b8b909c125dad023e3e05683cf27eebbb"
+  },
+  {
+   "item": "item11",
+   "role": "abstract_page",
+   "index": 2,
+   "source_format": "HEIF",
+   "source_px": [
+    3213,
+    5712
+   ],
+   "source_sha256": "fc8dcd6656c260796968f91866ece50770e35cd9062ade8284eee5ae586612c0",
+   "crop_box": [
+    0,
+    274,
+    3213,
+    5712
+   ],
+   "sides_cut": [
+    "top"
+   ],
+   "kept_share": 0.952,
+   "sent_px": [
+    1484,
+    2512
+   ],
+   "visual_tokens": 4770,
+   "sent_sha256": "92957a57b70e3f20baf7ba9d4b01817d9f7784f4426772a777b24586ddfff0fa"
+  },
+  {
+   "item": "item15",
+   "role": "title_page",
+   "index": 0,
+   "source_format": "HEIF",
+   "source_px": [
+    3213,
+    5712
+   ],
+   "source_sha256": "da76f19e444aae6c27e82cbd39672a68aa486338e39cafb9d2b072d53939af92",
+   "crop_box": null,
+   "sides_cut": [],
+   "kept_share": 1.0,
+   "sent_px": [
+    1449,
+    2576
+   ],
+   "visual_tokens": 4784,
+   "sent_sha256": "5cea4bbd3179df05b613ba082ebe55223c2f0bf95222d62865c2bfbaaf139c90"
+  },
+  {
+   "item": "item15",
+   "role": "cover",
+   "index": 1,
+   "source_format": "HEIF",
+   "source_px": [
+    3213,
+    5712
+   ],
+   "source_sha256": "0c049828fac21307a0c04e5f2f2785545cd4294f4d3216cbcd9ffe184ceb84db",
+   "crop_box": [
+    0,
+    185,
+    3213,
+    5712
+   ],
+   "sides_cut": [
+    "top"
+   ],
+   "kept_share": 0.968,
+   "sent_px": [
+    1465,
+    2520
+   ],
+   "visual_tokens": 4770,
+   "sent_sha256": "0d9c3a43b7aa6603979a79eaba431938d8cf07d74e2ebc7b587eb1912a654633"
+  }
+ ],
+ "plan": [
+  [
+   "item11",
+   "metadata sonnet low",
+   "title page and cover"
+  ],
+  [
+   "item04",
+   "metadata sonnet high",
+   "title page and cover"
+  ],
+  [
+   "item04",
+   "abstract sonnet low",
+   "abstract pages"
+  ],
+  [
+   "item04",
+   "metadata sonnet low",
+   "title page alone"
+  ],
+  [
+   "item06",
+   "metadata opus medium",
+   "title page alone"
+  ],
+  [
+   "item15",
+   "metadata sonnet high",
+   "title page and cover"
+  ],
+  [
+   "item06",
+   "metadata sonnet low",
+   "title page and cover"
+  ],
+  [
+   "item04",
+   "metadata opus medium",
+   "title page alone"
+  ],
+  [
+   "item04",
+   "metadata opus medium",
+   "title page and cover"
+  ],
+  [
+   "item11",
+   "metadata sonnet medium",
+   "title page alone"
+  ],
+  [
+   "item06",
+   "abstract sonnet high",
+   "abstract pages"
+  ],
+  [
+   "item06",
+   "metadata opus low",
+   "title page alone"
+  ],
+  [
+   "item15",
+   "metadata opus low",
+   "title page and cover"
+  ],
+  [
+   "item11",
+   "metadata opus medium",
+   "title page alone"
+  ],
+  [
+   "item04",
+   "abstract sonnet medium",
+   "abstract pages"
+  ],
+  [
+   "item11",
+   "metadata sonnet high",
+   "title page alone"
+  ],
+  [
+   "item06",
+   "abstract sonnet medium",
+   "abstract pages"
+  ],
+  [
+   "item15",
+   "metadata sonnet medium",
+   "title page and cover"
+  ],
+  [
+   "item06",
+   "metadata sonnet medium",
+   "title page and cover"
+  ],
+  [
+   "item11",
+   "abstract sonnet high",
+   "abstract pages"
+  ],
+  [
+   "item06",
+   "abstract opus low",
+   "abstract pages"
+  ],
+  [
+   "item04",
+   "metadata opus low",
+   "title page alone"
+  ],
+  [
+   "item04",
+   "metadata sonnet high",
+   "title page alone"
+  ],
+  [
+   "item04",
+   "metadata opus low",
+   "title page and cover"
+  ],
+  [
+   "item11",
+   "metadata sonnet high",
+   "title page and cover"
+  ],
+  [
+   "item04",
+   "metadata sonnet medium",
+   "title page alone"
+  ],
+  [
+   "item15",
+   "metadata sonnet low",
+   "title page alone"
+  ],
+  [
+   "item06",
+   "abstract opus medium",
+   "abstract pages"
+  ],
+  [
+   "item11",
+   "abstract opus medium",
+   "abstract pages"
+  ],
+  [
+   "item15",
+   "metadata opus medium",
+   "title page and cover"
+  ],
+  [
+   "item06",
+   "metadata sonnet low",
+   "title page alone"
+  ],
+  [
+   "item04",
+   "abstract opus medium",
+   "abstract pages"
+  ],
+  [
+   "item04",
+   "metadata sonnet medium",
+   "title page and cover"
+  ],
+  [
+   "item04",
+   "abstract sonnet medium between_tools",
+   "abstract pages"
+  ],
+  [
+   "item06",
+   "metadata sonnet high",
+   "title page alone"
+  ],
+  [
+   "item11",
+   "metadata sonnet low",
+   "title page alone"
+  ],
+  [
+   "item06",
+   "abstract sonnet low",
+   "abstract pages"
+  ],
+  [
+   "item11",
+   "abstract sonnet medium",
+   "abstract pages"
+  ],
+  [
+   "item11",
+   "metadata opus medium",
+   "title page and cover"
+  ],
+  [
+   "item04",
+   "abstract opus high",
+   "abstract pages"
+  ],
+  [
+   "item11",
+   "abstract opus low",
+   "abstract pages"
+  ],
+  [
+   "item06",
+   "metadata opus low",
+   "title page and cover"
+  ],
+  [
+   "item15",
+   "metadata sonnet low",
+   "title page and cover"
+  ],
+  [
+   "item15",
+   "metadata opus low",
+   "title page alone"
+  ],
+  [
+   "item11",
+   "abstract opus high",
+   "abstract pages"
+  ],
+  [
+   "item06",
+   "abstract sonnet medium between_tools",
+   "abstract pages"
+  ],
+  [
+   "item11",
+   "abstract sonnet medium between_tools",
+   "abstract pages"
+  ],
+  [
+   "item11",
+   "abstract sonnet low",
+   "abstract pages"
+  ],
+  [
+   "item04",
+   "abstract sonnet high",
+   "abstract pages"
+  ],
+  [
+   "item15",
+   "metadata sonnet high",
+   "title page alone"
+  ],
+  [
+   "item04",
+   "metadata sonnet low",
+   "title page and cover"
+  ],
+  [
+   "item11",
+   "metadata sonnet medium",
+   "title page and cover"
+  ],
+  [
+   "item06",
+   "metadata sonnet medium",
+   "title page alone"
+  ],
+  [
+   "item11",
+   "metadata opus low",
+   "title page alone"
+  ],
+  [
+   "item06",
+   "abstract opus high",
+   "abstract pages"
+  ],
+  [
+   "item06",
+   "metadata sonnet high",
+   "title page and cover"
+  ],
+  [
+   "item15",
+   "metadata sonnet medium",
+   "title page alone"
+  ],
+  [
+   "item06",
+   "metadata opus medium",
+   "title page and cover"
+  ],
+  [
+   "item11",
+   "metadata opus low",
+   "title page and cover"
+  ],
+  [
+   "item15",
+   "metadata opus medium",
+   "title page alone"
+  ],
+  [
+   "item04",
+   "abstract opus low",
+   "abstract pages"
+  ]
+ ],
+ "executions": [
+  {
+   "item": "item11",
+   "setup": "metadata sonnet low",
+   "variant": "title page and cover",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 5.747,
+   "metadata": {
+    "outcome": "ok",
+    "code": null,
+    "flags": [],
+    "call": {
+     "label": "metadata",
+     "model": "claude-sonnet-5-5",
+     "returned_model": "claude-sonnet-5-5",
+     "effort": "low",
+     "thinking": "adaptive",
+     "max_tokens": 16000,
+     "prompt": "metadata.v0",
+     "prompt_sha256": "930425155f8b0b336d8cb54aec7316e4d135126904e6e49ddf80fde76c3d82b2",
+     "schema": "MetadataV1",
+     "schema_sha256": "4f41161b84da420dc827f74efb7ecf35fcc5a37da62385edddd22296312119db",
+     "images": [
+      {
+       "role": "title_page",
+       "index": null,
+       "width": 1457,
+       "height": 2520,
+       "visual_tokens": 4770,
+       "source_sha256": "6769550f6687c2cf9ea0a46724d30bc6f11aed0d082e385feb39e14fd14e7e24"
+      },
+      {
+       "role": "cover",
+       "index": null,
+       "width": 1572,
+       "height": 2324,
+       "visual_tokens": 4731,
+       "source_sha256": "b53a2fe3df07a39deee2e524e32da11626ebd7181b1536bd6b5237cec1e920da"
+      }
+     ],
+     "attempts": [
+      {
+       "number": 1,
+       "outcome": "ok",
+       "code": null,
+       "kind": null,
+       "http_status": 200,
+       "error_type": null,
+       "error_code": null,
+       "retry_after_s": null,
+       "refusal_category": null,
+       "stop_reason": "end_turn",
+       "duration_s": 5.703,
+       "request_id": "req_… (28 characters)",
+       "workspace_id": "wrkspc_… (31 characters)",
+       "returned_model": "claude-sonnet-5-5",
+       "usage": {
+        "input_tokens": 12276,
+        "output_tokens": 156,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "service_tier": "standard",
+        "inference_geo": "global"
+       },
+       "cost_micro_usd": 26112
+      }
+     ],
+     "cost_micro_usd": 26112
+    }
+   }
+  },
+  {
+   "item": "item04",
+   "setup": "metadata sonnet high",
+   "variant": "title page and cover",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 4.332,
+   "metadata": {
+    "outcome": "ok",
+    "code": null,
+    "flags": [],
+    "call": {
+     "label": "metadata",
+     "model": "claude-sonnet-5-5",
+     "returned_model": "claude-sonnet-5-5",
+     "effort": "high",
+     "thinking": "adaptive",
+     "max_tokens": 16000,
+     "prompt": "metadata.v0",
+     "prompt_sha256": "930425155f8b0b336d8cb54aec7316e4d135126904e6e49ddf80fde76c3d82b2",
+     "schema": "MetadataV1",
+     "schema_sha256": "4f41161b84da420dc827f74efb7ecf35fcc5a37da62385edddd22296312119db",
+     "images": [
+      {
+       "role": "title_page",
+       "index": null,
+       "width": 1568,
+       "height": 2374,
+       "visual_tokens": 4760,
+       "source_sha256": "37513c16e9648a0bc6200ac6dd3eb6d07aff5a400ff1ffab3502933228ca2a7b"
+      },
+      {
+       "role": "cover",
+       "index": null,
+       "width": 1486,
+       "height": 2464,
+       "visual_tokens": 4752,
+       "source_sha256": "bdcef915c85b11a009aa649429d6dfe5e526859f1224f75420ccb060ae109a02"
+      }
+     ],
+     "attempts": [
+      {
+       "number": 1,
+       "outcome": "ok",
+       "code": null,
+       "kind": null,
+       "http_status": 200,
+       "error_type": null,
+       "error_code": null,
+       "retry_after_s": null,
+       "refusal_category": null,
+       "stop_reason": "end_turn",
+       "duration_s": 4.327,
+       "request_id": "req_… (28 characters)",
+       "workspace_id": "wrkspc_… (31 characters)",
+       "returned_model": "claude-sonnet-5-5",
+       "usage": {
+        "input_tokens": 12287,
+        "output_tokens": 231,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "service_tier": "standard",
+        "inference_geo": "global"
+       },
+       "cost_micro_usd": 26884
+      }
+     ],
+     "cost_micro_usd": 26884
+    }
+   }
+  },
+  {
+   "item": "item04",
+   "setup": "abstract sonnet low",
+   "variant": "abstract pages",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 9.147,
+   "abstract": {
+    "outcome": "ok",
+    "pages": [
+     {
+      "index": 0,
+      "outcome": "ok",
+      "code": null,
+      "flags": [],
+      "call": {
+       "label": "abstract page 0",
+       "model": "claude-sonnet-5-5",
+       "returned_model": "claude-sonnet-5-5",
+       "effort": "low",
+       "thinking": "adaptive",
+       "max_tokens": 16000,
+       "prompt": "abstract_page.v0",
+       "prompt_sha256": "cd96ebcf54d8ce66b08b23e2f36e19abe314068b77848e58648a63c6cb841cf9",
+       "schema": "AbstractPageV1",
+       "schema_sha256": "5451451f0a0f4ef2ce8d7bbd2cba92aac8f8681166f9d76f10aba0e5728368e6",
+       "images": [
+        {
+         "role": "abstract_page",
+         "index": 0,
+         "width": 1652,
+         "height": 2257,
+         "visual_tokens": 4779,
+         "source_sha256": "d858eceef3455aaf620b986eec77de335f9ca6fa6fc888b77bf16500a74cc8e1"
+        }
+       ],
+       "attempts": [
+        {
+         "number": 1,
+         "outcome": "ok",
+         "code": null,
+         "kind": null,
+         "http_status": 200,
+         "error_type": null,
+         "error_code": null,
+         "retry_after_s": null,
+         "refusal_category": null,
+         "stop_reason": "end_turn",
+         "duration_s": 9.137,
+         "request_id": "req_… (28 characters)",
+         "workspace_id": "wrkspc_… (31 characters)",
+         "returned_model": "claude-sonnet-5-5",
+         "usage": {
+          "input_tokens": 6226,
+          "output_tokens": 1243,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "service_tier": "standard",
+          "inference_geo": "global"
+         },
+         "cost_micro_usd": 24882
+        }
+       ],
+       "cost_micro_usd": 24882
+      }
+     }
+    ]
+   }
+  },
+  {
+   "item": "item04",
+   "setup": "metadata sonnet low",
+   "variant": "title page alone",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 3.307,
+   "metadata": {
+    "outcome": "ok",
+    "code": null,
+    "flags": [],
+    "call": {
+     "label": "metadata",
+     "model": "claude-sonnet-5-5",
+     "returned_model": "claude-sonnet-5-5",
+     "effort": "low",
+     "thinking": "adaptive",
+     "max_tokens": 16000,
+     "prompt": "metadata.v0",
+     "prompt_sha256": "930425155f8b0b336d8cb54aec7316e4d135126904e6e49ddf80fde76c3d82b2",
+     "schema": "MetadataV1",
+     "schema_sha256": "4f41161b84da420dc827f74efb7ecf35fcc5a37da62385edddd22296312119db",
+     "images": [
+      {
+       "role": "title_page",
+       "index": null,
+       "width": 1568,
+       "height": 2374,
+       "visual_tokens": 4760,
+       "source_sha256": "37513c16e9648a0bc6200ac6dd3eb6d07aff5a400ff1ffab3502933228ca2a7b"
+      }
+     ],
+     "attempts": [
+      {
+       "number": 1,
+       "outcome": "ok",
+       "code": null,
+       "kind": null,
+       "http_status": 200,
+       "error_type": null,
+       "error_code": null,
+       "retry_after_s": null,
+       "refusal_category": null,
+       "stop_reason": "end_turn",
+       "duration_s": 3.302,
+       "request_id": "req_… (28 characters)",
+       "workspace_id": "wrkspc_… (31 characters)",
+       "returned_model": "claude-sonnet-5-5",
+       "usage": {
+        "input_tokens": 7528,
+        "output_tokens": 235,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "service_tier": "standard",
+        "inference_geo": "global"
+       },
+       "cost_micro_usd": 17406
+      }
+     ],
+     "cost_micro_usd": 17406
+    }
+   }
+  },
+  {
+   "item": "item06",
+   "setup": "metadata opus medium",
+   "variant": "title page alone",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 3.156,
+   "metadata": {
+    "outcome": "ok",
+    "code": null,
+    "flags": [],
+    "call": {
+     "label": "metadata",
+     "model": "claude-opus-5-5",
+     "returned_model": "claude-opus-5-5",
+     "effort": "medium",
+     "thinking": "adaptive",
+     "max_tokens": 16000,
+     "prompt": "metadata.v0",
+     "prompt_sha256": "930425155f8b0b336d8cb54aec7316e4d135126904e6e49ddf80fde76c3d82b2",
+     "schema": "MetadataV1",
+     "schema_sha256": "4f41161b84da420dc827f74efb7ecf35fcc5a37da62385edddd22296312119db",
+     "images": [
+      {
+       "role": "title_page",
+       "index": null,
+       "width": 1593,
+       "height": 2324,
+       "visual_tokens": 4731,
+       "source_sha256": "083cb02e4ce522fce88c992c3bc69da843b233e9778c4ae14ca69e6aebb64e02"
+      }
+     ],
+     "attempts": [
+      {
+       "number": 1,
+       "outcome": "ok",
+       "code": null,
+       "kind": null,
+       "http_status": 200,
+       "error_type": null,
+       "error_code": null,
+       "retry_after_s": null,
+       "refusal_category": null,
+       "stop_reason": "end_turn",
+       "duration_s": 3.15,
+       "request_id": "req_… (28 characters)",
+       "workspace_id": "wrkspc_… (31 characters)",
+       "returned_model": "claude-opus-5-5",
+       "usage": {
+        "input_tokens": 7499,
+        "output_tokens": 191,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "service_tier": "standard",
+        "inference_geo": "global"
+       },
+       "cost_micro_usd": 33816
+      }
+     ],
+     "cost_micro_usd": 33816
+    }
+   }
+  },
+  {
+   "item": "item15",
+   "setup": "metadata sonnet high",
+   "variant": "title page and cover",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 3.631,
+   "metadata": {
+    "outcome": "ok",
+    "code": null,
+    "flags": [],
+    "call": {
+     "label": "metadata",
+     "model": "claude-sonnet-5-5",
+     "returned_model": "claude-sonnet-5-5",
+     "effort": "high",
+     "thinking": "adaptive",
+     "max_tokens": 16000,
+     "prompt": "metadata.v0",
+     "prompt_sha256": "930425155f8b0b336d8cb54aec7316e4d135126904e6e49ddf80fde76c3d82b2",
+     "schema": "MetadataV1",
+     "schema_sha256": "4f41161b84da420dc827f74efb7ecf35fcc5a37da62385edddd22296312119db",
+     "images": [
+      {
+       "role": "title_page",
+       "index": null,
+       "width": 1449,
+       "height": 2576,
+       "visual_tokens": 4784,
+       "source_sha256": "da76f19e444aae6c27e82cbd39672a68aa486338e39cafb9d2b072d53939af92"
+      },
+      {
+       "role": "cover",
+       "index": null,
+       "width": 1465,
+       "height": 2520,
+       "visual_tokens": 4770,
+       "source_sha256": "0c049828fac21307a0c04e5f2f2785545cd4294f4d3216cbcd9ffe184ceb84db"
+      }
+     ],
+     "attempts": [
+      {
+       "number": 1,
+       "outcome": "ok",
+       "code": null,
+       "kind": null,
+       "http_status": 200,
+       "error_type": null,
+       "error_code": null,
+       "retry_after_s": null,
+       "refusal_category": null,
+       "stop_reason": "end_turn",
+       "duration_s": 3.62,
+       "request_id": "req_… (28 characters)",
+       "workspace_id": "wrkspc_… (31 characters)",
+       "returned_model": "claude-sonnet-5-5",
+       "usage": {
+        "input_tokens": 12329,
+        "output_tokens": 149,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "service_tier": "standard",
+        "inference_geo": "global"
+       },
+       "cost_micro_usd": 26148
+      }
+     ],
+     "cost_micro_usd": 26148
+    }
+   }
+  },
+  {
+   "item": "item06",
+   "setup": "metadata sonnet low",
+   "variant": "title page and cover",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 3.972,
+   "metadata": {
+    "outcome": "ok",
+    "code": null,
+    "flags": [],
+    "call": {
+     "label": "metadata",
+     "model": "claude-sonnet-5-5",
+     "returned_model": "claude-sonnet-5-5",
+     "effort": "low",
+     "thinking": "adaptive",
+     "max_tokens": 16000,
+     "prompt": "metadata.v0",
+     "prompt_sha256": "930425155f8b0b336d8cb54aec7316e4d135126904e6e49ddf80fde76c3d82b2",
+     "schema": "MetadataV1",
+     "schema_sha256": "4f41161b84da420dc827f74efb7ecf35fcc5a37da62385edddd22296312119db",
+     "images": [
+      {
+       "role": "title_page",
+       "index": null,
+       "width": 1593,
+       "height": 2324,
+       "visual_tokens": 4731,
+       "source_sha256": "083cb02e4ce522fce88c992c3bc69da843b233e9778c4ae14ca69e6aebb64e02"
+      },
+      {
+       "role": "cover",
+       "index": null,
+       "width": 1583,
+       "height": 2324,
+       "visual_tokens": 4731,
+       "source_sha256": "bcdd83ba077ab9f491df78573d8085433bef9fd8a52ed128f1981c096488c32a"
+      }
+     ],
+     "attempts": [
+      {
+       "number": 1,
+       "outcome": "ok",
+       "code": null,
+       "kind": null,
+       "http_status": 200,
+       "error_type": null,
+       "error_code": null,
+       "retry_after_s": null,
+       "refusal_category": null,
+       "stop_reason": "end_turn",
+       "duration_s": 3.9,
+       "request_id": "req_… (28 characters)",
+       "workspace_id": "wrkspc_… (31 characters)",
+       "returned_model": "claude-sonnet-5-5",
+       "usage": {
+        "input_tokens": 12237,
+        "output_tokens": 191,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "service_tier": "standard",
+        "inference_geo": "global"
+       },
+       "cost_micro_usd": 26384
+      }
+     ],
+     "cost_micro_usd": 26384
+    }
+   }
+  },
+  {
+   "item": "item04",
+   "setup": "metadata opus medium",
+   "variant": "title page alone",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 4.52,
+   "metadata": {
+    "outcome": "ok",
+    "code": null,
+    "flags": [],
+    "call": {
+     "label": "metadata",
+     "model": "claude-opus-5-5",
+     "returned_model": "claude-opus-5-5",
+     "effort": "medium",
+     "thinking": "adaptive",
+     "max_tokens": 16000,
+     "prompt": "metadata.v0",
+     "prompt_sha256": "930425155f8b0b336d8cb54aec7316e4d135126904e6e49ddf80fde76c3d82b2",
+     "schema": "MetadataV1",
+     "schema_sha256": "4f41161b84da420dc827f74efb7ecf35fcc5a37da62385edddd22296312119db",
+     "images": [
+      {
+       "role": "title_page",
+       "index": null,
+       "width": 1568,
+       "height": 2374,
+       "visual_tokens": 4760,
+       "source_sha256": "37513c16e9648a0bc6200ac6dd3eb6d07aff5a400ff1ffab3502933228ca2a7b"
+      }
+     ],
+     "attempts": [
+      {
+       "number": 1,
+       "outcome": "ok",
+       "code": null,
+       "kind": null,
+       "http_status": 200,
+       "error_type": null,
+       "error_code": null,
+       "retry_after_s": null,
+       "refusal_category": null,
+       "stop_reason": "end_turn",
+       "duration_s": 4.515,
+       "request_id": "req_… (28 characters)",
+       "workspace_id": "wrkspc_… (31 characters)",
+       "returned_model": "claude-opus-5-5",
+       "usage": {
+        "input_tokens": 7528,
+        "output_tokens": 298,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "service_tier": "standard",
+        "inference_geo": "global"
+       },
+       "cost_micro_usd": 36072
+      }
+     ],
+     "cost_micro_usd": 36072
+    }
+   }
+  },
+  {
+   "item": "item04",
+   "setup": "metadata opus medium",
+   "variant": "title page and cover",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 4.54,
+   "metadata": {
+    "outcome": "ok",
+    "code": null,
+    "flags": [],
+    "call": {
+     "label": "metadata",
+     "model": "claude-opus-5-5",
+     "returned_model": "claude-opus-5-5",
+     "effort": "medium",
+     "thinking": "adaptive",
+     "max_tokens": 16000,
+     "prompt": "metadata.v0",
+     "prompt_sha256": "930425155f8b0b336d8cb54aec7316e4d135126904e6e49ddf80fde76c3d82b2",
+     "schema": "MetadataV1",
+     "schema_sha256": "4f41161b84da420dc827f74efb7ecf35fcc5a37da62385edddd22296312119db",
+     "images": [
+      {
+       "role": "title_page",
+       "index": null,
+       "width": 1568,
+       "height": 2374,
+       "visual_tokens": 4760,
+       "source_sha256": "37513c16e9648a0bc6200ac6dd3eb6d07aff5a400ff1ffab3502933228ca2a7b"
+      },
+      {
+       "role": "cover",
+       "index": null,
+       "width": 1486,
+       "height": 2464,
+       "visual_tokens": 4752,
+       "source_sha256": "bdcef915c85b11a009aa649429d6dfe5e526859f1224f75420ccb060ae109a02"
+      }
+     ],
+     "attempts": [
+      {
+       "number": 1,
+       "outcome": "ok",
+       "code": null,
+       "kind": null,
+       "http_status": 200,
+       "error_type": null,
+       "error_code": null,
+       "retry_after_s": null,
+       "refusal_category": null,
+       "stop_reason": "end_turn",
+       "duration_s": 4.53,
+       "request_id": "req_… (28 characters)",
+       "workspace_id": "wrkspc_… (31 characters)",
+       "returned_model": "claude-opus-5-5",
+       "usage": {
+        "input_tokens": 12287,
+        "output_tokens": 276,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "service_tier": "standard",
+        "inference_geo": "global"
+       },
+       "cost_micro_usd": 54668
+      }
+     ],
+     "cost_micro_usd": 54668
+    }
+   }
+  },
+  {
+   "item": "item11",
+   "setup": "metadata sonnet medium",
+   "variant": "title page alone",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 2.767,
+   "metadata": {
+    "outcome": "ok",
+    "code": null,
+    "flags": [],
+    "call": {
+     "label": "metadata",
+     "model": "claude-sonnet-5-5",
+     "returned_model": "claude-sonnet-5-5",
+     "effort": "medium",
+     "thinking": "adaptive",
+     "max_tokens": 16000,
+     "prompt": "metadata.v0",
+     "prompt_sha256": "930425155f8b0b336d8cb54aec7316e4d135126904e6e49ddf80fde76c3d82b2",
+     "schema": "MetadataV1",
+     "schema_sha256": "4f41161b84da420dc827f74efb7ecf35fcc5a37da62385edddd22296312119db",
+     "images": [
+      {
+       "role": "title_page",
+       "index": null,
+       "width": 1457,
+       "height": 2520,
+       "visual_tokens": 4770,
+       "source_sha256": "6769550f6687c2cf9ea0a46724d30bc6f11aed0d082e385feb39e14fd14e7e24"
+      }
+     ],
+     "attempts": [
+      {
+       "number": 1,
+       "outcome": "ok",
+       "code": null,
+       "kind": null,
+       "http_status": 200,
+       "error_type": null,
+       "error_code": null,
+       "retry_after_s": null,
+       "refusal_category": null,
+       "stop_reason": "end_turn",
+       "duration_s": 2.76,
+       "request_id": "req_… (28 characters)",
+       "workspace_id": "wrkspc_… (31 characters)",
+       "returned_model": "claude-sonnet-5-5",
+       "usage": {
+        "input_tokens": 7538,
+        "output_tokens": 156,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "service_tier": "standard",
+        "inference_geo": "global"
+       },
+       "cost_micro_usd": 16636
+      }
+     ],
+     "cost_micro_usd": 16636
+    }
+   }
+  },
+  {
+   "item": "item06",
+   "setup": "abstract sonnet high",
+   "variant": "abstract pages",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 5.565,
+   "abstract": {
+    "outcome": "ok",
+    "pages": [
+     {
+      "index": 0,
+      "outcome": "ok",
+      "code": null,
+      "flags": [],
+      "call": {
+       "label": "abstract page 0",
+       "model": "claude-sonnet-5-5",
+       "returned_model": "claude-sonnet-5-5",
+       "effort": "high",
+       "thinking": "adaptive",
+       "max_tokens": 16000,
+       "prompt": "abstract_page.v0",
+       "prompt_sha256": "cd96ebcf54d8ce66b08b23e2f36e19abe314068b77848e58648a63c6cb841cf9",
+       "schema": "AbstractPageV1",
+       "schema_sha256": "5451451f0a0f4ef2ce8d7bbd2cba92aac8f8681166f9d76f10aba0e5728368e6",
+       "images": [
+        {
+         "role": "abstract_page",
+         "index": 0,
+         "width": 1516,
+         "height": 2408,
+         "visual_tokens": 4730,
+         "source_sha256": "1e1f6be721961a5329df9eb166a57aebc50c73f7ca0e26fea374b9410d8fc479"
+        }
+       ],
+       "attempts": [
+        {
+         "number": 1,
+         "outcome": "ok",
+         "code": null,
+         "kind": null,
+         "http_status": 200,
+         "error_type": null,
+         "error_code": null,
+         "retry_after_s": null,
+         "refusal_category": null,
+         "stop_reason": "end_turn",
+         "duration_s": 5.554,
+         "request_id": "req_… (28 characters)",
+         "workspace_id": "wrkspc_… (31 characters)",
+         "returned_model": "claude-sonnet-5-5",
+         "usage": {
+          "input_tokens": 6177,
+          "output_tokens": 482,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "service_tier": "standard",
+          "inference_geo": "global"
+         },
+         "cost_micro_usd": 17174
+        }
+       ],
+       "cost_micro_usd": 17174
+      }
+     }
+    ]
+   }
+  },
+  {
+   "item": "item06",
+   "setup": "metadata opus low",
+   "variant": "title page alone",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 3.159,
+   "metadata": {
+    "outcome": "ok",
+    "code": null,
+    "flags": [],
+    "call": {
+     "label": "metadata",
+     "model": "claude-opus-5-5",
+     "returned_model": "claude-opus-5-5",
+     "effort": "low",
+     "thinking": "adaptive",
+     "max_tokens": 16000,
+     "prompt": "metadata.v0",
+     "prompt_sha256": "930425155f8b0b336d8cb54aec7316e4d135126904e6e49ddf80fde76c3d82b2",
+     "schema": "MetadataV1",
+     "schema_sha256": "4f41161b84da420dc827f74efb7ecf35fcc5a37da62385edddd22296312119db",
+     "images": [
+      {
+       "role": "title_page",
+       "index": null,
+       "width": 1593,
+       "height": 2324,
+       "visual_tokens": 4731,
+       "source_sha256": "083cb02e4ce522fce88c992c3bc69da843b233e9778c4ae14ca69e6aebb64e02"
+      }
+     ],
+     "attempts": [
+      {
+       "number": 1,
+       "outcome": "ok",
+       "code": null,
+       "kind": null,
+       "http_status": 200,
+       "error_type": null,
+       "error_code": null,
+       "retry_after_s": null,
+       "refusal_category": null,
+       "stop_reason": "end_turn",
+       "duration_s": 3.15,
+       "request_id": "req_… (28 characters)",
+       "workspace_id": "wrkspc_… (31 characters)",
+       "returned_model": "claude-opus-5-5",
+       "usage": {
+        "input_tokens": 7499,
+        "output_tokens": 191,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "service_tier": "standard",
+        "inference_geo": "global"
+       },
+       "cost_micro_usd": 33816
+      }
+     ],
+     "cost_micro_usd": 33816
+    }
+   }
+  },
+  {
+   "item": "item15",
+   "setup": "metadata opus low",
+   "variant": "title page and cover",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 4.528,
+   "metadata": {
+    "outcome": "ok",
+    "code": null,
+    "flags": [],
+    "call": {
+     "label": "metadata",
+     "model": "claude-opus-5-5",
+     "returned_model": "claude-opus-5-5",
+     "effort": "low",
+     "thinking": "adaptive",
+     "max_tokens": 16000,
+     "prompt": "metadata.v0",
+     "prompt_sha256": "930425155f8b0b336d8cb54aec7316e4d135126904e6e49ddf80fde76c3d82b2",
+     "schema": "MetadataV1",
+     "schema_sha256": "4f41161b84da420dc827f74efb7ecf35fcc5a37da62385edddd22296312119db",
+     "images": [
+      {
+       "role": "title_page",
+       "index": null,
+       "width": 1449,
+       "height": 2576,
+       "visual_tokens": 4784,
+       "source_sha256": "da76f19e444aae6c27e82cbd39672a68aa486338e39cafb9d2b072d53939af92"
+      },
+      {
+       "role": "cover",
+       "index": null,
+       "width": 1465,
+       "height": 2520,
+       "visual_tokens": 4770,
+       "source_sha256": "0c049828fac21307a0c04e5f2f2785545cd4294f4d3216cbcd9ffe184ceb84db"
+      }
+     ],
+     "attempts": [
+      {
+       "number": 1,
+       "outcome": "ok",
+       "code": null,
+       "kind": null,
+       "http_status": 200,
+       "error_type": null,
+       "error_code": null,
+       "retry_after_s": null,
+       "refusal_category": null,
+       "stop_reason": "end_turn",
+       "duration_s": 4.49,
+       "request_id": "req_… (28 characters)",
+       "workspace_id": "wrkspc_… (31 characters)",
+       "returned_model": "claude-opus-5-5",
+       "usage": {
+        "input_tokens": 12329,
+        "output_tokens": 149,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "service_tier": "standard",
+        "inference_geo": "global"
+       },
+       "cost_micro_usd": 52296
+      }
+     ],
+     "cost_micro_usd": 52296
+    }
+   }
+  },
+  {
+   "item": "item11",
+   "setup": "metadata opus medium",
+   "variant": "title page alone",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 3.365,
+   "metadata": {
+    "outcome": "ok",
+    "code": null,
+    "flags": [],
+    "call": {
+     "label": "metadata",
+     "model": "claude-opus-5-5",
+     "returned_model": "claude-opus-5-5",
+     "effort": "medium",
+     "thinking": "adaptive",
+     "max_tokens": 16000,
+     "prompt": "metadata.v0",
+     "prompt_sha256": "930425155f8b0b336d8cb54aec7316e4d135126904e6e49ddf80fde76c3d82b2",
+     "schema": "MetadataV1",
+     "schema_sha256": "4f41161b84da420dc827f74efb7ecf35fcc5a37da62385edddd22296312119db",
+     "images": [
+      {
+       "role": "title_page",
+       "index": null,
+       "width": 1457,
+       "height": 2520,
+       "visual_tokens": 4770,
+       "source_sha256": "6769550f6687c2cf9ea0a46724d30bc6f11aed0d082e385feb39e14fd14e7e24"
+      }
+     ],
+     "attempts": [
+      {
+       "number": 1,
+       "outcome": "ok",
+       "code": null,
+       "kind": null,
+       "http_status": 200,
+       "error_type": null,
+       "error_code": null,
+       "retry_after_s": null,
+       "refusal_category": null,
+       "stop_reason": "end_turn",
+       "duration_s": 3.354,
+       "request_id": "req_… (28 characters)",
+       "workspace_id": "wrkspc_… (31 characters)",
+       "returned_model": "claude-opus-5-5",
+       "usage": {
+        "input_tokens": 7538,
+        "output_tokens": 156,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "service_tier": "standard",
+        "inference_geo": "global"
+       },
+       "cost_micro_usd": 33272
+      }
+     ],
+     "cost_micro_usd": 33272
+    }
+   }
+  },
+  {
+   "item": "item04",
+   "setup": "abstract sonnet medium",
+   "variant": "abstract pages",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 8.33,
+   "abstract": {
+    "outcome": "ok",
+    "pages": [
+     {
+      "index": 0,
+      "outcome": "ok",
+      "code": null,
+      "flags": [],
+      "call": {
+       "label": "abstract page 0",
+       "model": "claude-sonnet-5-5",
+       "returned_model": "claude-sonnet-5-5",
+       "effort": "medium",
+       "thinking": "adaptive",
+       "max_tokens": 16000,
+       "prompt": "abstract_page.v0",
+       "prompt_sha256": "cd96ebcf54d8ce66b08b23e2f36e19abe314068b77848e58648a63c6cb841cf9",
+       "schema": "AbstractPageV1",
+       "schema_sha256": "5451451f0a0f4ef2ce8d7bbd2cba92aac8f8681166f9d76f10aba0e5728368e6",
+       "images": [
+        {
+         "role": "abstract_page",
+         "index": 0,
+         "width": 1652,
+         "height": 2257,
+         "visual_tokens": 4779,
+         "source_sha256": "d858eceef3455aaf620b986eec77de335f9ca6fa6fc888b77bf16500a74cc8e1"
+        }
+       ],
+       "attempts": [
+        {
+         "number": 1,
+         "outcome": "ok",
+         "code": null,
+         "kind": null,
+         "http_status": 200,
+         "error_type": null,
+         "error_code": null,
+         "retry_after_s": null,
+         "refusal_category": null,
+         "stop_reason": "end_turn",
+         "duration_s": 8.322,
+         "request_id": "req_… (28 characters)",
+         "workspace_id": "wrkspc_… (31 characters)",
+         "returned_model": "claude-sonnet-5-5",
+         "usage": {
+          "input_tokens": 6226,
+          "output_tokens": 1237,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "service_tier": "standard",
+          "inference_geo": "global"
+         },
+         "cost_micro_usd": 24822
+        }
+       ],
+       "cost_micro_usd": 24822
+      }
+     }
+    ]
+   }
+  },
+  {
+   "item": "item11",
+   "setup": "metadata sonnet high",
+   "variant": "title page alone",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 2.571,
+   "metadata": {
+    "outcome": "ok",
+    "code": null,
+    "flags": [],
+    "call": {
+     "label": "metadata",
+     "model": "claude-sonnet-5-5",
+     "returned_model": "claude-sonnet-5-5",
+     "effort": "high",
+     "thinking": "adaptive",
+     "max_tokens": 16000,
+     "prompt": "metadata.v0",
+     "prompt_sha256": "930425155f8b0b336d8cb54aec7316e4d135126904e6e49ddf80fde76c3d82b2",
+     "schema": "MetadataV1",
+     "schema_sha256": "4f41161b84da420dc827f74efb7ecf35fcc5a37da62385edddd22296312119db",
+     "images": [
+      {
+       "role": "title_page",
+       "index": null,
+       "width": 1457,
+       "height": 2520,
+       "visual_tokens": 4770,
+       "source_sha256": "6769550f6687c2cf9ea0a46724d30bc6f11aed0d082e385feb39e14fd14e7e24"
+      }
+     ],
+     "attempts": [
+      {
+       "number": 1,
+       "outcome": "ok",
+       "code": null,
+       "kind": null,
+       "http_status": 200,
+       "error_type": null,
+       "error_code": null,
+       "retry_after_s": null,
+       "refusal_category": null,
+       "stop_reason": "end_turn",
+       "duration_s": 2.564,
+       "request_id": "req_… (28 characters)",
+       "workspace_id": "wrkspc_… (31 characters)",
+       "returned_model": "claude-sonnet-5-5",
+       "usage": {
+        "input_tokens": 7538,
+        "output_tokens": 156,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "service_tier": "standard",
+        "inference_geo": "global"
+       },
+       "cost_micro_usd": 16636
+      }
+     ],
+     "cost_micro_usd": 16636
+    }
+   }
+  },
+  {
+   "item": "item06",
+   "setup": "abstract sonnet medium",
+   "variant": "abstract pages",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 5.313,
+   "abstract": {
+    "outcome": "ok",
+    "pages": [
+     {
+      "index": 0,
+      "outcome": "ok",
+      "code": null,
+      "flags": [],
+      "call": {
+       "label": "abstract page 0",
+       "model": "claude-sonnet-5-5",
+       "returned_model": "claude-sonnet-5-5",
+       "effort": "medium",
+       "thinking": "adaptive",
+       "max_tokens": 16000,
+       "prompt": "abstract_page.v0",
+       "prompt_sha256": "cd96ebcf54d8ce66b08b23e2f36e19abe314068b77848e58648a63c6cb841cf9",
+       "schema": "AbstractPageV1",
+       "schema_sha256": "5451451f0a0f4ef2ce8d7bbd2cba92aac8f8681166f9d76f10aba0e5728368e6",
+       "images": [
+        {
+         "role": "abstract_page",
+         "index": 0,
+         "width": 1516,
+         "height": 2408,
+         "visual_tokens": 4730,
+         "source_sha256": "1e1f6be721961a5329df9eb166a57aebc50c73f7ca0e26fea374b9410d8fc479"
+        }
+       ],
+       "attempts": [
+        {
+         "number": 1,
+         "outcome": "ok",
+         "code": null,
+         "kind": null,
+         "http_status": 200,
+         "error_type": null,
+         "error_code": null,
+         "retry_after_s": null,
+         "refusal_category": null,
+         "stop_reason": "end_turn",
+         "duration_s": 5.302,
+         "request_id": "req_… (28 characters)",
+         "workspace_id": "wrkspc_… (31 characters)",
+         "returned_model": "claude-sonnet-5-5",
+         "usage": {
+          "input_tokens": 6177,
+          "output_tokens": 482,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "service_tier": "standard",
+          "inference_geo": "global"
+         },
+         "cost_micro_usd": 17174
+        }
+       ],
+       "cost_micro_usd": 17174
+      }
+     }
+    ]
+   }
+  },
+  {
+   "item": "item15",
+   "setup": "metadata sonnet medium",
+   "variant": "title page and cover",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 4.381,
+   "metadata": {
+    "outcome": "ok",
+    "code": null,
+    "flags": [],
+    "call": {
+     "label": "metadata",
+     "model": "claude-sonnet-5-5",
+     "returned_model": "claude-sonnet-5-5",
+     "effort": "medium",
+     "thinking": "adaptive",
+     "max_tokens": 16000,
+     "prompt": "metadata.v0",
+     "prompt_sha256": "930425155f8b0b336d8cb54aec7316e4d135126904e6e49ddf80fde76c3d82b2",
+     "schema": "MetadataV1",
+     "schema_sha256": "4f41161b84da420dc827f74efb7ecf35fcc5a37da62385edddd22296312119db",
+     "images": [
+      {
+       "role": "title_page",
+       "index": null,
+       "width": 1449,
+       "height": 2576,
+       "visual_tokens": 4784,
+       "source_sha256": "da76f19e444aae6c27e82cbd39672a68aa486338e39cafb9d2b072d53939af92"
+      },
+      {
+       "role": "cover",
+       "index": null,
+       "width": 1465,
+       "height": 2520,
+       "visual_tokens": 4770,
+       "source_sha256": "0c049828fac21307a0c04e5f2f2785545cd4294f4d3216cbcd9ffe184ceb84db"
+      }
+     ],
+     "attempts": [
+      {
+       "number": 1,
+       "outcome": "ok",
+       "code": null,
+       "kind": null,
+       "http_status": 200,
+       "error_type": null,
+       "error_code": null,
+       "retry_after_s": null,
+       "refusal_category": null,
+       "stop_reason": "end_turn",
+       "duration_s": 4.376,
+       "request_id": "req_… (28 characters)",
+       "workspace_id": "wrkspc_… (31 characters)",
+       "returned_model": "claude-sonnet-5-5",
+       "usage": {
+        "input_tokens": 12329,
+        "output_tokens": 149,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "service_tier": "standard",
+        "inference_geo": "global"
+       },
+       "cost_micro_usd": 26148
+      }
+     ],
+     "cost_micro_usd": 26148
+    }
+   }
+  },
+  {
+   "item": "item06",
+   "setup": "metadata sonnet medium",
+   "variant": "title page and cover",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 4.028,
+   "metadata": {
+    "outcome": "ok",
+    "code": null,
+    "flags": [],
+    "call": {
+     "label": "metadata",
+     "model": "claude-sonnet-5-5",
+     "returned_model": "claude-sonnet-5-5",
+     "effort": "medium",
+     "thinking": "adaptive",
+     "max_tokens": 16000,
+     "prompt": "metadata.v0",
+     "prompt_sha256": "930425155f8b0b336d8cb54aec7316e4d135126904e6e49ddf80fde76c3d82b2",
+     "schema": "MetadataV1",
+     "schema_sha256": "4f41161b84da420dc827f74efb7ecf35fcc5a37da62385edddd22296312119db",
+     "images": [
+      {
+       "role": "title_page",
+       "index": null,
+       "width": 1593,
+       "height": 2324,
+       "visual_tokens": 4731,
+       "source_sha256": "083cb02e4ce522fce88c992c3bc69da843b233e9778c4ae14ca69e6aebb64e02"
+      },
+      {
+       "role": "cover",
+       "index": null,
+       "width": 1583,
+       "height": 2324,
+       "visual_tokens": 4731,
+       "source_sha256": "bcdd83ba077ab9f491df78573d8085433bef9fd8a52ed128f1981c096488c32a"
+      }
+     ],
+     "attempts": [
+      {
+       "number": 1,
+       "outcome": "ok",
+       "code": null,
+       "kind": null,
+       "http_status": 200,
+       "error_type": null,
+       "error_code": null,
+       "retry_after_s": null,
+       "refusal_category": null,
+       "stop_reason": "end_turn",
+       "duration_s": 4.02,
+       "request_id": "req_… (28 characters)",
+       "workspace_id": "wrkspc_… (31 characters)",
+       "returned_model": "claude-sonnet-5-5",
+       "usage": {
+        "input_tokens": 12237,
+        "output_tokens": 191,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "service_tier": "standard",
+        "inference_geo": "global"
+       },
+       "cost_micro_usd": 26384
+      }
+     ],
+     "cost_micro_usd": 26384
+    }
+   }
+  },
+  {
+   "item": "item11",
+   "setup": "abstract sonnet high",
+   "variant": "abstract pages",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 5.414,
+   "abstract": {
+    "outcome": "ok",
+    "pages": [
+     {
+      "index": 0,
+      "outcome": "ok",
+      "code": null,
+      "flags": [],
+      "call": {
+       "label": "abstract page 0",
+       "model": "claude-sonnet-5-5",
+       "returned_model": "claude-sonnet-5-5",
+       "effort": "high",
+       "thinking": "adaptive",
+       "max_tokens": 16000,
+       "prompt": "abstract_page.v0",
+       "prompt_sha256": "cd96ebcf54d8ce66b08b23e2f36e19abe314068b77848e58648a63c6cb841cf9",
+       "schema": "AbstractPageV1",
+       "schema_sha256": "5451451f0a0f4ef2ce8d7bbd2cba92aac8f8681166f9d76f10aba0e5728368e6",
+       "images": [
+        {
+         "role": "abstract_page",
+         "index": 0,
+         "width": 1484,
+         "height": 2512,
+         "visual_tokens": 4770,
+         "source_sha256": "fc8dcd6656c260796968f91866ece50770e35cd9062ade8284eee5ae586612c0"
+        }
+       ],
+       "attempts": [
+        {
+         "number": 1,
+         "outcome": "ok",
+         "code": null,
+         "kind": null,
+         "http_status": 200,
+         "error_type": null,
+         "error_code": null,
+         "retry_after_s": null,
+         "refusal_category": null,
+         "stop_reason": "end_turn",
+         "duration_s": 5.402,
+         "request_id": "req_… (28 characters)",
+         "workspace_id": "wrkspc_… (31 characters)",
+         "returned_model": "claude-sonnet-5-5",
+         "usage": {
+          "input_tokens": 6217,
+          "output_tokens": 758,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "service_tier": "standard",
+          "inference_geo": "global"
+         },
+         "cost_micro_usd": 20014
+        }
+       ],
+       "cost_micro_usd": 20014
+      }
+     }
+    ]
+   }
+  },
+  {
+   "item": "item06",
+   "setup": "abstract opus low",
+   "variant": "abstract pages",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 5.381,
+   "abstract": {
+    "outcome": "ok",
+    "pages": [
+     {
+      "index": 0,
+      "outcome": "ok",
+      "code": null,
+      "flags": [],
+      "call": {
+       "label": "abstract page 0",
+       "model": "claude-opus-5-5",
+       "returned_model": "claude-opus-5-5",
+       "effort": "low",
+       "thinking": "adaptive",
+       "max_tokens": 16000,
+       "prompt": "abstract_page.v0",
+       "prompt_sha256": "cd96ebcf54d8ce66b08b23e2f36e19abe314068b77848e58648a63c6cb841cf9",
+       "schema": "AbstractPageV1",
+       "schema_sha256": "5451451f0a0f4ef2ce8d7bbd2cba92aac8f8681166f9d76f10aba0e5728368e6",
+       "images": [
+        {
+         "role": "abstract_page",
+         "index": 0,
+         "width": 1516,
+         "height": 2408,
+         "visual_tokens": 4730,
+         "source_sha256": "1e1f6be721961a5329df9eb166a57aebc50c73f7ca0e26fea374b9410d8fc479"
+        }
+       ],
+       "attempts": [
+        {
+         "number": 1,
+         "outcome": "ok",
+         "code": null,
+         "kind": null,
+         "http_status": 200,
+         "error_type": null,
+         "error_code": null,
+         "retry_after_s": null,
+         "refusal_category": null,
+         "stop_reason": "end_turn",
+         "duration_s": 5.376,
+         "request_id": "req_… (28 characters)",
+         "workspace_id": "wrkspc_… (31 characters)",
+         "returned_model": "claude-opus-5-5",
+         "usage": {
+          "input_tokens": 6177,
+          "output_tokens": 482,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "service_tier": "standard",
+          "inference_geo": "global"
+         },
+         "cost_micro_usd": 34348
+        }
+       ],
+       "cost_micro_usd": 34348
+      }
+     }
+    ]
+   }
+  },
+  {
+   "item": "item04",
+   "setup": "metadata opus low",
+   "variant": "title page alone",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 3.725,
+   "metadata": {
+    "outcome": "ok",
+    "code": null,
+    "flags": [],
+    "call": {
+     "label": "metadata",
+     "model": "claude-opus-5-5",
+     "returned_model": "claude-opus-5-5",
+     "effort": "low",
+     "thinking": "adaptive",
+     "max_tokens": 16000,
+     "prompt": "metadata.v0",
+     "prompt_sha256": "930425155f8b0b336d8cb54aec7316e4d135126904e6e49ddf80fde76c3d82b2",
+     "schema": "MetadataV1",
+     "schema_sha256": "4f41161b84da420dc827f74efb7ecf35fcc5a37da62385edddd22296312119db",
+     "images": [
+      {
+       "role": "title_page",
+       "index": null,
+       "width": 1568,
+       "height": 2374,
+       "visual_tokens": 4760,
+       "source_sha256": "37513c16e9648a0bc6200ac6dd3eb6d07aff5a400ff1ffab3502933228ca2a7b"
+      }
+     ],
+     "attempts": [
+      {
+       "number": 1,
+       "outcome": "ok",
+       "code": null,
+       "kind": null,
+       "http_status": 200,
+       "error_type": null,
+       "error_code": null,
+       "retry_after_s": null,
+       "refusal_category": null,
+       "stop_reason": "end_turn",
+       "duration_s": 3.72,
+       "request_id": "req_… (28 characters)",
+       "workspace_id": "wrkspc_… (31 characters)",
+       "returned_model": "claude-opus-5-5",
+       "usage": {
+        "input_tokens": 7528,
+        "output_tokens": 297,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "service_tier": "standard",
+        "inference_geo": "global"
+       },
+       "cost_micro_usd": 36052
+      }
+     ],
+     "cost_micro_usd": 36052
+    }
+   }
+  },
+  {
+   "item": "item04",
+   "setup": "metadata sonnet high",
+   "variant": "title page alone",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 2.843,
+   "metadata": {
+    "outcome": "ok",
+    "code": null,
+    "flags": [],
+    "call": {
+     "label": "metadata",
+     "model": "claude-sonnet-5-5",
+     "returned_model": "claude-sonnet-5-5",
+     "effort": "high",
+     "thinking": "adaptive",
+     "max_tokens": 16000,
+     "prompt": "metadata.v0",
+     "prompt_sha256": "930425155f8b0b336d8cb54aec7316e4d135126904e6e49ddf80fde76c3d82b2",
+     "schema": "MetadataV1",
+     "schema_sha256": "4f41161b84da420dc827f74efb7ecf35fcc5a37da62385edddd22296312119db",
+     "images": [
+      {
+       "role": "title_page",
+       "index": null,
+       "width": 1568,
+       "height": 2374,
+       "visual_tokens": 4760,
+       "source_sha256": "37513c16e9648a0bc6200ac6dd3eb6d07aff5a400ff1ffab3502933228ca2a7b"
+      }
+     ],
+     "attempts": [
+      {
+       "number": 1,
+       "outcome": "ok",
+       "code": null,
+       "kind": null,
+       "http_status": 200,
+       "error_type": null,
+       "error_code": null,
+       "retry_after_s": null,
+       "refusal_category": null,
+       "stop_reason": "end_turn",
+       "duration_s": 2.839,
+       "request_id": "req_… (28 characters)",
+       "workspace_id": "wrkspc_… (31 characters)",
+       "returned_model": "claude-sonnet-5-5",
+       "usage": {
+        "input_tokens": 7528,
+        "output_tokens": 244,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "service_tier": "standard",
+        "inference_geo": "global"
+       },
+       "cost_micro_usd": 17496
+      }
+     ],
+     "cost_micro_usd": 17496
+    }
+   }
+  },
+  {
+   "item": "item04",
+   "setup": "metadata opus low",
+   "variant": "title page and cover",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 4.449,
+   "metadata": {
+    "outcome": "ok",
+    "code": null,
+    "flags": [],
+    "call": {
+     "label": "metadata",
+     "model": "claude-opus-5-5",
+     "returned_model": "claude-opus-5-5",
+     "effort": "low",
+     "thinking": "adaptive",
+     "max_tokens": 16000,
+     "prompt": "metadata.v0",
+     "prompt_sha256": "930425155f8b0b336d8cb54aec7316e4d135126904e6e49ddf80fde76c3d82b2",
+     "schema": "MetadataV1",
+     "schema_sha256": "4f41161b84da420dc827f74efb7ecf35fcc5a37da62385edddd22296312119db",
+     "images": [
+      {
+       "role": "title_page",
+       "index": null,
+       "width": 1568,
+       "height": 2374,
+       "visual_tokens": 4760,
+       "source_sha256": "37513c16e9648a0bc6200ac6dd3eb6d07aff5a400ff1ffab3502933228ca2a7b"
+      },
+      {
+       "role": "cover",
+       "index": null,
+       "width": 1486,
+       "height": 2464,
+       "visual_tokens": 4752,
+       "source_sha256": "bdcef915c85b11a009aa649429d6dfe5e526859f1224f75420ccb060ae109a02"
+      }
+     ],
+     "attempts": [
+      {
+       "number": 1,
+       "outcome": "ok",
+       "code": null,
+       "kind": null,
+       "http_status": 200,
+       "error_type": null,
+       "error_code": null,
+       "retry_after_s": null,
+       "refusal_category": null,
+       "stop_reason": "end_turn",
+       "duration_s": 4.438,
+       "request_id": "req_… (28 characters)",
+       "workspace_id": "wrkspc_… (31 characters)",
+       "returned_model": "claude-opus-5-5",
+       "usage": {
+        "input_tokens": 12287,
+        "output_tokens": 292,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "service_tier": "standard",
+        "inference_geo": "global"
+       },
+       "cost_micro_usd": 54988
+      }
+     ],
+     "cost_micro_usd": 54988
+    }
+   }
+  },
+  {
+   "item": "item11",
+   "setup": "metadata sonnet high",
+   "variant": "title page and cover",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 3.354,
+   "metadata": {
+    "outcome": "ok",
+    "code": null,
+    "flags": [],
+    "call": {
+     "label": "metadata",
+     "model": "claude-sonnet-5-5",
+     "returned_model": "claude-sonnet-5-5",
+     "effort": "high",
+     "thinking": "adaptive",
+     "max_tokens": 16000,
+     "prompt": "metadata.v0",
+     "prompt_sha256": "930425155f8b0b336d8cb54aec7316e4d135126904e6e49ddf80fde76c3d82b2",
+     "schema": "MetadataV1",
+     "schema_sha256": "4f41161b84da420dc827f74efb7ecf35fcc5a37da62385edddd22296312119db",
+     "images": [
+      {
+       "role": "title_page",
+       "index": null,
+       "width": 1457,
+       "height": 2520,
+       "visual_tokens": 4770,
+       "source_sha256": "6769550f6687c2cf9ea0a46724d30bc6f11aed0d082e385feb39e14fd14e7e24"
+      },
+      {
+       "role": "cover",
+       "index": null,
+       "width": 1572,
+       "height": 2324,
+       "visual_tokens": 4731,
+       "source_sha256": "b53a2fe3df07a39deee2e524e32da11626ebd7181b1536bd6b5237cec1e920da"
+      }
+     ],
+     "attempts": [
+      {
+       "number": 1,
+       "outcome": "ok",
+       "code": null,
+       "kind": null,
+       "http_status": 200,
+       "error_type": null,
+       "error_code": null,
+       "retry_after_s": null,
+       "refusal_category": null,
+       "stop_reason": "end_turn",
+       "duration_s": 3.33,
+       "request_id": "req_… (28 characters)",
+       "workspace_id": "wrkspc_… (31 characters)",
+       "returned_model": "claude-sonnet-5-5",
+       "usage": {
+        "input_tokens": 12276,
+        "output_tokens": 156,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "service_tier": "standard",
+        "inference_geo": "global"
+       },
+       "cost_micro_usd": 26112
+      }
+     ],
+     "cost_micro_usd": 26112
+    }
+   }
+  },
+  {
+   "item": "item04",
+   "setup": "metadata sonnet medium",
+   "variant": "title page alone",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 2.259,
+   "metadata": {
+    "outcome": "ok",
+    "code": null,
+    "flags": [],
+    "call": {
+     "label": "metadata",
+     "model": "claude-sonnet-5-5",
+     "returned_model": "claude-sonnet-5-5",
+     "effort": "medium",
+     "thinking": "adaptive",
+     "max_tokens": 16000,
+     "prompt": "metadata.v0",
+     "prompt_sha256": "930425155f8b0b336d8cb54aec7316e4d135126904e6e49ddf80fde76c3d82b2",
+     "schema": "MetadataV1",
+     "schema_sha256": "4f41161b84da420dc827f74efb7ecf35fcc5a37da62385edddd22296312119db",
+     "images": [
+      {
+       "role": "title_page",
+       "index": null,
+       "width": 1568,
+       "height": 2374,
+       "visual_tokens": 4760,
+       "source_sha256": "37513c16e9648a0bc6200ac6dd3eb6d07aff5a400ff1ffab3502933228ca2a7b"
+      }
+     ],
+     "attempts": [
+      {
+       "number": 1,
+       "outcome": "ok",
+       "code": null,
+       "kind": null,
+       "http_status": 200,
+       "error_type": null,
+       "error_code": null,
+       "retry_after_s": null,
+       "refusal_category": null,
+       "stop_reason": "end_turn",
+       "duration_s": 2.258,
+       "request_id": "req_… (28 characters)",
+       "workspace_id": "wrkspc_… (31 characters)",
+       "returned_model": "claude-sonnet-5-5",
+       "usage": {
+        "input_tokens": 7528,
+        "output_tokens": 275,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "service_tier": "standard",
+        "inference_geo": "global"
+       },
+       "cost_micro_usd": 17806
+      }
+     ],
+     "cost_micro_usd": 17806
+    }
+   }
+  },
+  {
+   "item": "item15",
+   "setup": "metadata sonnet low",
+   "variant": "title page alone",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 2.748,
+   "metadata": {
+    "outcome": "ok",
+    "code": null,
+    "flags": [],
+    "call": {
+     "label": "metadata",
+     "model": "claude-sonnet-5-5",
+     "returned_model": "claude-sonnet-5-5",
+     "effort": "low",
+     "thinking": "adaptive",
+     "max_tokens": 16000,
+     "prompt": "metadata.v0",
+     "prompt_sha256": "930425155f8b0b336d8cb54aec7316e4d135126904e6e49ddf80fde76c3d82b2",
+     "schema": "MetadataV1",
+     "schema_sha256": "4f41161b84da420dc827f74efb7ecf35fcc5a37da62385edddd22296312119db",
+     "images": [
+      {
+       "role": "title_page",
+       "index": null,
+       "width": 1449,
+       "height": 2576,
+       "visual_tokens": 4784,
+       "source_sha256": "da76f19e444aae6c27e82cbd39672a68aa486338e39cafb9d2b072d53939af92"
+      }
+     ],
+     "attempts": [
+      {
+       "number": 1,
+       "outcome": "ok",
+       "code": null,
+       "kind": null,
+       "http_status": 200,
+       "error_type": null,
+       "error_code": null,
+       "retry_after_s": null,
+       "refusal_category": null,
+       "stop_reason": "end_turn",
+       "duration_s": 2.747,
+       "request_id": "req_… (28 characters)",
+       "workspace_id": "wrkspc_… (31 characters)",
+       "returned_model": "claude-sonnet-5-5",
+       "usage": {
+        "input_tokens": 7552,
+        "output_tokens": 149,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "service_tier": "standard",
+        "inference_geo": "global"
+       },
+       "cost_micro_usd": 16594
+      }
+     ],
+     "cost_micro_usd": 16594
+    }
+   }
+  },
+  {
+   "item": "item06",
+   "setup": "abstract opus medium",
+   "variant": "abstract pages",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 5.219,
+   "abstract": {
+    "outcome": "ok",
+    "pages": [
+     {
+      "index": 0,
+      "outcome": "ok",
+      "code": null,
+      "flags": [],
+      "call": {
+       "label": "abstract page 0",
+       "model": "claude-opus-5-5",
+       "returned_model": "claude-opus-5-5",
+       "effort": "medium",
+       "thinking": "adaptive",
+       "max_tokens": 16000,
+       "prompt": "abstract_page.v0",
+       "prompt_sha256": "cd96ebcf54d8ce66b08b23e2f36e19abe314068b77848e58648a63c6cb841cf9",
+       "schema": "AbstractPageV1",
+       "schema_sha256": "5451451f0a0f4ef2ce8d7bbd2cba92aac8f8681166f9d76f10aba0e5728368e6",
+       "images": [
+        {
+         "role": "abstract_page",
+         "index": 0,
+         "width": 1516,
+         "height": 2408,
+         "visual_tokens": 4730,
+         "source_sha256": "1e1f6be721961a5329df9eb166a57aebc50c73f7ca0e26fea374b9410d8fc479"
+        }
+       ],
+       "attempts": [
+        {
+         "number": 1,
+         "outcome": "ok",
+         "code": null,
+         "kind": null,
+         "http_status": 200,
+         "error_type": null,
+         "error_code": null,
+         "retry_after_s": null,
+         "refusal_category": null,
+         "stop_reason": "end_turn",
+         "duration_s": 5.213,
+         "request_id": "req_… (28 characters)",
+         "workspace_id": "wrkspc_… (31 characters)",
+         "returned_model": "claude-opus-5-5",
+         "usage": {
+          "input_tokens": 6177,
+          "output_tokens": 482,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "service_tier": "standard",
+          "inference_geo": "global"
+         },
+         "cost_micro_usd": 34348
+        }
+       ],
+       "cost_micro_usd": 34348
+      }
+     }
+    ]
+   }
+  },
+  {
+   "item": "item11",
+   "setup": "abstract opus medium",
+   "variant": "abstract pages",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 6.98,
+   "abstract": {
+    "outcome": "ok",
+    "pages": [
+     {
+      "index": 0,
+      "outcome": "ok",
+      "code": null,
+      "flags": [],
+      "call": {
+       "label": "abstract page 0",
+       "model": "claude-opus-5-5",
+       "returned_model": "claude-opus-5-5",
+       "effort": "medium",
+       "thinking": "adaptive",
+       "max_tokens": 16000,
+       "prompt": "abstract_page.v0",
+       "prompt_sha256": "cd96ebcf54d8ce66b08b23e2f36e19abe314068b77848e58648a63c6cb841cf9",
+       "schema": "AbstractPageV1",
+       "schema_sha256": "5451451f0a0f4ef2ce8d7bbd2cba92aac8f8681166f9d76f10aba0e5728368e6",
+       "images": [
+        {
+         "role": "abstract_page",
+         "index": 0,
+         "width": 1484,
+         "height": 2512,
+         "visual_tokens": 4770,
+         "source_sha256": "fc8dcd6656c260796968f91866ece50770e35cd9062ade8284eee5ae586612c0"
+        }
+       ],
+       "attempts": [
+        {
+         "number": 1,
+         "outcome": "ok",
+         "code": null,
+         "kind": null,
+         "http_status": 200,
+         "error_type": null,
+         "error_code": null,
+         "retry_after_s": null,
+         "refusal_category": null,
+         "stop_reason": "end_turn",
+         "duration_s": 6.961,
+         "request_id": "req_… (28 characters)",
+         "workspace_id": "wrkspc_… (31 characters)",
+         "returned_model": "claude-opus-5-5",
+         "usage": {
+          "input_tokens": 6217,
+          "output_tokens": 758,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "service_tier": "standard",
+          "inference_geo": "global"
+         },
+         "cost_micro_usd": 40028
+        }
+       ],
+       "cost_micro_usd": 40028
+      }
+     }
+    ]
+   }
+  },
+  {
+   "item": "item15",
+   "setup": "metadata opus medium",
+   "variant": "title page and cover",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 4.097,
+   "metadata": {
+    "outcome": "ok",
+    "code": null,
+    "flags": [],
+    "call": {
+     "label": "metadata",
+     "model": "claude-opus-5-5",
+     "returned_model": "claude-opus-5-5",
+     "effort": "medium",
+     "thinking": "adaptive",
+     "max_tokens": 16000,
+     "prompt": "metadata.v0",
+     "prompt_sha256": "930425155f8b0b336d8cb54aec7316e4d135126904e6e49ddf80fde76c3d82b2",
+     "schema": "MetadataV1",
+     "schema_sha256": "4f41161b84da420dc827f74efb7ecf35fcc5a37da62385edddd22296312119db",
+     "images": [
+      {
+       "role": "title_page",
+       "index": null,
+       "width": 1449,
+       "height": 2576,
+       "visual_tokens": 4784,
+       "source_sha256": "da76f19e444aae6c27e82cbd39672a68aa486338e39cafb9d2b072d53939af92"
+      },
+      {
+       "role": "cover",
+       "index": null,
+       "width": 1465,
+       "height": 2520,
+       "visual_tokens": 4770,
+       "source_sha256": "0c049828fac21307a0c04e5f2f2785545cd4294f4d3216cbcd9ffe184ceb84db"
+      }
+     ],
+     "attempts": [
+      {
+       "number": 1,
+       "outcome": "ok",
+       "code": null,
+       "kind": null,
+       "http_status": 200,
+       "error_type": null,
+       "error_code": null,
+       "retry_after_s": null,
+       "refusal_category": null,
+       "stop_reason": "end_turn",
+       "duration_s": 4.09,
+       "request_id": "req_… (28 characters)",
+       "workspace_id": "wrkspc_… (31 characters)",
+       "returned_model": "claude-opus-5-5",
+       "usage": {
+        "input_tokens": 12329,
+        "output_tokens": 149,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "service_tier": "standard",
+        "inference_geo": "global"
+       },
+       "cost_micro_usd": 52296
+      }
+     ],
+     "cost_micro_usd": 52296
+    }
+   }
+  },
+  {
+   "item": "item06",
+   "setup": "metadata sonnet low",
+   "variant": "title page alone",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 3.012,
+   "metadata": {
+    "outcome": "ok",
+    "code": null,
+    "flags": [],
+    "call": {
+     "label": "metadata",
+     "model": "claude-sonnet-5-5",
+     "returned_model": "claude-sonnet-5-5",
+     "effort": "low",
+     "thinking": "adaptive",
+     "max_tokens": 16000,
+     "prompt": "metadata.v0",
+     "prompt_sha256": "930425155f8b0b336d8cb54aec7316e4d135126904e6e49ddf80fde76c3d82b2",
+     "schema": "MetadataV1",
+     "schema_sha256": "4f41161b84da420dc827f74efb7ecf35fcc5a37da62385edddd22296312119db",
+     "images": [
+      {
+       "role": "title_page",
+       "index": null,
+       "width": 1593,
+       "height": 2324,
+       "visual_tokens": 4731,
+       "source_sha256": "083cb02e4ce522fce88c992c3bc69da843b233e9778c4ae14ca69e6aebb64e02"
+      }
+     ],
+     "attempts": [
+      {
+       "number": 1,
+       "outcome": "ok",
+       "code": null,
+       "kind": null,
+       "http_status": 200,
+       "error_type": null,
+       "error_code": null,
+       "retry_after_s": null,
+       "refusal_category": null,
+       "stop_reason": "end_turn",
+       "duration_s": 3.003,
+       "request_id": "req_… (28 characters)",
+       "workspace_id": "wrkspc_… (31 characters)",
+       "returned_model": "claude-sonnet-5-5",
+       "usage": {
+        "input_tokens": 7499,
+        "output_tokens": 191,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "service_tier": "standard",
+        "inference_geo": "global"
+       },
+       "cost_micro_usd": 16908
+      }
+     ],
+     "cost_micro_usd": 16908
+    }
+   }
+  },
+  {
+   "item": "item04",
+   "setup": "abstract opus medium",
+   "variant": "abstract pages",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 9.731,
+   "abstract": {
+    "outcome": "ok",
+    "pages": [
+     {
+      "index": 0,
+      "outcome": "ok",
+      "code": null,
+      "flags": [],
+      "call": {
+       "label": "abstract page 0",
+       "model": "claude-opus-5-5",
+       "returned_model": "claude-opus-5-5",
+       "effort": "medium",
+       "thinking": "adaptive",
+       "max_tokens": 16000,
+       "prompt": "abstract_page.v0",
+       "prompt_sha256": "cd96ebcf54d8ce66b08b23e2f36e19abe314068b77848e58648a63c6cb841cf9",
+       "schema": "AbstractPageV1",
+       "schema_sha256": "5451451f0a0f4ef2ce8d7bbd2cba92aac8f8681166f9d76f10aba0e5728368e6",
+       "images": [
+        {
+         "role": "abstract_page",
+         "index": 0,
+         "width": 1652,
+         "height": 2257,
+         "visual_tokens": 4779,
+         "source_sha256": "d858eceef3455aaf620b986eec77de335f9ca6fa6fc888b77bf16500a74cc8e1"
+        }
+       ],
+       "attempts": [
+        {
+         "number": 1,
+         "outcome": "ok",
+         "code": null,
+         "kind": null,
+         "http_status": 200,
+         "error_type": null,
+         "error_code": null,
+         "retry_after_s": null,
+         "refusal_category": null,
+         "stop_reason": "end_turn",
+         "duration_s": 9.714,
+         "request_id": "req_… (28 characters)",
+         "workspace_id": "wrkspc_… (31 characters)",
+         "returned_model": "claude-opus-5-5",
+         "usage": {
+          "input_tokens": 6226,
+          "output_tokens": 1236,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "service_tier": "standard",
+          "inference_geo": "global"
+         },
+         "cost_micro_usd": 49624
+        }
+       ],
+       "cost_micro_usd": 49624
+      }
+     }
+    ]
+   }
+  },
+  {
+   "item": "item04",
+   "setup": "metadata sonnet medium",
+   "variant": "title page and cover",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 4.115,
+   "metadata": {
+    "outcome": "ok",
+    "code": null,
+    "flags": [],
+    "call": {
+     "label": "metadata",
+     "model": "claude-sonnet-5-5",
+     "returned_model": "claude-sonnet-5-5",
+     "effort": "medium",
+     "thinking": "adaptive",
+     "max_tokens": 16000,
+     "prompt": "metadata.v0",
+     "prompt_sha256": "930425155f8b0b336d8cb54aec7316e4d135126904e6e49ddf80fde76c3d82b2",
+     "schema": "MetadataV1",
+     "schema_sha256": "4f41161b84da420dc827f74efb7ecf35fcc5a37da62385edddd22296312119db",
+     "images": [
+      {
+       "role": "title_page",
+       "index": null,
+       "width": 1568,
+       "height": 2374,
+       "visual_tokens": 4760,
+       "source_sha256": "37513c16e9648a0bc6200ac6dd3eb6d07aff5a400ff1ffab3502933228ca2a7b"
+      },
+      {
+       "role": "cover",
+       "index": null,
+       "width": 1486,
+       "height": 2464,
+       "visual_tokens": 4752,
+       "source_sha256": "bdcef915c85b11a009aa649429d6dfe5e526859f1224f75420ccb060ae109a02"
+      }
+     ],
+     "attempts": [
+      {
+       "number": 1,
+       "outcome": "ok",
+       "code": null,
+       "kind": null,
+       "http_status": 200,
+       "error_type": null,
+       "error_code": null,
+       "retry_after_s": null,
+       "refusal_category": null,
+       "stop_reason": "end_turn",
+       "duration_s": 4.108,
+       "request_id": "req_… (28 characters)",
+       "workspace_id": "wrkspc_… (31 characters)",
+       "returned_model": "claude-sonnet-5-5",
+       "usage": {
+        "input_tokens": 12287,
+        "output_tokens": 231,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "service_tier": "standard",
+        "inference_geo": "global"
+       },
+       "cost_micro_usd": 26884
+      }
+     ],
+     "cost_micro_usd": 26884
+    }
+   }
+  },
+  {
+   "item": "item04",
+   "setup": "abstract sonnet medium between_tools",
+   "variant": "abstract pages",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 8.566,
+   "abstract": {
+    "outcome": "ok",
+    "pages": [
+     {
+      "index": 0,
+      "outcome": "ok",
+      "code": null,
+      "flags": [],
+      "call": {
+       "label": "abstract page 0",
+       "model": "claude-sonnet-5-5",
+       "returned_model": "claude-sonnet-5-5",
+       "effort": "medium",
+       "thinking": "between_tools",
+       "max_tokens": 16000,
+       "prompt": "abstract_page.v0",
+       "prompt_sha256": "cd96ebcf54d8ce66b08b23e2f36e19abe314068b77848e58648a63c6cb841cf9",
+       "schema": "AbstractPageV1",
+       "schema_sha256": "5451451f0a0f4ef2ce8d7bbd2cba92aac8f8681166f9d76f10aba0e5728368e6",
+       "images": [
+        {
+         "role": "abstract_page",
+         "index": 0,
+         "width": 1652,
+         "height": 2257,
+         "visual_tokens": 4779,
+         "source_sha256": "d858eceef3455aaf620b986eec77de335f9ca6fa6fc888b77bf16500a74cc8e1"
+        }
+       ],
+       "attempts": [
+        {
+         "number": 1,
+         "outcome": "ok",
+         "code": null,
+         "kind": null,
+         "http_status": 200,
+         "error_type": null,
+         "error_code": null,
+         "retry_after_s": null,
+         "refusal_category": null,
+         "stop_reason": "end_turn",
+         "duration_s": 8.557,
+         "request_id": "req_… (28 characters)",
+         "workspace_id": "wrkspc_… (31 characters)",
+         "returned_model": "claude-sonnet-5-5",
+         "usage": {
+          "input_tokens": 6225,
+          "output_tokens": 1236,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "service_tier": "standard",
+          "inference_geo": "global"
+         },
+         "cost_micro_usd": 24810
+        }
+       ],
+       "cost_micro_usd": 24810
+      }
+     }
+    ]
+   }
+  },
+  {
+   "item": "item06",
+   "setup": "metadata sonnet high",
+   "variant": "title page alone",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 2.684,
+   "metadata": {
+    "outcome": "ok",
+    "code": null,
+    "flags": [],
+    "call": {
+     "label": "metadata",
+     "model": "claude-sonnet-5-5",
+     "returned_model": "claude-sonnet-5-5",
+     "effort": "high",
+     "thinking": "adaptive",
+     "max_tokens": 16000,
+     "prompt": "metadata.v0",
+     "prompt_sha256": "930425155f8b0b336d8cb54aec7316e4d135126904e6e49ddf80fde76c3d82b2",
+     "schema": "MetadataV1",
+     "schema_sha256": "4f41161b84da420dc827f74efb7ecf35fcc5a37da62385edddd22296312119db",
+     "images": [
+      {
+       "role": "title_page",
+       "index": null,
+       "width": 1593,
+       "height": 2324,
+       "visual_tokens": 4731,
+       "source_sha256": "083cb02e4ce522fce88c992c3bc69da843b233e9778c4ae14ca69e6aebb64e02"
+      }
+     ],
+     "attempts": [
+      {
+       "number": 1,
+       "outcome": "ok",
+       "code": null,
+       "kind": null,
+       "http_status": 200,
+       "error_type": null,
+       "error_code": null,
+       "retry_after_s": null,
+       "refusal_category": null,
+       "stop_reason": "end_turn",
+       "duration_s": 2.677,
+       "request_id": "req_… (28 characters)",
+       "workspace_id": "wrkspc_… (31 characters)",
+       "returned_model": "claude-sonnet-5-5",
+       "usage": {
+        "input_tokens": 7499,
+        "output_tokens": 191,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "service_tier": "standard",
+        "inference_geo": "global"
+       },
+       "cost_micro_usd": 16908
+      }
+     ],
+     "cost_micro_usd": 16908
+    }
+   }
+  },
+  {
+   "item": "item11",
+   "setup": "metadata sonnet low",
+   "variant": "title page alone",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 2.287,
+   "metadata": {
+    "outcome": "ok",
+    "code": null,
+    "flags": [],
+    "call": {
+     "label": "metadata",
+     "model": "claude-sonnet-5-5",
+     "returned_model": "claude-sonnet-5-5",
+     "effort": "low",
+     "thinking": "adaptive",
+     "max_tokens": 16000,
+     "prompt": "metadata.v0",
+     "prompt_sha256": "930425155f8b0b336d8cb54aec7316e4d135126904e6e49ddf80fde76c3d82b2",
+     "schema": "MetadataV1",
+     "schema_sha256": "4f41161b84da420dc827f74efb7ecf35fcc5a37da62385edddd22296312119db",
+     "images": [
+      {
+       "role": "title_page",
+       "index": null,
+       "width": 1457,
+       "height": 2520,
+       "visual_tokens": 4770,
+       "source_sha256": "6769550f6687c2cf9ea0a46724d30bc6f11aed0d082e385feb39e14fd14e7e24"
+      }
+     ],
+     "attempts": [
+      {
+       "number": 1,
+       "outcome": "ok",
+       "code": null,
+       "kind": null,
+       "http_status": 200,
+       "error_type": null,
+       "error_code": null,
+       "retry_after_s": null,
+       "refusal_category": null,
+       "stop_reason": "end_turn",
+       "duration_s": 2.261,
+       "request_id": "req_… (28 characters)",
+       "workspace_id": "wrkspc_… (31 characters)",
+       "returned_model": "claude-sonnet-5-5",
+       "usage": {
+        "input_tokens": 7538,
+        "output_tokens": 156,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "service_tier": "standard",
+        "inference_geo": "global"
+       },
+       "cost_micro_usd": 16636
+      }
+     ],
+     "cost_micro_usd": 16636
+    }
+   }
+  },
+  {
+   "item": "item06",
+   "setup": "abstract sonnet low",
+   "variant": "abstract pages",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 4.512,
+   "abstract": {
+    "outcome": "ok",
+    "pages": [
+     {
+      "index": 0,
+      "outcome": "ok",
+      "code": null,
+      "flags": [],
+      "call": {
+       "label": "abstract page 0",
+       "model": "claude-sonnet-5-5",
+       "returned_model": "claude-sonnet-5-5",
+       "effort": "low",
+       "thinking": "adaptive",
+       "max_tokens": 16000,
+       "prompt": "abstract_page.v0",
+       "prompt_sha256": "cd96ebcf54d8ce66b08b23e2f36e19abe314068b77848e58648a63c6cb841cf9",
+       "schema": "AbstractPageV1",
+       "schema_sha256": "5451451f0a0f4ef2ce8d7bbd2cba92aac8f8681166f9d76f10aba0e5728368e6",
+       "images": [
+        {
+         "role": "abstract_page",
+         "index": 0,
+         "width": 1516,
+         "height": 2408,
+         "visual_tokens": 4730,
+         "source_sha256": "1e1f6be721961a5329df9eb166a57aebc50c73f7ca0e26fea374b9410d8fc479"
+        }
+       ],
+       "attempts": [
+        {
+         "number": 1,
+         "outcome": "ok",
+         "code": null,
+         "kind": null,
+         "http_status": 200,
+         "error_type": null,
+         "error_code": null,
+         "retry_after_s": null,
+         "refusal_category": null,
+         "stop_reason": "end_turn",
+         "duration_s": 4.496,
+         "request_id": "req_… (28 characters)",
+         "workspace_id": "wrkspc_… (31 characters)",
+         "returned_model": "claude-sonnet-5-5",
+         "usage": {
+          "input_tokens": 6177,
+          "output_tokens": 482,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "service_tier": "standard",
+          "inference_geo": "global"
+         },
+         "cost_micro_usd": 17174
+        }
+       ],
+       "cost_micro_usd": 17174
+      }
+     }
+    ]
+   }
+  },
+  {
+   "item": "item11",
+   "setup": "abstract sonnet medium",
+   "variant": "abstract pages",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 4.49,
+   "abstract": {
+    "outcome": "ok",
+    "pages": [
+     {
+      "index": 0,
+      "outcome": "ok",
+      "code": null,
+      "flags": [],
+      "call": {
+       "label": "abstract page 0",
+       "model": "claude-sonnet-5-5",
+       "returned_model": "claude-sonnet-5-5",
+       "effort": "medium",
+       "thinking": "adaptive",
+       "max_tokens": 16000,
+       "prompt": "abstract_page.v0",
+       "prompt_sha256": "cd96ebcf54d8ce66b08b23e2f36e19abe314068b77848e58648a63c6cb841cf9",
+       "schema": "AbstractPageV1",
+       "schema_sha256": "5451451f0a0f4ef2ce8d7bbd2cba92aac8f8681166f9d76f10aba0e5728368e6",
+       "images": [
+        {
+         "role": "abstract_page",
+         "index": 0,
+         "width": 1484,
+         "height": 2512,
+         "visual_tokens": 4770,
+         "source_sha256": "fc8dcd6656c260796968f91866ece50770e35cd9062ade8284eee5ae586612c0"
+        }
+       ],
+       "attempts": [
+        {
+         "number": 1,
+         "outcome": "ok",
+         "code": null,
+         "kind": null,
+         "http_status": 200,
+         "error_type": null,
+         "error_code": null,
+         "retry_after_s": null,
+         "refusal_category": null,
+         "stop_reason": "end_turn",
+         "duration_s": 4.475,
+         "request_id": "req_… (28 characters)",
+         "workspace_id": "wrkspc_… (31 characters)",
+         "returned_model": "claude-sonnet-5-5",
+         "usage": {
+          "input_tokens": 6217,
+          "output_tokens": 758,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "service_tier": "standard",
+          "inference_geo": "global"
+         },
+         "cost_micro_usd": 20014
+        }
+       ],
+       "cost_micro_usd": 20014
+      }
+     }
+    ]
+   }
+  },
+  {
+   "item": "item11",
+   "setup": "metadata opus medium",
+   "variant": "title page and cover",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 5.401,
+   "metadata": {
+    "outcome": "ok",
+    "code": null,
+    "flags": [],
+    "call": {
+     "label": "metadata",
+     "model": "claude-opus-5-5",
+     "returned_model": "claude-opus-5-5",
+     "effort": "medium",
+     "thinking": "adaptive",
+     "max_tokens": 16000,
+     "prompt": "metadata.v0",
+     "prompt_sha256": "930425155f8b0b336d8cb54aec7316e4d135126904e6e49ddf80fde76c3d82b2",
+     "schema": "MetadataV1",
+     "schema_sha256": "4f41161b84da420dc827f74efb7ecf35fcc5a37da62385edddd22296312119db",
+     "images": [
+      {
+       "role": "title_page",
+       "index": null,
+       "width": 1457,
+       "height": 2520,
+       "visual_tokens": 4770,
+       "source_sha256": "6769550f6687c2cf9ea0a46724d30bc6f11aed0d082e385feb39e14fd14e7e24"
+      },
+      {
+       "role": "cover",
+       "index": null,
+       "width": 1572,
+       "height": 2324,
+       "visual_tokens": 4731,
+       "source_sha256": "b53a2fe3df07a39deee2e524e32da11626ebd7181b1536bd6b5237cec1e920da"
+      }
+     ],
+     "attempts": [
+      {
+       "number": 1,
+       "outcome": "ok",
+       "code": null,
+       "kind": null,
+       "http_status": 200,
+       "error_type": null,
+       "error_code": null,
+       "retry_after_s": null,
+       "refusal_category": null,
+       "stop_reason": "end_turn",
+       "duration_s": 5.393,
+       "request_id": "req_… (28 characters)",
+       "workspace_id": "wrkspc_… (31 characters)",
+       "returned_model": "claude-opus-5-5",
+       "usage": {
+        "input_tokens": 12276,
+        "output_tokens": 156,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "service_tier": "standard",
+        "inference_geo": "global"
+       },
+       "cost_micro_usd": 52224
+      }
+     ],
+     "cost_micro_usd": 52224
+    }
+   }
+  },
+  {
+   "item": "item04",
+   "setup": "abstract opus high",
+   "variant": "abstract pages",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 9.646,
+   "abstract": {
+    "outcome": "ok",
+    "pages": [
+     {
+      "index": 0,
+      "outcome": "ok",
+      "code": null,
+      "flags": [],
+      "call": {
+       "label": "abstract page 0",
+       "model": "claude-opus-5-5",
+       "returned_model": "claude-opus-5-5",
+       "effort": "high",
+       "thinking": "adaptive",
+       "max_tokens": 16000,
+       "prompt": "abstract_page.v0",
+       "prompt_sha256": "cd96ebcf54d8ce66b08b23e2f36e19abe314068b77848e58648a63c6cb841cf9",
+       "schema": "AbstractPageV1",
+       "schema_sha256": "5451451f0a0f4ef2ce8d7bbd2cba92aac8f8681166f9d76f10aba0e5728368e6",
+       "images": [
+        {
+         "role": "abstract_page",
+         "index": 0,
+         "width": 1652,
+         "height": 2257,
+         "visual_tokens": 4779,
+         "source_sha256": "d858eceef3455aaf620b986eec77de335f9ca6fa6fc888b77bf16500a74cc8e1"
+        }
+       ],
+       "attempts": [
+        {
+         "number": 1,
+         "outcome": "ok",
+         "code": null,
+         "kind": null,
+         "http_status": 200,
+         "error_type": null,
+         "error_code": null,
+         "retry_after_s": null,
+         "refusal_category": null,
+         "stop_reason": "end_turn",
+         "duration_s": 9.631,
+         "request_id": "req_… (28 characters)",
+         "workspace_id": "wrkspc_… (31 characters)",
+         "returned_model": "claude-opus-5-5",
+         "usage": {
+          "input_tokens": 6226,
+          "output_tokens": 1236,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "service_tier": "standard",
+          "inference_geo": "global"
+         },
+         "cost_micro_usd": 49624
+        }
+       ],
+       "cost_micro_usd": 49624
+      }
+     }
+    ]
+   }
+  },
+  {
+   "item": "item11",
+   "setup": "abstract opus low",
+   "variant": "abstract pages",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 7.323,
+   "abstract": {
+    "outcome": "ok",
+    "pages": [
+     {
+      "index": 0,
+      "outcome": "ok",
+      "code": null,
+      "flags": [],
+      "call": {
+       "label": "abstract page 0",
+       "model": "claude-opus-5-5",
+       "returned_model": "claude-opus-5-5",
+       "effort": "low",
+       "thinking": "adaptive",
+       "max_tokens": 16000,
+       "prompt": "abstract_page.v0",
+       "prompt_sha256": "cd96ebcf54d8ce66b08b23e2f36e19abe314068b77848e58648a63c6cb841cf9",
+       "schema": "AbstractPageV1",
+       "schema_sha256": "5451451f0a0f4ef2ce8d7bbd2cba92aac8f8681166f9d76f10aba0e5728368e6",
+       "images": [
+        {
+         "role": "abstract_page",
+         "index": 0,
+         "width": 1484,
+         "height": 2512,
+         "visual_tokens": 4770,
+         "source_sha256": "fc8dcd6656c260796968f91866ece50770e35cd9062ade8284eee5ae586612c0"
+        }
+       ],
+       "attempts": [
+        {
+         "number": 1,
+         "outcome": "ok",
+         "code": null,
+         "kind": null,
+         "http_status": 200,
+         "error_type": null,
+         "error_code": null,
+         "retry_after_s": null,
+         "refusal_category": null,
+         "stop_reason": "end_turn",
+         "duration_s": 7.304,
+         "request_id": "req_… (28 characters)",
+         "workspace_id": "wrkspc_… (31 characters)",
+         "returned_model": "claude-opus-5-5",
+         "usage": {
+          "input_tokens": 6217,
+          "output_tokens": 758,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "service_tier": "standard",
+          "inference_geo": "global"
+         },
+         "cost_micro_usd": 40028
+        }
+       ],
+       "cost_micro_usd": 40028
+      }
+     }
+    ]
+   }
+  },
+  {
+   "item": "item06",
+   "setup": "metadata opus low",
+   "variant": "title page and cover",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 3.865,
+   "metadata": {
+    "outcome": "ok",
+    "code": null,
+    "flags": [],
+    "call": {
+     "label": "metadata",
+     "model": "claude-opus-5-5",
+     "returned_model": "claude-opus-5-5",
+     "effort": "low",
+     "thinking": "adaptive",
+     "max_tokens": 16000,
+     "prompt": "metadata.v0",
+     "prompt_sha256": "930425155f8b0b336d8cb54aec7316e4d135126904e6e49ddf80fde76c3d82b2",
+     "schema": "MetadataV1",
+     "schema_sha256": "4f41161b84da420dc827f74efb7ecf35fcc5a37da62385edddd22296312119db",
+     "images": [
+      {
+       "role": "title_page",
+       "index": null,
+       "width": 1593,
+       "height": 2324,
+       "visual_tokens": 4731,
+       "source_sha256": "083cb02e4ce522fce88c992c3bc69da843b233e9778c4ae14ca69e6aebb64e02"
+      },
+      {
+       "role": "cover",
+       "index": null,
+       "width": 1583,
+       "height": 2324,
+       "visual_tokens": 4731,
+       "source_sha256": "bcdd83ba077ab9f491df78573d8085433bef9fd8a52ed128f1981c096488c32a"
+      }
+     ],
+     "attempts": [
+      {
+       "number": 1,
+       "outcome": "ok",
+       "code": null,
+       "kind": null,
+       "http_status": 200,
+       "error_type": null,
+       "error_code": null,
+       "retry_after_s": null,
+       "refusal_category": null,
+       "stop_reason": "end_turn",
+       "duration_s": 3.854,
+       "request_id": "req_… (28 characters)",
+       "workspace_id": "wrkspc_… (31 characters)",
+       "returned_model": "claude-opus-5-5",
+       "usage": {
+        "input_tokens": 12237,
+        "output_tokens": 191,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "service_tier": "standard",
+        "inference_geo": "global"
+       },
+       "cost_micro_usd": 52768
+      }
+     ],
+     "cost_micro_usd": 52768
+    }
+   }
+  },
+  {
+   "item": "item15",
+   "setup": "metadata sonnet low",
+   "variant": "title page and cover",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 3.504,
+   "metadata": {
+    "outcome": "ok",
+    "code": null,
+    "flags": [],
+    "call": {
+     "label": "metadata",
+     "model": "claude-sonnet-5-5",
+     "returned_model": "claude-sonnet-5-5",
+     "effort": "low",
+     "thinking": "adaptive",
+     "max_tokens": 16000,
+     "prompt": "metadata.v0",
+     "prompt_sha256": "930425155f8b0b336d8cb54aec7316e4d135126904e6e49ddf80fde76c3d82b2",
+     "schema": "MetadataV1",
+     "schema_sha256": "4f41161b84da420dc827f74efb7ecf35fcc5a37da62385edddd22296312119db",
+     "images": [
+      {
+       "role": "title_page",
+       "index": null,
+       "width": 1449,
+       "height": 2576,
+       "visual_tokens": 4784,
+       "source_sha256": "da76f19e444aae6c27e82cbd39672a68aa486338e39cafb9d2b072d53939af92"
+      },
+      {
+       "role": "cover",
+       "index": null,
+       "width": 1465,
+       "height": 2520,
+       "visual_tokens": 4770,
+       "source_sha256": "0c049828fac21307a0c04e5f2f2785545cd4294f4d3216cbcd9ffe184ceb84db"
+      }
+     ],
+     "attempts": [
+      {
+       "number": 1,
+       "outcome": "ok",
+       "code": null,
+       "kind": null,
+       "http_status": 200,
+       "error_type": null,
+       "error_code": null,
+       "retry_after_s": null,
+       "refusal_category": null,
+       "stop_reason": "end_turn",
+       "duration_s": 3.496,
+       "request_id": "req_… (28 characters)",
+       "workspace_id": "wrkspc_… (31 characters)",
+       "returned_model": "claude-sonnet-5-5",
+       "usage": {
+        "input_tokens": 12329,
+        "output_tokens": 149,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "service_tier": "standard",
+        "inference_geo": "global"
+       },
+       "cost_micro_usd": 26148
+      }
+     ],
+     "cost_micro_usd": 26148
+    }
+   }
+  },
+  {
+   "item": "item15",
+   "setup": "metadata opus low",
+   "variant": "title page alone",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 3.072,
+   "metadata": {
+    "outcome": "ok",
+    "code": null,
+    "flags": [],
+    "call": {
+     "label": "metadata",
+     "model": "claude-opus-5-5",
+     "returned_model": "claude-opus-5-5",
+     "effort": "low",
+     "thinking": "adaptive",
+     "max_tokens": 16000,
+     "prompt": "metadata.v0",
+     "prompt_sha256": "930425155f8b0b336d8cb54aec7316e4d135126904e6e49ddf80fde76c3d82b2",
+     "schema": "MetadataV1",
+     "schema_sha256": "4f41161b84da420dc827f74efb7ecf35fcc5a37da62385edddd22296312119db",
+     "images": [
+      {
+       "role": "title_page",
+       "index": null,
+       "width": 1449,
+       "height": 2576,
+       "visual_tokens": 4784,
+       "source_sha256": "da76f19e444aae6c27e82cbd39672a68aa486338e39cafb9d2b072d53939af92"
+      }
+     ],
+     "attempts": [
+      {
+       "number": 1,
+       "outcome": "ok",
+       "code": null,
+       "kind": null,
+       "http_status": 200,
+       "error_type": null,
+       "error_code": null,
+       "retry_after_s": null,
+       "refusal_category": null,
+       "stop_reason": "end_turn",
+       "duration_s": 3.068,
+       "request_id": "req_… (28 characters)",
+       "workspace_id": "wrkspc_… (31 characters)",
+       "returned_model": "claude-opus-5-5",
+       "usage": {
+        "input_tokens": 7552,
+        "output_tokens": 149,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "service_tier": "standard",
+        "inference_geo": "global"
+       },
+       "cost_micro_usd": 33188
+      }
+     ],
+     "cost_micro_usd": 33188
+    }
+   }
+  },
+  {
+   "item": "item11",
+   "setup": "abstract opus high",
+   "variant": "abstract pages",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 7.077,
+   "abstract": {
+    "outcome": "ok",
+    "pages": [
+     {
+      "index": 0,
+      "outcome": "ok",
+      "code": null,
+      "flags": [],
+      "call": {
+       "label": "abstract page 0",
+       "model": "claude-opus-5-5",
+       "returned_model": "claude-opus-5-5",
+       "effort": "high",
+       "thinking": "adaptive",
+       "max_tokens": 16000,
+       "prompt": "abstract_page.v0",
+       "prompt_sha256": "cd96ebcf54d8ce66b08b23e2f36e19abe314068b77848e58648a63c6cb841cf9",
+       "schema": "AbstractPageV1",
+       "schema_sha256": "5451451f0a0f4ef2ce8d7bbd2cba92aac8f8681166f9d76f10aba0e5728368e6",
+       "images": [
+        {
+         "role": "abstract_page",
+         "index": 0,
+         "width": 1484,
+         "height": 2512,
+         "visual_tokens": 4770,
+         "source_sha256": "fc8dcd6656c260796968f91866ece50770e35cd9062ade8284eee5ae586612c0"
+        }
+       ],
+       "attempts": [
+        {
+         "number": 1,
+         "outcome": "ok",
+         "code": null,
+         "kind": null,
+         "http_status": 200,
+         "error_type": null,
+         "error_code": null,
+         "retry_after_s": null,
+         "refusal_category": null,
+         "stop_reason": "end_turn",
+         "duration_s": 7.057,
+         "request_id": "req_… (28 characters)",
+         "workspace_id": "wrkspc_… (31 characters)",
+         "returned_model": "claude-opus-5-5",
+         "usage": {
+          "input_tokens": 6217,
+          "output_tokens": 758,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "service_tier": "standard",
+          "inference_geo": "global"
+         },
+         "cost_micro_usd": 40028
+        }
+       ],
+       "cost_micro_usd": 40028
+      }
+     }
+    ]
+   }
+  },
+  {
+   "item": "item06",
+   "setup": "abstract sonnet medium between_tools",
+   "variant": "abstract pages",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 4.637,
+   "abstract": {
+    "outcome": "ok",
+    "pages": [
+     {
+      "index": 0,
+      "outcome": "ok",
+      "code": null,
+      "flags": [],
+      "call": {
+       "label": "abstract page 0",
+       "model": "claude-sonnet-5-5",
+       "returned_model": "claude-sonnet-5-5",
+       "effort": "medium",
+       "thinking": "between_tools",
+       "max_tokens": 16000,
+       "prompt": "abstract_page.v0",
+       "prompt_sha256": "cd96ebcf54d8ce66b08b23e2f36e19abe314068b77848e58648a63c6cb841cf9",
+       "schema": "AbstractPageV1",
+       "schema_sha256": "5451451f0a0f4ef2ce8d7bbd2cba92aac8f8681166f9d76f10aba0e5728368e6",
+       "images": [
+        {
+         "role": "abstract_page",
+         "index": 0,
+         "width": 1516,
+         "height": 2408,
+         "visual_tokens": 4730,
+         "source_sha256": "1e1f6be721961a5329df9eb166a57aebc50c73f7ca0e26fea374b9410d8fc479"
+        }
+       ],
+       "attempts": [
+        {
+         "number": 1,
+         "outcome": "ok",
+         "code": null,
+         "kind": null,
+         "http_status": 200,
+         "error_type": null,
+         "error_code": null,
+         "retry_after_s": null,
+         "refusal_category": null,
+         "stop_reason": "end_turn",
+         "duration_s": 4.622,
+         "request_id": "req_… (28 characters)",
+         "workspace_id": "wrkspc_… (31 characters)",
+         "returned_model": "claude-sonnet-5-5",
+         "usage": {
+          "input_tokens": 6176,
+          "output_tokens": 481,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "service_tier": "standard",
+          "inference_geo": "global"
+         },
+         "cost_micro_usd": 17162
+        }
+       ],
+       "cost_micro_usd": 17162
+      }
+     }
+    ]
+   }
+  },
+  {
+   "item": "item11",
+   "setup": "abstract sonnet medium between_tools",
+   "variant": "abstract pages",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 6.517,
+   "abstract": {
+    "outcome": "ok",
+    "pages": [
+     {
+      "index": 0,
+      "outcome": "ok",
+      "code": null,
+      "flags": [],
+      "call": {
+       "label": "abstract page 0",
+       "model": "claude-sonnet-5-5",
+       "returned_model": "claude-sonnet-5-5",
+       "effort": "medium",
+       "thinking": "between_tools",
+       "max_tokens": 16000,
+       "prompt": "abstract_page.v0",
+       "prompt_sha256": "cd96ebcf54d8ce66b08b23e2f36e19abe314068b77848e58648a63c6cb841cf9",
+       "schema": "AbstractPageV1",
+       "schema_sha256": "5451451f0a0f4ef2ce8d7bbd2cba92aac8f8681166f9d76f10aba0e5728368e6",
+       "images": [
+        {
+         "role": "abstract_page",
+         "index": 0,
+         "width": 1484,
+         "height": 2512,
+         "visual_tokens": 4770,
+         "source_sha256": "fc8dcd6656c260796968f91866ece50770e35cd9062ade8284eee5ae586612c0"
+        }
+       ],
+       "attempts": [
+        {
+         "number": 1,
+         "outcome": "ok",
+         "code": null,
+         "kind": null,
+         "http_status": 200,
+         "error_type": null,
+         "error_code": null,
+         "retry_after_s": null,
+         "refusal_category": null,
+         "stop_reason": "end_turn",
+         "duration_s": 6.487,
+         "request_id": "req_… (28 characters)",
+         "workspace_id": "wrkspc_… (31 characters)",
+         "returned_model": "claude-sonnet-5-5",
+         "usage": {
+          "input_tokens": 6216,
+          "output_tokens": 757,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "service_tier": "standard",
+          "inference_geo": "global"
+         },
+         "cost_micro_usd": 20002
+        }
+       ],
+       "cost_micro_usd": 20002
+      }
+     }
+    ]
+   }
+  },
+  {
+   "item": "item11",
+   "setup": "abstract sonnet low",
+   "variant": "abstract pages",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 4.482,
+   "abstract": {
+    "outcome": "ok",
+    "pages": [
+     {
+      "index": 0,
+      "outcome": "ok",
+      "code": null,
+      "flags": [],
+      "call": {
+       "label": "abstract page 0",
+       "model": "claude-sonnet-5-5",
+       "returned_model": "claude-sonnet-5-5",
+       "effort": "low",
+       "thinking": "adaptive",
+       "max_tokens": 16000,
+       "prompt": "abstract_page.v0",
+       "prompt_sha256": "cd96ebcf54d8ce66b08b23e2f36e19abe314068b77848e58648a63c6cb841cf9",
+       "schema": "AbstractPageV1",
+       "schema_sha256": "5451451f0a0f4ef2ce8d7bbd2cba92aac8f8681166f9d76f10aba0e5728368e6",
+       "images": [
+        {
+         "role": "abstract_page",
+         "index": 0,
+         "width": 1484,
+         "height": 2512,
+         "visual_tokens": 4770,
+         "source_sha256": "fc8dcd6656c260796968f91866ece50770e35cd9062ade8284eee5ae586612c0"
+        }
+       ],
+       "attempts": [
+        {
+         "number": 1,
+         "outcome": "ok",
+         "code": null,
+         "kind": null,
+         "http_status": 200,
+         "error_type": null,
+         "error_code": null,
+         "retry_after_s": null,
+         "refusal_category": null,
+         "stop_reason": "end_turn",
+         "duration_s": 4.47,
+         "request_id": "req_… (28 characters)",
+         "workspace_id": "wrkspc_… (31 characters)",
+         "returned_model": "claude-sonnet-5-5",
+         "usage": {
+          "input_tokens": 6217,
+          "output_tokens": 758,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "service_tier": "standard",
+          "inference_geo": "global"
+         },
+         "cost_micro_usd": 20014
+        }
+       ],
+       "cost_micro_usd": 20014
+      }
+     }
+    ]
+   }
+  },
+  {
+   "item": "item04",
+   "setup": "abstract sonnet high",
+   "variant": "abstract pages",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 8.152,
+   "abstract": {
+    "outcome": "ok",
+    "pages": [
+     {
+      "index": 0,
+      "outcome": "ok",
+      "code": null,
+      "flags": [],
+      "call": {
+       "label": "abstract page 0",
+       "model": "claude-sonnet-5-5",
+       "returned_model": "claude-sonnet-5-5",
+       "effort": "high",
+       "thinking": "adaptive",
+       "max_tokens": 16000,
+       "prompt": "abstract_page.v0",
+       "prompt_sha256": "cd96ebcf54d8ce66b08b23e2f36e19abe314068b77848e58648a63c6cb841cf9",
+       "schema": "AbstractPageV1",
+       "schema_sha256": "5451451f0a0f4ef2ce8d7bbd2cba92aac8f8681166f9d76f10aba0e5728368e6",
+       "images": [
+        {
+         "role": "abstract_page",
+         "index": 0,
+         "width": 1652,
+         "height": 2257,
+         "visual_tokens": 4779,
+         "source_sha256": "d858eceef3455aaf620b986eec77de335f9ca6fa6fc888b77bf16500a74cc8e1"
+        }
+       ],
+       "attempts": [
+        {
+         "number": 1,
+         "outcome": "ok",
+         "code": null,
+         "kind": null,
+         "http_status": 200,
+         "error_type": null,
+         "error_code": null,
+         "retry_after_s": null,
+         "refusal_category": null,
+         "stop_reason": "end_turn",
+         "duration_s": 8.143,
+         "request_id": "req_… (28 characters)",
+         "workspace_id": "wrkspc_… (31 characters)",
+         "returned_model": "claude-sonnet-5-5",
+         "usage": {
+          "input_tokens": 6226,
+          "output_tokens": 1243,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "service_tier": "standard",
+          "inference_geo": "global"
+         },
+         "cost_micro_usd": 24882
+        }
+       ],
+       "cost_micro_usd": 24882
+      }
+     }
+    ]
+   }
+  },
+  {
+   "item": "item15",
+   "setup": "metadata sonnet high",
+   "variant": "title page alone",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 2.359,
+   "metadata": {
+    "outcome": "ok",
+    "code": null,
+    "flags": [],
+    "call": {
+     "label": "metadata",
+     "model": "claude-sonnet-5-5",
+     "returned_model": "claude-sonnet-5-5",
+     "effort": "high",
+     "thinking": "adaptive",
+     "max_tokens": 16000,
+     "prompt": "metadata.v0",
+     "prompt_sha256": "930425155f8b0b336d8cb54aec7316e4d135126904e6e49ddf80fde76c3d82b2",
+     "schema": "MetadataV1",
+     "schema_sha256": "4f41161b84da420dc827f74efb7ecf35fcc5a37da62385edddd22296312119db",
+     "images": [
+      {
+       "role": "title_page",
+       "index": null,
+       "width": 1449,
+       "height": 2576,
+       "visual_tokens": 4784,
+       "source_sha256": "da76f19e444aae6c27e82cbd39672a68aa486338e39cafb9d2b072d53939af92"
+      }
+     ],
+     "attempts": [
+      {
+       "number": 1,
+       "outcome": "ok",
+       "code": null,
+       "kind": null,
+       "http_status": 200,
+       "error_type": null,
+       "error_code": null,
+       "retry_after_s": null,
+       "refusal_category": null,
+       "stop_reason": "end_turn",
+       "duration_s": 2.354,
+       "request_id": "req_… (28 characters)",
+       "workspace_id": "wrkspc_… (31 characters)",
+       "returned_model": "claude-sonnet-5-5",
+       "usage": {
+        "input_tokens": 7552,
+        "output_tokens": 149,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "service_tier": "standard",
+        "inference_geo": "global"
+       },
+       "cost_micro_usd": 16594
+      }
+     ],
+     "cost_micro_usd": 16594
+    }
+   }
+  },
+  {
+   "item": "item04",
+   "setup": "metadata sonnet low",
+   "variant": "title page and cover",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 3.784,
+   "metadata": {
+    "outcome": "ok",
+    "code": null,
+    "flags": [],
+    "call": {
+     "label": "metadata",
+     "model": "claude-sonnet-5-5",
+     "returned_model": "claude-sonnet-5-5",
+     "effort": "low",
+     "thinking": "adaptive",
+     "max_tokens": 16000,
+     "prompt": "metadata.v0",
+     "prompt_sha256": "930425155f8b0b336d8cb54aec7316e4d135126904e6e49ddf80fde76c3d82b2",
+     "schema": "MetadataV1",
+     "schema_sha256": "4f41161b84da420dc827f74efb7ecf35fcc5a37da62385edddd22296312119db",
+     "images": [
+      {
+       "role": "title_page",
+       "index": null,
+       "width": 1568,
+       "height": 2374,
+       "visual_tokens": 4760,
+       "source_sha256": "37513c16e9648a0bc6200ac6dd3eb6d07aff5a400ff1ffab3502933228ca2a7b"
+      },
+      {
+       "role": "cover",
+       "index": null,
+       "width": 1486,
+       "height": 2464,
+       "visual_tokens": 4752,
+       "source_sha256": "bdcef915c85b11a009aa649429d6dfe5e526859f1224f75420ccb060ae109a02"
+      }
+     ],
+     "attempts": [
+      {
+       "number": 1,
+       "outcome": "ok",
+       "code": null,
+       "kind": null,
+       "http_status": 200,
+       "error_type": null,
+       "error_code": null,
+       "retry_after_s": null,
+       "refusal_category": null,
+       "stop_reason": "end_turn",
+       "duration_s": 3.771,
+       "request_id": "req_… (28 characters)",
+       "workspace_id": "wrkspc_… (31 characters)",
+       "returned_model": "claude-sonnet-5-5",
+       "usage": {
+        "input_tokens": 12287,
+        "output_tokens": 231,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "service_tier": "standard",
+        "inference_geo": "global"
+       },
+       "cost_micro_usd": 26884
+      }
+     ],
+     "cost_micro_usd": 26884
+    }
+   }
+  },
+  {
+   "item": "item11",
+   "setup": "metadata sonnet medium",
+   "variant": "title page and cover",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 3.071,
+   "metadata": {
+    "outcome": "ok",
+    "code": null,
+    "flags": [],
+    "call": {
+     "label": "metadata",
+     "model": "claude-sonnet-5-5",
+     "returned_model": "claude-sonnet-5-5",
+     "effort": "medium",
+     "thinking": "adaptive",
+     "max_tokens": 16000,
+     "prompt": "metadata.v0",
+     "prompt_sha256": "930425155f8b0b336d8cb54aec7316e4d135126904e6e49ddf80fde76c3d82b2",
+     "schema": "MetadataV1",
+     "schema_sha256": "4f41161b84da420dc827f74efb7ecf35fcc5a37da62385edddd22296312119db",
+     "images": [
+      {
+       "role": "title_page",
+       "index": null,
+       "width": 1457,
+       "height": 2520,
+       "visual_tokens": 4770,
+       "source_sha256": "6769550f6687c2cf9ea0a46724d30bc6f11aed0d082e385feb39e14fd14e7e24"
+      },
+      {
+       "role": "cover",
+       "index": null,
+       "width": 1572,
+       "height": 2324,
+       "visual_tokens": 4731,
+       "source_sha256": "b53a2fe3df07a39deee2e524e32da11626ebd7181b1536bd6b5237cec1e920da"
+      }
+     ],
+     "attempts": [
+      {
+       "number": 1,
+       "outcome": "ok",
+       "code": null,
+       "kind": null,
+       "http_status": 200,
+       "error_type": null,
+       "error_code": null,
+       "retry_after_s": null,
+       "refusal_category": null,
+       "stop_reason": "end_turn",
+       "duration_s": 3.064,
+       "request_id": "req_… (28 characters)",
+       "workspace_id": "wrkspc_… (31 characters)",
+       "returned_model": "claude-sonnet-5-5",
+       "usage": {
+        "input_tokens": 12276,
+        "output_tokens": 156,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "service_tier": "standard",
+        "inference_geo": "global"
+       },
+       "cost_micro_usd": 26112
+      }
+     ],
+     "cost_micro_usd": 26112
+    }
+   }
+  },
+  {
+   "item": "item06",
+   "setup": "metadata sonnet medium",
+   "variant": "title page alone",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 2.681,
+   "metadata": {
+    "outcome": "ok",
+    "code": null,
+    "flags": [],
+    "call": {
+     "label": "metadata",
+     "model": "claude-sonnet-5-5",
+     "returned_model": "claude-sonnet-5-5",
+     "effort": "medium",
+     "thinking": "adaptive",
+     "max_tokens": 16000,
+     "prompt": "metadata.v0",
+     "prompt_sha256": "930425155f8b0b336d8cb54aec7316e4d135126904e6e49ddf80fde76c3d82b2",
+     "schema": "MetadataV1",
+     "schema_sha256": "4f41161b84da420dc827f74efb7ecf35fcc5a37da62385edddd22296312119db",
+     "images": [
+      {
+       "role": "title_page",
+       "index": null,
+       "width": 1593,
+       "height": 2324,
+       "visual_tokens": 4731,
+       "source_sha256": "083cb02e4ce522fce88c992c3bc69da843b233e9778c4ae14ca69e6aebb64e02"
+      }
+     ],
+     "attempts": [
+      {
+       "number": 1,
+       "outcome": "ok",
+       "code": null,
+       "kind": null,
+       "http_status": 200,
+       "error_type": null,
+       "error_code": null,
+       "retry_after_s": null,
+       "refusal_category": null,
+       "stop_reason": "end_turn",
+       "duration_s": 2.677,
+       "request_id": "req_… (28 characters)",
+       "workspace_id": "wrkspc_… (31 characters)",
+       "returned_model": "claude-sonnet-5-5",
+       "usage": {
+        "input_tokens": 7499,
+        "output_tokens": 191,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "service_tier": "standard",
+        "inference_geo": "global"
+       },
+       "cost_micro_usd": 16908
+      }
+     ],
+     "cost_micro_usd": 16908
+    }
+   }
+  },
+  {
+   "item": "item11",
+   "setup": "metadata opus low",
+   "variant": "title page alone",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 3.221,
+   "metadata": {
+    "outcome": "ok",
+    "code": null,
+    "flags": [],
+    "call": {
+     "label": "metadata",
+     "model": "claude-opus-5-5",
+     "returned_model": "claude-opus-5-5",
+     "effort": "low",
+     "thinking": "adaptive",
+     "max_tokens": 16000,
+     "prompt": "metadata.v0",
+     "prompt_sha256": "930425155f8b0b336d8cb54aec7316e4d135126904e6e49ddf80fde76c3d82b2",
+     "schema": "MetadataV1",
+     "schema_sha256": "4f41161b84da420dc827f74efb7ecf35fcc5a37da62385edddd22296312119db",
+     "images": [
+      {
+       "role": "title_page",
+       "index": null,
+       "width": 1457,
+       "height": 2520,
+       "visual_tokens": 4770,
+       "source_sha256": "6769550f6687c2cf9ea0a46724d30bc6f11aed0d082e385feb39e14fd14e7e24"
+      }
+     ],
+     "attempts": [
+      {
+       "number": 1,
+       "outcome": "ok",
+       "code": null,
+       "kind": null,
+       "http_status": 200,
+       "error_type": null,
+       "error_code": null,
+       "retry_after_s": null,
+       "refusal_category": null,
+       "stop_reason": "end_turn",
+       "duration_s": 3.216,
+       "request_id": "req_… (28 characters)",
+       "workspace_id": "wrkspc_… (31 characters)",
+       "returned_model": "claude-opus-5-5",
+       "usage": {
+        "input_tokens": 7538,
+        "output_tokens": 156,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "service_tier": "standard",
+        "inference_geo": "global"
+       },
+       "cost_micro_usd": 33272
+      }
+     ],
+     "cost_micro_usd": 33272
+    }
+   }
+  },
+  {
+   "item": "item06",
+   "setup": "abstract opus high",
+   "variant": "abstract pages",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 5.503,
+   "abstract": {
+    "outcome": "ok",
+    "pages": [
+     {
+      "index": 0,
+      "outcome": "ok",
+      "code": null,
+      "flags": [],
+      "call": {
+       "label": "abstract page 0",
+       "model": "claude-opus-5-5",
+       "returned_model": "claude-opus-5-5",
+       "effort": "high",
+       "thinking": "adaptive",
+       "max_tokens": 16000,
+       "prompt": "abstract_page.v0",
+       "prompt_sha256": "cd96ebcf54d8ce66b08b23e2f36e19abe314068b77848e58648a63c6cb841cf9",
+       "schema": "AbstractPageV1",
+       "schema_sha256": "5451451f0a0f4ef2ce8d7bbd2cba92aac8f8681166f9d76f10aba0e5728368e6",
+       "images": [
+        {
+         "role": "abstract_page",
+         "index": 0,
+         "width": 1516,
+         "height": 2408,
+         "visual_tokens": 4730,
+         "source_sha256": "1e1f6be721961a5329df9eb166a57aebc50c73f7ca0e26fea374b9410d8fc479"
+        }
+       ],
+       "attempts": [
+        {
+         "number": 1,
+         "outcome": "ok",
+         "code": null,
+         "kind": null,
+         "http_status": 200,
+         "error_type": null,
+         "error_code": null,
+         "retry_after_s": null,
+         "refusal_category": null,
+         "stop_reason": "end_turn",
+         "duration_s": 5.495,
+         "request_id": "req_… (28 characters)",
+         "workspace_id": "wrkspc_… (31 characters)",
+         "returned_model": "claude-opus-5-5",
+         "usage": {
+          "input_tokens": 6177,
+          "output_tokens": 482,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "service_tier": "standard",
+          "inference_geo": "global"
+         },
+         "cost_micro_usd": 34348
+        }
+       ],
+       "cost_micro_usd": 34348
+      }
+     }
+    ]
+   }
+  },
+  {
+   "item": "item06",
+   "setup": "metadata sonnet high",
+   "variant": "title page and cover",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 3.787,
+   "metadata": {
+    "outcome": "ok",
+    "code": null,
+    "flags": [],
+    "call": {
+     "label": "metadata",
+     "model": "claude-sonnet-5-5",
+     "returned_model": "claude-sonnet-5-5",
+     "effort": "high",
+     "thinking": "adaptive",
+     "max_tokens": 16000,
+     "prompt": "metadata.v0",
+     "prompt_sha256": "930425155f8b0b336d8cb54aec7316e4d135126904e6e49ddf80fde76c3d82b2",
+     "schema": "MetadataV1",
+     "schema_sha256": "4f41161b84da420dc827f74efb7ecf35fcc5a37da62385edddd22296312119db",
+     "images": [
+      {
+       "role": "title_page",
+       "index": null,
+       "width": 1593,
+       "height": 2324,
+       "visual_tokens": 4731,
+       "source_sha256": "083cb02e4ce522fce88c992c3bc69da843b233e9778c4ae14ca69e6aebb64e02"
+      },
+      {
+       "role": "cover",
+       "index": null,
+       "width": 1583,
+       "height": 2324,
+       "visual_tokens": 4731,
+       "source_sha256": "bcdd83ba077ab9f491df78573d8085433bef9fd8a52ed128f1981c096488c32a"
+      }
+     ],
+     "attempts": [
+      {
+       "number": 1,
+       "outcome": "ok",
+       "code": null,
+       "kind": null,
+       "http_status": 200,
+       "error_type": null,
+       "error_code": null,
+       "retry_after_s": null,
+       "refusal_category": null,
+       "stop_reason": "end_turn",
+       "duration_s": 3.781,
+       "request_id": "req_… (28 characters)",
+       "workspace_id": "wrkspc_… (31 characters)",
+       "returned_model": "claude-sonnet-5-5",
+       "usage": {
+        "input_tokens": 12237,
+        "output_tokens": 191,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "service_tier": "standard",
+        "inference_geo": "global"
+       },
+       "cost_micro_usd": 26384
+      }
+     ],
+     "cost_micro_usd": 26384
+    }
+   }
+  },
+  {
+   "item": "item15",
+   "setup": "metadata sonnet medium",
+   "variant": "title page alone",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 2.911,
+   "metadata": {
+    "outcome": "ok",
+    "code": null,
+    "flags": [],
+    "call": {
+     "label": "metadata",
+     "model": "claude-sonnet-5-5",
+     "returned_model": "claude-sonnet-5-5",
+     "effort": "medium",
+     "thinking": "adaptive",
+     "max_tokens": 16000,
+     "prompt": "metadata.v0",
+     "prompt_sha256": "930425155f8b0b336d8cb54aec7316e4d135126904e6e49ddf80fde76c3d82b2",
+     "schema": "MetadataV1",
+     "schema_sha256": "4f41161b84da420dc827f74efb7ecf35fcc5a37da62385edddd22296312119db",
+     "images": [
+      {
+       "role": "title_page",
+       "index": null,
+       "width": 1449,
+       "height": 2576,
+       "visual_tokens": 4784,
+       "source_sha256": "da76f19e444aae6c27e82cbd39672a68aa486338e39cafb9d2b072d53939af92"
+      }
+     ],
+     "attempts": [
+      {
+       "number": 1,
+       "outcome": "ok",
+       "code": null,
+       "kind": null,
+       "http_status": 200,
+       "error_type": null,
+       "error_code": null,
+       "retry_after_s": null,
+       "refusal_category": null,
+       "stop_reason": "end_turn",
+       "duration_s": 2.908,
+       "request_id": "req_… (28 characters)",
+       "workspace_id": "wrkspc_… (31 characters)",
+       "returned_model": "claude-sonnet-5-5",
+       "usage": {
+        "input_tokens": 7552,
+        "output_tokens": 149,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "service_tier": "standard",
+        "inference_geo": "global"
+       },
+       "cost_micro_usd": 16594
+      }
+     ],
+     "cost_micro_usd": 16594
+    }
+   }
+  },
+  {
+   "item": "item06",
+   "setup": "metadata opus medium",
+   "variant": "title page and cover",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 4.195,
+   "metadata": {
+    "outcome": "ok",
+    "code": null,
+    "flags": [],
+    "call": {
+     "label": "metadata",
+     "model": "claude-opus-5-5",
+     "returned_model": "claude-opus-5-5",
+     "effort": "medium",
+     "thinking": "adaptive",
+     "max_tokens": 16000,
+     "prompt": "metadata.v0",
+     "prompt_sha256": "930425155f8b0b336d8cb54aec7316e4d135126904e6e49ddf80fde76c3d82b2",
+     "schema": "MetadataV1",
+     "schema_sha256": "4f41161b84da420dc827f74efb7ecf35fcc5a37da62385edddd22296312119db",
+     "images": [
+      {
+       "role": "title_page",
+       "index": null,
+       "width": 1593,
+       "height": 2324,
+       "visual_tokens": 4731,
+       "source_sha256": "083cb02e4ce522fce88c992c3bc69da843b233e9778c4ae14ca69e6aebb64e02"
+      },
+      {
+       "role": "cover",
+       "index": null,
+       "width": 1583,
+       "height": 2324,
+       "visual_tokens": 4731,
+       "source_sha256": "bcdd83ba077ab9f491df78573d8085433bef9fd8a52ed128f1981c096488c32a"
+      }
+     ],
+     "attempts": [
+      {
+       "number": 1,
+       "outcome": "ok",
+       "code": null,
+       "kind": null,
+       "http_status": 200,
+       "error_type": null,
+       "error_code": null,
+       "retry_after_s": null,
+       "refusal_category": null,
+       "stop_reason": "end_turn",
+       "duration_s": 4.192,
+       "request_id": "req_… (28 characters)",
+       "workspace_id": "wrkspc_… (31 characters)",
+       "returned_model": "claude-opus-5-5",
+       "usage": {
+        "input_tokens": 12237,
+        "output_tokens": 191,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "service_tier": "standard",
+        "inference_geo": "global"
+       },
+       "cost_micro_usd": 52768
+      }
+     ],
+     "cost_micro_usd": 52768
+    }
+   }
+  },
+  {
+   "item": "item11",
+   "setup": "metadata opus low",
+   "variant": "title page and cover",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 4.27,
+   "metadata": {
+    "outcome": "ok",
+    "code": null,
+    "flags": [],
+    "call": {
+     "label": "metadata",
+     "model": "claude-opus-5-5",
+     "returned_model": "claude-opus-5-5",
+     "effort": "low",
+     "thinking": "adaptive",
+     "max_tokens": 16000,
+     "prompt": "metadata.v0",
+     "prompt_sha256": "930425155f8b0b336d8cb54aec7316e4d135126904e6e49ddf80fde76c3d82b2",
+     "schema": "MetadataV1",
+     "schema_sha256": "4f41161b84da420dc827f74efb7ecf35fcc5a37da62385edddd22296312119db",
+     "images": [
+      {
+       "role": "title_page",
+       "index": null,
+       "width": 1457,
+       "height": 2520,
+       "visual_tokens": 4770,
+       "source_sha256": "6769550f6687c2cf9ea0a46724d30bc6f11aed0d082e385feb39e14fd14e7e24"
+      },
+      {
+       "role": "cover",
+       "index": null,
+       "width": 1572,
+       "height": 2324,
+       "visual_tokens": 4731,
+       "source_sha256": "b53a2fe3df07a39deee2e524e32da11626ebd7181b1536bd6b5237cec1e920da"
+      }
+     ],
+     "attempts": [
+      {
+       "number": 1,
+       "outcome": "ok",
+       "code": null,
+       "kind": null,
+       "http_status": 200,
+       "error_type": null,
+       "error_code": null,
+       "retry_after_s": null,
+       "refusal_category": null,
+       "stop_reason": "end_turn",
+       "duration_s": 4.266,
+       "request_id": "req_… (28 characters)",
+       "workspace_id": "wrkspc_… (31 characters)",
+       "returned_model": "claude-opus-5-5",
+       "usage": {
+        "input_tokens": 12276,
+        "output_tokens": 156,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "service_tier": "standard",
+        "inference_geo": "global"
+       },
+       "cost_micro_usd": 52224
+      }
+     ],
+     "cost_micro_usd": 52224
+    }
+   }
+  },
+  {
+   "item": "item15",
+   "setup": "metadata opus medium",
+   "variant": "title page alone",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 3.22,
+   "metadata": {
+    "outcome": "ok",
+    "code": null,
+    "flags": [],
+    "call": {
+     "label": "metadata",
+     "model": "claude-opus-5-5",
+     "returned_model": "claude-opus-5-5",
+     "effort": "medium",
+     "thinking": "adaptive",
+     "max_tokens": 16000,
+     "prompt": "metadata.v0",
+     "prompt_sha256": "930425155f8b0b336d8cb54aec7316e4d135126904e6e49ddf80fde76c3d82b2",
+     "schema": "MetadataV1",
+     "schema_sha256": "4f41161b84da420dc827f74efb7ecf35fcc5a37da62385edddd22296312119db",
+     "images": [
+      {
+       "role": "title_page",
+       "index": null,
+       "width": 1449,
+       "height": 2576,
+       "visual_tokens": 4784,
+       "source_sha256": "da76f19e444aae6c27e82cbd39672a68aa486338e39cafb9d2b072d53939af92"
+      }
+     ],
+     "attempts": [
+      {
+       "number": 1,
+       "outcome": "ok",
+       "code": null,
+       "kind": null,
+       "http_status": 200,
+       "error_type": null,
+       "error_code": null,
+       "retry_after_s": null,
+       "refusal_category": null,
+       "stop_reason": "end_turn",
+       "duration_s": 3.216,
+       "request_id": "req_… (28 characters)",
+       "workspace_id": "wrkspc_… (31 characters)",
+       "returned_model": "claude-opus-5-5",
+       "usage": {
+        "input_tokens": 7552,
+        "output_tokens": 149,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "service_tier": "standard",
+        "inference_geo": "global"
+       },
+       "cost_micro_usd": 33188
+      }
+     ],
+     "cost_micro_usd": 33188
+    }
+   }
+  },
+  {
+   "item": "item04",
+   "setup": "abstract opus low",
+   "variant": "abstract pages",
+   "repeated": false,
+   "verdict": "scored",
+   "seconds": 9.523,
+   "abstract": {
+    "outcome": "ok",
+    "pages": [
+     {
+      "index": 0,
+      "outcome": "ok",
+      "code": null,
+      "flags": [],
+      "call": {
+       "label": "abstract page 0",
+       "model": "claude-opus-5-5",
+       "returned_model": "claude-opus-5-5",
+       "effort": "low",
+       "thinking": "adaptive",
+       "max_tokens": 16000,
+       "prompt": "abstract_page.v0",
+       "prompt_sha256": "cd96ebcf54d8ce66b08b23e2f36e19abe314068b77848e58648a63c6cb841cf9",
+       "schema": "AbstractPageV1",
+       "schema_sha256": "5451451f0a0f4ef2ce8d7bbd2cba92aac8f8681166f9d76f10aba0e5728368e6",
+       "images": [
+        {
+         "role": "abstract_page",
+         "index": 0,
+         "width": 1652,
+         "height": 2257,
+         "visual_tokens": 4779,
+         "source_sha256": "d858eceef3455aaf620b986eec77de335f9ca6fa6fc888b77bf16500a74cc8e1"
+        }
+       ],
+       "attempts": [
+        {
+         "number": 1,
+         "outcome": "ok",
+         "code": null,
+         "kind": null,
+         "http_status": 200,
+         "error_type": null,
+         "error_code": null,
+         "retry_after_s": null,
+         "refusal_category": null,
+         "stop_reason": "end_turn",
+         "duration_s": 9.515,
+         "request_id": "req_… (28 characters)",
+         "workspace_id": "wrkspc_… (31 characters)",
+         "returned_model": "claude-opus-5-5",
+         "usage": {
+          "input_tokens": 6226,
+          "output_tokens": 1236,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "service_tier": "standard",
+          "inference_geo": "global"
+         },
+         "cost_micro_usd": 49624
+        }
+       ],
+       "cost_micro_usd": 49624
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

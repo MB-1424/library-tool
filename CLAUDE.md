@@ -1,6 +1,6 @@
 # CLAUDE.md — Library Tool · Rules for every session (V3 line)
 
-Doc set revision: r34 · 2026-11-16 · Plan of record: CLAUDE_V3.md · Records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md
+Doc set revision: r35 · 2026-11-16 · Plan of record: CLAUDE_V3.md · Records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md
 
 Claude Code loads this file automatically in every session and again after /compact. It holds the rules.
 The plan (field contract, measurement, architecture, decisions, steps, issues) lives in CLAUDE_V3.md.

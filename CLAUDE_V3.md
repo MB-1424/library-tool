@@ -1,6 +1,6 @@
 # CLAUDE_V3.md — Library Tool V3 · Plan of record
 
-Doc set revision: r34 · 2026-11-16 · Now: S-04 (In progress) · Next: S-12
+Doc set revision: r35 · 2026-11-16 · Now: S-04 (In review) · Next: S-12
 Rules: CLAUDE.md (auto-loaded) · Full records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md · Frozen: CLAUDE_V2.md, CLAUDE_V1.md
 
 ## §0 How to use this file
@@ -278,7 +278,10 @@ any run (I-06); the shape, the tie-break and the split rule below are decided (o
   the holdout check in S-30. Holdout edit burden worse than dev by more than the noise margin triggers D-25.
 - Expected cost (unverified token use, thinking included: about 11k in and 1.5k out per metadata call, 6k in and 3k
   out per abstract page): about $0.09 per item with claude-sonnet-5-5, $0.17 with claude-opus-5-5 (§4.15 prices); the
-  S-04 and S-37 grids are costed in their spec rounds (dev budget: the plan credit, I-39).
+  S-04 and S-37 grids are costed in their spec rounds (dev budget: the plan credit, I-39). Measured in the S-04 smoke
+  (`[DOC r35]`; 4 items, one run, about the same at every effort): 7,529 tokens in (12,282 with the cover) and 149 to
+  298 out per metadata call, 6,207 in and 481 to 1,243 out per page; per call $0.017 (Sonnet) and $0.034 (Opus) on
+  the title page alone, $0.026 and $0.053 with the cover, $0.021 and $0.041 per page.
 
 3.5 Run records. Every run has a run id. `eval/runs/<run_id>/` holds the settings fingerprint (§8), scores, usage and
 timings; raw responses go to its gitignored `raw/` folder until I-13 allows committing them (R-10) and are kept in the
@@ -490,7 +493,9 @@ OUTPUT_INVALID, not retried; 502 and 503 are not retried). Built in S-10 rounds 
 - Deadlines: attempt_timeout = the measured time to first token + `max_tokens` ÷ the slowest measured output speed,
   plus a margin†, so that a call that thinks until the cap ends as truncated (a model failure), never as a timeout (an
   infrastructure failure) (owner, 2026-10-23); the S-04 smoke measures the speed and S-15 recalibrates with the
-  production cap; until then 450 s†, the time the SDK itself assumes for 16,000 tokens (`[S-36 FINDINGS]` F8).
+  production cap; until then 450 s†, the time the SDK itself assumes for 16,000 tokens (`[S-36 FINDINGS]` F8). The
+  S-04 smoke's report (`[DOC r35]`; outputs of 149 to 1,243 tokens) proposes 250 s (Opus) and 280 s (Sonnet) for
+  metadata calls, 130 s and 150 s for pages; S-37's spec round proposes the change (Q14 (a) of `[DOC r33]`).
   call_deadline = 2 × attempt_timeout + maximum backoff; job_deadline = call_deadline + 30 s (components run
   concurrently). A timeout is retried only if the remaining call deadline ≥ attempt_timeout. Settings validation
   enforces these relations; the eval uses the same values. On breach the unfinished component fails
@@ -821,7 +826,7 @@ depend on S-15, and S-24 once S-06 and IT have answered (D-26), may start; front
 | 1 | S-01 | Close V2: verify the final state; owner tags v2-final | chore | P0 | Done | — | — (read-only on v2) | n/a (tag v2-final at 4b243bb) |
 | 2 | S-02 | Bootstrap the V3 docs and guardrails | docs | P0 | Done | S-01, I-01, I-02 | v3-step-02-bootstrap | PR #20 · c6e5b73 · 2026-10-17 |
 | 3 | S-03 | Claude Console: plan credit, dev workspace, key and limits | owner | P0 | Done | I-03 | — | n/a (owner step) |
-| 4 | S-04 | Indicative evaluation: pipeline, smoke, report | measure | P1 | In progress | S-02, S-03, S-09, S-10, S-11, S-36 | v3-step-04-feasibility-spike | — |
+| 4 | S-04 | Indicative evaluation: pipeline, smoke, report | measure | P1 | In review | S-02, S-03, S-09, S-10, S-11, S-36 | v3-step-04-feasibility-spike | — |
 | 5 | S-05 | Inventory the V2 code for porting (read-only) | diagnose | P0 | Done | S-02 | v3-step-05-v2-inventory | PR #22 · 9ee602f · 2026-10-24 |
 | 6 | S-06 | Library, network and IT fact-finding | owner | P0 | Planned | — | — | — |
 | 7 | S-07 | Backend foundation: package, settings, CI | build | P1 | Done | S-05 | v3-step-07-backend-foundation | PR #23 · 10d4388 · 2026-10-29 |
@@ -969,10 +974,9 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
 
 ## §7 Open-issue register
 
-Owner queue, in order: I-05 and I-35 now (I-04
-answered 2026-11-07) · I-19 (the RunPod volume) with I-35 · the §3.4 Console check, the new key's expiry included
-(I-39), before the S-04 smoke (round 3; D-05 approved, Q9 (a) of `[DOC r33]`) and S-37 (the S-11 smoke ran after the check of 2026-11-13, without the key's expiry,
-`[DOC r30]`), and the smoke approval (I-39) · S-06's open items (the
+Owner queue, in order: S-04's AC-9 review (the smoke's report and crops, `[DOC r35]`), approving S-37 with the setups
+to drop, or not · I-05 and I-35 now (I-04 answered 2026-11-07) · I-19 (the RunPod volume) with I-35 · the §3.4 Console
+check before S-37's run, and the dev key's renewal before it expires on 2026-12-31 (I-39) · S-06's open items (the
 network test, possibly run remotely by a colleague; IT only after the library approves the prototype) · I-53's meeting
 with the library · I-06 before S-15 · I-03 and I-40 before S-34 · the rest when their step is Next.
 
@@ -1012,7 +1016,7 @@ Closed issues move to HISTORY as `[I-xx CLOSED]`.
 | I-34 | debt | L | V2 is frozen with known defects (double extraction on interaction, traceback on a corrupt upload, false "local processing" copy, missing edit path); V3 requirements cover them; V2 is not fixed unless I-01 says so | none unless V2 is demoed | — |
 | I-35 | question | H | Holdout: size (proposed 10–15 items), who photographs it on which phones, and whether the library must approve the staff time; the dev set has only 3 books (owner, 2026-10-29), so the holdout should add books (the owner's wider aim, I-18) | owner, now (I-04 answered 2026-11-07) | S-13 |
 | I-38 | debt | L | The V2 venv's console scripts (`venv/bin/pytest`, `venv/bin/streamlit`) still name the repo's old location in their first line since the move of 2026-10-16 and fail with "bad interpreter"; run V2 tools as `venv/bin/python -m <module>` (S-05 runs V2's suite this way) | none unless V2 is run | — |
-| I-39 | risk | M | The dev budget is the owner's plan credit: $100 per billing cycle, expiring at the cycle's end with no rollover, while the Console's spend counters reset on the 1st (UTC); a paid run that crosses the expiry or a limit stops mid-run (requests stop; nothing is charged). The current credit (the owner's Console check, 2026-11-07, `[DOC r26]`): $100.00 of $100.00 promotional credit for the API, granted 2026-11-03 and expiring 2026-12-06 (UTC). The dev-workspace key was replaced on 2026-11-08 (`[DOC r27]`): the old key (expiring 2027-01-19, `[S-03 RECORD]`) was disabled and deleted; the new key's expiry is still unrecorded: the owner's Console check of 2026-11-13 ($100.00 of promotional credit left, expiring 2026-12-06 UTC; spend headroom above twice the expected cost) ran the S-11 smoke without it, an expired or invalid key ending PROVIDER_AUTH at no cost (`[DOC r30]`), so S-04's Console check reads it (§3.4) | each paid run inside one cycle; the §3.4 Console check before every paid run; the evaluation (S-04, S-37) uses a later credit cycle, not the one expiring 2026-11-06 (owner, 2026-10-23; decision 19 cancelled); S-04's evaluation, which needs S-11 (I-04 answered 2026-11-07), must run before 2026-12-06 (`[DOC r26]`; the S-11 round plan, `[DOC r27]`) | — |
+| I-39 | risk | M | The dev budget is the owner's plan credit: $100 per billing cycle, expiring at the cycle's end with no rollover, while the Console's spend counters reset on the 1st (UTC); a paid run that crosses the expiry or a limit stops mid-run (requests stop; nothing is charged). The current credit (the owner's Console check, 2026-11-07, `[DOC r26]`): $100.00 of $100.00 promotional credit for the API, granted 2026-11-03 and expiring 2026-12-06 (UTC). The dev-workspace key was replaced on 2026-11-08 (`[DOC r27]`): the old key (expiring 2027-01-19, `[S-03 RECORD]`) was disabled and deleted; the new key, created 2026-11-08 in workspace library-tool-dev, expires 2026-12-31 and must be renewed before then (the owner's Console check of 2026-11-16, before the S-04 smoke, `[DOC r35]`: $99.85 of the promotional credit left, expiring 2026-12-06 UTC; spend this month $0.16 of a $90 limit that resets 2026-12-01; the S-11 smoke ran after the check of 2026-11-13, without the expiry, `[DOC r30]`) | each paid run inside one cycle; the §3.4 Console check before every paid run; the evaluation (S-04, S-37) uses a later credit cycle, not the one expiring 2026-11-06 (owner, 2026-10-23; decision 19 cancelled); S-04's evaluation, which needs S-11 (I-04 answered 2026-11-07), must run before 2026-12-06 (`[DOC r26]`; the S-11 round plan, `[DOC r27]`); the owner renews the dev key before 2026-12-31 (`[DOC r35]`) | — |
 | I-40 | risk | H | The API credit belongs to the owner's personal Max plan and one linked Console organization (only support can change the link): if the plan lapses or the owner leaves, new credits stop; it cannot fund production or a university deployment | I-03 names a production payer and organization before S-34; switching is a new key plus a live smoke, no code change | S-34 |
 | I-46 | question | L | V2's database holds `language` values V3 never writes: `mixed` on 1 final_json row (2 extracted_json rows), and `arabic` on 2 final_json rows (3 extracted) whose titles are in Latin script (V2's model judgment before its Step 19, K-41); field-contract@v1 adds more such values: a one-text `supervisor` (V3 writes the list `supervisors`), titles holding the parallel line, names holding ranks; R-17 keeps stored values, so the records list, the edit screen and the CSV need a rule for showing and editing them (counts from a deleted copy, `[DOC r8]`) | owner, at the S-23 spec round | S-23 |
 | I-50 | risk | M | Absolute file paths in log lines (traceback frames, a `py.warnings` line's source) carry the OS account name; no redaction class covers a home-directory path (`[DOC r19]`, `[DOC r20]`) | S-18's spec round, before log files or the diagnostic bundle leave the machine | — |
@@ -1220,24 +1224,27 @@ Rounds (R-12; Q1 (a) of `[DOC r33]`): three, each a session: 1, the scorers, the
   and 2 over R-12's about 600; a Draft PR after round 1; CI green each round; each round's count reported, never a
   stop. Credit: with the answers at the round-1 kickoff and a round every one to two days, the smoke runs by about
   2026-11-21, leaving S-37 about two weeks before 2026-12-06.
-STATUS · written 2026-11-16 on v3-step-04-feasibility-spike · round 2 of 3, In progress
+STATUS · written 2026-11-16 on v3-step-04-feasibility-spike · round 3 of 3, In review, awaiting the owner's AC-9 review
 Merged: —
-Result: rounds 1–2: the scorers, ds@v1's reference side, and the runner, report and run command, proved on the fake
-  API with the pre-registered smoke's 61 calls; no provider call yet (round 3, the paid smoke)
-Evidence: - [unit] r1: test_abstract_metric.py 32, test_eval_scoring.py 36, test_eval_references.py 40,
-  test_check_docs.py 20 · r2: test_eval_report.py 5 (AC-6) · [integration, stub] r2: test_eval_runner.py 10 (AC-5): 61
-  requests in the seed's order, none on a dry run or a wrong id, 1 then 0 at the cap, 1 at a billing 400, 3 and 4 on
-  infrastructure outcomes; each new test failing first · [static] AC-8 each round: ruff, format, mypy (96 files),
-  pytest 1,155, `uv lock --check`, doc lint PASS · ds@v1's dry run, no call: 61 calls, $3.01 expected · R-12 r1 1,300, r2 1,876 (code 1,246, tests 447, docs 183)
-Not verified: CI on round 2 (the owner reports it); the paid smoke and its report (round 3)
+Result: the paid smoke ran once, 61 of 61 calls ok, $1.8367; on its four items the setups of each component scored alike,
+  Sonnet at half Opus's cost and faster; none marked
+Evidence: - [unit] r1: test_abstract_metric.py 32, test_eval_scoring.py 36, test_eval_references.py 40, test_check_docs.py
+  20; r2: test_eval_report.py 5 (AC-6) · [integration, stub] r2: test_eval_runner.py 10 (AC-5); each new test failing
+  first · [eval, live] r3 (AC-7): ds@v1, n = 4 items, 61 calls, run s04-smoke-20261116T064411Z, 2026-11-16, seed
+  20261116: per metadata setup-variant field_lenient@v1 23/27, field_strict@v1 21/27, 0 critical; per abstract setup
+  abstract_acc@v1 99.1% pooled (3 page-runs), longest_deletion_run@v1 1, word_recall@v1 98.3%, 0 catastrophic; $1.8367 of
+  $3.01 expected; prices re-read; key search passed · [static] AC-8 each round, pytest 1,155, doc lint PASS · R-12 r1 1,300, r2 1,876, r3 160
+Not verified: AC-9 (the owner's review of the report, the crops and the misses by eye); CI on round 3 (the owner reports it)
 Deviations from spec: r1: Q11's lint change; escapes rewritten (as `[DOC r28]`) · r2: evals/records.py and
-  evals/render.py split off (R-31); the contact sheet left to `-m evals.image_check`, which writes it already
+  evals/render.py split off (R-31); the contact sheet left to `-m evals.image_check`, which writes it already · r3: none
 Scope proof: `git diff --name-only HEAD` and the untracked files → the Touches and the three docs; untouched: libtool/,
-  eval/ (read only), settings.toml, the V2 runtime, data/, .github/, backend/.env, pyproject.toml, uv.lock
-Current-truth updates: §3.2, §3.5, §4.2, §4.14; D-31; §6     Rules/decisions: D-31 amended (Q4 (a))     Follow-ups: S-39 added
+  eval/ but eval/runs/<run_id>/, settings.toml, the V2 runtime, data/, .github/, backend/.env, pyproject.toml, uv.lock
+Current-truth updates: §3.2, §3.4, §3.5, §4.2, §4.6, §4.14; D-31; §6; I-39     Rules/decisions: D-31 amended (Q4 (a))     Follow-ups: S-39 added
 Later evidence (r34, 2026-11-16): CI green on backend-linux and backend-windows for round 1's commit b779ac7 on Draft
   PR #29 (owner, 2026-11-15); its message was first pushed by mistake as the PR body (ad0914a) and corrected by the
   owner with an amend and a force-with-lease push, the code unchanged
+Later evidence (r35, 2026-11-16): CI green on backend-linux and backend-windows for round 2's commit 6ce92f5 on Draft
+  PR #29 (owner, 2026-11-16)
 
 ### S-06 — Library, network and IT fact-finding (owner)
 Type: owner · Phase: P0 · Branch: — · Depends on: — · Decision output: inputs to I-03, I-11, I-12, I-14, I-15
