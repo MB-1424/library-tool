@@ -3,7 +3,10 @@
 # characters), and levenshtein and cer_accuracy, which moved unchanged to libtool/domain/edit_distance.py (imported
 # below) so that S-23's correction telemetry can use them without eval tooling (MF-15). The docstrings keep V2's
 # run_eval: V3 has no runner yet (S-04, S-12) and keeps no difflib number (NC-20). The normalizers stay scoring-only
-# (R-17).
+# (R-17). Changed in S-04 round 1 (the tashkeel rule (c) of CLAUDE_V3_HISTORY_2026Q4.md [DOC r31]: tashkeel is never an
+# accuracy criterion, owner, 2026-11-14): Layer 1 drops shadda like every other combining mark, the docstrings and
+# comments say so, and V2's _SHADDA constant is gone; the alef fold and the kept waw and yeh hamza are unchanged
+# (decision 3 (a) of [DOC r32]).
 """
 evals/abstract_metric.py — the abstract-scoring metric (V2 Step 21 follow-up).
 
@@ -37,14 +40,15 @@ LEVENSHTEIN SOURCE (asked for explicitly)
 NORMALISATION — a deliberate 3-layer design, applied identically to BOTH operands:
     Layer 1 (`strip_combining_marks`): NFD → drop combining marks → NFC. Folds ONLY
         alef-seated hamza/madda (أ إ آ → ا — a trivial spelling variant, base stays
-        alef) and removes incidental harakāt, but KEEPS shadda and KEEPS waw/ya-seated
-        hamza (ؤ ئ), where the base glyph itself changes so an OCR confusion (ؤ↔و,
-        ئ↔ي) is a real recognition error. NFC ALONE folds none of these — أ/إ/آ are
-        single precomposed codepoints, so nothing is strippable until NFD decomposes.
+        alef) and removes every harakah and shadda (tashkeel is never an accuracy
+        criterion, V3's tashkeel rule (c)), but KEEPS waw/ya-seated hamza (ؤ ئ), where
+        the base glyph itself changes so an OCR confusion (ؤ↔و, ئ↔ي) is a real
+        recognition error. NFC ALONE folds none of these — أ/إ/آ are single
+        precomposed codepoints, so nothing is strippable until NFD decomposes.
     Layer 2 (`fold_arabic_letters`): ى → ي and ة → ه, the two most common visually-
         trivial Arabic OCR confusions a cataloguer would not fix. Scoring-only.
-    Layer 3 (deliberately NOT done): no article-ال stripping, no shadda removal, no
-        heavier folding — those would hide REAL recognition errors.
+    Layer 3 (deliberately NOT done): no article-ال stripping, no heavier folding —
+        those would hide REAL recognition errors.
 
 Everything here is a pure function of its inputs: no I/O, no model, no global state.
 """
@@ -55,10 +59,6 @@ import re
 import unicodedata
 
 from libtool.domain.edit_distance import cer_accuracy
-
-# ARABIC SHADDA. Preserved through Layer 1 (it marks gemination — a real phonemic
-# distinction, not incidental vocalisation), honouring Layer 3's "do not fold shadda".
-_SHADDA = "ّ"
 
 # ARABIC LETTER ALEF (bare carrier), the base under a seated hamza/madda in أ إ آ.
 _ALEF = "ا"
@@ -79,19 +79,20 @@ _LAYER2_TABLE = str.maketrans({"ى": "ي", "ة": "ه"})
 
 
 def strip_combining_marks(text: str) -> str:
-    """Layer 1: Unicode-normalise and drop combining marks, with two exceptions.
+    """Layer 1: Unicode-normalise and drop combining marks, with one exception.
 
     Decomposes to NFD (so precomposed hamza/madda letters split into a base letter +
     a combining mark), decides mark-by-mark whether to keep it, then recomposes to NFC.
 
     KEPT:
-      * shadda — gemination is a real phonemic distinction (Layer 3 boundary);
       * a hamza/madda mark whose base is NOT alef — i.e. WAW/YA-seated hamza (ؤ ئ),
         where the base glyph itself changes, so an OCR confusion (ؤ↔و, ئ↔ي) is a REAL
         recognition error, kept as a scoring difference everywhere (metadata AND
         abstract). NFC recomposes the kept mark back to ؤ/ئ.
     DROPPED:
-      * incidental harakāt (fatha, kasra, tanwin, sukun, ...);
+      * every harakah (fatha, kasra, tanwin, sukun, ...) and shadda: tashkeel is never
+        an accuracy criterion (V3's tashkeel rule (c)), so a transcription that copies
+        the print's tashkeel and one that leaves it out score the same;
       * ALEF-seated hamza/madda → bare alef (أ إ آ → ا): only a small mark vanishes
         off a base that stays alef — a trivial, extremely common spelling variation,
         not a recognition error.
@@ -109,9 +110,9 @@ def strip_combining_marks(text: str) -> str:
             kept.append(ch)
             prev_base = ch
             continue
-        # Keep shadda, and keep a hamza/madda mark on a non-alef base (ؤ ئ). Drop
-        # everything else: harakāt, and alef-seated hamza/madda (folds to bare alef).
-        if ch == _SHADDA or (ch in _HAMZA_MARKS and prev_base != _ALEF):
+        # Keep a hamza/madda mark on a non-alef base (ؤ ئ). Drop everything else:
+        # harakāt, shadda, and alef-seated hamza/madda (folds to bare alef).
+        if ch in _HAMZA_MARKS and prev_base != _ALEF:
             kept.append(ch)
     return unicodedata.normalize("NFC", "".join(kept))
 
@@ -119,10 +120,10 @@ def strip_combining_marks(text: str) -> str:
 def fold_arabic_letters(text: str) -> str:
     """Layer 2: fold ى→ي and ة→ه — trivial confusions, not recognition errors.
 
-    Deliberately NARROW (Layer 3): it does NOT strip the article ال, does NOT touch
-    shadda, and does no heavier orthographic folding, because those would mask real
-    OCR mistakes. This affects the SCORING operand only; the stored abstract keeps
-    the raw model/OCR output for the human reviewer.
+    Deliberately NARROW (Layer 3): it does NOT strip the article ال and does no heavier
+    orthographic folding, because those would mask real OCR mistakes. This affects
+    the SCORING operand only; the stored abstract keeps the raw model/OCR output for
+    the human reviewer.
     """
     if not text:
         return text

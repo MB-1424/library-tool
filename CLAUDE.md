@@ -1,6 +1,6 @@
 # CLAUDE.md — Library Tool · Rules for every session (V3 line)
 
-Doc set revision: r31 · 2026-11-14 · Plan of record: CLAUDE_V3.md · Records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md
+Doc set revision: r35 · 2026-11-16 · Plan of record: CLAUDE_V3.md · Records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md
 
 Claude Code loads this file automatically in every session and again after /compact. It holds the rules.
 The plan (field contract, measurement, architecture, decisions, steps, issues) lives in CLAUDE_V3.md.
@@ -17,7 +17,7 @@ The plan (field contract, measurement, architecture, decisions, steps, issues) l
 - Precedence: CLAUDE.md > CLAUDE_V3.md > code comments > frozen docs > anything remembered.
 - If two binding statements conflict, or a doc conflicts with the code: stop and report both sides with evidence (R-06).
 - Auto memory and any notes from V2 (RunPod, Ollama, Streamlit, PP-OCRv5) are not binding. If they conflict with these docs, the docs win.
-- Scope: branch `v3` and the `v3-step-*` branches. Branch `v2` and tag `v2-final` keep their own frozen docs. Exception: S-01 runs on `v2` under R-01 to R-12, §4 and §6 of these docs, started with the bootstrap opener (CLAUDE_V3 §0), because the V3 docs enter the repo only in S-02. S-01 edits no file (no kickoff reconciliation, STATUS, state change or revision bump; its report is the record); S-02 writes S-01's STATUS from the facts its prompt carries and runs the reconciliation its spec defines in place of §5 item 0.
+- Scope: branch `v3` and the `v3-step-*` branches. Branch `v2` and tag `v2-final` keep their own frozen docs. The exception for S-01 and S-02 (both Done): moved verbatim to CLAUDE_V3 §0 (§5 item 12).
 - V3 IDs always have a hyphen (S-07, D-12, I-04, R-05). V2 steps are always written "V2 Step 7".
 
 ## 1. Working rules
@@ -41,7 +41,7 @@ The plan (field contract, measurement, architecture, decisions, steps, issues) l
 - R-14 Honest UI: the interface never claims anything untrue: where processing happens (photos are sent to Anthropic for Claude to read), how long it takes (measured numbers only), success (never on failure), security ("encrypted", "protected" and similar claims are banned), provenance or state. An action that cannot work is shown disabled with an honest reason; ids and states are never fabricated. [V2 Steps 6, 11, 23; V2 review H3]
 - R-15 Nothing is lost silently. A failure keeps the user's photos and edits, names the failing stage and offers the next action. A saved record changes only through an edit that keeps a revision. [V2 review M2]
 - R-16 Staff never see a traceback. Every failure maps to a stable error code with Arabic copy and a reference id. [V1 §9; V2 review H2]
-- R-17 Stored values are exactly what was extracted or typed. Normalization exists only inside scoring and matching code. Never translate, transliterate, convert between Hijri and Gregorian, or "correct" text. [V2 Step 18]
+- R-17 Stored values are exactly what was extracted, as CLAUDE_V3 §2's compositions give it, or typed. Normalization exists only inside scoring and matching code. Never translate, transliterate, convert between Hijri and Gregorian, or "correct" text. [V2 Step 18]
 - R-18 Mechanical tasks get mechanisms: anything deterministic (language derivation, joining pages, validation, flags, title composition) is done in code, never requested from the model. [V2 Steps 19, 21]
 - R-19 No silent paid work: every provider call belongs to a job a user started, or to an eval or check someone ran on purpose. It is logged with its cost and retried only as the retry policy allows (D-34). [V2 review H1]
 - R-20 Arabic-first, right-to-left UI: logical CSS properties only (never physical left/right), `dir="auto"` for mixed-script text, and every number and date formatter pins its numbering system and calendar. [V2 Step 22]
@@ -89,7 +89,7 @@ The evidence type must match the claim. Component tests never count as [browser-
 9. Archival, at every kickoff reconciliation (owner, 2026-10-30): move the spec and STATUS of the step that item 0 sets Done (merged, or a finished owner step) from CLAUDE_V3 §9 to HISTORY verbatim as `[S-## RECORD]`; the index row stays.
 10. When writing a step's STATUS, move its durable facts into the topical sections (CLAUDE_V3 §2, §3, §4) and list them under "Current-truth updates".
 11. Scope: the edits this protocol requires (revision headers, STATUS and its current-truth moves (item 10), CLAUDE_V3 §6 and header states, archival and compaction (items 9, 12), recorded owner answers, `[DOC rN]`) are always in scope; a step's Touches and Must-not-touch lists govern everything else.
-12. Size (owner, 2026-11-06): inside a step, CLAUDE.md and CLAUDE_V3.md may pass their size limits in any round; nothing stops and the lint only warns. Before the next step begins, its kickoff resolves the size: if after item 9 a doc is over a limit, or CLAUDE_V3.md over its 125 KB budget, it moves blocks that no unfinished step relies on, largest first, verbatim, leaving a one-line pointer (from CLAUDE_V3.md into a HISTORY entry; from CLAUDE.md, never a rule, into CLAUDE_V3); list the moves in `[DOC rN]`. The lint fails a kickoff when the text its docs keep from the base (the previous step's end) passes a limit. Never paraphrase a moved block or rewrite from a copy.
+12. Size (owner, 2026-11-06): inside a step, CLAUDE.md and CLAUDE_V3.md may pass their size limits in any round; nothing stops and the lint only warns. Before the next step begins, its kickoff resolves the size: if after item 9 a doc is over a limit, or CLAUDE_V3.md over its 125 KB budget (temporarily 145 KB until S-39, Q11 of `[DOC r33]`), it moves blocks that no unfinished step relies on, largest first, verbatim, leaving a one-line pointer (from CLAUDE_V3.md into a HISTORY entry; from CLAUDE.md, never a rule, into CLAUDE_V3); list the moves in `[DOC rN]`. The lint fails a kickoff when the text its docs keep from the base (the previous step's end) passes a limit. Never paraphrase a moved block or rewrite from a copy.
 
 ## 6. Report format (end of every task)
 
@@ -109,12 +109,12 @@ Then stop. Do not commit.
 Each step that creates a command adds it here; until then the entry names the step that creates it.
 
 - Doc lint: `python3 tools/check_docs.py` (any python3 ≥ 3.9; created in S-02)
-- Backend setup, once (S-07; moved 2026-11-06), the eval-photo check (S-09) and the live check (S-10): in CLAUDE_V3 §4.2 (moved verbatim)
+- Backend setup, once (S-07; moved 2026-11-06), the eval-photo check (S-09), the live check (S-10) and the live smoke (S-11): in CLAUDE_V3 §4.2 (moved verbatim)
 - Backend checks, in `backend/` (S-07): `.venv/bin/python -m ruff check`, `.venv/bin/python -m ruff format --check`,
   `.venv/bin/python -m mypy`, `.venv/bin/python -X warn_default_encoding -m pytest`
-- Live smoke (S-11; the Mac only, after the §3.4 Console check, never CI), in `backend/`:
-  `.venv/bin/python -X warn_default_encoding -m scripts.smoke` (values only in the gitignored eval/local/smoke/)
-- Eval run and rescore: not yet available (the run: S-04, or S-12 if it comes first; rescore: S-12)
+- Eval run (S-04; the Mac only, never CI), in `backend/`: `.venv/bin/python -X warn_default_encoding -m evals.run --seed <n>`
+  prints the plan and its cost and calls nothing; the paid smoke adds `--confirm <plan id>`, after the §3.4 Console check
+  (rescore: S-12)
 - Frontend dev, tests, build and browser E2E: not yet available (S-25)
 
 ## 8. Resume rule

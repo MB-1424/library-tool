@@ -8,6 +8,8 @@ in S-09 item 4 extended to the STATUS of each [S-xx RECORD] added since the base
 limits made warnings inside a step and failures at a kickoff, on the text it keeps from the base (owner, 2026-11-06;
 CLAUDE.md §5 item 12), and in S-10 HISTORY read as CLAUDE_V3_HISTORY.md and its continuations, a file per quarter, by
 items 1, 2, 4, 5, 6 and 7 (I-52), an older file frozen once a newer one is at the base (decision 3 (a) of [DOC r26]);
+and in S-04 item 7's CLAUDE_V3.md budget and limit raised from 125 KB and 135 KB to 145 KB and 160 KB, temporarily,
+until S-39 splits the plan's built and current-truth text into its own file and restores them (Q11 of [DOC r33]);
 the item numbers in the output match that list.
 Standard library only, any python3 >= 3.9. The docs are read from the current directory.
 
@@ -30,6 +32,12 @@ from typing import Dict, Iterable, List, Optional, Set, Tuple
 
 RULES, PLAN, HISTORY = DOCS = ("CLAUDE.md", "CLAUDE_V3.md", "CLAUDE_V3_HISTORY.md")
 KB = 1000  # the spec defines KB as 1,000 bytes
+# CLAUDE_V3.md's budget and limit (item 7), TEMPORARY (Q11 of CLAUDE_V3_HISTORY_2026Q4.md [DOC r33], owner, 2026-11-15):
+# raised from 125 KB and 135 KB until S-39 moves the plan's built and current-truth text into its own file; S-39
+# restores 125 and 135.
+PLAN_BUDGET_KB = 145
+PLAN_LIMIT_KB = 160
+TEMPORARY = "temporary until S-39"
 # CLAUDE_V3_HISTORY.md's header rule continues HISTORY in a file per quarter once it passes about 5,000 lines (I-52):
 # CLAUDE_V3_HISTORY_2026Q4.md, then CLAUDE_V3_HISTORY_2027Q1.md and on. Every such file is HISTORY, read oldest first
 # after CLAUDE_V3_HISTORY.md; any other file is not.
@@ -551,13 +559,13 @@ def over_limits(doc: str, size: Tuple[int, int]) -> List[str]:
         over.append(f"{lines} lines (limit 200)")
     if doc == RULES and size_bytes > 20 * KB:
         over.append(f"{size_bytes:,} bytes (limit 20 KB = 20,000 bytes)")
-    if doc == PLAN and size_bytes > 135 * KB:
-        over.append(f"{size_bytes:,} bytes (limit 135 KB)")
+    if doc == PLAN and size_bytes > PLAN_LIMIT_KB * KB:
+        over.append(f"{size_bytes:,} bytes (limit {PLAN_LIMIT_KB} KB, {TEMPORARY})")
     return over
 
 
 def check_budgets(texts: Dict[str, str], report: Report, base_texts: Optional[Dict[str, str]]) -> None:
-    """Item 7: size limits, CLAUDE_V3.md's 125 KB budget and the 220-character line limit outside tables and code.
+    """Item 7: size limits, CLAUDE_V3.md's budget (both temporary) and the 220-character limit outside tables and code.
 
     The owner's size rule (2026-11-06; CLAUDE.md §5 item 12): inside a step a doc may pass its limits in any round and
     the lint only warns; before the next step begins its kickoff resolves the size. A kickoff shows as a header Now step
@@ -581,9 +589,9 @@ def check_budgets(texts: Dict[str, str], report: Report, base_texts: Optional[Di
                 report.warn(7, f"{doc} is {limit}: allowed inside a step; the next kickoff resolves it "
                                f"(CLAUDE.md §5 item 12)")
     plan_bytes = len(texts[PLAN].encode("utf-8"))
-    if 125 * KB < plan_bytes <= 135 * KB:
-        report.warn(7, f"{PLAN} is {plan_bytes:,} bytes (over the 125 KB budget: compact at the next kickoff, "
-                       f"CLAUDE.md §5 item 12)")
+    if PLAN_BUDGET_KB * KB < plan_bytes <= PLAN_LIMIT_KB * KB:
+        report.warn(7, f"{PLAN} is {plan_bytes:,} bytes (over the {PLAN_BUDGET_KB} KB budget, {TEMPORARY}: compact at the "
+                       f"next kickoff, CLAUDE.md §5 item 12)")
     for doc in [PLAN] + history_docs(texts):
         for number, line in outside_code(texts[doc].splitlines()):
             if not line.lstrip().startswith("|") and len(line) > 220:
