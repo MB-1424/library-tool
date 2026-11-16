@@ -1,6 +1,6 @@
 # CLAUDE_V3.md — Library Tool V3 · Plan of record
 
-Doc set revision: r33 · 2026-11-15 · Now: S-04 (In progress) · Next: S-12
+Doc set revision: r34 · 2026-11-16 · Now: S-04 (In progress) · Next: S-12
 Rules: CLAUDE.md (auto-loaded) · Full records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md · Frozen: CLAUDE_V2.md, CLAUDE_V1.md
 
 ## §0 How to use this file
@@ -283,7 +283,10 @@ any run (I-06); the shape, the tie-break and the split rule below are decided (o
 3.5 Run records. Every run has a run id. `eval/runs/<run_id>/` holds the settings fingerprint (§8), scores, usage and
 timings; raw responses go to its gitignored `raw/` folder until I-13 allows committing them (R-10) and are kept in the
 owner's backups. Raw outputs are never overwritten. Reports state n and denominators and name every
-failed item.
+failed item. Built in S-04 round 2 (evals/run.py, evals/records.py): run.json (the plan, its seed and id, the prices'
+date, the prompts' and references' SHA-256, each photo's crop and sent bytes' SHA-256, and each execution's outcomes,
+codes, flags and attempts, with ids by prefix and length), scores.json and report.md, committed; raw/results.jsonl
+(every result, values included) and raw/log.jsonl, gitignored (`eval/runs/*/raw/`); every file opened new.
 
 3.6 Production quality signals.
 - Every provider call stores its part of the fingerprint (§8) in `provider_calls`; the job stores the rest (§4.8).
@@ -326,7 +329,9 @@ Built in S-07 to S-10, file by file: moved verbatim to HISTORY `[DOC r27]` (CLAU
 Built in S-11, file by file: moved verbatim to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12).
 Built in S-04 round 1: evals/{scoring, references}.py, the shadda change in evals/abstract_metric.py, flags.py's
 public names and tools/check_docs.py's temporary limits (Q11 of `[DOC r33]`), with tests/unit/test_eval_{scoring,
-references}.py, test_abstract_metric.py's two adapted tests and test_check_docs.py's limit tests.
+references}.py, test_abstract_metric.py's two adapted tests and test_check_docs.py's limit tests. Round 2:
+evals/{runner, records, report, render, run}.py, .gitignore's `eval/runs/*/raw/` and CLAUDE.md §7's command, with
+tests/integration/test_eval_runner.py and tests/unit/test_eval_report.py.
 - Backend setup, once (S-07): from the repo root `/Library/Frameworks/Python.framework/Versions/3.14/bin/python3.14
   -m venv --without-pip backend/.venv`; put uv 0.13.5 at `backend/.tools/uv` from its macOS wheel after checking the
   wheel's SHA-256 against `backend/uv-bootstrap.txt` (never pip, never the Homebrew uv); then in `backend/`:
@@ -675,7 +680,8 @@ committed client differs.
   `[DOC r32]` (CLAUDE.md §5 item 12)); validators and flags; title composition (built in S-11: moved verbatim to
   HISTORY `[DOC r32]` (CLAUDE.md §5 item 12)); the outcome classifier on recorded response JSON
   (end_turn, max_tokens, a refusal with stop_details, a thinking block before the text, a parse failure, empty); retry
-  and deadline tables; pricing; scorers (built in S-04 round 1: tests/unit/test_eval_{scoring, references}.py);
+  and deadline tables; pricing; scorers (built in S-04 round 1: tests/unit/test_eval_{scoring, references}.py) and the report
+  (round 2: test_eval_report.py);
   migrations (a V2-shaped fixture upgraded;
   re-run is a no-op; backup created); instance lock; sessions, CSRF, throttling.
 - Integration (stub): the test client with an httpx2 mock transport injected into the adapter's `AsyncAnthropic`
@@ -685,7 +691,8 @@ committed client differs.
   recovery (restart within 5 s → interrupted; a second instance exits and the database is byte-identical); cancel;
   budget cap; error envelope; no traceback in any 500 body; `/api/health` answers in under 200 ms during an
   extraction, a 48 MP HEIC upload and a login. Built in S-10 rounds 3 and 4 and S-11 round 2: moved verbatim
-  to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12).
+  to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12). Built in S-04 round 2: tests/integration/test_eval_runner.py (S-04's runner and run
+  command on fake_api.py's `RoutedAPI`).
 - Browser E2E (stub): Playwright against the built SPA served by FastAPI, `PROVIDER_BASE_URL` pointing to a local fake
   provider that picks a scenario per image. Covers setup, login, logout; upload with HEIC and a corrupt file; extract →
   review → copy → save → done → edit (no duplicate record); the one-call test (click theme and navigation and reload
@@ -1092,10 +1099,13 @@ of `[DOC r4]`, the tashkeel rule (c) of `[DOC r31]`, decision 3 (a) of `[DOC r32
   and component the §3.2 metrics with n and denominators, critical errors, §3.4's catastrophic page-runs (counted, not
   gated), edits per Arabic page (M7), outcomes by code and retries, latency p50 and p95 per call, output tokens per
   second, cost per item and tokens by type; failed items named; it marks each setup that another setup of its
-  component beats on every measure, and only the owner drops one (decision 23).
+  component beats on every measure, strictly (as built: for metadata, on the title page and cover, the lenient and
+  strict shares, critical errors, failures, p50 latency and cost per item-run; for the abstract grid, pooled
+  accuracy, catastrophic page-runs, failures, the longest deletion run, p50 latency and cost per item-run; the arm
+  beside the grid), and only the owner drops one (decision 23).
 - Timeout (§4.6, D-34; decision 20; K-164, K-165, K-182, NC-09, MF-21): each attempt's duration and output tokens per
   model and call type; the report proposes the attempt timeout as the intercept of duration against output tokens plus
-  `max_tokens` at the slowest measured speed plus a margin† (`[DOC r20]`); S-37's spec round proposes the settings
+  `max_tokens` at the slowest measured speed plus a margin† (30 s; `[DOC r20]`); S-37's spec round proposes the settings
   change, made on the owner's approval (Q14 (a)).
 - Crops (decision 15; D-33's trigger): the record holds each photo's crop box, sides cut and size sent; the owner sees
   them on a contact sheet in the gitignored eval/local/ before approving; the report says whether crop area or page
@@ -1129,9 +1139,10 @@ of `[DOC r4]`, the tashkeel rule (c) of `[DOC r31]`, decision 3 (a) of `[DOC r32
   baseline: S-12), MF-07, OD-30, K-44, M4 (S-15, I-06), K-36, K-37, K-43 (prompts: S-14), K-50, K-51, K-69, K-183
   (images: S-16), MF-09 (S-13), MF-14 (S-30).
 Open for proposal:
-- Modules (R-31): evals/{references, scoring, runner, report}.py and the command `-m evals.run` (CLAUDE.md §7);
+- Modules (R-31): evals/{references, scoring, runner, report}.py, with records.py and render.py split off in round 2
+  to keep each under 400 lines, and the command `-m evals.run` (CLAUDE.md §7);
   flags.py's word lists read through public names (no behaviour change); the order randomised with a recorded seed
-  (§3.4); the contact sheet through evals/contact_sheet.py.
+  (§3.4); the contact sheet through evals/contact_sheet.py, as `-m evals.image_check` already writes it.
 Out of scope (home): ds@v2, the manifest, rescore and the V2 baseline (S-12); the full run, spread and noise margin
   (S-37); gates, configurations and the model decision (S-15, I-06); prompts and schemas (S-14); image parameters
   (S-16, D-33); the attempt-timeout settings change (S-37's spec round, Q14 (a)); jobs, the attempt log and budgets
@@ -1175,7 +1186,7 @@ Stop conditions: a premise false (a photo or reference missing, a component that
 Touches (expected): round 1: backend/evals/{references, scoring}.py (new), evals/abstract_metric.py (shadda),
   libtool/extraction/flags.py (public names), tests/unit/test_eval_{references, scoring}.py (new),
   test_abstract_metric.py (two tests), and for Q11 of `[DOC r33]` tools/check_docs.py, tests/unit/test_check_docs.py
-  and CLAUDE.md §5 item 12 (the temporary limits); round 2: backend/evals/{runner, report, run}.py (new), .gitignore
+  and CLAUDE.md §5 item 12 (the temporary limits); round 2: backend/evals/{runner, records, report, render, run}.py (new), .gitignore
   (`eval/runs/*/raw/`), tests/integration/test_eval_runner.py and tests/unit/test_eval_report.py (new), CLAUDE.md §7
   (the command); round 3: eval/runs/<run_id>/ (new, numbers only) and fixes with failing tests first; each round: the
   CLAUDE.md header, CLAUDE_V3.md (STATUS; current truth §3.2, §3.5, §4.2, §4.3, §4.14), the newest HISTORY file.
@@ -1209,21 +1220,24 @@ Rounds (R-12; Q1 (a) of `[DOC r33]`): three, each a session: 1, the scorers, the
   and 2 over R-12's about 600; a Draft PR after round 1; CI green each round; each round's count reported, never a
   stop. Credit: with the answers at the round-1 kickoff and a round every one to two days, the smoke runs by about
   2026-11-21, leaving S-37 about two weeks before 2026-12-06.
-STATUS · written 2026-11-15 on v3-step-04-feasibility-spike · round 1 of 3, In progress
+STATUS · written 2026-11-16 on v3-step-04-feasibility-spike · round 2 of 3, In progress
 Merged: —
-Result: round 1: the §3.2 scorers and ds@v1's reference side, tested on synthetic data with tashkeel never counted,
-  and the lint's CLAUDE_V3.md budget and limit raised until S-39 (Q11); no runner or provider call yet (rounds 2, 3)
-Evidence: - [unit] r1: test_abstract_metric.py 32 (AC-1, its two adapted tests failing first), test_eval_scoring.py
-  36 (AC-1 to AC-3) and test_eval_references.py 40 (AC-4), both failing first at collection, test_check_docs.py 20
-  (Q11: 4 new failing first on the r32 lint, 3 adapted) · [static] AC-8: ruff, format, mypy (89 files), pytest 1,140
-  passed, `uv lock --check`, doc lint PASS · ds@v1 read only, counts alone (R-10): the keywords label on 01, 02, 09
-  and 10, a rank off all 12 thesis supervisor references, 14 pages, eval/ byte-equal after · R-12 r1 1,300 (code 498, tests 547, docs 255)
-Not verified: CI on round 1 (the owner reports it); the runner, the report and the paid smoke (rounds 2 and 3)
-Deviations from spec: r1: Q11's lint change (owner, `[DOC r33]`); escapes rewritten after the editing tools decoded
-  them, as in `[DOC r28]`
-Scope proof: `git diff --name-only HEAD` and the untracked files → the Touches and the three docs; untouched: libtool/
-  but flags.py, eval/, settings.toml, the V2 runtime, data/, .github/, backend/.env, pyproject.toml, uv.lock
-Current-truth updates: §3.2, §4.2, §4.14; D-31; §6     Rules/decisions: D-31 amended (Q4 (a))     Follow-ups: S-39 added
+Result: rounds 1–2: the scorers, ds@v1's reference side, and the runner, report and run command, proved on the fake
+  API with the pre-registered smoke's 61 calls; no provider call yet (round 3, the paid smoke)
+Evidence: - [unit] r1: test_abstract_metric.py 32, test_eval_scoring.py 36, test_eval_references.py 40,
+  test_check_docs.py 20 · r2: test_eval_report.py 5 (AC-6) · [integration, stub] r2: test_eval_runner.py 10 (AC-5): 61
+  requests in the seed's order, none on a dry run or a wrong id, 1 then 0 at the cap, 1 at a billing 400, 3 and 4 on
+  infrastructure outcomes; each new test failing first · [static] AC-8 each round: ruff, format, mypy (96 files),
+  pytest 1,155, `uv lock --check`, doc lint PASS · ds@v1's dry run, no call: 61 calls, $3.01 expected · R-12 r1 1,300, r2 1,876 (code 1,246, tests 447, docs 183)
+Not verified: CI on round 2 (the owner reports it); the paid smoke and its report (round 3)
+Deviations from spec: r1: Q11's lint change; escapes rewritten (as `[DOC r28]`) · r2: evals/records.py and
+  evals/render.py split off (R-31); the contact sheet left to `-m evals.image_check`, which writes it already
+Scope proof: `git diff --name-only HEAD` and the untracked files → the Touches and the three docs; untouched: libtool/,
+  eval/ (read only), settings.toml, the V2 runtime, data/, .github/, backend/.env, pyproject.toml, uv.lock
+Current-truth updates: §3.2, §3.5, §4.2, §4.14; D-31; §6     Rules/decisions: D-31 amended (Q4 (a))     Follow-ups: S-39 added
+Later evidence (r34, 2026-11-16): CI green on backend-linux and backend-windows for round 1's commit b779ac7 on Draft
+  PR #29 (owner, 2026-11-15); its message was first pushed by mistake as the PR body (ad0914a) and corrected by the
+  owner with an amend and a force-with-lease push, the code unchanged
 
 ### S-06 — Library, network and IT fact-finding (owner)
 Type: owner · Phase: P0 · Branch: — · Depends on: — · Decision output: inputs to I-03, I-11, I-12, I-14, I-15

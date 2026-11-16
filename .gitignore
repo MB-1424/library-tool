@@ -27,3 +27,6 @@ backend/.env
 
 # The D-33 contact sheet and per-photo table (S-09): derivatives of the real eval photos, local only (R-10)
 eval/local/
+
+# S-04's raw eval outputs: every extracted value and the log, local only until the owner answers I-13 (R-10)
+eval/runs/*/raw/
