@@ -1,9 +1,9 @@
 # CLAUDE.md — Library Tool · Rules for every session (V3 line)
 
-Doc set revision: r39 · 2026-11-17 · Plan of record: CLAUDE_V3.md · Records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md
+Doc set revision: r40 · 2026-11-17 · Plan of record: CLAUDE_V3.md · Built: CLAUDE_V3_BUILT.md · Records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md
 
 Claude Code loads this file automatically in every session and again after /compact. It holds the rules.
-The plan (field contract, measurement, architecture, decisions, steps, issues) lives in CLAUDE_V3.md.
+The plan lives in CLAUDE_V3.md and its current truth in CLAUDE_V3_BUILT.md (§0).
 
 ## 0. Documents and precedence
 
@@ -11,10 +11,11 @@ The plan (field contract, measurement, architecture, decisions, steps, issues) l
 |---|---|---|
 | CLAUDE.md | Rules R-##, evidence vocabulary, doc-edit protocol, report format, commands | yes |
 | CLAUDE_V3.md | Plan of record: field contract, measurement, architecture, decisions D-##, steps S-##, issues I-## | yes |
-| CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md (a file per quarter) | Append-only: decision records, step records and findings, closed issues, carry-over ledger, changelog | only where an ID is cited |
+| CLAUDE_V3_BUILT.md | Current truth: what steps built, measured or proved live, by CLAUDE_V3's section numbers (D-35) | yes |
+| CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md (a file per quarter) | Append-only: decision records, step records and findings, closed issues, carry-over ledger, changelog | only where a binding doc cites an ID |
 | CLAUDE_V2.md, CLAUDE_V1.md | Frozen history (V2 roadmap, V1 spec). "CLAUDE.md §N" inside CLAUDE_V2.md means CLAUDE_V1.md §N | no |
 
-- Precedence: CLAUDE.md > CLAUDE_V3.md > code comments > frozen docs > anything remembered.
+- Precedence: CLAUDE.md > CLAUDE_V3.md > CLAUDE_V3_BUILT.md > code comments > frozen docs > anything remembered.
 - If two binding statements conflict, or a doc conflicts with the code: stop and report both sides with evidence (R-06).
 - Auto memory and any notes from V2 (RunPod, Ollama, Streamlit, PP-OCRv5) are not binding. If they conflict with these docs, the docs win.
 - Scope: branch `v3` and the `v3-step-*` branches. Branch `v2` and tag `v2-final` keep their own frozen docs. The exception for S-01 and S-02 (both Done): moved verbatim to CLAUDE_V3 §0 (§5 item 12).
@@ -78,18 +79,18 @@ The evidence type must match the claim. Component tests never count as [browser-
 ## 5. Doc-edit protocol
 
 0. Kickoff reconciliation, the first doc action of every step (S-01 and the S-02 bootstrap reconciliation excepted, §0): `git fetch`; if the header's Now step is In review and its PR is merged into `v3` (a merge or squash commit naming its branch or PR number), set it Done in CLAUDE_V3 §6 and the header, fill its "Merged:" line and the "PR / merge" cell; archive per item 9; record owner-step results (a finished owner step becomes Done with "Merged: n/a") and owner decisions given in the prompt; set Now to the prompt's step (In progress for a build round; a spec round keeps its state until the spec is written) and Next per CLAUDE_V3 §6. The prompt may name any step whose dependencies are Done, not only Next. One step branch is open at a time: if another step is In progress, or In review with its PR unmerged, stop. Any other mismatch: stop (R-06).
-1. Single writer: only Claude Code edits CLAUDE.md, CLAUDE_V3.md and the HISTORY files, in place, in the repo working tree, on the current branch. Never recreate a doc from a copy, a chat paste or a project snapshot. A whole-file write is allowed only to create a file that exists neither in the working tree nor on the branch (check `ls` and `git ls-files`).
+1. Single writer: only Claude Code edits CLAUDE.md, CLAUDE_V3.md, CLAUDE_V3_BUILT.md and the HISTORY files, in place, in the repo working tree, on the current branch. Never recreate a doc from a copy, a chat paste or a project snapshot. A whole-file write is allowed only to create a file that exists neither in the working tree nor on the branch (check `ls` and `git ls-files`).
 2. Before editing: record the branch, `git status` (doc files clean or holding only this session's edits) and the doc set revision. If the docs are at a lower revision than the prompt expects, stop.
 3. Anchor every edit on an ID heading or row (`### S-07`, `| D-12 |`) or on a numbered section label (`## §7`, `4.4`, `1.2`) and assert the anchor occurs exactly once.
-4. After editing, show the diff, a per-ID change list and "Lines deleted outside targeted blocks: 0", where the targeted blocks are the anchors named in the change list (the two revision header lines are always targets). If that number is not 0, stop.
-5. Bump the doc set revision once per Claude Code session, in the CLAUDE.md and CLAUDE_V3.md headers, and append one `## [DOC rN] <date> — <step>` entry to HISTORY (the session may extend its own entry until the owner commits) listing the IDs changed, every state change ("D-12 Proposed → Accepted (explicit, 2026-10-12; I-02)") and every dismissed finding ("dismissed: <finding> — <reason>").
+4. After editing, show the diff, a per-ID change list and "Lines deleted outside targeted blocks: 0", where the targeted blocks are the anchors named in the change list (the revision header lines are always targets). If that number is not 0, stop.
+5. Bump the doc set revision once per Claude Code session, in the CLAUDE.md, CLAUDE_V3.md and CLAUDE_V3_BUILT.md headers, and append one `## [DOC rN] <date> — <step>` entry to HISTORY (the session may extend its own entry until the owner commits) listing the IDs changed, every state change ("D-12 Proposed → Accepted (explicit, 2026-10-12; I-02)") and every dismissed finding ("dismissed: <finding> — <reason>").
 6. HISTORY is append-only: new entries go at the end of its newest file, and an older file never changes once a newer one is committed (lint item 5); a correction is a new entry (`[CORRECTION rN]`).
 7. Text of a step that is not Done may be corrected in place (list it in the `[DOC rN]` entry). Done text is never rewritten: append "Correction (rN, date): was → is; source".
 8. Run the doc lint; it must pass. Spec and STATUS edits ride in the step's own PR; the PR is the revert unit.
 9. Archival, at every kickoff reconciliation (owner, 2026-10-30): move the spec and STATUS of the step that item 0 sets Done (merged, or a finished owner step) from CLAUDE_V3 §9 to HISTORY verbatim as `[S-## RECORD]`; the index row stays.
-10. When writing a step's STATUS, move its durable facts into the topical sections (CLAUDE_V3 §2, §3, §4) and list them under "Current-truth updates".
+10. When writing a step's STATUS, move its durable facts into the topical sections (targets and decisions: CLAUDE_V3 §2 to §4; what it built, measured or proved, and a built part's plan text: CLAUDE_V3_BUILT's section of that number, D-35) and list them under "Current-truth updates".
 11. Scope: the edits this protocol requires (revision headers, STATUS and its current-truth moves (item 10), CLAUDE_V3 §6 and header states, archival and compaction (items 9, 12), recorded owner answers, `[DOC rN]`) are always in scope; a step's Touches and Must-not-touch lists govern everything else.
-12. Size (owner, 2026-11-06): inside a step, CLAUDE.md and CLAUDE_V3.md may pass their size limits in any round; nothing stops and the lint only warns. Before the next step begins, its kickoff resolves the size: if after item 9 a doc is over a limit, or CLAUDE_V3.md over its 125 KB budget (temporarily 145 KB until S-39, Q11 of `[DOC r33]`), it moves blocks that no unfinished step relies on, largest first, verbatim, leaving a one-line pointer (from CLAUDE_V3.md into a HISTORY entry; from CLAUDE.md, never a rule, into CLAUDE_V3); list the moves in `[DOC rN]`. The lint fails a kickoff when the text its docs keep from the base (the previous step's end) passes a limit. Never paraphrase a moved block or rewrite from a copy.
+12. Size (owner, 2026-11-06): inside a step, the docs may pass their size limits in any round; nothing stops and the lint only warns. Before the next step begins, its kickoff resolves the size: if after item 9 a doc is over a limit, or CLAUDE_V3.md over its 125 KB budget or CLAUDE_V3_BUILT.md over its 40 KB, it moves blocks that no unfinished step relies on, largest first, verbatim, leaving a one-line pointer (from CLAUDE_V3.md or CLAUDE_V3_BUILT.md into a HISTORY entry; from CLAUDE.md, never a rule, into one of them); list the moves in `[DOC rN]`. The lint fails a kickoff when the text its docs keep from the base (the previous step's end) passes a limit. Never paraphrase a moved block or rewrite from a copy.
 
 ## 6. Report format (end of every task)
 
@@ -106,13 +107,10 @@ Then stop. Do not commit.
 
 ## 7. Commands
 
-Each step that creates a command adds it here; until then the entry names the step that creates it.
-
 - Doc lint: `python3 tools/check_docs.py` (any python3 ≥ 3.9; created in S-02)
-- Backend setup, once (S-07; moved 2026-11-06), the backend checks (S-07; moved 2026-11-16), the eval-photo check (S-09),
-  the live check (S-10), the live smoke (S-11) and the eval run (S-04, S-37; moved 2026-11-17): in CLAUDE_V3 §4.2 (moved verbatim)
-- Frontend dev, tests, build and browser E2E: not yet available (S-25)
+- Every other command (backend setup and checks, eval-photo check, live check and smoke, eval run; the frontend's from
+  S-25): CLAUDE_V3_BUILT §4.2, where the step that builds a command adds it
 
 ## 8. Resume rule
 
-After /compact, a restart or a new session: re-read the current step in CLAUDE_V3.md and every ID it cites, re-check the branch and `git status`, then continue. If anything differs from what you remember, the files win.
+After /compact, a restart or a new session: re-read the current step in CLAUDE_V3.md, every ID it cites and the CLAUDE_V3_BUILT sections it builds on, re-check the branch and `git status`, then continue. If anything differs from what you remember, the files win.
