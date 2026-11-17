@@ -28,6 +28,7 @@ LIMIT_MESSAGES = (
 )
 CREDIT_MESSAGE = "Your credit balance is too low"
 _IMAGE = re.compile(r"\bimage\b", re.IGNORECASE)
+_THINKING = frozenset({"thinking", "redacted_thinking"})
 
 CANCELLED = Classification(Outcome.CANCELLED, None, transient=False)
 
@@ -52,6 +53,12 @@ def read_envelope(body: object) -> Envelope | None:
         return None
     texts = [block.get("text") for block in content if isinstance(block, Mapping) and block.get("type") == "text"]
     details = body.get("stop_details")
+    # Thinking is counted, never read (Q2 (a) of [DOC r37]): the blocks by their type alone, and the API's own count of
+    # the output tokens spent thinking, a breakdown for observability whose absence or unreadable value is None, never
+    # a reason to doubt the message.
+    thinking_blocks = sum(1 for block in content if isinstance(block, Mapping) and block.get("type") in _THINKING)
+    output_details = usage.get("output_tokens_details")
+    thinking_tokens = _count(output_details.get("thinking_tokens")) if isinstance(output_details, Mapping) else None
     return Envelope(
         model=model,
         stop_reason=_text(body.get("stop_reason")),
@@ -65,7 +72,9 @@ def read_envelope(body: object) -> Envelope | None:
             cache_read_input_tokens=caches[1],
             service_tier=_text(usage.get("service_tier")),
             inference_geo=_text(usage.get("inference_geo")),
+            thinking_tokens=thinking_tokens,
         ),
+        thinking_blocks=thinking_blocks,
     )
 
 

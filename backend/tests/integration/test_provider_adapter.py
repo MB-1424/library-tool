@@ -18,13 +18,16 @@ from fake_api import (
     INSTRUCTION,
     KEY,
     LABEL,
+    OUTPUT,
     REQUEST,
     SYNTHETIC_CA,
+    USAGE,
     FakeAPI,
     Scripted,
     Sleeps,
     SyntheticOutput,
     error,
+    message,
     ok,
     provider_settings,
     run_call,
@@ -257,8 +260,8 @@ def test_the_transport_is_built_from_settings_alone(monkeypatch: pytest.MonkeyPa
 LOGGED = {
     "label", "attempt", "model", "returned_model", "outcome", "code", "kind", "http_status", "error_type",
     "error_code", "stop_reason", "refusal_category", "request_id", "workspace_id", "service_tier", "inference_geo",
-    "input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "cost_micro_usd",
-    "duration_ms", "retry_after_s",
+    "input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "thinking_tokens",
+    "thinking_blocks", "cost_micro_usd", "duration_ms", "retry_after_s",
 }  # fmt: skip
 
 
@@ -342,3 +345,29 @@ def test_one_redacted_line_per_attempt_and_nothing_secret_even_at_debug() -> Non
     assert not re.search(r"[A-Za-z0-9+/=]{256,}", text)  # the image's base64 never leaves
     for value in (INSTRUCTION, LABEL, "synthetic output"):
         assert value not in text
+
+
+def test_the_thinking_count_reaches_the_attempt_and_its_line_never_the_thinking() -> None:
+    # Q2 (a) of [DOC r37]: the count the API reports and the blocks counted, never their content, even at DEBUG.
+    thinking = {"type": "thinking", "thinking": "Sentinel thinking text", "signature": "c3ludGhldGlj"}
+    redacted = {"type": "redacted_thinking", "data": "Sentinel redacted data"}
+    body = {
+        **message(content=[thinking, redacted, {"type": "text", "text": OUTPUT}]),
+        "usage": {**USAGE, "output_tokens_details": {"thinking_tokens": 150}},
+    }
+    stream = io.StringIO()
+    settings = provider_settings().model_copy(update={"logging": LoggingSettings(level="DEBUG")})
+    configure_logging(settings, stream=stream)
+    try:
+        result, _, _ = run_call([httpx2.Response(200, json=body, headers={"request-id": "req_synthetic_1"})], settings)
+    finally:
+        reset_logging()
+    (attempt,) = result.attempts
+    assert result.outcome is Outcome.OK and attempt.usage is not None
+    assert (attempt.usage.thinking_tokens, attempt.thinking_blocks) == (150, 2)
+    [line] = [json.loads(line)["fields"] for line in stream.getvalue().splitlines() if '"provider attempt"' in line]
+    assert (line["thinking_tokens"], line["thinking_blocks"], line["output_tokens"]) == (150, 2, 204)
+    assert "Sentinel" not in stream.getvalue()
+    plain, _, _ = run_call([ok()])
+    assert plain.attempts[0].thinking_blocks == 0 and plain.attempts[0].usage is not None
+    assert plain.attempts[0].usage.thinking_tokens is None

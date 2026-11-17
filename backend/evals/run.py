@@ -1,12 +1,14 @@
 """
-evals/run.py — S-04's run command (the S-04 spec; Q1 to Q14 of CLAUDE_V3_HISTORY_2026Q4.md [DOC r33]), in backend/:
+evals/run.py — the run command of S-04's smoke and S-37's full run (the S-04 spec, Q1 to Q14 of
+CLAUDE_V3_HISTORY_2026Q4.md [DOC r33]; the S-37 spec, Q1 to Q10 of [DOC r37]), in backend/:
 
-  .venv/bin/python -X warn_default_encoding -m evals.run --seed <n>                      a dry run: the plan, no call
-  .venv/bin/python -X warn_default_encoding -m evals.run --seed <n> --confirm <plan id>  the paid smoke
+  .venv/bin/python -X warn_default_encoding -m evals.run [--plan full] --seed <n>                      a dry run
+  .venv/bin/python -X warn_default_encoding -m evals.run [--plan full] --seed <n> --confirm <plan id>  the paid run
 
-A dry run prints the plan, its expected cost, its ceiling and its id, and makes no call; it never loads backend/.env.
-The paid smoke (round 3: the owner's Mac, after the §3.4 Console check, never CI; R-19) runs only when --confirm names
-the id that the same seed's dry run printed, takes the key from the app's settings (R-11) and stops at the $10 cap. It
+Without --plan the plan is S-04's smoke; --plan full is S-37's (every setup of both grids, all 15 items, 3 runs). A dry
+run prints the plan, its expected cost, its ceiling and its id, and makes no call; it never loads backend/.env. A paid
+run (the owner's Mac, after the §3.4 Console check, never CI; R-19) runs only when --confirm names the id that the same
+plan and seed's dry run printed, takes the key from the app's settings (R-11) and stops at its cap ($10, $40). It
 writes eval/runs/<run_id>/ with run.json, scores.json and report.md (numbers only, committed) and raw/ (gitignored,
 R-10: every result with its values, and the log), each file opened new and never overwritten (§3.5). Every line
 printed and every file written is searched first for the key and for anything shaped like an `sk-` key; on a hit the
@@ -34,22 +36,24 @@ from evals.report import beaten, score_execution, summarize, timeout_proposals
 from evals.runner import (
     ABSTRACT_SETUPS,
     ARM,
+    FULL,
     MAX_TOKENS,
     METADATA_SETUPS,
     PAGES,
-    RUN_CAP_MICRO_USD,
+    SMOKE,
     SMOKE_ITEMS,
     Costs,
     Execution,
     ItemRun,
+    PlanKind,
     PreparedItem,
     execute,
     ordered,
     plan_costs,
     plan_id,
     prepare,
-    smoke_plan,
 )
+from evals.stats import build
 from libtool.extraction.prompts import load_prompt
 from libtool.observability.logs import configure_logging, reset_logging
 from libtool.provider.adapter import Adapter
@@ -92,40 +96,72 @@ async def smoke(
     seed: int,
     confirm: str | None,
     items: Sequence[str] = SMOKE_ITEMS,
-    cap_micro_usd: int = RUN_CAP_MICRO_USD,
+    cap_micro_usd: int | None = None,
     transport: httpx2.AsyncBaseTransport | None = None,
     environ: Mapping[str, str] | None = None,
     emit: Callable[[str], None] = print,
 ) -> int:
-    """The dry run, or with the plan's own id in `confirm` the paid smoke: 0 done, 1 stopped by the cap or an abort, 2
-    refused (a plan id that does not match, a missing key), 3 stopped by the key search."""
+    """S-04's smoke: `run_plan` with the smoke's plan."""
+    return await run_plan(
+        settings,
+        SMOKE,
+        dataset=dataset,
+        runs=runs,
+        seed=seed,
+        confirm=confirm,
+        items=items,
+        cap_micro_usd=cap_micro_usd,
+        transport=transport,
+        environ=environ,
+        emit=emit,
+    )
+
+
+async def run_plan(
+    settings: Settings,
+    kind: PlanKind,
+    *,
+    dataset: Path,
+    runs: Path,
+    seed: int,
+    confirm: str | None,
+    items: Sequence[str] | None = None,
+    cap_micro_usd: int | None = None,
+    transport: httpx2.AsyncBaseTransport | None = None,
+    environ: Mapping[str, str] | None = None,
+    emit: Callable[[str], None] = print,
+) -> int:
+    """The dry run, or with the plan's own id in `confirm` the paid run: 0 done, 1 stopped by the cap or an abort, 2
+    refused (a plan id that does not match, a missing key), 3 stopped by the key search. `items` and `cap_micro_usd`
+    default to the plan's own (a test passes fewer items)."""
     key = settings.provider_api_key.get_secret_value() if settings.provider_api_key is not None else ""
     guard = Guard(key, emit)
+    cap = kind.cap_micro_usd if cap_micro_usd is None else cap_micro_usd
     try:
-        prepared = await prepare(dataset, items, settings.images)
-        order = ordered(smoke_plan(prepared), seed)
+        prepared = await prepare(dataset, kind.items if items is None else items, settings.images)
+        order = ordered(kind.build(prepared), seed)
         costs = plan_costs(order, prepared, settings.provider.prices)
         identity = plan_id(order, seed, prepared, settings.provider.prices)
-        for line in plan_lines(prepared, order, seed, identity, costs, settings.provider.prices, cap_micro_usd):
+        for line in plan_lines(kind, prepared, order, seed, identity, costs, settings.provider.prices, cap):
             guard.line(line)
         if confirm is None:
+            flag = "" if kind is SMOKE else f" --plan {kind.name}"
             guard.line(
                 "dry run: no call made. After the §3.4 Console check, the paid run is: .venv/bin/python -X "
-                f"warn_default_encoding -m evals.run --seed {seed} --confirm {identity}"
+                f"warn_default_encoding -m evals.run{flag} --seed {seed} --confirm {identity}"
             )
             return 0
         if confirm != identity:
             guard.line(f"--confirm {confirm} does not match this plan's id {identity}: no call made")
             return 2
-        return await _paid(
-            settings, prepared, order, seed, identity, costs, runs, cap_micro_usd, transport, environ, guard
-        )
+        return await _paid(settings, kind, prepared, order, seed, identity, costs, runs, cap, transport, environ, guard)
     except KeyInOutput:
         emit("key check: FAILED; the run stopped, and nothing more is printed or written")
         return 3
 
 
 def plan_lines(
+    kind: PlanKind,
     prepared: Mapping[str, PreparedItem],
     order: Sequence[ItemRun],
     seed: int,
@@ -137,10 +173,12 @@ def plan_lines(
     """The plan as the owner reads it before paying: numbers, items, setups and photos, never a value."""
     pages = [run for run in order if run.variant == PAGES]
     page_calls = sum(prepared[run.item].calls(run.variant) for run in pages)
+    arm = f" and the arm ({ARM.name})" if kind is SMOKE else ", no arm"
     lines = [
-        f"S-04 smoke plan {identity} · {DATASET} · seed {seed} · items {', '.join(prepared)}",
+        f"{kind.step} {kind.name} plan {identity} · {DATASET} · seed {seed} · items {', '.join(prepared)}",
         f"setups: metadata {len(METADATA_SETUPS)}, each on the title page and cover and on the title page alone; "
-        f"abstract {len(ABSTRACT_SETUPS)} and the arm ({ARM.name}); max_tokens {MAX_TOKENS:,}",
+        f"abstract {len(ABSTRACT_SETUPS)}{arm}; {kind.runs} run{'s' if kind.runs > 1 else ''}; "
+        f"max_tokens {MAX_TOKENS:,}",
         f"item-runs {len(order)}, calls {len(order) - len(pages) + page_calls}: metadata {len(order) - len(pages)}, "
         f"abstract pages {page_calls}, one item-run at a time in the seed's order",
     ]
@@ -153,7 +191,7 @@ def plan_lines(
     return [
         *lines,
         f"prices: settings.toml's table as verified on {prices.verified} ({prices.source})",
-        f"expected cost ${costs.expected / 1e6:.2f} (the output per call assumed; measured only at effort low)",
+        f"expected cost ${costs.expected / 1e6:.2f} (each call's output as the S-04 smoke measured it, its highest)",
         f"ceiling ${costs.ceiling / 1e6:.2f} with every call at its {MAX_TOKENS:,}-token cap, "
         f"${2 * costs.ceiling / 1e6:.2f} with every allowed second attempt",
         f"run cap ${cap_micro_usd / 1e6:.2f}: no item-run starts whose worst case could take the spend past it",
@@ -162,6 +200,7 @@ def plan_lines(
 
 async def _paid(
     settings: Settings,
+    kind: PlanKind,
     prepared: Mapping[str, PreparedItem],
     order: Sequence[ItemRun],
     seed: int,
@@ -174,7 +213,7 @@ async def _paid(
     guard: Guard,
 ) -> int:
     started = datetime.now(UTC)
-    run_id = f"s04-smoke-{started:%Y%m%dT%H%M%SZ}"
+    run_id = f"{kind.step.lower().replace('-', '')}-{kind.name}-{started:%Y%m%dT%H%M%SZ}"
     folder = runs / run_id
     try:
         client = build_client(settings, transport=transport, environ=environ)
@@ -193,6 +232,7 @@ async def _paid(
                     "item": run.item,
                     "setup": run.setup.name,
                     "variant": run.variant,
+                    "repeat": run.repeat,
                     "repeated": execution.repeated,
                     "result": dataclasses.asdict(execution.result),
                 }
@@ -213,9 +253,12 @@ async def _paid(
         score_execution(execution, prepared[execution.item_run.item].reference, deciding_share=share)
         for execution in ([] if aborted else outcome.executions)
     ]
+    several = kind.runs > 1
     record_facts = {
         "run_id": run_id,
-        "step": "S-04",
+        "step": kind.step,
+        "plan_kind": kind.name,
+        "runs": kind.runs,
         "dataset": DATASET,
         "started_utc": started.isoformat(),
         "finished_utc": datetime.now(UTC).isoformat(),
@@ -236,12 +279,15 @@ async def _paid(
         "prompts": {name: load_prompt(name).sha256 for name in ("metadata", "abstract_page")},
         "references": {item: ready.reference.sha256 for item, ready in prepared.items()},
         "photos": photos,
-        "plan": [[run.item, run.setup.name, run.variant] for run in order],
+        "plan": [[run.item, run.setup.name, run.variant, *([run.repeat] if several else [])] for run in order],
         "executions": [execution_facts(execution) for execution in outcome.executions],
     }
     summaries = summarize(scores)
     proposals = timeout_proposals(scores, max_tokens=MAX_TOKENS)
-    report = render(record_facts, summaries, beaten(summaries), proposals, photos, scores)
+    # A plan of several runs gets S-37's statistics and Q4 (a)'s marks; one run keeps S-04's report as it was.
+    stats = build(scores, [] if aborted else outcome.executions, summaries) if several else None
+    marks = stats.marks if stats is not None else beaten(summaries)
+    report = render(record_facts, summaries, marks, proposals, photos, scores, stats)
     guard.write(folder / "run.json", json.dumps(record_facts, ensure_ascii=False, indent=1) + "\n")
     guard.write(folder / "scores.json", json.dumps([dataclasses.asdict(score) for score in scores], indent=1) + "\n")
     guard.write(folder / "report.md", "\n".join(report) + "\n")
@@ -256,7 +302,10 @@ async def _paid(
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="python -m evals.run", description="S-04's smoke: a dry run, or a paid run.")
+    parser = argparse.ArgumentParser(
+        prog="python -m evals.run", description="S-04's smoke or S-37's full run: a dry run, or a paid run."
+    )
+    parser.add_argument("--plan", choices=("smoke", "full"), default="smoke", help="S-04's smoke, or S-37's full run")
     parser.add_argument(
         "--seed", type=int, required=True, help="the order's seed (§3.4); a paid run repeats its dry run's"
     )
@@ -269,7 +318,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         print("CONFIG_INVALID:", "; ".join(error.problems))
         return 2
     dataset = REPO / "eval"
-    return asyncio.run(smoke(settings, dataset=dataset, runs=dataset / "runs", seed=args.seed, confirm=args.confirm))
+    kind = FULL if args.plan == "full" else SMOKE
+    return asyncio.run(
+        run_plan(settings, kind, dataset=dataset, runs=dataset / "runs", seed=args.seed, confirm=args.confirm)
+    )
 
 
 if __name__ == "__main__":

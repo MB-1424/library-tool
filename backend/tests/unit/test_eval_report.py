@@ -11,11 +11,12 @@ from evals.render import render
 from evals.report import CallStat, ExecutionScore, beaten, score_execution, summarize, timeout_proposals
 from evals.runner import METADATA_SETUPS, PAGES, WITH_COVER, Execution, ItemRun
 from evals.scoring import FieldScore, PageScore
+from evals.stats import build
 from libtool.extraction.compose import MetadataResult
 from libtool.extraction.service import CallRecord, ItemResult, MetadataOutcome
 from libtool.extraction.validators import validate_metadata
 from libtool.provider.adapter import Attempt
-from libtool.provider.types import Classification, Outcome, Usage
+from libtool.provider.types import Classification, Code, Outcome, Usage
 
 SONNET, OPUS = "claude-sonnet-5-5", "claude-opus-5-5"
 SENTINELS = ("Sentinel Title", "Sentinel Author", "Reference Title", "Reference Author", "req_sentinel")
@@ -169,4 +170,72 @@ def test_the_report_names_failed_items_and_prints_no_value() -> None:
         assert heading in text
     assert "item06 abstract opus high (abstract pages): OUTPUT_TRUNCATED" in text
     assert "item11 metadata opus medium (title page and cover): OUTPUT_REFUSED" in text
+    assert all(sentinel not in text for sentinel in SENTINELS)
+
+
+def _scored(item: str, outcome: MetadataOutcome, verdict: str = "scored") -> ExecutionScore:
+    execution, reference = _execution()
+    run = dataclasses.replace(execution.item_run, item=item, repeat=2)
+    moved = dataclasses.replace(execution, item_run=run, result=ItemResult(outcome, None), verdict=verdict)
+    return score_execution(moved, dataclasses.replace(reference, item=item), deciding_share=0.70)
+
+
+def test_an_executions_burden_and_repeat_and_a_failed_call_typed_by_hand() -> None:
+    # The S-37 spec's Statistics: each item-run's ds@v1 edit burden (the scored fields' edits; the pages' edits), a
+    # metadata call the model failed counted as every scored field typed by hand, as a failed page scores empty.
+    execution, _ = _execution()
+    assert execution.result.metadata is not None
+    ok = _scored("item02", execution.result.metadata)
+    assert ok.repeat == 2 and ok.burden == sum(field.edits for field in ok.fields if field.scored) > 0
+    refused = dataclasses.replace(execution.result.metadata, outcome="failed", code=Code.OUTPUT_REFUSED, result=None)
+    typed = _scored("item02", refused)
+    assert typed.fields == () and typed.burden == len("Reference Title") + len("Reference Author") + 4 + len("english")
+    assert _scored("item02", refused, verdict="infrastructure").burden is None
+    defect = _scored("item04", execution.result.metadata)  # AC-9: item04's author, title and year reported only
+    assert defect.burden == sum(field.edits for field in defect.fields if field.scored) < ok.burden
+
+
+def test_a_calls_numbers_carry_its_effort_and_thinking_counts() -> None:
+    execution, reference = _execution()
+    (call,) = score_execution(execution, reference, deciding_share=0.70).calls
+    assert (call.effort, call.thinking_tokens, call.thinking_blocks) == ("low", None, None)  # nothing reported
+    assert execution.result.metadata is not None
+    record = execution.result.metadata.call
+    (attempt,) = record.attempts
+    assert attempt.usage is not None
+    thought = dataclasses.replace(
+        attempt, usage=dataclasses.replace(attempt.usage, thinking_tokens=150), thinking_blocks=1
+    )
+    counted = _stat_of(dataclasses.replace(record, attempts=(thought, thought)))
+    assert (counted.thinking_tokens, counted.thinking_blocks) == (300, 2)
+
+
+def _stat_of(record: CallRecord) -> CallStat:
+    execution, reference = _execution()
+    assert execution.result.metadata is not None
+    metadata = dataclasses.replace(execution.result.metadata, call=record)
+    scored = dataclasses.replace(execution, result=ItemResult(metadata, None))
+    (call,) = score_execution(scored, reference, deciding_share=0.70).calls
+    return call
+
+
+def test_the_full_runs_report_adds_its_statistics_and_prints_no_value() -> None:
+    execution, reference = _execution()
+    scores = [*SCORES, score_execution(execution, reference, deciding_share=0.70)]
+    summaries = summarize(scores)
+    stats = build(scores, [execution], summaries)
+    run = {"run_id": "s37-full-synthetic", "step": "S-37", "plan_kind": "full", "seed": 1, "spent_micro_usd": 300_000}
+    proposals = timeout_proposals(scores, max_tokens=16_000)
+    text = "\n".join(render(run, summaries, stats.marks, proposals, [], scores, stats))
+    assert text.startswith("# S-37 full report: s37-full-synthetic")
+    for heading in (
+        "## Runs",
+        "## Stability",
+        "## Noise margins and ties",
+        "## Cover comparison",
+        "## Thinking by effort",
+        "## Reference defects",
+        "## Marked",
+    ):
+        assert heading in text
     assert all(sentinel not in text for sentinel in SENTINELS)

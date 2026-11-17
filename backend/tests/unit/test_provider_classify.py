@@ -210,6 +210,27 @@ def test_the_envelope_is_read_before_the_schema() -> None:
         assert not wants_schema_check(envelope)
 
 
+def test_the_envelope_counts_thinking_and_never_reads_it() -> None:
+    # Q2 (a) of [DOC r37]: `usage.output_tokens_details.thinking_tokens` when the API reports it (part of
+    # `output_tokens`), and the thinking and redacted-thinking blocks counted, never their content.
+    redacted = {"type": "redacted_thinking", "data": "c3ludGhldGlj"}
+    usage = {**USAGE, "output_tokens_details": {"thinking_tokens": 150}}
+    envelope = read_envelope({**message(content=[THINKING, redacted, text(VALID)]), "usage": usage})
+    assert envelope is not None
+    assert (envelope.thinking_blocks, envelope.text_blocks) == (2, 1)
+    assert envelope.usage == Usage(812, 204, 0, 0, "standard", "global", 150)
+    plain = read_envelope(message())
+    assert plain is not None
+    assert (plain.thinking_blocks, plain.usage.thinking_tokens) == (0, None)
+
+
+@pytest.mark.parametrize("details", [None, {}, {"thinking_tokens": -1}, {"thinking_tokens": "150"}, True, [150]])
+def test_an_unreadable_thinking_count_is_none_and_the_envelope_still_reads(details: Any) -> None:
+    envelope = read_envelope({**message(), "usage": {**USAGE, "output_tokens_details": details}})
+    assert envelope is not None
+    assert (envelope.usage.thinking_tokens, envelope.usage.output_tokens) == (None, 204)
+
+
 @pytest.mark.parametrize(
     "usage",
     [{"input_tokens": "812", "output_tokens": 1}, {"input_tokens": -1, "output_tokens": 1}, {"output_tokens": 1}],

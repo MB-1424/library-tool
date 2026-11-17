@@ -27,6 +27,7 @@ from evals.scoring import (
     pooled_accuracy,
     score_field,
     score_page,
+    strict_operand,
     wrong_year_digits,
 )
 from libtool.extraction.flags import FlagName
@@ -40,7 +41,8 @@ TIMEOUT_MARGIN_S = 30
 @dataclass(frozen=True)
 class CallStat:
     """One call's numbers: the last attempt's code, its attempts and seconds, the (seconds, output tokens) of each ok
-    attempt, its tokens by type and its cost."""
+    attempt, its tokens by type and its cost; its effort, and the thinking its attempts reported (the API's thinking
+    tokens, and the thinking blocks counted), None where none was reported (Q2 (a) of [DOC r37])."""
 
     kind: str
     model: str
@@ -53,11 +55,15 @@ class CallStat:
     cache_creation: int
     cache_read: int
     cost_micro_usd: int
+    effort: str | None = None
+    thinking_tokens: int | None = None
+    thinking_blocks: int | None = None
 
 
 @dataclass(frozen=True)
 class ExecutionScore:
-    """One execution's scores and numbers, values left behind."""
+    """One execution's scores and numbers, values left behind; which run it was, and its ds@v1 edit burden (None when
+    §3.4 does not score it), which S-37's statistics pair item by item (evals/stats.py)."""
 
     item: str
     setup: str
@@ -77,6 +83,8 @@ class ExecutionScore:
     calls: tuple[CallStat, ...]
     seconds: float
     cost_micro_usd: int
+    repeat: int = 1
+    burden: int | None = None
 
 
 def score_execution(execution: Execution, reference: Reference, *, deciding_share: float) -> ExecutionScore:
@@ -124,6 +132,8 @@ def score_execution(execution: Execution, reference: Reference, *, deciding_shar
             pages = (score_page(reference.abstract, joined, looped=looped, deciding_share=deciding_share),)
         keywords_invented = keywords and not keywords_expected(run.item)
     return ExecutionScore(
+        repeat=run.repeat,
+        burden=_burden(execution, reference, fields, pages),
         item=run.item,
         setup=run.setup.name,
         component=run.setup.component,
@@ -307,12 +317,32 @@ def _summary(key: tuple[str, str, str], group: list[ExecutionScore]) -> Summary:
     )
 
 
+def strictly_better(winner: Summary, loser: Summary) -> bool:
+    """Whether `winner` beats `loser`, two setups of one component, strictly on every S-04 measure of the component (as
+    `beaten` reads them; decision 2 (a) of [DOC r35])."""
+    return _beats(winner, loser, _METADATA if winner.component == "metadata" else _ABSTRACT)
+
+
 def _beats(winner: Summary, loser: Summary, measures: Sequence[Measure]) -> bool:
     for measure, higher in measures:
         a, b = measure(winner), measure(loser)
         if a is None or b is None or (a <= b if higher else a >= b):
             return False
     return True
+
+
+def _burden(
+    execution: Execution, reference: Reference, fields: Sequence[FieldScore], pages: Sequence[PageScore]
+) -> int | None:
+    """The execution's ds@v1 edit burden (the S-37 spec's Statistics): the scored fields' edits, or, when the model
+    failed the metadata call, every scored field typed by hand, as a page the model failed scores as an empty page-run;
+    the pages' edits; None when §3.4 does not score the execution."""
+    if execution.verdict != "scored":
+        return None
+    if execution.result.metadata is not None and not fields:
+        item = execution.item_run.item
+        return sum(len(strict_operand(reference.fields[name])) for name in METADATA_FIELDS if scored(item, name))
+    return sum(field.edits for field in fields if field.scored) + sum(page.edits for page in pages)
 
 
 def _stat(call: CallRecord) -> CallStat:
@@ -324,6 +354,8 @@ def _stat(call: CallRecord) -> CallStat:
         if attempt.classification.outcome is Outcome.OK and attempt.usage is not None and attempt.usage.output_tokens
     )
     code = attempts[-1].classification.code if attempts else None
+    thinking = [usage.thinking_tokens for usage in usages if usage.thinking_tokens is not None]
+    blocks = [attempt.thinking_blocks for attempt in attempts if attempt.thinking_blocks is not None]
     return CallStat(
         kind="metadata" if call.label == "metadata" else "page",
         model=call.model,
@@ -336,6 +368,9 @@ def _stat(call: CallRecord) -> CallStat:
         cache_creation=sum(usage.cache_creation_input_tokens or 0 for usage in usages),
         cache_read=sum(usage.cache_read_input_tokens or 0 for usage in usages),
         cost_micro_usd=call.cost_micro_usd,
+        effort=call.effort,
+        thinking_tokens=sum(thinking) if thinking else None,
+        thinking_blocks=sum(blocks) if blocks else None,
     )
 
 

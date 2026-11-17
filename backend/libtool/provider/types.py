@@ -69,7 +69,9 @@ class Code(StrEnum):
 @dataclass(frozen=True)
 class Usage:
     """A response's usage as the API reports it; thinking is part of `output_tokens`. A cache count the API leaves
-    out stays None, never 0, so the live check sees what was sent back (CLAUDE_V3.md 4.5)."""
+    out stays None, never 0, so the live check sees what was sent back (CLAUDE_V3.md 4.5). `thinking_tokens` is
+    `output_tokens_details.thinking_tokens`, the part of `output_tokens` spent thinking, None when the API reports none
+    (Q2 (a) of CLAUDE_V3_HISTORY_2026Q4.md [DOC r37])."""
 
     input_tokens: int
     output_tokens: int
@@ -77,11 +79,13 @@ class Usage:
     cache_read_input_tokens: int | None
     service_tier: str | None
     inference_geo: str | None
+    thinking_tokens: int | None = None
 
 
 @dataclass(frozen=True)
 class Envelope:
-    """A message response read before its schema (R-24): the counts of its text blocks, never their text."""
+    """A message response read before its schema (R-24): the counts of its text blocks and of its thinking and
+    redacted-thinking blocks, never their text."""
 
     model: str
     stop_reason: str | None
@@ -89,6 +93,7 @@ class Envelope:
     text_blocks: int
     nonblank_text_blocks: int
     usage: Usage
+    thinking_blocks: int = 0
 
 
 @dataclass(frozen=True)

@@ -1,13 +1,15 @@
 """
-evals/render.py — S-04's report as Markdown lines (the S-04 spec's Report, Timeout and Crops items), from the
-summaries, marks, timeout proposals and scores of evals/report.py and from the photos' facts: numbers, setup names, item
-numbers and codes, never an extracted or reference value (R-10). Indicative only: no gate and no model choice (D-31).
+evals/render.py — the report as Markdown lines (the S-04 spec's Report, Timeout and Crops items; the S-37 spec's Report
+item), from the summaries, marks, timeout proposals and scores of evals/report.py, S-37's statistics (evals/stats.py)
+and the photos' facts: numbers, setup names, item numbers, kinds and codes, never an extracted or reference value
+(R-10). Indicative only: no gate and no model choice (D-31).
 """
 
 from collections.abc import Mapping, Sequence
 
 from evals.report import TIMEOUT_MARGIN_S, ExecutionScore, Summary, TimeoutProposal
 from evals.scoring import pooled_accuracy
+from evals.stats import Margin, Stats
 
 
 def render(
@@ -17,11 +19,13 @@ def render(
     proposals: Sequence[TimeoutProposal],
     photos: Sequence[Mapping[str, object]],
     scores: Sequence[ExecutionScore],
+    stats: Stats | None = None,
 ) -> list[str]:
-    """The report as Markdown lines: numbers, setup names, item numbers and codes only."""
+    """The report as Markdown lines: numbers, setup names, item numbers, kinds and codes only; with `stats` (S-37's
+    full run) the runs, stability, margins, ties, cover comparison, thinking and reference defects too."""
     spent = _number(run.get("spent_micro_usd")) / 1e6
     lines = [
-        f"# S-04 smoke report: {run.get('run_id')}",
+        f"# {run.get('step') or 'S-04'} {run.get('plan_kind') or 'smoke'} report: {run.get('run_id')}",
         "",
         f"Indicative only (ds@v1 with its defects flagged; D-31: no gate, no model choice). Seed {run.get('seed')}; "
         f"spent ${spent:.4f}; stopped: {run.get('stopped') or 'no'}.",
@@ -56,7 +60,15 @@ def render(
             f"{s.keywords_invented} |"
         )
     lines += _outcomes(summaries, scores)
-    lines += ["", "## Marked (beaten on every measure by another setup of its component; the owner decides)", ""]
+    if stats is not None:
+        lines += _statistics(stats, summaries)
+    rule = (
+        "beaten strictly on every S-04 measure and beyond the noise margin by another setup of its component, for "
+        "metadata within its variant (Q4 (a) of [DOC r37])"
+        if stats is not None
+        else "beaten on every measure by another setup of its component"
+    )
+    lines += ["", f"## Marked ({rule}; the owner decides)", ""]
     lines += [f"- {setup}: beaten by {', '.join(winners)}" for setup, winners in sorted(marks.items())] or ["- none"]
     lines += [
         "",
@@ -95,6 +107,105 @@ def _outcomes(summaries: Sequence[Summary], scores: Sequence[ExecutionScore]) ->
         f"- {s.item} {s.setup} ({s.variant}){' (repeat)' if s.repeated else ''}: {s.code or s.verdict}" for s in failed
     ] or ["- none"]
     return lines
+
+
+def _statistics(stats: Stats, summaries: Sequence[Summary]) -> list[str]:
+    """S-37's sections (the S-37 spec's Statistics, Marking, Thinking, References and Report items)."""
+    repeats = [repeat for repeat, _ in stats.per_run]
+    by_run = {(repeat, s.setup, s.variant): s for repeat, found in stats.per_run for s in found}
+    lines = [
+        "",
+        "## Runs (each run on its own: metadata lenient on the scored fields, abstract pooled)",
+        "",
+        "| Setup | Variant | " + " | ".join(f"Run {repeat}" for repeat in repeats) + " |",
+        "|---|---|" + "---|" * len(repeats),
+    ]
+    for s in summaries:
+        cells = [by_run.get((repeat, s.setup, s.variant)) for repeat in repeats]
+        shown = [
+            "—" if c is None else _share(c.lenient, c.field_runs) if c.component == "metadata" else _percent(c.pooled)
+            for c in cells
+        ]
+        lines.append(f"| {s.setup} | {s.variant} | " + " | ".join(shown) + " |")
+    lines += ["", "## Stability (items whose repeats all agree, field by field; the abstract's spread)", ""]
+    agreement: dict[tuple[str, str], list[str]] = {}
+    for found in stats.stability:
+        agreement.setdefault((found.setup, found.variant), []).append(f"{found.field} {found.agreeing}/{found.items}")
+    lines += [f"- {setup} ({variant}): {', '.join(cells)}" for (setup, variant), cells in agreement.items()]
+    lines += [
+        f"- {spread.setup}: {spread.items} items, abstract_acc@v1 range widest {_percent(spread.widest)}, "
+        f"mean {_percent(spread.mean)}"
+        for spread in stats.spread
+    ]
+    lines += [
+        "",
+        "## Noise margins and ties (§3.4: max(2 x SE of the paired per-item differences, 5% of the lower burden); the "
+        "ds@v1 edit burden per item, the mean of its runs)",
+        "",
+        *_margin_table(stats.margins, "Group"),
+        "",
+        "Ties (setups within every margin of each other):",
+        "",
+    ]
+    lines += [f"- {group}: {', '.join(setups)}" for group, setups in stats.ties] or ["- none"]
+    costs = {(s.setup, s.variant): s for s in summaries}
+    lines += ["", "## Cover comparison (each metadata setup with the cover against the title page alone)", ""]
+    lines += _margin_table(stats.cover, "Setup")
+    lines += [""] + [
+        f"- {m.group.split(' · ', 1)[1]}: cost per item-run {_cost(costs, m, m.first)} with the cover, "
+        f"{_cost(costs, m, m.second)} alone; p50 {_p50(costs, m, m.first)} and {_p50(costs, m, m.second)} s"
+        for m in stats.cover
+    ]
+    lines += [
+        "",
+        "## Thinking by effort (output tokens, thinking included; the API's thinking tokens and the thinking blocks "
+        "counted, Q2 (a) of [DOC r37])",
+        "",
+        "| Setup | Call | Effort | Calls | Output tokens mean (min to max) | Calls reporting thinking tokens | "
+        "Thinking tokens | Calls with a thinking block (of those counted) |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    lines += [
+        f"| {t.setup} | {t.kind} | {t.effort} | {t.calls} | {t.output_mean:.0f} ({t.output_min} to {t.output_max}) | "
+        f"{t.reported} | {t.thinking_tokens:,} | {t.with_blocks} ({t.blocks_known}) |"
+        for t in stats.thinking
+    ]
+    lines += [
+        "",
+        "## Reference defects (reported only, never pooled; each field-run counted; AC-9 of [DOC r36], I-05)",
+        "",
+        "| Item | Field | Kind | Field-runs | Equal to ds@v1, strict | Equal to ds@v1, lenient |",
+        "|---|---|---|---|---|---|",
+    ]
+    lines += [
+        f"| {d.item} | {d.field} | {d.reason} | {d.field_runs} | {d.strict} | {d.lenient} |" for d in stats.defects
+    ] or ["| — | — | none | — | — | — |"]
+    return lines
+
+
+def _margin_table(margins: Sequence[Margin], first_column: str) -> list[str]:
+    lines = [
+        f"| {first_column} | First | Second | Items | First burden | Second burden | Difference | SE | Margin | Lower "
+        "beyond the margin |",
+        "|---|---|---|---|---|---|---|---|---|---|",
+    ]
+    for m in margins:
+        label = m.group.split(" · ", 1)[1] if first_column == "Setup" else m.group
+        lines.append(
+            f"| {label} | {m.first} | {m.second} | {m.items} | {m.first_burden:.1f} | {m.second_burden:.1f} | "
+            f"{m.difference:+.1f} | {m.standard_error:.1f} | {m.margin:.1f} | {m.lower or 'tie'} |"
+        )
+    return lines if margins else [*lines, "| — | — | — | — | — | — | — | — | — | none |"]
+
+
+def _cost(summaries: Mapping[tuple[str, str], Summary], margin: Margin, variant: str) -> str:
+    found = summaries.get((margin.group.split(" · ", 1)[1], variant))
+    return "—" if found is None or found.cost_per_run is None else f"${found.cost_per_run / 1e6:.4f}"
+
+
+def _p50(summaries: Mapping[tuple[str, str], Summary], margin: Margin, variant: str) -> str:
+    found = summaries.get((margin.group.split(" · ", 1)[1], variant))
+    return "—" if found is None else _fixed(found.p50, 1)
 
 
 def _crops(photos: Sequence[Mapping[str, object]], scores: Sequence[ExecutionScore]) -> list[str]:
