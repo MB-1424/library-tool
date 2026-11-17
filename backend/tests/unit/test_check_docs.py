@@ -1,9 +1,11 @@
 """The doc lint's items 4, 5 and 7 on tiny synthetic doc sets in a temporary folder, never the repo's docs. I-45: item 5
 fails, naming what it could not read, when the base ref or a base doc is unreadable. Item 4 fails when §9 still holds a
 Done spec, since CLAUDE.md §5 item 9 archives it at the kickoff that sets the step Done (owner, 2026-10-30). I-47: item
-4 also checks the STATUS of each `[S-xx RECORD]` added since the base, so an archived STATUS cannot skip the checks.
+4 also checks the STATUS of each `[S-xx RECORD]` added since the base, so an archived STATUS cannot skip the checks;
+I-55 (S-39): it counts every §9 STATUS's lines in the round that writes it, whatever the step's state.
 Item 7's size limits (owner, 2026-11-06; CLAUDE.md §5 item 12): inside a step a doc may pass them and the lint warns; a
-kickoff (the header's Now differs from the base's) fails when the text it keeps from the base still passes one."""
+kickoff (the header's Now differs from the base's) fails when the text it keeps from the base still passes one. S-39
+restored CLAUDE_V3.md's 125 KB budget and 135 KB limit."""
 
 import importlib.util
 from pathlib import Path
@@ -206,13 +208,11 @@ def _filler(tag: str, lines: int) -> str:
     return "".join(f"filler {tag} {n:04d} {'x' * 80}\n" for n in range(lines))
 
 
-PLAN_OVER = 1700  # 1,700 lines of 95 bytes: 161,500 bytes, above CLAUDE_V3.md's limit (160 KB, temporary until S-39)
+PLAN_OVER = 1500  # 1,500 lines of 95 bytes: 142,500 bytes, above CLAUDE_V3.md's 135 KB limit
 RULES_OVER = 220  # 220 lines of 95 bytes: above CLAUDE.md's 200 lines and 20,000 bytes
-# Q11 of CLAUDE_V3_HISTORY_2026Q4.md [DOC r33] (owner, 2026-11-15): CLAUDE_V3.md's budget and limit are raised from
-# 125 KB and 135 KB to 145 KB and 160 KB until S-39 splits the plan. 1,500 lines (142,500 bytes) sit between the old
-# limit and the new budget; 1,550 lines (147,250 bytes) between the new budget and the new limit.
-PLAN_BETWEEN = 1500
-PLAN_OVER_BUDGET = 1550
+# S-39 restored CLAUDE_V3.md's 125 KB budget and 135 KB limit, raised to 145 KB and 160 KB for a time by Q11 of
+# CLAUDE_V3_HISTORY_2026Q4.md [DOC r33]; 1,350 lines (128,250 bytes) sit between the budget and the limit.
+PLAN_BETWEEN = 1350
 
 
 def _in_step(plan_added: str = "", rules_added: str = "") -> tuple[dict[str, str], dict[str, str]]:
@@ -282,7 +282,7 @@ def test_inside_a_step_a_plan_over_its_limit_only_warns(
     code, out = _lint_pair(_in_step(plan_added=_filler("p", PLAN_OVER)), tmp_path, monkeypatch, capsys)
     assert code == 0, out
     assert "FAIL" not in out
-    assert "WARN [item 7] CLAUDE_V3.md is 161," in out
+    assert "WARN [item 7] CLAUDE_V3.md is 142," in out
     assert "allowed inside a step" in out
 
 
@@ -302,11 +302,11 @@ def test_a_kickoff_that_archives_the_excess_passes_and_the_new_steps_text_only_w
     pair = _kickoff(
         archived=_filler("a", PLAN_OVER), added=_filler("n", PLAN_OVER), rules_added=_filler("r", RULES_OVER)
     )
-    assert len(pair[0][PLAN].encode("utf-8")) > 160_000  # the base was over the limit before the kickoff
+    assert len(pair[0][PLAN].encode("utf-8")) > 135_000  # the base was over the limit before the kickoff
     code, out = _lint_pair(pair, tmp_path, monkeypatch, capsys)
     assert code == 0, out
     assert "FAIL" not in out
-    assert "WARN [item 7] CLAUDE_V3.md is 161," in out
+    assert "WARN [item 7] CLAUDE_V3.md is 142," in out
     assert "WARN [item 7] CLAUDE.md is 221 lines" in out
 
 
@@ -315,7 +315,7 @@ def test_a_kickoff_that_keeps_a_plan_over_its_limit_fails(
 ) -> None:
     code, out = _lint_pair(_kickoff(kept=_filler("k", PLAN_OVER)), tmp_path, monkeypatch, capsys)
     assert code == 1, out
-    assert "FAIL [item 7] CLAUDE_V3.md keeps 161," in out
+    assert "FAIL [item 7] CLAUDE_V3.md keeps 142," in out
     assert "the kickoff of S-02" in out
 
 
@@ -328,18 +328,30 @@ def test_a_kickoff_that_keeps_a_rules_file_over_its_limits_fails(
     assert "FAIL [item 7] CLAUDE.md keeps 20," in out
 
 
-# Q11 of [DOC r33]: the temporary limits, each test failing on the r32 lint (135 KB limit, 125 KB budget).
+# S-39: CLAUDE_V3.md's 125 KB budget and 135 KB limit restored; the first two tests fail on the r39 lint (145, 160 KB).
 
 
-def test_inside_a_step_a_plan_between_the_old_limit_and_the_temporary_budget_does_not_warn(
+def test_a_kickoff_keeping_a_plan_over_the_restored_limit_fails_naming_no_temporary_limit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code, out = _lint_pair(_kickoff(kept=_filler("k", PLAN_OVER)), tmp_path, monkeypatch, capsys)
+    assert code == 1, out
+    assert "FAIL [item 7] CLAUDE_V3.md keeps 142," in out
+    assert "(limit 135 KB)" in out
+    assert "temporary" not in out
+
+
+def test_inside_a_step_a_plan_between_the_budget_and_the_limit_warns_of_the_budget(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     code, out = _lint_pair(_in_step(plan_added=_filler("p", PLAN_BETWEEN)), tmp_path, monkeypatch, capsys)
     assert code == 0, out
-    assert "[item 7]" not in out
+    assert "WARN [item 7] CLAUDE_V3.md is 128," in out
+    assert "over the 125 KB budget" in out
+    assert "limit 135 KB" not in out
 
 
-def test_a_kickoff_keeping_a_plan_between_the_old_and_the_temporary_limit_passes(
+def test_a_kickoff_keeping_a_plan_between_the_budget_and_the_limit_passes(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     code, out = _lint_pair(_kickoff(kept=_filler("k", PLAN_BETWEEN)), tmp_path, monkeypatch, capsys)
@@ -347,19 +359,34 @@ def test_a_kickoff_keeping_a_plan_between_the_old_and_the_temporary_limit_passes
     assert "FAIL" not in out
 
 
-def test_a_plan_over_the_temporary_budget_warns_naming_it_temporary(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    code, out = _lint_pair(_in_step(plan_added=_filler("p", PLAN_OVER_BUDGET)), tmp_path, monkeypatch, capsys)
-    assert code == 0, out
-    assert "over the 145 KB budget, temporary until S-39" in out
-    assert "limit 160 KB" not in out
+# I-55 (S-39): item 4 counts a STATUS's lines in the round that writes it, whatever the step's state.
+STATUS_15 = "STATUS · written 2026-01-01 on b\nMerged: —\nResult: synthetic.\nNot verified: none\n" + EXTRA_LINES
 
 
-def test_a_kickoff_keeping_a_plan_over_the_temporary_limit_fails_naming_it_temporary(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+def _with_status(state: str, status: str) -> dict[str, str]:
+    """DOCS with S-01 in `state` and `status` under its §9 heading, the appendix's heading closing it as in the plan."""
+    plan = DOCS[PLAN].replace("(In progress)", f"({state})").replace("| In progress |", f"| {state} |")
+    spec = "### S-01 — Synthetic step\n"
+    return {**DOCS, PLAN: plan.replace(spec, spec + status + "## Appendix A — Templates\n")}
+
+
+@pytest.mark.parametrize("state", ["In progress", "In review"])
+def test_a_status_over_15_counted_lines_fails_item_4_before_its_step_is_done(
+    state: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    code, out = _lint_pair(_kickoff(kept=_filler("k", PLAN_OVER)), tmp_path, monkeypatch, capsys)
+    docs = _with_status(state, STATUS_15 + "Evidence 11: synthetic\n")
+    base = _write(tmp_path / "base", docs=docs)
+    code, out = _run(tmp_path, monkeypatch, capsys, "--base-dir", str(base), docs=docs)
     assert code == 1, out
-    assert "FAIL [item 7] CLAUDE_V3.md keeps 161," in out
-    assert "(limit 160 KB, temporary until S-39)" in out
+    assert "FAIL [item 4] S-01 STATUS has 16 counted lines (maximum 15)" in out
+
+
+def test_a_status_of_15_counted_lines_with_later_evidence_passes_before_its_step_is_done(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    later = "Later evidence (r2, 2026-01-02): CI green\n  on both jobs\n"
+    docs = _with_status("In review", STATUS_15 + later)
+    base = _write(tmp_path / "base", docs=docs)
+    code, out = _run(tmp_path, monkeypatch, capsys, "--base-dir", str(base), docs=docs)
+    assert code == 0, out
+    assert "FAIL" not in out

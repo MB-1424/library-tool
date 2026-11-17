@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Doc lint for the V3 doc set: CLAUDE.md, CLAUDE_V3.md and CLAUDE_V3_HISTORY.md.
+"""Doc lint for the V3 doc set: CLAUDE.md, CLAUDE_V3.md, CLAUDE_V3_BUILT.md and CLAUDE_V3_HISTORY.md.
 
 The seven checks are specified in the S-02 spec ("Doc lint"; archived in CLAUDE_V3_HISTORY.md as [S-02 RECORD]), with
 item 6 as amended in S-36, item 7's warning line raised to 125 KB in S-07 (owner, 2026-10-29), in S-08 item 5's
@@ -8,9 +8,12 @@ in S-09 item 4 extended to the STATUS of each [S-xx RECORD] added since the base
 limits made warnings inside a step and failures at a kickoff, on the text it keeps from the base (owner, 2026-11-06;
 CLAUDE.md §5 item 12), and in S-10 HISTORY read as CLAUDE_V3_HISTORY.md and its continuations, a file per quarter, by
 items 1, 2, 4, 5, 6 and 7 (I-52), an older file frozen once a newer one is at the base (decision 3 (a) of [DOC r26]);
-and in S-04 item 7's CLAUDE_V3.md budget and limit raised from 125 KB and 135 KB to 145 KB and 160 KB, temporarily,
-until S-39 splits the plan's built and current-truth text into its own file and restores them (Q11 of [DOC r33]);
-the item numbers in the output match that list.
+and in S-04 item 7's CLAUDE_V3.md budget and limit raised from 125 KB and 135 KB to 145 KB and 160 KB for a time (Q11
+of [DOC r33]); in S-39 (D-35) CLAUDE_V3_BUILT.md, the plan's current truth, read when present by items 1, 2, 5, 6 and
+7 (its header and END line, its citations, no definition or record in it, every "CLAUDE_V3_BUILT §N" pointer naming
+one of its labels, never gone once at the base, its 40 KB budget and 50 KB limit), item 4 counting every §9 STATUS's
+lines whatever its step's state (I-55), and CLAUDE_V3.md's 125 KB and 135 KB restored; the item numbers in the output
+match that list.
 Standard library only, any python3 >= 3.9. The docs are read from the current directory.
 
 Usage:
@@ -31,13 +34,18 @@ from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Set, Tuple
 
 RULES, PLAN, HISTORY = DOCS = ("CLAUDE.md", "CLAUDE_V3.md", "CLAUDE_V3_HISTORY.md")
+# The plan's current truth (S-39; D-35), read when present like HISTORY's continuations: S-39's own base predates it,
+# and once a base holds it, it never goes (item 5) and the pointers to it need it (item 2).
+BUILT = "CLAUDE_V3_BUILT.md"
 KB = 1000  # the spec defines KB as 1,000 bytes
-# CLAUDE_V3.md's budget and limit (item 7), TEMPORARY (Q11 of CLAUDE_V3_HISTORY_2026Q4.md [DOC r33], owner, 2026-11-15):
-# raised from 125 KB and 135 KB until S-39 moves the plan's built and current-truth text into its own file; S-39
-# restores 125 and 135.
-PLAN_BUDGET_KB = 145
-PLAN_LIMIT_KB = 160
-TEMPORARY = "temporary until S-39"
+# Item 7's budgets (a warning) and limits (a failure on the text a kickoff keeps), in KB: CLAUDE_V3.md's 125 and 135
+# restored by S-39 (Q11 of [DOC r33] had raised them for a time), CLAUDE_V3_BUILT.md's 40 and 50 (Q3 (a) of [DOC r40]).
+BUDGET_KB = {PLAN: 125, BUILT: 40}
+LIMIT_KB = {PLAN: 135, BUILT: 50}
+END_LINES = {PLAN: "END OF CLAUDE_V3.md", BUILT: "END OF CLAUDE_V3_BUILT.md"}
+# A pointer from a living doc to the built file names one of its labels: a `## §N` heading or an `N.M` opening a line.
+POINTER_RE = re.compile(r"CLAUDE_V3_BUILT §([0-9]+(?:\.[0-9]+)?)(?![0-9])")
+RECORD_HEADING_RE = re.compile(r"^## \[(DOC r[0-9]+|[RDSI]-[0-9]+(?: RECORD| CLOSED| FINDINGS)?)\]")
 # CLAUDE_V3_HISTORY.md's header rule continues HISTORY in a file per quarter once it passes about 5,000 lines (I-52):
 # CLAUDE_V3_HISTORY_2026Q4.md, then CLAUDE_V3_HISTORY_2027Q1.md and on. Every such file is HISTORY, read oldest first
 # after CLAUDE_V3_HISTORY.md; any other file is not.
@@ -143,8 +151,40 @@ def history_docs(texts: Dict[str, str]) -> List[str]:
 
 
 def all_docs(texts: Dict[str, str]) -> List[str]:
-    """The three docs, then HISTORY's continuations."""
-    return list(DOCS) + continuations(texts)
+    """The three docs, the built file when present, then HISTORY's continuations."""
+    return list(DOCS) + optional_docs(texts)
+
+
+def optional_docs(names: Iterable[str]) -> List[str]:
+    """The docs a set may lack: the built file (S-39 began it), then HISTORY's continuations, oldest first."""
+    listed = list(names)
+    return ([BUILT] if BUILT in listed else []) + continuations(listed)
+
+
+def built_labels(text: str) -> Set[str]:
+    """What a "CLAUDE_V3_BUILT §N" pointer may name: the built file's `## §N` headings and the `N.M` opening a line."""
+    labels: Set[str] = set()
+    for _, line in outside_code(text.splitlines()):
+        match = re.match(r"^## §([0-9]+)\b", line) or re.match(r"^([0-9]+\.[0-9]+)\b", line)
+        if match:
+            labels.add(match.group(1))
+    return labels
+
+
+def built_definitions(text: str) -> List[Tuple[int, str]]:
+    """(line, what) for each rule line, register row or HISTORY heading in the built file, which may hold none."""
+    found: List[Tuple[int, str]] = []
+    for number, line in outside_code(text.splitlines()):
+        rule = re.match(r"^- (R-[0-9]+) ", line)
+        heading = RECORD_HEADING_RE.match(line)
+        row_ids = [cell for cell in cells(line)[:2] if re.fullmatch(r"[DSI]-[0-9]+", cell)] if line.startswith("|") else []
+        if rule:
+            found.append((number, rule.group(1)))
+        elif heading:
+            found.append((number, f"[{heading.group(1)}]"))
+        elif row_ids:
+            found.append((number, row_ids[0]))
+    return found
 
 
 class Definitions:
@@ -223,8 +263,15 @@ def kept_size(base: str, text: str) -> Tuple[int, int]:
 # ---------------------------------------------------------------------------------------------------------------------
 
 def check_revision(texts: Dict[str, str], report: Report) -> None:
-    """Item 1: both headers carry the same revision, equal to the newest [DOC rN] entry; the END line is last."""
+    """Item 1: the headers carry the same revision, equal to the newest [DOC rN] entry; each plan file's END line is
+    last (the built file's too, when present)."""
     rules_rev, plan_rev = revision(texts[RULES]), revision(texts[PLAN])
+    if BUILT in texts:
+        built_rev = revision(texts[BUILT])
+        if built_rev is None:
+            report.fail(1, f"{BUILT} has no line starting 'Doc set revision: rN'")
+        elif plan_rev is not None and built_rev != plan_rev:
+            report.fail(1, f"header revisions differ: {PLAN} r{plan_rev}, {BUILT} r{built_rev}")
     entries = [int(m.group(1)) for doc in history_docs(texts) for line in texts[doc].splitlines()
                for m in [DOC_ENTRY_RE.match(line)] if m]
     if rules_rev is None or plan_rev is None:
@@ -234,9 +281,10 @@ def check_revision(texts: Dict[str, str], report: Report) -> None:
     elif not entries or plan_rev != max(entries):
         report.fail(1, f"header revision r{plan_rev} is not the newest [DOC rN] entry "
                        f"({'r' + str(max(entries)) if entries else 'none'}) in {', '.join(history_docs(texts))}")
-    non_empty = [line for line in texts[PLAN].splitlines() if line.strip()]
-    if not non_empty or non_empty[-1] != "END OF CLAUDE_V3.md":
-        report.fail(1, f"the last non-empty line of {PLAN} is not exactly 'END OF CLAUDE_V3.md'")
+    for doc in [PLAN] + ([BUILT] if BUILT in texts else []):
+        non_empty = [line for line in texts[doc].splitlines() if line.strip()]
+        if not non_empty or non_empty[-1] != END_LINES[doc]:
+            report.fail(1, f"the last non-empty line of {doc} is not exactly '{END_LINES[doc]}'")
 
 
 def check_ids(texts: Dict[str, str], defs: Definitions, report: Report) -> None:
@@ -253,6 +301,18 @@ def check_ids(texts: Dict[str, str], defs: Definitions, report: Report) -> None:
                 if doc_id not in defs.places and doc_id not in seen:
                     seen.add(doc_id)
                     report.fail(2, f"{doc_id} is cited but not defined (first at {doc}:{number})")
+    if BUILT in texts:
+        for number, what in built_definitions(texts[BUILT]):
+            report.fail(2, f"{BUILT}:{number} defines or records {what}: definitions and records live only in "
+                           f"{RULES}, {PLAN} §5 to §7 and HISTORY")
+    labels = built_labels(texts[BUILT]) if BUILT in texts else set()
+    for doc in [RULES, PLAN] + ([BUILT] if BUILT in texts else []):  # HISTORY's pointers are history, never re-checked
+        named: Set[str] = set()
+        for number, line in enumerate(texts[doc].splitlines(), 1):
+            for label in POINTER_RE.findall(line):
+                if label not in labels and label not in named:
+                    named.add(label)
+                    report.fail(2, f"CLAUDE_V3_BUILT §{label} names no label of {BUILT} (first at {doc}:{number})")
     history_lines = [line for doc in history_docs(texts) for _, line in outside_code(texts[doc].splitlines())]
     d_records = {m.group(1) for line in history_lines for m in [D_RECORD_RE.match(line)] if m}
     s_records = {m.group(1) for line in history_lines for m in [S_RECORD_RE.match(line)] if m}
@@ -396,8 +456,8 @@ def check_status(texts: Dict[str, str], defs: Definitions, report: Report,
                  base_texts: Optional[Dict[str, str]]) -> None:
     """Item 4: §9 holds no Done spec, since CLAUDE.md §5 item 9 archives it at the kickoff that sets the step Done
     (owner, 2026-10-30); a Done spec found there, and the STATUS of each `[S-xx RECORD]` added since the base (I-47),
-    is checked for a complete, short STATUS. Records already at the base are not checked again; without a readable base
-    (item 5 fails) no record counts as new."""
+    is checked for a complete, short STATUS, and every other §9 STATUS for its 15 counted lines (I-55). Records already
+    at the base are not checked again; without a readable base (item 5 fails) no record counts as new."""
     plan_lines = texts[PLAN].splitlines()
     plan = sections(plan_lines)
     numbers = [number for number, _ in plan.get("§9", [])]
@@ -416,6 +476,11 @@ def check_status(texts: Dict[str, str], defs: Definitions, report: Report,
         report.fail(4, f"§9 holds the Done spec of {', '.join(done)}; archive it at the kickoff (CLAUDE.md §5 item 9)")
     for doc_id in done:
         check_status_block(doc_id, status_block(specs[doc_id]), report)
+    for doc_id, lines in specs.items():
+        # I-55 (S-39): a STATUS is counted in the round that writes it, not first at the kickoff that archives it.
+        block = status_block(lines)
+        if doc_id not in done and block is not None and counted_lines(block) > 15:
+            report.fail(4, f"{doc_id} STATUS has {counted_lines(block)} counted lines (maximum 15)")
     if base_texts is not None:
         at_base = history_records(base_texts)
         for doc_id, block in history_records(texts).items():
@@ -424,8 +489,9 @@ def check_status(texts: Dict[str, str], defs: Definitions, report: Report,
 
 
 def load_base(args: argparse.Namespace, report: Report) -> Optional[Dict[str, str]]:
-    """The base docs for item 5 (the three and HISTORY's continuations there), or None after failing item 5 when the
-    base ref or any base doc is unreadable. A continuation missing at the base is new since then, never unreadable.
+    """The base docs for item 5 (the three, the built file and HISTORY's continuations there), or None after failing
+    item 5 when the base ref or any base doc is unreadable. The built file or a continuation missing at the base is new
+    since then, never unreadable; one the base lists must read.
 
     Every base on the v3 line holds the doc set (S-02 on), so a doc that cannot be read means a wrong base or a broken
     checkout, such as a blobless clone that cannot fetch the blob (I-45); it fails, never counts as absent (S-08).
@@ -437,7 +503,7 @@ def load_base(args: argparse.Namespace, report: Report) -> Optional[Dict[str, st
         if missing:
             report.fail(5, f"cannot read the base: {', '.join(missing)} missing in {folder}; {hint}")
             return None
-        names = list(DOCS) + continuations(path.name for path in folder.iterdir())
+        names = list(DOCS) + optional_docs(path.name for path in folder.iterdir())
         return {doc: (folder / doc).read_text(encoding="utf-8") for doc in names}
     ref = args.base
     try:
@@ -454,7 +520,7 @@ def load_base(args: argparse.Namespace, report: Report) -> Optional[Dict[str, st
             return None
         base: Dict[str, str] = {}
         unreadable: List[str] = []
-        for doc in list(DOCS) + continuations(listed.stdout.decode("utf-8").splitlines()):
+        for doc in list(DOCS) + optional_docs(listed.stdout.decode("utf-8").splitlines()):
             shown = subprocess.run(["git", "show", f"{ref}:./{doc}"], capture_output=True)
             if shown.returncode == 0:
                 base[doc] = shown.stdout.decode("utf-8")
@@ -486,6 +552,8 @@ def check_base(texts: Dict[str, str], defs: Definitions, base_texts: Optional[Di
         # file may still take a last entry in the change that starts the next one, which is not at the base yet.
         if older in texts and texts[older] != base_texts[older]:
             report.fail(5, f"{older} is frozen: {newer}, a newer HISTORY file, is at the base, so it never changes")
+    if BUILT in base_texts and BUILT not in texts:
+        report.fail(5, f"{BUILT} is at the base but missing: once there, it never goes")
     for doc in at_base:
         if doc not in texts:
             report.fail(5, f"{doc} is at the base but missing: HISTORY's files only grow")
@@ -559,13 +627,13 @@ def over_limits(doc: str, size: Tuple[int, int]) -> List[str]:
         over.append(f"{lines} lines (limit 200)")
     if doc == RULES and size_bytes > 20 * KB:
         over.append(f"{size_bytes:,} bytes (limit 20 KB = 20,000 bytes)")
-    if doc == PLAN and size_bytes > PLAN_LIMIT_KB * KB:
-        over.append(f"{size_bytes:,} bytes (limit {PLAN_LIMIT_KB} KB, {TEMPORARY})")
+    if doc in LIMIT_KB and size_bytes > LIMIT_KB[doc] * KB:
+        over.append(f"{size_bytes:,} bytes (limit {LIMIT_KB[doc]} KB)")
     return over
 
 
 def check_budgets(texts: Dict[str, str], report: Report, base_texts: Optional[Dict[str, str]]) -> None:
-    """Item 7: size limits, CLAUDE_V3.md's budget (both temporary) and the 220-character limit outside tables and code.
+    """Item 7: size limits, the plan files' budgets and the 220-character limit outside tables and code.
 
     The owner's size rule (2026-11-06; CLAUDE.md §5 item 12): inside a step a doc may pass its limits in any round and
     the lint only warns; before the next step begins its kickoff resolves the size. A kickoff shows as a header Now step
@@ -574,13 +642,13 @@ def check_budgets(texts: Dict[str, str], report: Report, base_texts: Optional[Di
     Without a readable base (item 5 fails) a step cannot be told from a kickoff, and the limits apply to the docs."""
     now = now_step(texts[PLAN])
     kickoff = base_texts is not None and now != now_step(base_texts[PLAN])
-    for doc in (RULES, PLAN):
+    for doc in [RULES, PLAN] + ([BUILT] if BUILT in texts else []):
         size = (len(texts[doc].encode("utf-8")), len(texts[doc].splitlines()))
         if base_texts is None:
             for limit in over_limits(doc, size):
                 report.fail(7, f"{doc} is {limit}, with no base to tell a step from a kickoff")
             continue
-        kept = over_limits(doc, kept_size(base_texts[doc], texts[doc])) if kickoff else []
+        kept = over_limits(doc, kept_size(base_texts.get(doc, ""), texts[doc])) if kickoff else []
         for limit in kept:
             report.fail(7, f"{doc} keeps {limit} from the base: the kickoff of {now or 'the new step'} must resolve "
                            f"it (archive, CLAUDE.md §5 item 9; compact, item 12)")
@@ -588,11 +656,12 @@ def check_budgets(texts: Dict[str, str], report: Report, base_texts: Optional[Di
             for limit in over_limits(doc, size):
                 report.warn(7, f"{doc} is {limit}: allowed inside a step; the next kickoff resolves it "
                                f"(CLAUDE.md §5 item 12)")
-    plan_bytes = len(texts[PLAN].encode("utf-8"))
-    if PLAN_BUDGET_KB * KB < plan_bytes <= PLAN_LIMIT_KB * KB:
-        report.warn(7, f"{PLAN} is {plan_bytes:,} bytes (over the {PLAN_BUDGET_KB} KB budget, {TEMPORARY}: compact at the "
-                       f"next kickoff, CLAUDE.md §5 item 12)")
-    for doc in [PLAN] + history_docs(texts):
+    for doc, budget in BUDGET_KB.items():
+        doc_bytes = len(texts[doc].encode("utf-8")) if doc in texts else 0
+        if budget * KB < doc_bytes <= LIMIT_KB[doc] * KB:
+            report.warn(7, f"{doc} is {doc_bytes:,} bytes (over the {budget} KB budget: compact at the next kickoff, "
+                           f"CLAUDE.md §5 item 12)")
+    for doc in [PLAN] + ([BUILT] if BUILT in texts else []) + history_docs(texts):
         for number, line in outside_code(texts[doc].splitlines()):
             if not line.lstrip().startswith("|") and len(line) > 220:
                 report.fail(7, f"{doc}:{number} has {len(line)} characters (maximum 220 outside tables and code)")
@@ -611,7 +680,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     if missing:
         print(f"FAIL [item 1] missing in {Path.cwd()}: {', '.join(missing)}")
         return 1
-    names = list(DOCS) + continuations(path.name for path in Path().iterdir())
+    names = list(DOCS) + optional_docs(path.name for path in Path().iterdir())
     texts = {doc: Path(doc).read_text(encoding="utf-8") for doc in names}
     defs = parse_definitions(texts)
     # Read once: item 4 compares the records with the base's, and item 5 compares the whole docs.
