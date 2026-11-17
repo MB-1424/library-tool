@@ -1,6 +1,6 @@
 # CLAUDE.md — Library Tool · Rules for every session (V3 line)
 
-Doc set revision: r38 · 2026-11-17 · Plan of record: CLAUDE_V3.md · Records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md
+Doc set revision: r39 · 2026-11-17 · Plan of record: CLAUDE_V3.md · Records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md
 
 Claude Code loads this file automatically in every session and again after /compact. It holds the rules.
 The plan (field contract, measurement, architecture, decisions, steps, issues) lives in CLAUDE_V3.md.
@@ -110,10 +110,7 @@ Each step that creates a command adds it here; until then the entry names the st
 
 - Doc lint: `python3 tools/check_docs.py` (any python3 ≥ 3.9; created in S-02)
 - Backend setup, once (S-07; moved 2026-11-06), the backend checks (S-07; moved 2026-11-16), the eval-photo check (S-09),
-  the live check (S-10) and the live smoke (S-11): in CLAUDE_V3 §4.2 (moved verbatim)
-- Eval run (S-04, S-37; the Mac only, never CI), in `backend/`: `.venv/bin/python -X warn_default_encoding -m evals.run --seed <n>`
-  prints the plan and its cost and calls nothing (S-04's smoke; `--plan full` before `--seed`: S-37's full run); the
-  paid run adds `--confirm <plan id>`, after the §3.4 Console check (rescore: S-12)
+  the live check (S-10), the live smoke (S-11) and the eval run (S-04, S-37; moved 2026-11-17): in CLAUDE_V3 §4.2 (moved verbatim)
 - Frontend dev, tests, build and browser E2E: not yet available (S-25)
 
 ## 8. Resume rule

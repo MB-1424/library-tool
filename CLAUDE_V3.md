@@ -1,6 +1,6 @@
 # CLAUDE_V3.md — Library Tool V3 · Plan of record
 
-Doc set revision: r38 · 2026-11-17 · Now: S-37 (In review) · Next: S-12
+Doc set revision: r39 · 2026-11-17 · Now: S-39 (Planned) · Next: S-12
 Rules: CLAUDE.md (auto-loaded) · Full records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md · Frozen: CLAUDE_V2.md, CLAUDE_V1.md
 
 ## §0 How to use this file
@@ -180,7 +180,8 @@ question (I-05; `[S-05 FINDINGS]` VC-19).
   rank (K-22) and holds 06's and 09's two names as one text; 05's author keeps a degree suffix; conventions unsettled
   before field-contract@v1 (name spacing, degree suffixes, Arabic or English college and department names, letter
   case); item15, a book, has college and department references although it prints neither, and every other metadata
-  miss of the S-04 smoke is a reference defect too (AC-9 of `[DOC r36]`; I-05 lists them). The abstract references
+  miss of the S-04 smoke is a reference defect too (AC-9 of `[DOC r36]`; I-05 lists them), as are four of S-37's eight
+  misses and the references of the abstract pages of 10, 08 and 03 (AC-9 of `[DOC r39]`). The abstract references
   were transcribed with an AI assistant and never fully proofread against the images.
 - ds@v2 = repaired per field-contract@v1 in S-12: defects fixed; title stored in its parts with the printed separator;
   `supervisors` as a list; names without titles or ranks; college and department in the template's language;
@@ -244,8 +245,9 @@ any run (I-06); the shape, the tie-break and the split rule below are decided (o
   `between_tools` arm sat outside the grids and does not join S-37 (AC-9 decision (b) of `[DOC r36]`).
 - Prompts v1 and schemas v1 are developed on both models with measured iterations and frozen in S-14, before any
   decision run.
-- Decision runs (S-15): every remaining setup, 3 runs on all 15 items of ds@v2 with the frozen prompts. Item-runs
-  execute in a randomised interleaved order (item × setup × repeat; seed recorded).
+- Decision runs (S-15): every remaining setup (after S-37 all 11; the metadata call sends the cover whenever the item
+  has one, S-15's only variant: C1 (a) and C2 (a) of `[DOC r39]`), 3 runs on all 15 items of ds@v2 with the frozen
+  prompts. Item-runs execute in a randomised interleaved order (item × setup × repeat; seed recorded).
 - Accounting: model-attributable outcomes (schema_invalid, empty, truncated at `max_tokens`, refused, suspect, a 400
   that rejects an image) count toward G-R. Infrastructure outcomes (timeout, unreachable, any 5xx with 500, 504 and 529
   documented, a 429 with `retry-after`) are reported and the item-run is repeated once. Any other 4xx (a billing, quota
@@ -360,6 +362,9 @@ settings.toml's 280 s, with tests/unit/test_eval_stats.py and the changed tests 
   `.venv/bin/python -X warn_default_encoding -m scripts.live_check` (the S-11 live smoke: below)
 - Live smoke (S-11; the Mac only, after the §3.4 Console check, never CI), in `backend/`:
   `.venv/bin/python -X warn_default_encoding -m scripts.smoke` (values only in the gitignored eval/local/smoke/)
+- Eval run (S-04, S-37; the Mac only, never CI), in `backend/`: `.venv/bin/python -X warn_default_encoding -m evals.run --seed <n>`
+  prints the plan and its cost and calls nothing (S-04's smoke; `--plan full` before `--seed`: S-37's full run); the
+  paid run adds `--confirm <plan id>`, after the §3.4 Console check (rescore: S-12)
 
 4.3 Backend modules.
 
@@ -516,7 +521,7 @@ OUTPUT_INVALID, not retried; 502 and 503 are not retried). Built in S-10 rounds 
   `[DOC r37]`): call deadline 580 s, job deadline 610 s. S-37's full run (`[DOC r38]`; 702 calls, the slowest attempt
   14.1 s) proposes 550 s (Opus) and 610 s (Sonnet) for metadata calls, 230 s and 830 s for pages: the slowest ratio of
   seconds to output tokens, taken over 16,000 tokens, follows single latency spikes on short outputs, and two of the
-  four pass the 600 s limit; 280 s† stays unless the owner decides otherwise (C4 of `[DOC r38]`).
+  four pass the 600 s limit; 280 s† stays until S-15 recalibrates it (C4 (a) of `[DOC r39]`; the method: I-57).
   call_deadline = 2 × attempt_timeout + maximum backoff; job_deadline = call_deadline + 30 s (components run
   concurrently). A timeout is retried only if the remaining call deadline ≥ attempt_timeout. Settings validation
   enforces these relations; the eval uses the same values. On breach the unfinished component fails
@@ -858,7 +863,7 @@ depend on S-15, and S-24 once S-06 and IT have answered (D-26), may start; front
 | 12 | S-12 | Eval harness, ds@v2 ground truth, V2 baseline re-scored | build | P1 | Proposed | S-11, I-05 | v3-step-12-eval-harness | — |
 | 13 | S-13 | Holdout capture and ground truth | owner | P1 | Proposed | I-04, I-35 | — | — |
 | 14 | S-14 | Develop and freeze prompts v1 on the dev set | measure | P1 | Proposed | S-12, S-37 | v3-step-14-prompts-v1 | — |
-| 15 | S-15 | Compare the remaining Sonnet and Opus setups on ds@v2; model decision record | measure | P1 | Proposed | S-14, I-06 | v3-step-15-model-decision | — |
+| 15 | S-15 | Compare the remaining Sonnet and Opus setups on ds@v2; model decision record | measure | P1 | Proposed | S-14, I-06, I-56 | v3-step-15-model-decision | — |
 | 16 | S-16 | Bounded tuning round (only if no setup passes) | measure | P1 | Proposed | S-15 | v3-step-16-tuning-round | — |
 | 17 | S-17 | Independent review after P1 (read-only) | diagnose | P1 | Proposed | S-15 | v3-step-17-p1-review | — |
 | 18 | S-18 | App factory, middleware, database layer, migrations, backups, instance lock | build | P2 | Proposed | S-08 | v3-step-18-app-and-db | — |
@@ -880,9 +885,9 @@ depend on S-15, and S-24 once S-06 and IT have answered (D-26), may start; front
 | 34 | S-34 | Supervised pilot and audit; go or no-go | measure | P4 | Proposed | S-33, I-03, I-20, I-21 | v3-step-34-pilot | — |
 | 35 | S-35 | Cutover: v3 into main; delete RunPod resources; real-data decision; SAIP readiness | chore | P5 | Proposed | S-34, I-13 | v3-step-35-cutover | — |
 | 36 | S-36 | Bind the docs to Claude (Anthropic) as the only model provider | docs | P0 | Done | S-02 | v3-step-36-claude-provider | PR #21 · cc8a588 · 2026-10-23 |
-| 37 | S-37 | Full indicative run on all 15 items; statistics; report | measure | P1 | In review | S-04 | v3-step-37-full-indicative-run | — |
+| 37 | S-37 | Full indicative run on all 15 items; statistics; report | measure | P1 | Done | S-04 | v3-step-37-full-indicative-run | PR #30 · d3d6891 · 2026-11-17 |
 | 38 | S-38 | JSON logging with redaction | build | P1 | Done | S-07 | v3-step-38-json-logging | PR #26 · f93d075 · 2026-11-06 |
-| 39 | S-39 | Split CLAUDE_V3.md: its built and current-truth text into its own file | docs | P1 | Proposed | S-37 | v3-step-39-split-current-truth | — |
+| 39 | S-39 | Split CLAUDE_V3.md: its built and current-truth text into its own file | docs | P1 | Planned | S-37 | v3-step-39-split-current-truth | — |
 
 Phase exit criteria:
 - P0: tag `v2-final`; V3 docs on `v3` with the doc lint passing; deny rules active; inventory done (it stands in for a
@@ -909,12 +914,15 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
   field-contract@v1); ground truth per field-contract@v1; stored in the gitignored
   `eval/holdout/` (R-10, I-13); optional PP-OCRv5 baseline (I-19). This outline is the owner checklist; Claude Code
   records the results in §3.1 and its `[DOC rN]` entry.
-- S-14: at most 4 measured iterations on all 15 items, each run on both models (setups chosen from the S-37 report),
-  each with a run id and prompt version [eval, live]; ends by freezing prompts v1 and schemas v1; I-54 (decision 2 (a)
-  of `[DOC r31]`).
-- S-15: the §3.4 protocol with numbers fixed in the spec: the Sonnet and Opus setups left after S-37, 3 runs each on
-  ds@v2 with the frozen prompts; adjudication → ds@v2.1; decision record with gates and selection numbers [eval, live];
-  timeouts recalibrated from the measured speed and p95; image token counts recorded.
+- S-14: at most 4 measured iterations on all 15 items, each run on both models, one setup per model and component at
+  effort medium (C1 (a) of `[DOC r39]`), each with a run id and prompt version [eval, live]; ends by freezing prompts v1
+  and schemas v1; I-54 (decision 2 (a) of `[DOC r31]`); I-56 (the loop rule, tested first); the year rule (item13, AC-9
+  of `[DOC r39]`): `year` is the publication, edition or defence year, never a date or range inside the title (a prompt
+  rule, measured here).
+- S-15: the §3.4 protocol with numbers fixed in the spec: the Sonnet and Opus setups left after S-37 (all 11; the
+  metadata call with the cover, the only variant: C1 (a) and C2 (a) of `[DOC r39]`), 3 runs each on ds@v2 with the
+  frozen prompts; adjudication → ds@v2.1; decision record with gates and selection numbers [eval, live]; timeouts
+  recalibrated from the measured speed and p95 (I-57); image token counts recorded.
 - S-16: only if no setup passes: pre-registered matrix (a tighter page crop, two-half tiling of dense abstract pages
   with both halves in the page's one call (D-13), effort), same gates [eval, live]; a prompt-text cause returns once to
   S-14; then the exit path (D-30).
@@ -974,19 +982,12 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
 - S-34: 1–2 librarians for at least one day; items per hour, hands-on minutes, edit burden in the field, failure codes;
   the audit sample (I-21); go or no-go [manual] (pilot telemetry and audit).
 - S-35: merge or reset `main` to V3 per the owner; delete RunPod resources; decide on real data in git history.
-- S-39: after S-37 (owner, 2026-11-15; Q11 of `[DOC r33]`; D-11's revisit trigger, fired at r32): CLAUDE_V3.md's
-  built and current-truth text (§4's "Built in" and live-evidence text, the module map's built parts and the like, as
-  its spec round lists them) moves into its own binding file, read at every kickoff like CLAUDE_V3.md, the doc lint
-  reading it (definitions, citations, sizes) and CLAUDE.md §0 and §5 naming it; a decision record for the layout
-  (D-11's revisit); then the lint's temporary CLAUDE_V3.md budget and limit (145 KB and 160 KB, Q11) return to
-  125 KB and 135 KB wherever they are stated (tools/check_docs.py, its tests, CLAUDE.md §5 item 12); the lint's
-  tests first [unit]; R-12 estimated in its spec round.
 
 ## §7 Open-issue register
 
-Owner queue, in order: S-37's AC-9 review (the report of run s37-full-20261117T054335Z, the misses and pages by eye,
-the setups carried to S-14 and S-15, the cover's use, and C1–C4 of `[DOC r38]`), then CI on round 2 and the merge; the
-dev key's renewal before it expires on 2026-12-31 (I-39) · I-05 and I-35 now (I-04 answered 2026-11-07; I-05 holds the smoke's reference defects, AC-9 of `[DOC r36]`) ·
+Owner queue, in order: the questions of `[DOC r39]` (Q1–Q8 for S-39's build, Q9–Q11 for I-05), then S-39's build;
+the I-05 proofreading in parallel (started 2026-11-17; the defects of AC-9 of `[DOC r36]` and of `[DOC r39]`); the dev
+key's renewal before it expires on 2026-12-31 (I-39) · I-35 now (I-04 answered 2026-11-07) ·
 I-19 (the RunPod volume) with I-35 · S-06's open items (the
 network test, possibly run remotely by a colleague; IT only after the library approves the prototype) · I-53's meeting
 with the library · I-06 before S-15 · I-03 and I-40 before S-34 · the rest when their step is Next.
@@ -997,7 +998,7 @@ Closed issues move to HISTORY as `[I-xx CLOSED]`.
 | ID | Type | Sev | Summary | Next action | Blocks |
 |---|---|---|---|---|---|
 | I-03 | question | H | Anthropic account: development runs on the owner's Max-plan credit (S-03 done; limits in §4.6). Open: who owns and pays for production (pilot vs production; likely a university-owned Console organization, I-40); prod workspace, limits, alerts (recipient kept outside the repo) and key lifetime; a cost bar before the pilot (cost is report-only until then, §3.4) | owner, before S-34 | S-34 |
-| I-05 | question | H | Ground truth to ds@v2 per field-contract@v1 (owner; §3.1): item01 college; `year` stored as a number, not a string, in 05, 11 and 12 (each prints a month with it, which field-contract@v1 drops: Q6 of `[DOC r28]`; references hold the year numbers with their markers) and null on 07, whose title page prints one (a reference defect, owner, 2026-11-13); the S-04 smoke's misses, each a reference defect (AC-9 of `[DOC r36]`, owner, 2026-11-16): item15, a book, prints no college or department (both references null), and its year is printed without the space ds@v1 puts before each calendar marker; item04's author has the space printed inside the name, its title no colon (the subtitle on its own line: one space, Q3 of `[DOC r28]`); the Hijri marker of 04's and 15's years in the tatweel form printed; abstract references stored per page as header, abstract text and keywords, every page proofread against its image in both languages, 18 pages (the largest owner task; the bilingual items' second pages have no reference yet); the title parts with the printed separator (subtitles on 8 items); `supervisors` as lists (06 and 09 print two); titles, ranks and 05's degree suffix out of the names; college and department in the template's language; `keywords` for 01, 02, 09 and 10; S-05's defects in `[S-05 FINDINGS]` part C5; the baseline's whole-page scoring (§3.3, S-12). Open owner question: restore item10's second abstract image (abstractEN.jpg, deleted in V2 Step 20, kept in git history; under field-contract@v1 it serves per-page scores only, item10 being an Arabic thesis) or keep 48 photos | now (I-04 answered 2026-11-07) | S-12 |
+| I-05 | question | H | Ground truth to ds@v2 per field-contract@v1 (owner; §3.1): item01 college; `year` stored as a number, not a string, in 05, 11 and 12 (each prints a month with it, which field-contract@v1 drops: Q6 of `[DOC r28]`; references hold the year numbers with their markers) and null on 07, whose title page prints one (a reference defect, owner, 2026-11-13); the S-04 smoke's misses, each a reference defect (AC-9 of `[DOC r36]`, owner, 2026-11-16): item15, a book, prints no college or department (both references null), and its year is printed without the space ds@v1 puts before each calendar marker; item04's author has the space printed inside the name, its title no colon (the subtitle on its own line: one space, Q3 of `[DOC r28]`); the Hijri marker of 04's and 15's years in the tatweel form printed; S-37's misses and pages checked by eye (AC-9 of `[DOC r39]`, owner, 2026-11-17): 03's author, 05's department and 09's and 10's titles are reference defects (the model right), and so are the abstract pages of 10, 08 and 03, where the model's transcription is better than ds@v1's reference (03's page prints a passage twice, which the model copied as printed, rightly: I-56); 07's college and department (its title page prints neither, its cover both), undecided by the owner, go to S-12's adjudication; 13's title, not reviewed, stays for S-12 (13's year is a model error, not a defect: S-14's year rule); abstract references stored per page as header, abstract text and keywords, every page proofread against its image in both languages, 18 pages (the largest owner task; the bilingual items' second pages have no reference yet); the title parts with the printed separator (subtitles on 8 items); `supervisors` as lists (06 and 09 print two); titles, ranks and 05's degree suffix out of the names; college and department in the template's language; `keywords` for 01, 02, 09 and 10; S-05's defects in `[S-05 FINDINGS]` part C5; the baseline's whole-page scoring (§3.3, S-12). Open owner question: restore item10's second abstract image (abstractEN.jpg, deleted in V2 Step 20, kept in git history; under field-contract@v1 it serves per-page scores only, item10 being an Arabic thesis) or keep 48 photos | now (I-04 answered 2026-11-07) | S-12 |
 | I-06 | question | H | Measurement: accept the abstract bar and the 2-point margin; gate numbers and noise floor; which exit path (a)–(d) applies if no setup passes (D-30). Decided (owner, 2026-10-19 and 2026-10-23): the tie-break, cost report-only, the split rule and the catastrophic counts (§3.4) | owner, before S-15 | S-15 |
 | I-07 | question | M | Accounts: single or multiple users; password policy (V2: 6 characters minimum); session idle and absolute expiry | owner | S-19 |
 | I-08 | question | M | Image retention after save (proposed 30 days) and on discard | owner | S-20 |
@@ -1013,7 +1014,7 @@ Closed issues move to HISTORY as `[I-xx CLOSED]`.
 | I-19 | question | H | RunPod: the pod is stopped (owner, 2026-10-16); the volume stays until the holdout decision: delete it once it is decided whether PP-OCRv5 should transcribe the holdout for a V2 baseline (S-13) | owner, with I-35 | — |
 | I-20 | question | H | Operations: named operator; alert mailbox; drift canary schedule and where it runs; runbook owner | owner | S-34 |
 | I-21 | question | M | Pilot audit: who re-checks which sample of approved records against the photos | owner | S-34 |
-| I-22 | risk | H | Claude's abstract transcription falls below the V2 bar (dropped or rewritten lines), with no in-plan fallback; the only public number is third-party (`[S-36 FINDINGS]` F22: Opus 5.5, 10 real scans, one run), none for Sonnet 5.5; indicative on ds@v1 (S-37's full run, `[DOC r38]`; 3 runs over the 14 template-language pages of 12 items, references unproofread): every setup of both models pooled 98.7% abstract_acc@v1, its lowest page 94.6% (item08, the same 97 edits in all 18 page-runs), the longest deletion run 6 words, no page translated or summarised; item10's page flagged as a loop by a rule its own reference trips (C3 of `[DOC r38]`) | the S-15 gates, S-16, then the D-30 exit path | — |
+| I-22 | risk | H | Claude's abstract transcription falls below the V2 bar (dropped or rewritten lines), with no in-plan fallback; the only public number is third-party (`[S-36 FINDINGS]` F22: Opus 5.5, 10 real scans, one run), none for Sonnet 5.5; indicative on ds@v1 (S-37's full run, `[DOC r38]`; 3 runs over the 14 template-language pages of 12 items, references unproofread): every setup of both models pooled 98.7% abstract_acc@v1, its lowest page 94.6% (item08, the same 97 edits in all 18 page-runs), the longest deletion run 6 words, no page translated or summarised; item10's page flagged as a loop by a rule its own reference trips (I-56); on the pages of 10, 08 and 03 the model's transcription is better than ds@v1's reference (the owner's check by eye, AC-9 of `[DOC r39]`) | the S-15 gates, S-16, then the D-30 exit path | — |
 | I-23 | risk | H | A broken or too-small ruler picks the wrong model, or prompts overfit the 15 items | proofread ds@v2, adjudication, 3 runs, noise margin, frozen prompts, holdout | — |
 | I-24 | risk | H | V3 never leaves the owner's Mac: deployment undecided; IT and data-protection approvals slow; university IT does not currently work with Claude or AI and is approached only after the library approves V3 as a complete prototype, possibly towards a local AI or an AI IT already runs (owner, 2026-11-07; D-26's order and D-30's trigger, `[DOC r27]`) | S-06's open items; S-24's spec round decides D-26's order against this context (Q14 (a) of `[DOC r28]`) | — |
 | I-25 | risk | H | The throughput goal is missed because of photo transfer, abstract proofreading, the pastes into Midad (eight fields and one more per supervisor, field-contract@v1) and the classification typed by hand (I-53) | S-06 timings, I-11, timing telemetry | — |
@@ -1033,7 +1034,9 @@ Closed issues move to HISTORY as `[I-xx CLOSED]`.
 | I-50 | risk | M | Absolute file paths in log lines (traceback frames, a `py.warnings` line's source) carry the OS account name; no redaction class covers a home-directory path (`[DOC r19]`, `[DOC r20]`) | S-18's spec round, before log files or the diagnostic bundle leave the machine | — |
 | I-53 | question | M | Classification: Midad's classification field must be filled (owner, 2026-11-07); its production is deferred and not designed (no derivation rule, algorithm or prompt; S-11 does not extract it). The scheme for Arabic and English records is unknown: the owner said English records use "MARC 21", which is a record format (its bibliographic format holds a Dewey number in field 082 and an LC call number in field 050; Library of Congress pages, read 2026-11-13), so the scheme itself, likely Dewey or LC, must be confirmed. Owner answers (Q9 (a), Q10 (a) of `[DOC r28]`): no classification field or CSV column now, and not required until the scheme is known | a meeting with the library to learn the scheme for Arabic and English records (owner) | — |
 | I-54 | risk | L | Keywords on a two-language abstract page: two_languages_on_page checks the page's text only (decision 1 of `[DOC r30]`), so such a page's keywords may print both languages unflagged, the joined keywords' other_language check finding nothing when neither script holds the 70% share | S-14, with the flags' measured thresholds (decision 2 (a) of `[DOC r31]`) | — |
-| I-55 | debt | L | Lint item 4 counts a STATUS's lines against A.2's 15 only once its step is Done, so a STATUS over the limit passes every round of its step and fails the next kickoff (S-04's held 16 at ad62cb3; the S-37 spec kickoff joined one line, `[DOC r36]`) | S-39's spec round, which changes the lint (Q9 (a) of `[DOC r37]`) | — |
+| I-55 | debt | L | Lint item 4 counts a STATUS's lines against A.2's 15 only once its step is Done, so a STATUS over the limit passes every round of its step and fails the next kickoff (S-04's held 16 at ad62cb3; the S-37 spec kickoff joined one line, `[DOC r36]`) | S-39's build, as its spec proposes (Q4 of `[DOC r39]`); homed there by Q9 (a) of `[DOC r37]` | — |
+| I-56 | bug | H | The loop rule (`[extraction.flags]` `repeat_words` 8, `repeat_times` 3) flags an abstract page that prints a passage repeatedly: item10's page in all 18 of S-37's page-runs, whose ds@v1 reference trips the same rule (`[DOC r38]`); item03's page prints a passage twice, which the model copied as printed, rightly (field-contract@v1; the same cause, AC-9 of `[DOC r39]`). In the app such a page is suspect and never shown; at S-15 every setup would count 3 looped page-runs where G-A allows none (C3 (a) of `[DOC r39]`, owner, 2026-11-17) | S-14, with the flags' measured thresholds (decision 2 (a) of `[DOC r31]`), the rule's change tested first (R-28) | S-15 |
+| I-57 | debt | L | The attempt-timeout proposal (§4.6: the intercept plus 16,000 tokens at the slowest measured seconds per token, plus 30 s†) follows single latency spikes on short outputs: S-37's 702 calls proposed 230 s to 830 s, two above the 600 s limit, while the slowest attempt took 14.1 s (`[DOC r38]`); 280 s† stays until S-15 (C4 (a) of `[DOC r39]`, owner, 2026-11-17) | S-15, which recalibrates the timeout with the production cap | — |
 
 ## §8 Glossary
 
@@ -1096,215 +1099,128 @@ Checklist (one visit of about an hour, plus three messages):
 Done when: answers, or "asked, waiting", are given to the planning chat; Claude Code records facts in §1.2 and §4.16
 (people by role, never by name: R-10) and questions in their I-rows at its next doc edit.
 
-### S-37 — Full indicative run on all 15 items; statistics; report
-Type: measure · Phase: P1 · Branch: v3-step-37-full-indicative-run · Depends on: S-04 · Decision output: none (D-31: no
-model decision; at AC-9 the owner records the setups carried to S-14 and S-15 and the cover's use; Q1–Q10 of
-`[DOC r36]`, answered by the owner on 2026-11-16 and cited "of `[DOC r37]`")
+### S-39 — Split CLAUDE_V3.md: its built and current-truth text into its own file
+Type: docs · Phase: P1 · Branch: v3-step-39-split-current-truth · Depends on: S-37 · Decision output: a new D-row, the
+doc layout (D-11's revisit), with its HISTORY record (Q1 to Q8 of `[DOC r39]`, answered at the build kickoff)
 
-Goal: S-04's runner, scorers and report run every D-31 setup and the metadata comparison 3 times on all 15 items of
-ds@v1 through the S-11 service and the S-10 adapter, ds@v1's known defects reported only, and report per setup and
-component the §3.2 metrics, the run-to-run spread with §3.4's noise margin, thinking, outcomes, latency and cost, so the
-owner records the setups carried to S-14 and S-15 and whether the metadata call takes the cover; two rounds on this
-branch, the second paid, ending before the credit expires on 2026-12-06 UTC.
+Goal: CLAUDE_V3.md keeps the plan (field contract; measurement and architecture targets; decisions, steps, issues) and a
+new binding file (Q1), read at every kickoff after it, keeps the current truth (what steps built, measured or proved
+live) under CLAUDE_V3's § numbers; the doc lint reads it (header and END line, citations, no definitions, § pointers,
+patterns, sizes); CLAUDE.md §0 and §5 name it; a new D-row records the layout; the lint's CLAUDE_V3.md budget and limit
+return to 125 KB and 135 KB; I-55 closes; one build round (Q7).
 Why now:
-- Observed (`[S-04 RECORD]`, `[DOC r35]`; n = 4 items, one run): each component's setups scored alike (metadata strict
-  21/27, lenient 23/27; abstract 99.1% pooled over 3 page-runs), none marked; Sonnet at about half Opus's cost and
-  faster; 61 calls for $1.8367; attempt timeouts of 130 to 280 s proposed.
-- Observed (AC-9 of `[DOC r36]`): every metadata miss of the smoke is a ds@v1 reference defect (04's author, title and
-  year; 15's college, department and year), not a model error.
-- Observed (`[DOC r36]`, the smoke's records, numbers only): output tokens followed the visible output alone at every
-  effort on both models, and the arm without up-front thinking matched adaptive: no measurable thinking; the records
-  keep no thinking count.
-- Observed (I-39; the owner's Console check, `[DOC r35]`): about $98 of credit left after the smoke, expiring
-  2026-12-06 UTC; the key expires 2026-12-31; ds@v2 waits for the owner's proofreading (I-05), so S-37 runs on ds@v1
-  now and S-12 follows (AC-9 decision (c) of `[DOC r36]`).
-- Plausible (unverified): the 11 items outside the smoke (longer Arabic pages, 05's and 12's two-page abstracts, the
-  books 13 and 14, 07's college and department on its cover alone) separate effort, model or cover; thinking on
-  harder pages at medium or high effort.
-Decided (binding: D-05, D-30 to D-34, R-10, R-19, R-21, R-22, R-24, §3.2, §3.4, §3.5, `[S-04 RECORD]`'s Decided list as
-built, decisions 11, 14, 15, 18 and 20 to 23 of `[DOC r4]` (19 cancelled, `[I-41 CLOSED]`), the tashkeel rule (c) of
-`[DOC r31]`, Q4, Q6, Q7 and Q8 of `[DOC r33]`, decision 2 (a) of `[DOC r35]`, AC-9 and its decisions (a) to (c) of
-`[DOC r36]`, Q1 to Q10 of `[DOC r37]`):
-- Pipeline (R-22, R-24; I-41; K-81, K-82, K-173, MF-12): S-04's runner, scorers, records and report in `backend/evals/`,
-  no new pipeline: the photos by role through S-09's `normalize_image_async` with the committed `[images]` settings,
-  the crop on, once per item, so every setup reads the same bytes (decision 15; SHA-256 recorded); a setup an
-  `ExtractionSettings` copy at `max_tokens` 16,000 (decision 20); abstract item-runs with ds@v1's `language` passed
-  in; no warm-up, JSON only, no Batch API (D-32); the §4.5 request unchanged.
-- Setups (D-31 as Q4 (a) of `[DOC r33]` amends it; AC-9 decisions (a) and (b)): both grids whole: metadata Sonnet at
-  low, medium and high, Opus at low and medium; abstract Sonnet and Opus at low, medium and high; adaptive thinking;
-  the `between_tools` arm not run.
-- Plan (§3.4; the metadata comparison, owner, 2026-10-29): 15 items, 3 runs; every metadata setup on every item with
-  the title page and cover and with the title page alone (all 15 have both photos); every abstract setup on the 14
-  template-language pages of 01 to 12 (two on 05 and 12, none on 13 to 15; Q7 (a) of `[DOC r33]`): 666 item-runs and
-  702 calls (450 metadata, 252 pages) in one random interleaved order over item × setup × variant × repeat from the
-  recorded seed, each record keeping its repeat; one item-run at a time.
-- Scoring (§3.2; K-35, K-38, K-40, K-75, K-76, K-77, K-78, MF-08, NC-20; C4 of `[S-05 FINDINGS]`, VC-35): S-04's
-  scorers as built, at @v1: field_strict@v1, field_lenient@v1, abstract_acc@v1, longest_deletion_run@v1,
-  word_recall@v1 and the ds@v1 edit burden (never edit_burden@v1, which needs ds@v2); tashkeel never counted; 05 and
-  12 per item, their pages joined in index order; an empty abstract right on 13 to 15; §3.4's catastrophic page-runs
-  counted, not gated.
-- References (AC-9 of `[DOC r36]`; Q8 (a) of `[DOC r33]`; K-73, M5; I-05): ds@v1 read only, eval/ never written;
-  S-04's reference side as built; reported only, never pooled, each field-run counted as a reference defect: S-04's
-  four (01 college, 06 and 09 supervisors, 07 year) and AC-9's six (04 author, title and year; 15 college, department
-  and year); keywords reported only (an output where none is printed counts as invented); any other miss is the
-  model's until a person checks it against the photo (no reference repaired before ds@v2; S-15's adjudication).
-- Statistics (§3.2, §3.4; K-47, K-172, M4, MF-07, NC-35): per setup and variant, each metric per run and over the 3
-  runs, with n and denominators; stability as per-field agreement across an item's three repeats and the per-item
-  range of abstract accuracy; per item the mean ds@v1 edit burden of its runs; for each pair of setups of a component
-  (the 5 metadata setups within each variant, the 6 abstract setups) the paired per-item differences of that burden
-  and §3.4's noise margin, max(2 × their standard error, 5% of the lower burden), over the 15 items (metadata) or the
-  12 with pages; the metadata comparison as each setup's two variants on the same margin, with cost and latency.
-- Marking (decision 23 of `[DOC r4]`; decision 2 (a) of `[DOC r35]`; Q4 (a) of `[DOC r37]`): a setup is marked when
-  another setup of its component (for metadata, within the same variant) is strictly better on every S-04 measure and
-  lower in mean edit burden by more than the margin; the setups within every margin of each other listed as ties; only
-  the owner drops a setup.
-- Thinking (`[DOC r36]`; Anthropic's steering page, read 2026-11-16; Q2 (a) of `[DOC r37]`): per setup and call kind,
-  output tokens by effort, and each attempt's `usage.output_tokens_details.thinking_tokens` when present and its
-  thinking and redacted-thinking blocks, counted, never their content, kept in its record and log line; the report
-  says what the counts show, no more.
-- Report (§3.4, §3.5; K-79, K-84, K-85, K-91, MF-10, MF-11, M7, PM-04): indicative, never a gate or a model choice
-  (D-31; nothing adopted from it, R-21): S-04's sections, plus the spread, stability, margins, marks and ties, the
-  cover comparison, thinking by effort, the reference-defect counts, the timeout proposals from all calls and the crops
-  beside each item's scores (D-33's trigger); failed items named. For S-14 and S-15 it states, per component, the
-  setups not marked and the ties among them, and per metadata setup whether the cover changed the edit burden beyond
-  the margin, at what cost and latency (Q8 (a) of `[DOC r37]`); the owner records the setups carried and the cover's
-  use (§6's P1 exit);
-  the model is S-15's (D-31); I-22 gains the indicative abstract numbers.
-- Timeout (§4.6, D-34; Q14 (a) of `[DOC r33]`; K-164, K-165, K-182, NC-09, MF-21): `attempt_timeout_s` 280 s for
-  every call, the largest of S-04's proposals (Q3 (a) of `[DOC r37]`), set in round 1 before the paid run, the tests
-  that pin the committed value changed first; the call deadline (580 s) and the job deadline (610 s) derived, never
-  set; the report proposes it again from all calls; S-15 recalibrates with the production cap.
-- Accounting (§3.4; K-48, K-49, K-53, K-175): as S-04's runner: model-attributable outcomes count (a truncated or
-  looping page reported); infrastructure outcomes reported and the item-run repeated once; any other 4xx aborts the
-  run and nothing from it is scored.
-- Paid run (R-19; §3.4; I-39; D-05): round 2 only, by hand on the Mac, never CI, after the owner's Console check (the
-  credit left and the workspace's spend-limit headroom each at least twice the expected cost, the run ending before
-  2026-12-06 UTC, the key's expiry more than 14 days away); D-05 for the photos of all 15 items (owner, 2026-11-16,
-  `[DOC r36]`); the dry run prints the plan, its id, the expected cost, the ceiling and the cap and calls nothing;
-  calls only on `--confirm` with that id; no item-run starts whose worst case could pass the $40 run cap (Q5 (a) of
-  `[DOC r37]`); the prices re-read that day (A.3); Claude Code runs the paid command after the owner's checklist (Q7
-  (a) of `[DOC r37]`), on code CI has passed (Q1 (a)).
-- Data (R-10, R-11): as S-04's: eval/runs/<run_id>/ committed with numbers, ids by prefix and length and SHA-256s
-  only, the values only in its gitignored raw/; every printed line and written file searched for the key; tests
-  synthetic only.
-- Ledger (A.1; decision 14 of `[DOC r4]` split S-37 from S-04's evaluation, so the rows homed to S-04, §3.2, §3.4 and
-  §3.5 reach it; none names S-37): Decided: the rows cited above and MF-05 (indicative, before ds@v2), VC-18 (empty
-  semantics), VC-19 (the files read, SHA-256 recorded). Out of scope (home): K-71, K-72, K-74, MF-06, OD-16
-  (references: S-12, I-05), K-80, K-86, K-87, K-224 (the V2 baseline: S-12), K-89, NC-21 (rescore, V2's helpers:
-  S-12), K-36, K-37, K-43 (prompts: S-14), K-44, NQ-05, OD-13, OD-30 (S-15, I-06), K-50, K-51, K-69, K-183 (images:
-  S-16), K-121 (S-23), MF-09 (S-13), MF-14 (S-30).
-Open for proposal:
-- Modules (R-31): a full plan beside `smoke_plan`, each item-run with its repeat (evals/runner.py); `--plan full`, the
-  run id `s37-full-<UTC time>` and the record's step S-37 (evals/run.py); the reference-defect table
-  (evals/references.py); the spread, stability, margins, marks, ties and cover comparison in a new evals/stats.py
-  (report.py holds 348 lines); render.py's new sections; the expected output per call from the smoke's measured tokens
-  in place of S-04's assumptions; Q2 (a)'s count in provider/{types, classify, adapter}.py and evals/records.py.
-Out of scope (home): ds@v2, the manifest, rescore and the V2 baseline (S-12; I-05); gates, configurations and the model
-  decision (S-15, I-06); prompts and schemas (S-14); image parameters and crop rules (S-16, D-33); the `between_tools`
-  arm (AC-9 decision (b)); jobs, the attempt log and budgets (S-21, S-22); the production cap and its timeout (S-15).
+- Observed (`[DOC r8]`, `[DOC r32]`; R-08): D-11's revisit trigger "compaction no longer clears the size warning" fired
+  twice: at r8 (answered by archiving every merged spec, S6 of `[DOC r9]`) and at r32, when CLAUDE_V3.md held 135,917
+  bytes after S-11's archival and compaction with no movable block left (§4.3's built cell text "is the module map's
+  current truth"); the owner chose a temporary 145 KB budget and 160 KB limit, and this step (Q11 of `[DOC r33]`).
+- Observed (this kickoff, `[DOC r39]`): CLAUDE_V3.md reached 160,623 bytes at S-37's end and 139,607 after S-37's
+  archival; its §3 and §4 hold about 25 KB on what S-04 to S-38 built, measured or proved live: §4.4's built parts 7.1
+  KB; the "Built in" and "Measured in" sentences, HISTORY pointers and commands outside §4.4 to §4.6 5.7 KB; §4.5 4.0
+  KB; §4.3's built cell tails 2.8 KB; §4.6's outcomes, retries and deadlines 2.7 KB; §3.1's dataset facts 2.2 KB; built
+  clauses in §4.11 and §4.14 0.7 KB.
+- Observed (I-55, `[DOC r36]`): lint item 4 counts a STATUS's lines only once its step is Done; S-04's held 16 at
+  ad62cb3 and its kickoff joined one; every archived STATUS holds 15 counted lines or fewer.
+- Observed (`[I-52 CLOSED]`, `[I-45 CLOSED]`, `[DOC r18]`): the lint learned HISTORY's second file the same way (items 1,
+  2 and 4 to 7, a file new since the base allowed, tests first); S-39's PR base, d3d6891, holds no new file and CI's
+  pre-check reads only the three docs there; 623 lines of HISTORY cite a "§3.x" or "§4.x" and never change.
+- Plausible (unverified): moving only the "Built in" text and §4.3's tails (about 9.9 KB) leaves the plan near 132 KB
+  after this step, over the 125 KB budget at every kickoff, so the trigger would fire again (Q2).
+Decided (binding: D-11 until the new D-row, R-02, R-06, R-08, R-10, R-11, R-12, R-28, R-31 (tools/ exempt), CLAUDE.md
+§5 items 1, 3, 6, 9 and 12, decision 3 (a) of `[DOC r26]`, Q11 of `[DOC r33]`, Q9 (a) of `[DOC r37]`):
+- Layout (Q11; the §6 outline): CLAUDE_V3.md's built and current-truth text moves into its own binding file, read at
+  every kickoff like CLAUDE_V3.md; the lint reads it (definitions, citations, sizes); CLAUDE.md §0 and §5 name it; a new
+  D-row with its HISTORY record states the layout as D-11's revisit (R-08: the trigger and its evidence above).
+- IDs stay defined where they are (lint item 2): R- in CLAUDE.md; D-, S- and I- in CLAUDE_V3 §5 to §7; `[I-nn CLOSED]`
+  and `[D-nn]` records in HISTORY; the new file cites IDs and defines none.
+- Moves (CLAUDE.md §5 item 12): whole sentences, bullets, lines or cell tails, verbatim, never paraphrased, each
+  `cmp`-equal with its bytes and SHA-256 recorded; one pointer line where text left; HISTORY only appended to, at the end
+  of its newest file (item 6); CLAUDE_V3_HISTORY.md frozen.
+- Limits (Q11): CLAUDE_V3.md's budget 125 KB and limit 135 KB again in tools/check_docs.py (constants, messages,
+  docstring), its tests and CLAUDE.md §5 item 12; "temporary until S-39" left only in HISTORY's records.
+- Lint (I-52's way; P2 of `[DOC r14]`): one standard-library script for any python3 ≥ 3.9; tests first, each failing on
+  the r39 lint (R-28); `FORBIDDEN`, `API_KEY_RE` and `IP_PORT_RE` kept as they are (test_repo_hygiene.py and
+  test_redact.py import them); a file the base's tree does not list is new since the base, one it lists but cannot read
+  fails item 5 (I-45); no CI workflow change.
+- I-55 (Q9 (a) of `[DOC r37]`): fixed here as Q4 decides, tests first.
+- Ledger (A.1): no row names S-39 (both HISTORY files read in full, the frozen one by this session and three read-only
+  subagents, `[DOC r39]`); the doc-process rows reach it through D-11, CLAUDE.md §5 and the lint: Decided K-198, K-201,
+  K-202, K-203, MF-47, MF-48, MF-51, NC-34 and PM-13 (docs first, STATUS discipline, in-place edits, rules in the plan,
+  the doc lint in CI, size budgets, the bootstrap, no whole-file replacement, drift); out of scope K-32, K-125 and K-135,
+  kept in the ledger to save CLAUDE_V3.md's size (`[DOC r1]`): S-28 and S-29.
+Open for proposal (Q1 to Q8 of `[DOC r39]`; the recommended answers are the default plan, R-02):
+- The file (Q1, Q8): CLAUDE_V3_BUILT.md, "Library Tool V3 · As built (current truth)", its first line after the title
+  the doc set revision header and its last "END OF CLAUDE_V3_BUILT.md"; its sections those of CLAUDE_V3.md it holds,
+  numbered alike ("## §4 ...", "4.5 ...").
+- What moves (Q2 (c)), now and, by CLAUDE.md §5 item 10, at every later step: every §3 and §4 part that steps built,
+  measured or proved live: §3.1's photo survey and ds@v1 bullets; §3.2's S-04 round 1 sentence; §3.4's measured costs;
+  §3.5's built run records; §4.2's built file lists, HISTORY pointers and commands; §4.3's built cell tails, as a
+  "Module | Built" table; §4.4's image normalization (steps 1 to 6 and their pointers), calls per item, message layout,
+  prompts and validators; §4.5 below its heading; §4.6's built pointer, outcomes, retries and deadlines; §4.10's S-08
+  sentence; §4.11's three pointers and its built cost and script clauses; §4.12's built pointer; §4.14's built clauses
+  and sentences (unit, integration, live, CI). A part's sentences on its own next step move with it (S-14's freeze,
+  S-15's recalibration). Stay: §4.4's roles and Result, §4.6's heading and cost guards, every target not yet built, and
+  §0 to §2, §5 to §9 and Appendix A.
+- Resolvability: each CLAUDE_V3 section that lost text keeps its heading and gains the line "Built: CLAUDE_V3_BUILT
+  §N."; so every "§N" and "CLAUDE_V3 §N" in HISTORY, in the D-rows (D-13, D-14, D-32, D-33, D-34), in CLAUDE.md (R-02,
+  R-17, R-24, §7) and in the moved text itself lands on CLAUDE_V3 §N and from there on the text.
+- Lint (tools/check_docs.py), the file one of the docs: item 1 its revision header equal to the others and its END line
+  last; item 2 every ID it cites defined, none defined in it (an `- R-nn` line, a register row or a HISTORY heading
+  fails), every "CLAUDE_V3_BUILT §N" in any doc naming one of its § labels; item 5 in the base comparison (a change
+  raises the revision), new since a base whose tree does not list it, unreadable at one that does failing; item 6 its
+  patterns; item 7 its budget and limit (Q3) on CLAUDE_V3.md's terms (a step warns, a kickoff fails on kept text) and
+  the 220-character line limit. I-55 (Q4 (a)): item 4 counts every §9 STATUS's lines in the round that writes it,
+  whatever the step's state; the Merged and Not verified checks stay for Done steps and new records.
+- Rule texts: CLAUDE.md §0 (its table row; HISTORY binding where CLAUDE.md, CLAUDE_V3.md or the new file cites an ID,
+  since HISTORY's own header names only the first two and never changes; the precedence of Q6), §5 items 1 (the docs
+  Claude Code writes), 5 (a third header), 10 (built facts into the new file's sections, targets and decisions into
+  CLAUDE_V3's), 12 (its limits; moves from either file into HISTORY; 125 KB), §7 (the doc lint, then one pointer to
+  CLAUDE_V3_BUILT §4.2, so CLAUDE.md stays under 20,000 bytes) and §8 (the resume rule reads it); CLAUDE_V3 §0's read
+  order and §4's heading; the new D-row (Q5) with its record; `[I-55 CLOSED]`.
+Out of scope (home): HISTORY's existing text (append-only); any other compaction (the next kickoff, item 12); the
+  registers' content; code and its tests but the lint's; CI workflows (.github/); the claude.ai Project copies (the
+  owner, after the merge, §0); CLAUDE_V1.md and CLAUDE_V2.md.
 Acceptance criteria:
-- AC-1 [unit] (round 1) the statistics on synthetic scores: per run and over the runs with denominators; stability; the
-  paired differences, their standard error and the margin, each of its two terms binding in one case; the marking (Q4)
-  and the ties; the cover comparison; output tokens by effort.
-- AC-2 [unit] (round 1) the reference side: AC-9's six fields and S-04's four reported only, each counted as a
-  reference defect per field-run and never pooled; nothing else changes; scoring a tmp copy leaves its SHA-256s.
-- AC-3 [integration, stub] (round 1) the full run on fake_api.py: 666 item-runs and 702 calls (450 metadata, 252
-  pages); the seed's order over item × setup × variant × repeat; each request's model, effort, thinking and
-  `max_tokens` and the same image bytes for every setup; the dry run's plan, costs, cap and id, with no call; no call
-  without confirmation; the cap stop; a billing 400 aborting with nothing scored; an infrastructure outcome repeated
-  once; run id, step and repeats in the records, no value outside raw/; the key search; S-04's smoke plan unchanged.
-- AC-4 [unit] (round 1) the report from synthetic records: each new section and S-04's; no value or request id printed.
-- AC-5 [unit] (round 1; Q2 (a) of `[DOC r37]`) the thinking count from synthetic bodies:
-  `output_tokens_details.thinking_tokens` read from the usage when present, none when absent or unreadable; thinking
-  and redacted-thinking blocks counted, never their content; both kept in the attempt's record and log line.
-- AC-6 [unit] (round 1; Q3 (a) of `[DOC r37]`) the committed timeout, 280 s, loads with its derived deadlines (580 s
-  and 610 s); the tests that pin the committed values changed first.
-- AC-7 [eval, live] (round 2) the full run once, after the Console check: ds@v1, the metric names @v1, n, run id, date,
-  seed and plan id; every call ok or typed; the report shown; the cost against the plan; prices re-read; no key in any
-  output.
-- AC-8 [static] (each round) ruff, format and mypy clean, no blanket ignore; modules ≤ 400 lines; pytest with
-  `-X warn_default_encoding` green; `uv lock --check`, no new dependency; `git status --short` only Touches; the R-12
-  count; doc lint PASS; [manual] the owner reports both CI jobs green.
-- AC-9 [manual] (round 2) the owner reviews the report and records the setups carried to S-14 and S-15 and the cover's
-  use in the metadata call, or not.
-Evidence to show: the AC commands with output; the plan, its id and costs before the run; the run's lines and total
-  cost; the report; the R-12 count per round.
-Rollback: revert the PR (evals code and tests, the reference-defect table, Q2's provider change, Q3's settings change,
-  the committed eval/runs/ files, docs); raw/ stays local for the owner; no data, database, dependency or CI change.
-Stop conditions: a premise false (a photo or reference missing, the plan not 702 calls, a component that cannot run
-  alone); a new dependency, a CI change, a V2 import or real data in a test, fixture, log, doc or committed run file
-  (R-10, R-25, R-26); a provider call outside round 2's run or before the Console check (R-19); a billing, quota or
-  configuration 4xx in the run (§3.4: abort and report); the run cap reached (stop and report what ran); the key read,
-  printed or logged by Claude Code (R-11); a change to libtool/ beyond Q2 (a)'s provider files and Q3 (a)'s settings
-  value, or a bug fix without its failing test first (R-28); an edit to eval/item*/ (I-05); a run that cannot end before 2026-12-06 UTC (it waits,
-  I-39). R-12 and the doc sizes are never stop conditions.
-Touches (expected): round 1: backend/evals/{runner, run, references, report, render}.py, evals/stats.py (new),
-  tests/unit/test_eval_{stats (new), report, references}.py, tests/integration/test_eval_runner.py, CLAUDE.md §7 (the
-  full run's command); for Q2 (a) libtool/provider/{types, classify, adapter}.py, evals/records.py and their tests
-  (tests/unit/test_provider_classify.py, tests/integration/test_provider_adapter.py); for Q3 (a) backend/settings.toml
-  (`attempt_timeout_s` and its comment) and the tests that pin it (tests/unit/test_provider_{settings, policy}.py,
-  the deadline scenario of tests/integration/test_provider_faults.py), with §4.6 and D-34's row; round 2:
-  eval/runs/<run_id>/ (new, numbers only) and fixes with failing tests first; each round: the CLAUDE.md header,
-  CLAUDE_V3.md (STATUS; current truth §3.4, §3.5, §4.2, §4.6, §4.14; I-22), the newest HISTORY file. Must not touch:
-  the §4.2 V2 runtime, venv/, eval/item*/ (read only), data/, backend/.env, .github/, .claude/settings.json, the
-  prompts, libtool/ beyond Q2 and Q3, pyproject.toml's dependencies, uv.lock.
-Pre-registration (A.3; fixed by Q1 to Q10 of `[DOC r37]` before any run):
-- Dataset: ds@v1 (eval/ at `v2-final`, read only; §3.1's and AC-9's defects flagged), each image's and reference's
-  SHA-256 recorded per run; all 15 items.
-- Configurations and runs: 5 metadata setups × 2 variants and 6 abstract setups, adaptive thinking, `max_tokens`
-  16,000, no arm; 3 runs: 666 item-runs, 702 calls.
-- Order and seed: item × setup × variant × repeat in one random interleaved order, seed 20261116 (Q6 (a) of
-  `[DOC r37]`); one item-run at a time, its calls as the service runs them.
-- Metrics and normalization: field_strict@v1, field_lenient@v1, abstract_acc@v1, longest_deletion_run@v1,
-  word_recall@v1, the ds@v1 edit burden; L1 without shadda, with the alef fold; L2 on pages; tashkeel never counted.
-- Pooling: per setup and variant over the runs: lenient and strict over the scored fields (the composed title, the
-  derived language; the ten reference-defect fields and keywords reported only), the abstract pooled over page-runs;
-  denominators field-runs and page-runs; n stated, failed items named; null truths as S-04's AC-2 (null or an empty
-  list right, a value invented); a suspect page scored on its kept text, a failed page as empty.
-- Outcomes: §3.4's accounting (above). Noise margin: max(2 × the standard error of the paired per-item differences of
-  the ds@v1 edit burden, 5% of the lower burden), per pair of setups of a component (for metadata within a variant)
-  and per metadata setup's two variants, each item's burden the mean of its runs. Tie-break: none (no selection,
-  D-31); the marking per Q4 (a). Gate thresholds: none (indicative).
-- Stop and abort: §3.4's other-4xx abort; the $40 run cap (Q5 (a)); a run that cannot end before 2026-12-06 UTC waits.
-- Budget, from the smoke's measured calls (7,529 input tokens on the title page alone, 12,282 with the cover, about 200
-  output; a page 6,207 input, its output scaled by its reference's length, 0.74 tokens a character in Arabic and 0.31
-  in English): expected about $22.02 (Sonnet $8.65, Opus $13.37), $23.79 at the smoke's highest outputs (300; 1,250 a
-  page); ceiling $178.45 with every call at its cap, $356.91 with every allowed second attempt; the $40 cap binds
-  first; the Console check needs about $48 of credit and of the workspace's headroom (twice $23.79):
-
-  | Window (UTC) | Credit (owner, 2026-11-16) | Spend-limit headroom (§4.6) | S-37 |
-  |---|---|---|---|
-  | to 2026-11-30 | about $98 after the smoke | November: about $78 of the workspace's $80, $88 of the organization's $90 | fits, under the cap |
-  | 2026-12-01 to 2026-12-05 | the same, if unspent | reset on 2026-12-01 | fits; ends before 2026-12-06 00:00 |
-  | from 2026-12-06 | expired; the next credit unverified (I-39) | — | waits |
-
-- Prices: re-read 2026-11-16 on https://platform.claude.com/docs/en/about-claude/pricing (Sonnet 5.5 $2 / $10, Opus
-  5.5 $4 / $20 per million input / output tokens, no long-context tier, as settings.toml's table of 2026-11-07);
-  re-read on the run's day.
-- Reported, not gated: everything under Report.
-Rounds (R-12; Q1 (a) of `[DOC r37]`): two, each a session: 1, the full plan, the reference defects, the statistics, the report's sections
-  and Q2's and Q3's answers on the fake API, about 1,200 lines with the docs (code 520, tests 420, docs 220), over
-  R-12's about 600; 2, the Console check, the dry run, the paid run (about an hour, unverified), the report and In
-  review, about 300 (eval/runs/ excluded); calibrated on S-04's actuals (1,300 and 1,876 against about 1,500 and
-  1,450); CI green on round 1 before the paid run; each round's count reported, never a stop. Dates: the answers and
-  round 1 by about 2026-11-17, round 2 by about 2026-11-20, leaving about two weeks before 2026-12-06 for a repeat if a
-  run aborts.
-STATUS · written 2026-11-17 on v3-step-37-full-indicative-run · round 2 of 2, In review, awaiting the owner's AC-9 review
-Merged: —
-Result: run s37-full-20261117T054335Z: 702 calls, each ok at its first attempt, $21.86 of $23.77 expected; nothing marked, every pair of setups tied within its margin; the setups and the cover are the owner's (AC-9)
-Evidence: - [unit] AC-1 test_eval_stats.py 12; AC-2 test_eval_references.py's defects test; AC-4 test_eval_report.py 3 new;
-  AC-5 test_provider_classify.py 7 new; AC-6 test_provider_{policy, settings}.py's committed values · [integration, stub]
-  AC-3 test_eval_runner.py 5 new (a full run of 144 calls on three items); AC-5 test_provider_adapter.py 1 new and the
-  log fields; every new or changed test failing first (4 modules at collection, 13 tests) · [static] AC-8: ruff, format,
-  mypy (98 files), pytest 1,183 passed, `uv lock --check`, doc lint PASS, modules ≤ 400 lines, r1 and r2 · [eval, live] AC-7: ds@v1,
-  n = 15 items x 3 runs, seed 20261116, plan 66c24979dc3e, 2026-11-17: field_lenient@v1 261/285 per metadata setup-variant (263 Sonnet low
-  with the cover), abstract_acc@v1 98.7% pooled per abstract setup; prices re-read 2026-11-17; the key search passed · R-12 r1 1,578, r2 203
-Later evidence (r38, 2026-11-17): CI green on backend-linux and backend-windows for round 1's aa0a6a9 on Draft PR #30 (owner, 2026-11-16)
-Not verified: AC-9 (the owner's); CI on round 2; the eight metadata misses and the pages by eye (I-05); anything beyond ds@v1 (indicative, D-31)
-Deviations from spec: r1: a failed metadata call costs every scored field typed by hand (B2 (a) of `[DOC r38]`); the smoke's highest outputs in the plan; the faults test adapted · r2: none
-Scope proof: `git status --short` and the untracked files → the Touches, the three docs and eval/runs/s37-full-20261117T054335Z/ (raw/ ignored);
-  untouched: eval/item*/, libtool/ but provider/{types, classify, adapter}.py, the V2 runtime, data/, .github/, backend/.env, pyproject.toml, uv.lock
-Current-truth updates: r1 §3.5, §4.2, §4.5, §4.6, §4.14, D-34's numbers; r2 §3.4, §3.5, §4.6, I-22, I-39     Rules/decisions: none     Follow-ups: opened I-55
+- AC-1 [unit] tests first, each failing on the r39 lint (output recorded): the new file through item 1 (a header
+  revision unlike the others; no END line), item 2 (an ID it cites undefined; an ID it defines; a "CLAUDE_V3_BUILT §N"
+  without that label), item 5 (absent at a base whose tree does not list it: passes; listed but unreadable: fails;
+  changed without a revision bump: fails), item 6 (a key in it) and item 7 (a long line; over its limit inside a step:
+  warns; a kickoff keeping it over its limit: fails).
+- AC-2 [unit] (I-55) an In progress or In review §9 STATUS of 16 counted lines fails item 4, one of 15 passes, Later
+  evidence never counts; failing first on the r39 lint.
+- AC-3 [unit] the restored limits: a kickoff keeping CLAUDE_V3.md over 135 KB fails, a plan over 125 KB warns, no
+  message says "temporary"; the Q11 tests of `[DOC r33]` adapted first.
+- AC-4 [static] the move: a table of every block (from, to, lines, bytes, SHA-256), each `cmp`-equal at both ends; one
+  pointer per section; no ID's definition moved (item 5); every "CLAUDE_V3_BUILT §N" resolving (item 2).
+- AC-5 [static] the rule texts: CLAUDE.md §0, §5, §7 and §8; CLAUDE_V3 §0 and §4; D-11's row and the new D-row (Q5) and
+  its record; I-55 closed; `git grep` finds "temporary until S-39" only in HISTORY.
+- AC-6 [static] doc lint PASS against d3d6891 (CI's base; CLAUDE_V3.md's kept text ≤ 135 KB) and the default base;
+  pytest with `-X warn_default_encoding` green (test_repo_hygiene.py and test_redact.py unchanged); ruff, format and
+  mypy clean; `git status --short` only Touches; the R-12 count; [manual] the owner reports both CI jobs green.
+- AC-7 [static] a fresh general-purpose subagent given only "Read CLAUDE.md, CLAUDE_V3.md and CLAUDE_V3_BUILT.md fully —
+  expect r40" names the Now step and its ACs, the request contract's fields, the attempt timeout, the backend checks
+  and the eval run's command and where each lives, as S-02's and S-36's AC-4 did; its answer is in the report.
+- AC-8 [manual] the owner reads both files once and confirms that nothing reads as lost or misplaced.
+Evidence to show: the AC commands with output; the block table; both files' sizes and kept text; the R-12 count.
+Rollback: revert the PR: the blocks return byte-equal, the new file goes, the lint and its tests return to r39; no code,
+  data, dependency or CI change; once a later step writes into the new file, undoing the split is a step of its own.
+Stop conditions: a listed block not found exactly once, or not byte-equal after its move; a block that could move only
+  paraphrased; an ID definition that would have to move; any HISTORY change but appended entries, or any to
+  CLAUDE_V3_HISTORY.md; a CI workflow change, a dependency or a lint beyond the standard library and Python 3.9 (R-26,
+  R-31); a test outside the lint's needing a change; a doc that contradicts the code, met while moving (R-06). R-12 and
+  the doc sizes are never stop conditions: should CLAUDE_V3.md keep more than 135 KB from d3d6891 after the moves, the
+  round finishes the rest, keeps 145 KB and 160 KB and reports.
+Touches (expected): tools/check_docs.py; backend/tests/unit/test_check_docs.py (the Q11 tests, I-55) and
+  test_check_docs_built.py (new, R-31); CLAUDE_V3_BUILT.md (new; a whole-file write, CLAUDE.md §5 item 1); CLAUDE.md
+  (header, §0, §5 items 1, 5, 10 and 12, §7, §8); CLAUDE_V3.md (header, §0, the moves and pointers in §3 and §4, §5's
+  D-11 row and the new D-row, §6 S-39, §7 I-55, §9 S-39's STATUS); CLAUDE_V3_HISTORY_2026Q4.md (the new D-row's record,
+  `[I-55 CLOSED]`, `[DOC r40]`). Must not touch: CLAUDE_V3_HISTORY.md, CLAUDE_V1.md, CLAUDE_V2.md, backend/ but those
+  two test files, eval/, data/, .github/, .claude/settings.json, backend/.env, pyproject.toml, uv.lock, the §4.2 V2
+  runtime.
+Rounds (R-12; Q7 (a)): one build round of about 750 counted lines with the docs: the lint about 140, its tests about
+  350 (test_check_docs_built.py about 260), the docs about 260 (rule texts, pointers, the new D-row and its record,
+  `[I-55 CLOSED]`, the STATUS, `[DOC r40]`); the verbatim move (about 25 KB, some 290 lines out of CLAUDE_V3.md and into
+  the new file) excluded as a verbatim move (R-12; as `[DOC r18]` counted the §7 move, confirmed in `[DOC r19]`); over
+  R-12's about 600 and perhaps near 1,000 (S-37's round 1 ran 1.3 times its estimate), never a stop.
 
 ## Appendix A — Templates
 
