@@ -3700,3 +3700,132 @@ Later evidence (r41, 2026-11-21): CI green on backend-linux and backend-windows 
 - Size at the end: CLAUDE_V3.md 148,467 bytes and 1,214 lines, over its 125 KB budget and 135 KB limit inside the step
   through S-12's spec and STATUS (the lint warns), keeping 147,115 bytes from 882fc16; CLAUDE_V3_BUILT.md 28,931 bytes and
   283 lines; CLAUDE.md 19,914 bytes and 116 lines; CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this file 3,702 lines.
+
+## [DOC r46] 2026-11-21 — S-12 build, round 2 of 4: the drafting sessions; owner decisions 1–3, I-59; the comparison, the sample, the page
+
+- Kickoff (CLAUDE.md §5 items 0 and 12): branch v3-step-12-eval-harness at 7d21d49 (the r45 commit), equal to its
+  origin branch and to Draft PR #32's head (`git ls-remote`: refs/pull/32/head), clean but for gitignored files
+  (backend/.env among them, never read); docs at r45; `git fetch`: `origin/v3` still d13da69, so no merged step to
+  record and nothing to archive; S-12 stays In progress, round 1 of 4 → round 2 of 4. No new step begins, so item 12
+  only reports sizes: CLAUDE_V3.md 148,467 bytes at r45, over its 135 KB limit inside the step (it warns).
+- The owner's report (2026-11-21), the drafting sessions' results (§5 item 0): D-F and D-O ran on Claude Code 2.1.330
+  from VS Code's integrated terminal, each with its guard loaded (`/hooks`: the PreToolUse [Startup] guard first, "7
+  hooks on 5 events") and `--strict-mcp-config`; D-F (Fable 5.2): 15 drafts, the canary refused and one more refusal (a
+  chained shell command); D-O (Opus 5.5): 15 drafts, the canary refused and one more refusal (`ls`/`cat`); D-O reports
+  that items 01 to 05 left its context before a second look, so those rest on its first reading, and lists two
+  department forms for item08; `-m evals.ds_v2 check` printed PASS. Not reported: the Fable usage-credits consent prompt
+  (Drafting step 6 asks for it). Recorded as the STATUS's Later evidence (r46).
+- Owner decisions (2026-11-21), all (a), each cited "decision k (a) of `[DOC r46]`":
+  1. R-10 and the ds@v2 references: as written. The adjudicated references are committed in eval/ds-v2/; the photos,
+     their JPEG copies and the drafts never are. Answers `[DOC r44]`'s flag; applied to the S-12 spec's Data item.
+  2. I-59 added: this round compares each session's transcript with its guard log, so a call a mod approved after a
+     refusal is caught (`[DOC r45]`'s proposal). Applied: §7 I-59, built and run below.
+  3. `--strict-mcp-config` on both session commands; the spec's Drafting step 2 and SESSIONS.md now hold the commands
+     the sessions ran.
+- The page as the prompt asked for it, and one reading flagged: every disagreement between D-F and D-O field by field,
+  the photo it comes from beside it, a side or a typed value in one click; a field where a draft gives more than one
+  value a disagreement (the owner's rule: `compare`'s `forms:` reason, each printed form its own option); agreed fields
+  listed, closed, any of them open to read and, should both drafts share an error, to correct; a tashkeel-only
+  difference never a disagreement (the spec's agreement rule removes the §2 set from every unit), tatweel, spaces and
+  punctuation shown, each differing character also with its code point; Arabic, right to left; the design (a light
+  cream background, white cards with 16 px corners, red, gold and blue accents, bold dark secondary text); the choices
+  saved at each click and kept across stops; the guard logs and transcripts read only for I-59, counts and verdicts
+  printed. Flagged: the prompt's "a local HTML file under eval/local/" and "exported", beside its "Build round 2 as the
+  spec defines it": the spec's Decided page was built (a stdlib WSGI server on 127.0.0.1, a token made at each start,
+  a foreign Origin or Sec-Fetch-Site refused, no script, each decision appended to eval/local/ds-v2/decisions.jsonl):
+  local (127.0.0.1 only), every file it reads or writes under the gitignored eval/local/ds-v2/, and decisions.jsonl is
+  itself the input round 3's `write` reads, so no export step; a static file would need a script, keep the choices in
+  the browser's storage and an export moved by hand.
+- Built in round 2 (the S-12 STATUS, "round 2 of 4, In progress"):
+  - evals/ds_v2/compare.py (345 lines): `agreement_form` (NFC, the §2 tashkeel set out, each whitespace run one space,
+    the ends trimmed but a separator's); the units: the title's four parts (against ds@v1 the composed title), author,
+    supervisors (entry by entry; ds@v1's one text one entry), year, college, department and language, every composed
+    one by S-11's compose_metadata, each with its reasons (`drafts`, `ds-v1`, `forms:<session>`, `forced`) and options
+    (each draft, each further printed form, ds@v1 but for the title, the two languages for the language); per page its
+    header, keywords, each differing word span (difflib on the rule's words, autojunk off; 5 words of context; its place
+    for the half shown) and the page itself; the forced units of I-05; comparison.json with sorted keys, so the same
+    drafts give the same bytes; `summary` counts only.
+  - sample.py (84): the seed, the SHA-256 of "fable <sha>\nopus <sha>\n" over each session's draft set (`set_sha256`);
+    the 3 pages with the lowest SHA-256 of seed and page id (no random generator); sample.json written once, a sample
+    for other drafts refused.
+  - decisions.py (209): decisions.jsonl appended and flushed to disk at each decision; `State`: the last decision per
+    unit on the current comparison counting, a decision on another comparison stale; a page's header, text and keywords
+    from its agreed and decided units; the basis (SHA-256) a full read confirms or corrects, stale once a span changes;
+    `decide` (a source's value from the comparison, never the request; typed values as typed but their line endings and
+    ends; a typed title needs its main part; the language only from its options).
+  - page.py (220): the WSGI app on wsgiref, bound to 127.0.0.1 alone; before serving, the drafts' SHA-256 against the
+    comparison's and the sample's and every copy's against index.json; each request's Host must be 127.0.0.1:<port>
+    (no DNS rebinding) and its address local; a POST needs this start's token, a same-origin Sec-Fetch-Site and no
+    foreign Origin; a link from another site may open a page (a top-level GET), nothing else from another site loads;
+    photos by unit id, the file named by the comparison; a CSP without script, no-store, no framing; no request line,
+    value or traceback logged, only "saved: <unit> (<choice>)".
+  - views.py (101), cards.py (333), markup.py (169), page.css (108): the overview (the decisions file, the sample, an
+    item card each), the item pages (metadata in field order, then each page), the unit cards (each source side by
+    side, words and spaces marked against the other draft, a line of the differing characters with their code points,
+    one-click choices, a typed value prefilled from D-F, "not printed"), agreed units in <details>, the full read, the
+    Arabic copy table COPY; every element through `tag`/`void`, which escape every attribute.
+  - transcripts.py (204): I-59's check (below).
+  - __init__.py: `set_sha256`, `drafts_sha256`; __main__.py: compare, sample, serve, and `check` running I-59 too.
+  - Tests (synthetic only, in temporary folders; written after the code, R-28 binding fixes): test_ds_v2_compare.py 29
+    (AC-6), test_ds_v2_sample.py 4 (AC-7), test_ds_v2_transcripts.py 10 (I-59), tests/integration/test_ds_v2_page.py 16
+    (AC-8, with `compare` and `sample` refused until `check` passes), tests/ds_v2_synthetic.py (shared layouts: drafts,
+    index.json, ds@v1 references, JPEG copies, guard logs, transcripts in 2.1.330's shape); test_ds_v2_drafts.py's
+    command test given synthetic transcripts, so no test reads ~/.claude. Seven deliberate breaks of a rule (ى folded
+    into ي; no forced units; the token check off; the Host check off; a refused call let run; no escaping; the draw
+    without the seed), each in place, each caught by its tests, each file restored byte-equal.
+  - Results: ruff "All checks passed!"; format clean; mypy "Success: no issues found in 120 source files"; pytest 1,352
+    passed (1,293 at r45; 59 new); `uv lock --check` "Resolved 32 packages", no change; modules ≤ 400 lines (cards.py
+    333 the longest new); doc lint PASS.
+- I-59's check, read from the transcripts' structure only (a probe of type tags, key names and counts, never content):
+  each session has one transcript in ~/.claude/projects/<its folder, each non-alphanumeric character "-">/; its
+  "user" and "assistant" entries hold one tool_use per guard-log line (149 and 126), each with exactly one result, while
+  the "api-request-blob" entries hold copies of requests (skipped); each result's entry carries Claude Code's
+  `permissionDecision` (decision, source, reasonType, reasonCode). `check` re-decides every call with guard.decide on its
+  input and working directory and compares the multiset with the log; a call the guard refuses passes only as a reject
+  by "hook:PreToolUse" whose result is an error carrying the guard's refusal. On the real data: D-F 149 calls (Bash 4,
+  Read 130, Write 15), 149 matched; refused 2, not blocked by the hook 0; decisions accept (mode) 144, accept
+  (classifier) 3, reject (hook) 2; every assistant message claude-fable-5-2 (183); Claude Code 2.1.330. D-O 126 calls
+  (Bash 3, Read 108, Write 15), 126 matched; refused 2, 0 not blocked; accept (mode) 122, accept (classifier) 2, reject
+  (hook) 2; claude-opus-5-5 (163); 2.1.330. No subagent entry; every entry in its session's folder. I-59: PASS on both.
+- Run on the real data (counts and ids only, R-10): `check` PASS (the lines above); `compare` (comparison SHA-256
+  f47e091d8b9d29d1…): items 15, pages 18; metadata units 105: agreed 75, to decide 30 (title 6, author 2, supervisors 3,
+  year 10, college 4, department 5, language 0); reasons: the drafts differ 1 (item13's title), ds@v1 differs 28 (the
+  only reason on 25), a draft gives more than one form on item07's college and department (both drafts) and item08's
+  department (both drafts), forced 4; pages: headers to decide 2 of 18 (item02, item03), keywords 1 (item09), text spans
+  24 on 5 pages (item01's page 1: 5, item06's 2, item08's 1, item09's 1, item10's 15), every span 1 or 2 words; page
+  statuses that differ 0; 57 units in all, then the 3 sample pages. `sample`: seed f420ea7ab623fb82… (the two drafts'
+  SHA-256): item08/abstractEN.jpg, item04/abstract1.jpg, item07/abstract1.jpg, none with an open unit. The owner's time
+  at `[DOC r41]`'s rates (30 s a metadata decision, 45 s a span, a minute a header or keywords, 10 minutes a sample
+  page, 10 to begin): about 1 hour 15 minutes, inside `[DOC r41]`'s range (estimated 47 decisions; 57 found).
+  The page's smoke on the real data, `serve` on port 8799, status codes and sizes only: the overview and three item
+  pages 200, photos 200, an unknown path and a path-like unit 404, a foreign Host, a cross-site request and a tokenless
+  POST 403, no decisions.jsonl written. Its design looked at in Chrome on a synthetic demo (made-up values; the
+  scratchpad): three faults found and fixed in the round, each with a test where it is behaviour: the first load refused
+  (Chrome labels a navigation from outside the page cross-site): a top-level GET from another site now opens the page;
+  an empty side of a span shown blank: now "بلا كلمات"; a look-alike character parted from its code point by the bidi
+  algorithm: the line is one left-to-right run naming each side.
+- SESSIONS.md (local, gitignored): steps 3 and 11's commands with `--strict-mcp-config` and a note (decision 3 (a));
+  step 14: the transcripts kept until `write` has run (I-59: `write` refuses a failed `check`), Claude Code keeping
+  transcripts for 30 days (`[DOC r41]`'s data-usage page), so until about 2026-12-21.
+- R-12 (reported, never a stop): code 1,880 counted lines (new 1,773; __init__.py and __main__.py 107), tests 866 (new
+  839; test_ds_v2_drafts.py 27), docs 208 (+184/−24): round 2 2,954, against the spec's about 1,230 (the page's five modules and
+  I-59's check, which decision 2 (a) added); S-12 so far 5,336; SESSIONS.md, gitignored and outside the commit, 14 more.
+- Current-truth updates (item 10): CLAUDE_V3_BUILT §3.1 (the sessions, `check`, I-59, `compare`, `sample`, the page),
+  §4.2 (round 2's files and commands), §4.14 (its tests).
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §7 the owner queue, I-05 (its next action), I-59 (added); §9 S-12
+  (Decided's Data item, Drafting step 2 and its command, the STATUS). CLAUDE_V3_BUILT.md: header; §3.1; §4.2; §4.14.
+  This file: this entry. State changes: S-12 stays In progress (round 1 of 4 → round 2 of 4); I-59 opened (decision 2
+  (a) of `[DOC r46]`, owner, 2026-11-21).
+- Checked and left unchanged: R-10's text (decision 1 (a): as written); D-05; guard.py, prepare.py, drafts.py and
+  instruction.v1.md (what the sessions ran and `check`'s first half); libtool/ and the prompts; .gitignore (eval/local/
+  ignored since S-09); eval/item*/ (no change in git); eval/local/ds-v2/ but SESSIONS.md, comparison.json and
+  sample.json (the drafts' SHA-256 the comparison recorded still match; the copies match index.json, which `serve`
+  checks).
+- Proposed in the report, not applied: closing I-59 (its check built and PASS); round 3's `write` handling a correction
+  of an agreed unit and a full read of a page outside the sample, which the page offers; the transcripts' 30 days
+  against round 4's `write`, which reruns `check`.
+- Dismissed: none.
+- Documentation domains: none read this round.
+- Size at the end: CLAUDE_V3.md 150,549 bytes and 1,224 lines, over its 125 KB budget and 135 KB limit inside the step
+  through S-12's spec and STATUS (the lint warns), keeping 142,296 bytes from 7d21d49; CLAUDE_V3_BUILT.md 31,252 bytes and
+  304 lines; CLAUDE.md 19,914 bytes and 116 lines; CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this file 3,831 lines.

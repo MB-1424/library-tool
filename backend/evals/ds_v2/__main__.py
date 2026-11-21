@@ -2,11 +2,15 @@
 evals/ds_v2/__main__.py — the ds@v2 kit's commands (CLAUDE_V3 §9 S-12), in backend/, on the owner's Mac, never CI:
 
   .venv/bin/python -X warn_default_encoding -m evals.ds_v2 prepare   writes the new eval/local/ds-v2/ (round 1)
-  .venv/bin/python -X warn_default_encoding -m evals.ds_v2 check     checks both sessions' drafts and guard logs
+  .venv/bin/python -X warn_default_encoding -m evals.ds_v2 check     both sessions' drafts and guard logs, and I-59:
+                                                                     each session's transcript against its guard log
+  .venv/bin/python -X warn_default_encoding -m evals.ds_v2 compare   the comparison, once `check` passes (round 2)
+  .venv/bin/python -X warn_default_encoding -m evals.ds_v2 sample    the 3 sample pages, once `check` passes (round 2)
+  .venv/bin/python -X warn_default_encoding -m evals.ds_v2 serve     the comparison page on http://127.0.0.1:8765/
 
-Rounds 2 and 3 add compare, sample, serve and write. Every line printed is a count, a path or a file name, never a
-value (R-10). Settings come from the committed settings.toml alone: backend/.env is never read (R-11), since nothing
-here needs the key or calls a provider (R-19).
+Round 3 adds write. Every line printed is a count, an id, a path or a file name, never a value (R-10). Settings come
+from the committed settings.toml alone: backend/.env is never read (R-11), since nothing here needs the key or calls a
+provider (R-19).
 """
 
 import argparse
@@ -14,23 +18,38 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+from evals.ds_v2.compare import build, load_comparison, summary, write_comparison
+from evals.ds_v2.decisions import DECISIONS_NAME, read_decisions
 from evals.ds_v2.drafts import check
-from evals.ds_v2.prepare import PrepareError, prepare, summary
+from evals.ds_v2.page import DEFAULT_PORT, serve
+from evals.ds_v2.prepare import PrepareError, prepare
+from evals.ds_v2.prepare import summary as prepare_summary
+from evals.ds_v2.sample import SampleError, take_sample
+from evals.ds_v2.transcripts import check_transcripts, default_projects
 from libtool.settings import load_settings
 
 BACKEND = Path(__file__).resolve().parents[2]
 REPO = BACKEND.parent
+COMMANDS = {
+    "prepare": "write eval/local/ds-v2/ for the two drafting sessions",
+    "check": "check both sessions' drafts, guard logs and transcripts (I-59)",
+    "compare": "compare the two drafts (and ds@v1 for the metadata) into eval/local/ds-v2/comparison.json",
+    "sample": "draw the 3 pages the owner reads in full",
+    "serve": "serve the comparison page on 127.0.0.1",
+}
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m evals.ds_v2", description="The S-12 kit that makes ds@v2.")
     commands = parser.add_subparsers(dest="command", required=True)
-    prepare_parser = commands.add_parser("prepare", help="write eval/local/ds-v2/ for the two drafting sessions")
-    check_parser = commands.add_parser("check", help="check both sessions' drafts and guard logs")
-    for sub in (prepare_parser, check_parser):
+    for name, text in COMMANDS.items():
+        sub = commands.add_parser(name, help=text)
         sub.add_argument("--local", type=Path, default=REPO / "eval" / "local" / "ds-v2", help=argparse.SUPPRESS)
         sub.add_argument("--repo", type=Path, default=REPO, help=argparse.SUPPRESS)
-    prepare_parser.add_argument("--dataset", type=Path, default=REPO / "eval", help=argparse.SUPPRESS)
+        sub.add_argument("--dataset", type=Path, default=REPO / "eval", help=argparse.SUPPRESS)
+        sub.add_argument("--projects", type=Path, default=default_projects(), help=argparse.SUPPRESS)
+        if name == "serve":
+            sub.add_argument("--port", type=int, default=DEFAULT_PORT, help="the port on 127.0.0.1 (8765)")
     args = parser.parse_args(argv)
     if args.command == "prepare":
         images = load_settings(BACKEND / "settings.toml", None, {}).images
@@ -40,16 +59,53 @@ def main(argv: Sequence[str] | None = None) -> int:
         except PrepareError as error:
             print(f"prepare: refused: {error}")
             return 1
-        for line in summary(prepared, args.local):
+        for line in prepare_summary(prepared, args.local):
             print(line)
         return 0
+    if args.command == "serve":
+        return serve(args.local, args.port, sys.stdout)
+    passed = _check(args)
+    if args.command == "check":
+        return 0 if passed else 1
+    if not passed:
+        print(f"{args.command}: refused: `check` must pass first")
+        return 1
+    if args.command == "sample":
+        try:
+            sample = take_sample(args.local)
+        except SampleError as error:
+            print(f"sample: refused: {error}")
+            return 1
+        print(f"sample: seed {sample.seed[:16]}… (the two drafts' SHA-256); pages {', '.join(sample.pages)}")
+        return 0
+    return _compare(args)
+
+
+def _check(args: argparse.Namespace) -> bool:
     result = check(args.local, args.repo)
-    for line in result.lines:
+    transcripts = check_transcripts(args.local, args.repo, args.projects)
+    for line in (*result.lines, *transcripts.lines):
         print(line)
-    for problem in result.problems:
+    problems = (*result.problems, *transcripts.problems)
+    for problem in problems:
         print(f"problem: {problem}")
-    print("check: PASS" if not result.problems else f"check: FAIL, {len(result.problems)} problems")
-    return 0 if not result.problems else 1
+    print("check: PASS" if not problems else f"check: FAIL, {len(problems)} problems")
+    return not problems
+
+
+def _compare(args: argparse.Namespace) -> int:
+    extraction = load_settings(BACKEND / "settings.toml", None, {}).extraction
+    previous = load_comparison(args.local)[1] if (args.local / "comparison.json").is_file() else None
+    sha256 = write_comparison(args.local, build(args.local, args.dataset, extraction))
+    for line in summary(load_comparison(args.local)[0]):
+        print(line)
+    decisions, _ = read_decisions(args.local / DECISIONS_NAME)
+    stale = sum(1 for decision in decisions if decision.comparison != sha256)
+    same = "the same as before" if previous == sha256 else "new" if previous is None else "CHANGED"
+    print(
+        f"compare: eval/local/ds-v2/comparison.json written, SHA-256 {sha256[:16]}… ({same}); stale decisions {stale}"
+    )
+    return 0
 
 
 if __name__ == "__main__":

@@ -9,10 +9,12 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
+from ds_v2_synthetic import call_entries
 
 from evals.ds_v2 import INSTRUCTION, INSTRUCTION_NAME, SESSIONS, canary_path, index_path, log_path
 from evals.ds_v2.__main__ import main
 from evals.ds_v2.drafts import check
+from evals.ds_v2.transcripts import transcript_dir
 
 SENTINEL = "Sentinel Main Title"
 MODELS = {"fable": "Claude Fable 5.2", "opus": "Claude Opus 5.5"}
@@ -260,12 +262,33 @@ def test_each_fault_fails_and_names_its_file(layout: tuple[Path, Path], name: st
     assert "Sentinel" not in "\n".join(result.problems + result.lines)
 
 
+def _transcripts(projects: Path, local: Path) -> Path:
+    """Synthetic transcripts that hold each guard-log line's call (I-59's check, round 2), so `check` passes without
+    reading the real ~/.claude/projects."""
+    for session in SESSIONS:
+        root, entries = local / session, []
+        for number, text in enumerate(log_path(local, session).read_text(encoding="utf-8").splitlines()):
+            line = json.loads(text)
+            if line["tool"] == "Bash":
+                tool_input = {"command": line["command"] or "x" * line["command_length"]}
+            else:
+                tool_input = {"file_path": line["paths"][0]}
+            allowed = line["verdict"] == "allowed"
+            entries += call_entries(session, root, f"toolu_{number:03d}", line["tool"], tool_input, allowed=allowed)
+        folder = transcript_dir(projects, root)
+        folder.mkdir(parents=True)
+        (folder / "synthetic.jsonl").write_text("".join(json.dumps(e) + "\n" for e in entries), encoding="utf-8")
+    return projects
+
+
 def test_the_command_exits_0_when_clean_and_1_on_a_problem(
     layout: tuple[Path, Path], capsys: pytest.CaptureFixture[str]
 ) -> None:
     repo, local = layout
-    assert main(["check", "--local", str(local), "--repo", str(repo)]) == 0
+    projects = _transcripts(repo.parent / "projects", local)
+    args = ["check", "--local", str(local), "--repo", str(repo), "--projects", str(projects)]
+    assert main(args) == 0
     (local / "opus" / "drafts" / "item01.json").unlink()
-    assert main(["check", "--local", str(local), "--repo", str(repo)]) == 1
+    assert main(args) == 1
     out = capsys.readouterr().out
     assert "opus/drafts/item01.json" in out and "Sentinel" not in out

@@ -1,6 +1,6 @@
 # CLAUDE_V3_BUILT.md — Library Tool V3 · As built (current truth)
 
-Doc set revision: r45 · 2026-11-21 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
+Doc set revision: r46 · 2026-11-21 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
 
 What the steps built, measured or proved live, under CLAUDE_V3.md's section numbers (D-35); a bare "§N" here means
 CLAUDE_V3 §N, as the moved text was written there. Read at every kickoff after CLAUDE_V3.md, to the END line. Binding (CLAUDE.md §0), below CLAUDE_V3.md in precedence: targets, decisions, steps and
@@ -39,6 +39,17 @@ their "moved verbatim to HISTORY" pointers still lead to the older built text in
   SHA-256 the same after as before; values only in the gitignored eval/local/ds-v2/ (R-10). The guard runs from its
   `--settings` file: `claude -p` on synthetic files ran it on Claude Code 2.1.322 and 2.1.330 (a Read allowed, the
   canary refused), and `/hooks` lists it from 2.1.327 (`[DOC r45]`).
+- ds@v2's drafts and comparison, S-12 round 2 (`[DOC r46]`; counts and ids only, R-10): D-F and D-O ran on 2026-11-21 on
+  Claude Code 2.1.330 (the owner: VS Code's integrated terminal, `/hooks` listing the guard first, `--strict-mcp-config`),
+  15 drafts each. `check` PASS: D-F 149 calls (147 allowed; 2 refused, the canary and a chained shell command), D-O 126
+  (124; the canary and `ls`/`cat`); I-59's check PASS on both: each transcript's calls matched one to one to the guard
+  log's lines, both refusals rejected by the PreToolUse hook and never run, every assistant message on claude-fable-5-2
+  (183) or claude-opus-5-5 (163). `compare` (comparison SHA-256 f47e091d…): 105 metadata units, 75 agreed, 30 to decide
+  (title 6, author 2, supervisors 3, year 10, college 4, department 5, language 0; the drafts differ on 1, ds@v1 on 28,
+  alone on 25; more than one printed form on 07's college and department and 08's department; 4 forced); on the 18 pages
+  2 headers, 1 keywords and 24 word spans on 5 pages (15 on one; each 1 or 2 words): 57 units in all. `sample` (seed
+  f420ea7a…, the two drafts' SHA-256): item08/abstractEN.jpg, item04/abstract1.jpg, item07/abstract1.jpg. The page:
+  `serve` on 127.0.0.1, its status codes checked on the real data (R-10), its design in a browser on synthetic data.
 
 3.2 Metrics. S-04 round 1 changed
   S-08's ported abstract_metric.py to match (its Layer 1 drops shadda; the two ported tests that pinned it adapted,
@@ -81,7 +92,12 @@ test_check_docs.py's restored-limit and I-55 tests.
 Built in S-12 round 1: evals/ds_v2/{__init__, __main__, prepare, guard, drafts}.py and instruction.v1.md, with
 tests/unit/test_ds_v2_{prepare, guard, drafts}.py; round 1's fix (`[DOC r43]`): `posix_key`, so every relative
 path the kit keys by is POSIX on every OS, and the guard reading a pattern the POSIX and the Windows way alike; r45
-(`[DOC r45]`): tests of the guard's settings against the documented hook schema and of MCP tools refused.
+(`[DOC r45]`): tests of the guard's settings against the documented hook schema and of MCP tools refused. Round 2
+(`[DOC r46]`): evals/ds_v2/{compare, sample, decisions, page, views, cards, markup, transcripts}.py and page.css,
+`set_sha256` and `drafts_sha256` (__init__.py), the commands compare, sample and serve and I-59's transcript check in
+`check` (__main__.py), with tests/unit/test_ds_v2_{compare, sample, transcripts}.py, tests/integration/test_ds_v2_page.py
+and tests/ds_v2_synthetic.py (the shared synthetic layouts); test_ds_v2_drafts.py's command test given synthetic
+transcripts.
 - Backend setup, once (S-07): from the repo root `/Library/Frameworks/Python.framework/Versions/3.14/bin/python3.14
   -m venv --without-pip backend/.venv`; put uv 0.13.5 at `backend/.tools/uv` from its macOS wheel after checking the
   wheel's SHA-256 against `backend/uv-bootstrap.txt` (never pip, never the Homebrew uv); then in `backend/`:
@@ -99,8 +115,11 @@ path the kit keys by is POSIX on every OS, and the guard reading a pattern the P
   paid run adds `--confirm <plan id>`, after the §3.4 Console check (rescore: S-12)
 - ds@v2 kit (S-12; the Mac only, never CI), in `backend/`: `.venv/bin/python -X warn_default_encoding -m evals.ds_v2
   prepare` writes a new eval/local/ds-v2/ (refusing one that exists), `... -m evals.ds_v2 check` checks both drafting
-  sessions' drafts and guard logs (counts only); the sessions themselves: eval/local/ds-v2/SESSIONS.md, on Claude
-  Code 2.1.327 or later, whose `/hooks` lists the guard (`[DOC r45]`)
+  sessions' drafts, guard logs and transcripts (I-59; counts only); `... compare` and `... sample`, each once `check`
+  passes, write eval/local/ds-v2/comparison.json and sample.json (counts printed); `... serve` serves the comparison
+  page on 127.0.0.1, port 8765 (`--port`), each choice appended to eval/local/ds-v2/decisions.jsonl; the sessions
+  themselves: eval/local/ds-v2/SESSIONS.md, on Claude Code 2.1.327 or later, whose `/hooks` lists the guard
+  (`[DOC r45]`)
 
 4.3 Backend modules.
 
@@ -271,10 +290,12 @@ path the kit keys by is POSIX on every OS, and the guard reading a pattern the P
   `[DOC r32]` (CLAUDE.md §5 item 12)); title composition (built in S-11: moved verbatim to
   HISTORY `[DOC r32]` (CLAUDE.md §5 item 12)); the scorers (built in S-04 round 1: tests/unit/test_eval_{scoring, references}.py) and the report
   (round 2: test_eval_report.py); S-37's statistics (round 1: test_eval_stats.py); S-12 round 1's drafting kit:
-  test_ds_v2_{prepare, guard, drafts}.py (synthetic photos, hook inputs, drafts and logs).
+  test_ds_v2_{prepare, guard, drafts}.py (synthetic photos, hook inputs, drafts and logs); round 2's
+  test_ds_v2_{compare, sample, transcripts}.py (synthetic drafts, references, logs and transcripts).
 - Integration: Built in S-10 rounds 3 and 4 and S-11 round 2: moved verbatim
   to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12). Built in S-04 round 2: tests/integration/test_eval_runner.py (S-04's runner and run
-  command on fake_api.py's `RoutedAPI`), with S-37's full plan since S-37 round 1.
+  command on fake_api.py's `RoutedAPI`), with S-37's full plan since S-37 round 1. S-12 round 2:
+  tests/integration/test_ds_v2_page.py (the comparison page through its WSGI app on synthetic data).
 - Live: Built in S-10 round 5 and S-11
   round 3: moved verbatim to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12).
 - CI: Built in S-07: `.github/workflows/ci.yml` with
