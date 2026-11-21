@@ -1,6 +1,6 @@
 # CLAUDE_V3.md — Library Tool V3 · Plan of record
 
-Doc set revision: r42 · 2026-11-21 · Now: S-12 (In progress) · Next: S-14
+Doc set revision: r43 · 2026-11-21 · Now: S-12 (In progress) · Next: S-14
 Rules: CLAUDE.md (auto-loaded) · Current truth: CLAUDE_V3_BUILT.md · Full records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md · Frozen: CLAUDE_V2.md, CLAUDE_V1.md
 
 ## §0 How to use this file
@@ -1141,14 +1141,17 @@ Rounds (R-12; Q10 (a); calibrated on S-37's round 1, 1.3 times its estimate, and
 STATUS · written 2026-11-21 on v3-step-12-eval-harness · round 1 of 4, In progress
 Merged: —
 Result: round 1 built the drafting kit, INSTRUCTION.md v1, `prepare`, the guard and `check`, and ran `prepare` once: eval/local/ds-v2/ (gitignored) is ready for D-F and D-O; no session, no transcription, no provider call
-Evidence: - [unit] AC-1 3 and AC-2 7 (test_ds_v2_prepare.py), AC-3 28 (test_ds_v2_guard.py), AC-4 21 (test_ds_v2_drafts.py), the three files
-  failing first at collection ("No module named 'evals.ds_v2'") · [static] AC-16 r1: ruff, format, mypy (107 files), pytest 1,263 passed,
-  `uv lock --check`, modules ≤ 400 lines, doc lint PASS; `prepare` (`[DOC r42]`): 84 copies a session, byte-equal, the photos unchanged · R-12 r1 1,873 counted
-Not verified: AC-5 to AC-15 (rounds 2 to 4, D-F, D-O, A); the guard through `claude --settings` live (`/hooks`, the canary); Fable on the owner's plan; CI
+Evidence: - [unit] AC-1 3 and AC-2 8 (test_ds_v2_prepare.py), AC-3 38 (test_ds_v2_guard.py), AC-4 21 (test_ds_v2_drafts.py), the three files
+  failing first at collection ("No module named 'evals.ds_v2'"), the fix's 11 failing first too (`[DOC r43]`) · [static] AC-16 r1 and its fix: ruff,
+  format, mypy (107 files), pytest 1,274 passed, `uv lock --check`, modules ≤ 400 lines, doc lint PASS; `prepare` (`[DOC r42]`): 84 copies a
+  session, byte-equal, the photos unchanged, nothing of it changed by the fix · R-12 r1 1,873 and its fix 175 counted
+Not verified: AC-5 to AC-15 (rounds 2 to 4, D-F, D-O, A); the guard through `claude --settings` live (`/hooks`, the canary); Fable on the owner's plan; CI on the fix
 Deviations from spec: r1: TodoWrite allowed (no file, no command); the hook's `onFailure: "block"` and 30 s timeout; auto memory off in the settings file too; `prepare` refuses a folder that exists
 Scope proof: `git status --short` and the untracked files → the Touches and the four docs; untouched: eval/item*/ (SHA-256 equal before and after),
   libtool/, the V2 runtime, data/, .github/, backend/.env, pyproject.toml, uv.lock, .gitignore
 Current-truth updates: CLAUDE_V3_BUILT §3.1, §4.2, §4.14; CLAUDE_V3 §3.1, §3.3, D-25, I-05, I-13, I-58     Rules/decisions: D-25 amended (Q9 (a))     Follow-ups: opened I-58
+Later evidence (r43, 2026-11-21): CI on round 1's commit c9f98c7, Draft PR #32 (owner, 2026-11-21): backend-linux green; backend-windows 1 failed,
+  1161 passed (test_ds_v2_prepare.py: KeyError 'item01/inner.jpg', its tree helper's Windows separators), fixed by round 1's fix (`[DOC r43]`)
 
 ## Appendix A — Templates
 

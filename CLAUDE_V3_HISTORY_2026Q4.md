@@ -3468,3 +3468,61 @@ Later evidence (r41, 2026-11-21): CI green on backend-linux and backend-windows 
 - Size at the end: CLAUDE_V3.md 146,942 bytes and 1,205 lines, over its 125 KB budget and 135 KB limit inside the step
   through S-12's spec and STATUS (the lint warns), keeping 133,164 bytes from ac47f38; CLAUDE_V3_BUILT.md 28,360 bytes
   and 278 lines; CLAUDE.md 19,914 bytes and 116 lines; CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this file 3,470 lines.
+
+## [DOC r43] 2026-11-21 — S-12 build, round 1 of 4, its fix: CI's backend-windows failure; relative keys POSIX; the guard's patterns
+
+- Kickoff (CLAUDE.md §5 items 0 and 12): branch v3-step-12-eval-harness at c9f98c7 (round 1's commit, pushed), equal
+  to its origin branch and to Draft PR #32's head (`git ls-remote`: refs/pull/32/head), clean but for the gitignored
+  backend/.env; docs at r42, as this session wrote them (c9f98c7 holds round 1's 13 files, +1,819/−54 against ac47f38);
+  `git fetch`: `origin/v3` still d13da69, so no merged step to record and nothing to archive; S-12 stays In progress,
+  round 1 of 4. No new step begins, so item 12 only reports sizes: CLAUDE_V3.md 146,942 bytes at r42, over its 135 KB
+  limit inside the step (it warns); CLAUDE.md 19,914 bytes; CLAUDE_V3_BUILT.md 28,360 bytes.
+- CI on round 1's commit (owner, 2026-11-21): backend-linux green; backend-windows 1 failed and 1161 passed (Windows,
+  Python 3.14): tests/unit/test_ds_v2_prepare.py::test_both_sessions_get_the_same_bytes_and_the_index_holds_every_sha256,
+  KeyError 'item01/inner.jpg' at its lookup `first[f"{item}/{copy['name']}"]`. Appended to the STATUS as Later evidence.
+- The cause, from a scan of evals/ds_v2/ and its tests for every place a path becomes a string or a pattern is checked:
+  - test_ds_v2_prepare.py's `_tree` keyed each file by `str(p.relative_to(root))`, which holds backslashes on Windows,
+    while the test looks the keys up with "/": the failure, in the test's helper.
+  - prepare.py's `_tree` had the same expression: latent, since its one use, `summary`'s check that both sessions hold
+    the same bytes, compares two trees built alike on one OS; nothing writes or prints its keys.
+  - guard.py's `_escapes` read a glob pattern by a leading "/", "~" or backslash and its `..` parts: a drive-absolute
+    "C:/" pattern, a drive-relative "C:x" or a climb written with backslashes passed it, a gap of the guard on Windows
+    (the drafting sessions run on the Mac, where Claude Code reads a backslash or a drive literally).
+  - The rest holds: the index, the copies' names and the drafts' keys are plain file names; the guard's logged paths, the
+    hook's command and `check`'s canary test are absolute, realpath'd native paths, compared as `Path` objects or
+    realpath against realpath on one OS.
+- The fix (R-28: tests first):
+  - Tests first: test_ds_v2_prepare.py gains `test_relative_keys_are_posix_on_every_os` (a Windows path through
+    `posix_key` on any OS, by `PureWindowsPath`, and prepare's `_tree` shown to key through it), its own tree helper keys
+    through `posix_key`, and the index's names and every tree key are checked free of a separator; test_ds_v2_guard.py
+    gains 9 escaping patterns, each refused by Glob and by Grep's `glob`, and a test that patterns inside the folder pass.
+    On round 1's code test_ds_v2_prepare.py stopped at collection ("ImportError: cannot import name 'posix_key' from
+    'evals.ds_v2'") and test_ds_v2_guard.py gave "4 failed, 34 passed" (the two drive-absolute patterns, the
+    drive-relative one and the backslash climb). The new tests hold no backslash literal: the Windows forms come from
+    `PureWindowsPath` and `chr(92)`, since the editing tools turn some escapes into characters (`[DOC r28]`).
+  - evals/ds_v2/__init__.py: `posix_key(path, root)`, `path.relative_to(root).as_posix()`, the one place a relative path
+    becomes a key; prepare.py's `_tree` keys through it.
+  - evals/ds_v2/guard.py: `_escapes` reads a pattern as a `PurePosixPath` and a `PureWindowsPath` alike, on every OS:
+    an escape when it starts with "~", is POSIX-absolute, has a Windows anchor (a root, a drive or a UNC share) or a
+    `..` part in either reading.
+  - Results: the kit's tests 70 (59 and 11 new); ruff "All checks passed!"; format "110 files already formatted"; mypy
+    "Success: no issues found in 107 source files"; pytest 1,274 passed; `uv lock --check` "Resolved 32 packages", no
+    change; doc lint PASS.
+- What prepare wrote is unchanged, so prepare is not re-run: the fix changes no code that writes eval/local/ds-v2/
+  (`_write_index`, `_write_guard`, `copies_of`, `_encode`, the instruction's copy); the index holds names and hashes only
+  (132 names, none with a separator, and no backslash in the file), the guard's settings files hold absolute POSIX paths
+  (no backslash), and the copies are named by plain file names; a hash of the folder's 175 files is the same before and
+  after this round (cf9f714f…). The hook runs the guard script itself, so both sessions run the fixed `_escapes`.
+- R-12 (reported, never a stop): code 27 (evals/ds_v2/__init__.py 9, guard.py 15, prepare.py 3), tests 70, docs 78: the
+  fix 175 counted lines, counted alike, under R-12's about 600; round 1 with its fix 2,048.
+- Current-truth updates (item 10): CLAUDE_V3_BUILT §4.2 (round 1's fix).
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §9 S-12 (its STATUS: the evidence and the Later evidence).
+  CLAUDE_V3_BUILT.md: header; §4.2. This file: this entry. State changes: none (S-12 In progress, round 1 of 4).
+- Checked and left unchanged: drafts.py (its canary check compares realpath with realpath, its other checks go through
+  `permitted`); prepare's hook command (native absolute paths, right for a command line on the OS that runs it);
+  eval/local/ds-v2/ (read for hashes and names only, never written); the spec and its Touches (no new file);
+  CLAUDE.md's rules.
+- Dismissed: none.
+- Size at the end: CLAUDE_V3.md 147,353 bytes and 1,208 lines, over its 125 KB budget and 135 KB limit inside the step
+  through S-12's spec and STATUS (the lint warns), keeping 146,267 bytes from c9f98c7; CLAUDE_V3_BUILT.md 28,532 bytes
+  and 279 lines; CLAUDE.md 19,914 bytes and 116 lines; CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this file 3,528 lines.

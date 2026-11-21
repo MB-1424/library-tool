@@ -38,6 +38,7 @@ from evals.ds_v2 import (
     canary_path,
     index_path,
     log_path,
+    posix_key,
     session_dir,
     settings_path,
 )
@@ -218,7 +219,7 @@ def _hashes(folder: Path) -> dict[str, str]:
 
 
 def _tree(folder: Path) -> dict[str, str]:
-    return {str(p.relative_to(folder)): _sha256(p.read_bytes()) for p in sorted(folder.rglob("*.jpg"))}
+    return {posix_key(p, folder): _sha256(p.read_bytes()) for p in sorted(folder.rglob("*.jpg"))}
 
 
 def _range(copies: Sequence[Copy]) -> str:

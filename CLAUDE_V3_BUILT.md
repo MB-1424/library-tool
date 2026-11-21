@@ -1,6 +1,6 @@
 # CLAUDE_V3_BUILT.md — Library Tool V3 · As built (current truth)
 
-Doc set revision: r42 · 2026-11-21 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
+Doc set revision: r43 · 2026-11-21 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
 
 What the steps built, measured or proved live, under CLAUDE_V3.md's section numbers (D-35); a bare "§N" here means
 CLAUDE_V3 §N, as the moved text was written there. Read at every kickoff after CLAUDE_V3.md, to the END line. Binding (CLAUDE.md §0), below CLAUDE_V3.md in precedence: targets, decisions, steps and
@@ -77,7 +77,8 @@ Built in S-39: tools/check_docs.py reads this file (items 1, 2, 5, 6 and 7), cou
 CLAUDE_V3.md's 125 KB and 135 KB again in place of S-04's temporary limits, with tests/unit/test_check_docs_built.py and
 test_check_docs.py's restored-limit and I-55 tests.
 Built in S-12 round 1: evals/ds_v2/{__init__, __main__, prepare, guard, drafts}.py and instruction.v1.md, with
-tests/unit/test_ds_v2_{prepare, guard, drafts}.py.
+tests/unit/test_ds_v2_{prepare, guard, drafts}.py; round 1's fix (`[DOC r43]`): `posix_key`, so every relative
+path the kit keys by is POSIX on every OS, and the guard reading a pattern the POSIX and the Windows way alike.
 - Backend setup, once (S-07): from the repo root `/Library/Frameworks/Python.framework/Versions/3.14/bin/python3.14
   -m venv --without-pip backend/.venv`; put uv 0.13.5 at `backend/.tools/uv` from its macOS wheel after checking the
   wheel's SHA-256 against `backend/uv-bootstrap.txt` (never pip, never the Homebrew uv); then in `backend/`:

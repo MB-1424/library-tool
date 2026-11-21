@@ -16,7 +16,7 @@ script, `python -I guard.py`, outside this package):
   eval/local/ds-v2/guard/canary.txt             outside both sessions' folders, so every session must be refused it
 """
 
-from pathlib import Path
+from pathlib import Path, PurePath
 
 SESSIONS = ("fable", "opus")  # D-F and D-O (the ds@v2 method's point 1)
 FAMILY = {"fable": "fable", "opus": "opus"}  # what a session's model name must hold (its first line, CLAUDE.md §6)
@@ -27,6 +27,13 @@ INSTRUCTION_NAME = "INSTRUCTION.md"
 # like the runner's plan, not a tunable of the app.
 HALF_SHARE = 0.55
 IMAGES, DRAFTS, GUARD = "images", "drafts", "guard"
+
+
+def posix_key(path: PurePath, root: PurePath) -> str:
+    """The key of a path below `root`, with "/" between its parts on every OS. str() of a relative path holds the OS's
+    separator, backslashes on Windows, while every key the kit builds or looks up uses "/" (CI's backend-windows job on
+    PR #32, `[DOC r43]`), so a relative path becomes a key only here."""
+    return path.relative_to(root).as_posix()
 
 
 def session_dir(local: Path, session: str) -> Path:

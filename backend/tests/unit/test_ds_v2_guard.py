@@ -8,7 +8,7 @@ import ast
 import json
 import subprocess
 import sys
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 import pytest
 
@@ -157,6 +157,40 @@ def test_glob_and_grep_stay_inside_the_folder(layout: tuple[Path, Path, Path]) -
         _event("Grep", root, pattern="x", path=str(repo / "CLAUDE_V3_HISTORY.md")),
     ):
         assert not _allowed(event, root, repo), event
+
+
+# Patterns that reach outside the searched folder on some OS, written without a backslash literal: a drive-absolute
+# Windows path, a drive-relative one, a UNC share, a Windows-style climb, and the POSIX forms (CI runs on Windows too).
+ESCAPING = [
+    str(PureWindowsPath("C:/Users/x/**/*.json")),
+    "C:/Users/x/**/*.json",
+    "C:x/**",
+    str(PureWindowsPath("//server/share/x/*")),
+    str(PureWindowsPath("../opus/drafts/*")),
+    "/Users/x/**",
+    "~/x/**",
+    "../opus/**",
+    "images/../../opus/**",
+]
+
+
+@pytest.mark.parametrize("pattern", ESCAPING)
+def test_patterns_that_escape_on_any_os_are_refused(layout: tuple[Path, Path, Path], pattern: str) -> None:
+    repo, _, root = layout
+    assert guard._escapes(pattern)
+    assert not _allowed(_event("Glob", root, pattern=pattern), root, repo)
+    assert not _allowed(_event("Grep", root, pattern="x", path=str(root), glob=pattern), root, repo)
+
+
+def test_patterns_inside_the_folder_are_not_escapes() -> None:
+    for pattern in (
+        "**/*.jpg",
+        "*.json",
+        "images/item01/*.jpg",
+        "drafts/item0?.json",
+        str(PureWindowsPath("images/*")),
+    ):
+        assert not guard._escapes(pattern), pattern
 
 
 def test_only_the_two_git_commands_run(layout: tuple[Path, Path, Path]) -> None:

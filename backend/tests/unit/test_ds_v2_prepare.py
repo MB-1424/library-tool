@@ -10,11 +10,12 @@ import io
 import json
 import re
 import shlex
-from pathlib import Path
+from pathlib import Path, PurePath, PurePosixPath, PureWindowsPath
 
 import pytest
 from PIL import Image, ImageDraw
 
+import evals.ds_v2.prepare as prepare_module
 from evals.ds_v2 import (
     HALF_SHARE,
     INSTRUCTION,
@@ -23,6 +24,7 @@ from evals.ds_v2 import (
     canary_path,
     index_path,
     log_path,
+    posix_key,
     settings_path,
 )
 from evals.ds_v2.prepare import GUARD_SCRIPT, PrepareError, prepare
@@ -90,7 +92,7 @@ def dataset(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 def _tree(root: Path) -> dict[str, str]:
     files = (p for p in root.rglob("*") if p.is_file())
-    return {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
+    return {posix_key(p, root): hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
 
 
 @pytest.fixture(scope="module")
@@ -257,12 +259,40 @@ def test_both_sessions_get_the_same_bytes_and_the_index_holds_every_sha256(
             assert photo["role"] in {"title_page", "cover", "abstract_page"}
             for copy in photo["copies"]:
                 assert copy["sha256"] == first[f"{item}/{copy['name']}"]
+    names = [photo["name"] for entry in index["items"].values() for photo in entry["photos"]]
+    names += [
+        copy["name"] for entry in index["items"].values() for photo in entry["photos"] for copy in photo["copies"]
+    ]
+    assert all("/" not in name and chr(92) not in name for name in names)  # plain file names, on every OS
+    assert chr(92) not in index_path(local).read_text(encoding="utf-8")
+    assert all(chr(92) not in key for key in first)
     assert [p["name"] for p in index["items"]["item01"]["photos"]] == [
         "inner.jpg",
         "cover.jpg",
         "abstract1.jpg",
         "abstractEN.jpg",
     ]
+
+
+def test_relative_keys_are_posix_on_every_os(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # CI's backend-windows failure on PR #32: str() of a relative path holds backslashes there, while every key the kit
+    # builds or looks up uses "/". posix_key is the one place a relative path becomes a key, so a Windows path is tested
+    # here on any OS, and prepare's trees are shown to go through it.
+    windows, posix = PureWindowsPath("C:/repo/images"), PurePosixPath("/repo/images")
+    assert chr(92) in str(windows / "item01" / "inner.jpg")  # what str() gives on Windows
+    assert posix_key(windows / "item01" / "inner.jpg", windows) == "item01/inner.jpg"
+    assert posix_key(posix / "item01" / "abstract1-top.jpg", posix) == "item01/abstract1-top.jpg"
+    (tmp_path / "item01").mkdir()
+    (tmp_path / "item01" / "inner.jpg").write_bytes(b"synthetic")
+    keyed: list[PurePath] = []
+
+    def spy(path: PurePath, root: PurePath) -> str:
+        keyed.append(path)
+        return posix_key(path, root)
+
+    monkeypatch.setattr(prepare_module, "posix_key", spy)
+    assert list(prepare_module._tree(tmp_path)) == ["item01/inner.jpg"]
+    assert keyed == [tmp_path / "item01" / "inner.jpg"]
 
 
 def test_the_photos_are_left_as_they_were(prepared: tuple[Path, Path, dict[str, str]], dataset: Path) -> None:

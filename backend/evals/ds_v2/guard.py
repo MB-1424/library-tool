@@ -24,7 +24,7 @@ import os
 import sys
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import TextIO
 
 ALLOWED_DOCS = ("CLAUDE.md", "CLAUDE_V3.md", "CLAUDE_V3_BUILT.md")
@@ -166,8 +166,17 @@ def _inside(path: Path, base: Path) -> bool:
 
 
 def _escapes(pattern: str) -> bool:
-    """A glob pattern that could reach past the searched folder: absolute, from home, or climbing with `..`."""
-    return pattern.startswith(("/", "~", "\\")) or ".." in Path(pattern).parts or ".." in pattern.split("/")
+    """A glob pattern that could reach past the searched folder, read the POSIX way and the Windows way alike, whatever
+    the OS: absolute (a root, a drive or a UNC share: a Windows path has an anchor), from home, or climbing with `..`.
+    A drive pattern such as "C:/x" or a climb written with backslashes passed the earlier test (`[DOC r43]`)."""
+    posix, windows = PurePosixPath(pattern), PureWindowsPath(pattern)
+    return (
+        pattern.startswith("~")
+        or posix.is_absolute()
+        or bool(windows.anchor)
+        or ".." in posix.parts
+        or ".." in windows.parts
+    )
 
 
 if __name__ == "__main__":
