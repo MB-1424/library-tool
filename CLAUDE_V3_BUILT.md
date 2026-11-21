@@ -1,6 +1,6 @@
 # CLAUDE_V3_BUILT.md — Library Tool V3 · As built (current truth)
 
-Doc set revision: r41 · 2026-11-21 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
+Doc set revision: r42 · 2026-11-21 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
 
 What the steps built, measured or proved live, under CLAUDE_V3.md's section numbers (D-35); a bare "§N" here means
 CLAUDE_V3 §N, as the moved text was written there. Read at every kickoff after CLAUDE_V3.md, to the END line. Binding (CLAUDE.md §0), below CLAUDE_V3.md in precedence: targets, decisions, steps and
@@ -32,6 +32,11 @@ their "moved verbatim to HISTORY" pointers still lead to the older built text in
   miss of the S-04 smoke is a reference defect too (AC-9 of `[DOC r36]`; I-05 lists them), as are four of S-37's eight
   misses and the references of the abstract pages of 10, 08 and 03 (AC-9 of `[DOC r39]`). The abstract references
   were transcribed with an AI assistant and never fully proofread against the images.
+- ds@v2's drafting kit, built in S-12 round 1 (evals/ds_v2/; CLAUDE_V3 §9 S-12): INSTRUCTION.md v1, `prepare`, the
+  guard and `check`. `prepare` ran once on 2026-11-21 (41 s; `[DOC r42]`): 15 items, 48 photos (15 title pages, 15
+  covers, 18 abstract pages), 84 JPEG copies a session (48 whole pages at 1449 x 2576 px and 4,784 visual tokens, 36
+  halves at 1947 x 1904 px and 4,760), the same bytes in both sessions, 42,749,481 bytes a session, every photo's
+  SHA-256 the same after as before; values only in the gitignored eval/local/ds-v2/ (R-10).
 
 3.2 Metrics. S-04 round 1 changed
   S-08's ported abstract_metric.py to match (its Layer 1 drops shadda; the two ported tests that pinned it adapted,
@@ -71,6 +76,8 @@ settings.toml's 280 s, with tests/unit/test_eval_stats.py and the changed tests 
 Built in S-39: tools/check_docs.py reads this file (items 1, 2, 5, 6 and 7), counts every §9 STATUS (I-55) and holds
 CLAUDE_V3.md's 125 KB and 135 KB again in place of S-04's temporary limits, with tests/unit/test_check_docs_built.py and
 test_check_docs.py's restored-limit and I-55 tests.
+Built in S-12 round 1: evals/ds_v2/{__init__, __main__, prepare, guard, drafts}.py and instruction.v1.md, with
+tests/unit/test_ds_v2_{prepare, guard, drafts}.py.
 - Backend setup, once (S-07): from the repo root `/Library/Frameworks/Python.framework/Versions/3.14/bin/python3.14
   -m venv --without-pip backend/.venv`; put uv 0.13.5 at `backend/.tools/uv` from its macOS wheel after checking the
   wheel's SHA-256 against `backend/uv-bootstrap.txt` (never pip, never the Homebrew uv); then in `backend/`:
@@ -86,6 +93,9 @@ test_check_docs.py's restored-limit and I-55 tests.
 - Eval run (S-04, S-37; the Mac only, never CI), in `backend/`: `.venv/bin/python -X warn_default_encoding -m evals.run --seed <n>`
   prints the plan and its cost and calls nothing (S-04's smoke; `--plan full` before `--seed`: S-37's full run); the
   paid run adds `--confirm <plan id>`, after the §3.4 Console check (rescore: S-12)
+- ds@v2 kit (S-12; the Mac only, never CI), in `backend/`: `.venv/bin/python -X warn_default_encoding -m evals.ds_v2
+  prepare` writes a new eval/local/ds-v2/ (refusing one that exists), `... -m evals.ds_v2 check` checks both drafting
+  sessions' drafts and guard logs (counts only); the sessions themselves: eval/local/ds-v2/SESSIONS.md
 
 4.3 Backend modules.
 
@@ -255,7 +265,8 @@ test_check_docs.py's restored-limit and I-55 tests.
 - Unit: the image matrix (built in S-09, S-38 and S-10: moved verbatim to HISTORY
   `[DOC r32]` (CLAUDE.md §5 item 12)); title composition (built in S-11: moved verbatim to
   HISTORY `[DOC r32]` (CLAUDE.md §5 item 12)); the scorers (built in S-04 round 1: tests/unit/test_eval_{scoring, references}.py) and the report
-  (round 2: test_eval_report.py); S-37's statistics (round 1: test_eval_stats.py).
+  (round 2: test_eval_report.py); S-37's statistics (round 1: test_eval_stats.py); S-12 round 1's drafting kit:
+  test_ds_v2_{prepare, guard, drafts}.py (synthetic photos, hook inputs, drafts and logs).
 - Integration: Built in S-10 rounds 3 and 4 and S-11 round 2: moved verbatim
   to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12). Built in S-04 round 2: tests/integration/test_eval_runner.py (S-04's runner and run
   command on fake_api.py's `RoutedAPI`), with S-37's full plan since S-37 round 1.

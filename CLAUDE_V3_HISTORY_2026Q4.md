@@ -3339,3 +3339,132 @@ Later evidence (r41, 2026-11-21): CI green on backend-linux and backend-windows 
   round's own text (the S-12 spec, 23,791 bytes), which item 12 allows inside the step (the lint warns), keeping 114,335
   bytes from d13da69; CLAUDE_V3_BUILT.md 27,186 bytes and 267 lines; CLAUDE.md 19,914 bytes and 116 lines;
   CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this file 3,341 lines.
+
+## [DOC r42] 2026-11-21 — S-12 build, round 1 of 4: owner answers Q1–Q15; D-25 amended, I-58; the drafting kit; `prepare` run
+
+- Kickoff (CLAUDE.md §5 items 0, 9 and 12): branch v3-step-12-eval-harness at ac47f38 (the spec round's commit,
+  pushed), equal to its origin branch, clean but for the gitignored backend/.env; docs at r41, as this session wrote them
+  (ac47f38's numstat against d13da69 equals the spec round's: CLAUDE.md +1/−1, CLAUDE_V3.md +234/−150,
+  CLAUDE_V3_BUILT.md +1/−1, this file +335/−0; sizes 19,914, 142,844, 27,186 and 339,082 bytes); `git fetch`:
+  `origin/v3` still d13da69, so no merged step to record and nothing to archive. S-12 Planned → In progress (definition
+  of ready, A.1: S-11 Done; I-05's method decided, the ds@v2 method of `[DOC r41]`, and Q1 to Q15 answered below, so what
+  I-05 still needs is S-12's own work; every AC tagged; rollback and stop conditions filled in; the ledger rows cited).
+  No new step begins, so item 12 only reports sizes: CLAUDE_V3.md 142,844 bytes at r41, over its 135 KB limit inside the
+  step through the S-12 spec (it warns); CLAUDE.md 19,914 bytes; CLAUDE_V3_BUILT.md 27,186 bytes.
+- Read for this round: CLAUDE.md, CLAUDE_V3.md and CLAUDE_V3_BUILT.md (to their END lines) and this file at r41, as this
+  session wrote them after reading r40 in full in the spec round, committed unchanged as ac47f38; CLAUDE_V3_HISTORY.md
+  unchanged since d5f94ad (frozen; read in full in the spec round by three read-only subagents, `[DOC r41]`); re-read for
+  this round: the S-12 spec, D-05, D-25, §3.1, §3.3, I-05, I-13, and the code the round builds on
+  (libtool/images/{decode, sizing, normalize}.py, libtool/extraction/schemas.py and the v0 prompts, evals/image_check.py,
+  settings.toml's `[images]`).
+- Owner answers to Q1–Q15 of `[DOC r41]` (owner, 2026-11-21), in substance, each cited "of `[DOC r42]`":
+  - Q1 (a): D-05 approves sending the photo copies to Anthropic through the owner's Claude Code subscription for the two
+    drafting sessions, with claude.ai's model-improvement setting turned off by the owner before the sessions, which the
+    owner confirms at the session prompt (read here as a sentence of the text the owner pastes into each session).
+  - Q2 (a): the guard hook plus the canary, `check` reading the logs.
+  - Q3 (a): whole pages plus the top and bottom halves of the 18 abstract pages.
+  - Q4 (a): one decision per differing word span.
+  - Q5 (a): the sample's seed from the two drafts' SHA-256; `write` waits for the owner if a shared error appears.
+  - Q6 (a): eval/ds-v2/itemNN/expected.json plus eval/manifest.json.
+  - Q7 (a): whole-page scoring for V2, the candidates and the references alike.
+  - Q8 (a): V2's values scored as stored.
+  - Q9 (a): D-25's row and §3.1 amended in place now, in line with the ds@v2 method.
+  - Q10 (a): four build rounds; ds@v2's generated files reported apart.
+  - Q11 (a): the Fable session is the owner's exception, recorded in the spec and here; §0 unchanged.
+  - Q12 (a): effort high for both sessions.
+  - Q13 (a): the page headers committed as printed.
+  - Q14 (a): the I-row (risk, M) on Opus reference bias added, next action S-15's spec round: I-58.
+  - Q15 (a): K-73's college names recorded under I-13.
+- Applied in place (CLAUDE.md §5 item 7; S-12 is not Done): the S-12 spec (its decision line, Goal, Decided's header
+  and its Blindness, Photos, Sources, Units, Sample and ds@v2 items, the Harness's Q7 and Q8, the Ledger's K-89, the
+  Drafting steps 1 and 2 and the paste, which now carries the owner's D-05 confirmation, Open for proposal, AC-2, AC-7,
+  AC-11, Stop conditions, the pre-registration and Rounds); D-25's row (Q9 (a): its state "Accepted (explicit,
+  2026-10-16; I-02; ds@v2's check 2026-11-21)" and "references checked by the ds@v2 method" in place of "proofread
+  references"); §3.1's ds@v2 bullet (Q9 (a), Q6 (a); `photo` in `abstract_pages`); §3.3 (Q7 (a), Q8 (a)); I-05 (Q7
+  (a), Q9 (a), I-58, its next action); I-13 (Q13 (a), Q15 (a)); I-58 added (Q14 (a)); §7's owner queue; §6 S-12.
+- Corrected in place too: the spec round had cited `[DOC r28]`'s Q3, Q6 and Q12 and `[DOC r41]`'s questions alike as a
+  bare "Qn"; the spec now names `[DOC r28]` where it means it, and its Decided header says that a bare "Qn (a)" is one
+  of the answers above.
+- Built in round 1 (S-12 STATUS "round 1 of 4, In progress"):
+  - Tests first: with tests/unit/test_ds_v2_{guard, prepare, drafts}.py in place and no code, pytest stopped at 3
+    errors during collection, each "ModuleNotFoundError: No module named 'evals.ds_v2'". After the code, two errors of
+    the tests' own were fixed (a phrase checked across a line wrap; an image left open, which pytest's warnings-as-errors
+    caught); then all 59 passed.
+  - evals/ds_v2/__init__.py (49 lines): the layout (eval/local/ds-v2/: index.json; per session INSTRUCTION.md, images/,
+    drafts/; guard/ with each session's settings file and log and the canary), SESSIONS, FAMILY and HALF_SHARE (0.55†:
+    the halves overlap by a tenth of the page).
+  - evals/ds_v2/instruction.v1.md (107 lines, SHA-256 b9ae99cbb208594f…): INSTRUCTION.md v1, written from the spec's
+    list (the canary; the title page first, each field's photo; MetadataV1's nine fields; names space for space without
+    labels, titles, ranks, degree suffixes or position lines; `date_printed` as printed and the year rule; every printed
+    form of college and department; per abstract photo `page_status`, `header`, `text`, `keywords`; never a page number,
+    stamp, seal, handwriting or library label; tashkeel left out; the format, the resume rule, the report). It quotes
+    only Arabic label words that S-11's v0 prompts quote (a test).
+  - evals/ds_v2/guard.py (174 lines, standard library only): the PreToolUse hook. `decide` allows a Read of the
+    session's folder or of CLAUDE.md, CLAUDE_V3.md and CLAUDE_V3_BUILT.md, a Glob or Grep inside the folder (a Grep of
+    those docs too), a Write, Edit or MultiEdit inside drafts/, Bash only for `git branch --show-current` and `git status
+    --short`, and TodoWrite; every other tool, path and command is refused, every path resolved through its symlinks and
+    `..` first. `main` exits 0 or 2, and 2 on any error, a log it cannot write included; one log line per call, never
+    content (a refused command by its length). `permitted` is the rule `check` re-runs on the log.
+  - evals/ds_v2/prepare.py (234 lines): `prepare` refuses a folder that exists, copies the instruction byte-equal, and
+    per photo decodes with S-09's decoder (upright, 8-bit RGB, no metadata), never crops, sizes by Claude's rule to the
+    slot's target of the committed `[images]` table and writes the JPEG at its quality into both sessions' folders, an
+    abstract page also as its top and bottom halves; then the canary, each session's settings file (the hook with
+    `onFailure: "block"` and a 30 s timeout, auto memory off) and index.json; it checks that every photo's SHA-256 is
+    the same after as before. Settings come from settings.toml alone (`load_settings(..., None, {})`, never
+    backend/.env, R-11).
+  - evals/ds_v2/drafts.py (168 lines): `check` validates each draft's keys, item, model family, `sources`, `pages` (one
+    per abstract photo, in name order) and fields through S-11's MetadataV1 and AbstractPageV1, naming error locations,
+    never input; it checks each session's instruction copy, and each guard log: the canary refused before any draft was
+    written, and every allowed line through guard.permitted. Counts and file names only.
+  - evals/ds_v2/__main__.py (56 lines): `-m evals.ds_v2 prepare|check`.
+  - Tests: test_ds_v2_prepare.py 10 (AC-1 3, AC-2 7), test_ds_v2_guard.py 28 (AC-3), test_ds_v2_drafts.py 21 (AC-4);
+    synthetic photos (JPEG and HEIF, EXIF orientation 6), hook inputs, drafts and logs in temporary folders (R-10).
+    The symlink cases are a test of their own, skipped where the OS creates no symlinks (CI's Windows runner may
+    not), and no path assumes `/` separators.
+  - `prepare` on the real photos, once (2026-11-21; `.venv/bin/python -X warn_default_encoding -m evals.ds_v2
+    prepare`, 41 s): 15 items; 48 photos (15 title pages, 15 covers, 18 abstract pages); 84 copies a session (48 whole,
+    36 halves), the same bytes in both sessions; whole pages 1449 x 2576 px at 4,784 visual tokens, halves 1947 x 1904
+    at 4,760 (about 1.34 times the whole page's width); 42,749,481 bytes a session; every photo's SHA-256 the same after
+    as before (also a hash of eval/item*/'s files before and after: equal); `git status` showed no tracked change and
+    eval/local/ds-v2/ ignored (.gitignore line 29).
+  - The hook as configured, run outside Claude Code on synthetic calls with its `--log` pointed at a file in the
+    session's scratchpad, so the real logs stay empty for the sessions: for each session the canary, the other
+    session's folder and ds@v1's expected.json refused (exit 2), its own INSTRUCTION.md read and a draft written
+    allowed (exit 0); eval/local/ds-v2/guard/ holds no log yet.
+  - The installed CLI (read-only): `claude --version` 2.1.322 (Fable 5.2 needs 2.1.321 or later), the standalone CLI at
+    ~/.local/bin; `claude --help`: `--model` takes an alias such as 'fable' or 'opus', `--effort` the levels low to
+    max, `--settings` a settings file; `--bare` skips hooks, so the guide forbids it.
+  - Results: ruff "All checks passed!"; format "110 files already formatted"; mypy "Success: no issues found in 107
+    source files"; pytest 1,263 passed (1,204 at r40; 59 new); `uv lock --check` (backend/.tools/uv 0.13.5) "Resolved
+    32 packages", no change; doc lint PASS.
+  - R-12 (reported, never a stop): code 681 (evals/ds_v2/'s five modules), the instruction 107, tests 816, docs 269: the
+    round 1,873 counted lines, counted alike (no V2 port, no verbatim move), against the spec's about 1,100 (1.7 times;
+    S-37's round 1 ran 1.3), over R-12's about 600.
+- The owner's session guide: eval/local/ds-v2/SESSIONS.md (gitignored; the round's report holds it in full).
+- External facts verified (pages read 2026-11-21 through a fetch subagent, quotes as returned):
+  https://code.claude.com/docs/en/hooks (a PreToolUse group `{"matcher": ..., "hooks": [{"type": "command", "command":
+  ...}]}`; `"*"`, `""` or no matcher "Match all"; `tool_input` of Read `file_path`, Write `file_path` and `content`,
+  Glob `pattern` and `path`, Grep `pattern`, `path` and `glob`, Bash `command`; "Blocking error: your hook exits 2";
+  "Non-blocking error: your hook exits with any other code, or fails in some other way ... The action goes ahead,
+  except for hooks whose failure blocks the action, for example a hook with `onFailure` set to "block""; a command
+  hook's default timeout 600 s; hooks also fire for MCP tools and inside subagents; `/hooks` lists each hook with its
+  source); https://code.claude.com/docs/en/vs-code ("The extension bundles its own copy of the CLI ... for the chat
+  panel. To run `claude` in VS Code's integrated terminal, you also need the standalone CLI install.");
+  https://code.claude.com/docs/en/settings-reference (`autoMemoryEnabled` "Turn auto memory off or on"). Unverified,
+  marked where used: hooks loaded from a `--settings` file (the docs list settings files, not that flag: `/hooks` and
+  the canary check it live at each session's start); whether the owner's plan bills Fable to usage credits; how the
+  refusal looks in Claude Code's screen.
+- Current-truth updates (item 10): CLAUDE_V3_BUILT §3.1 (the kit and `prepare`'s run), §4.2 (the files, the commands),
+  §4.14 (the tests).
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §3.1; §3.3; §5 D-25; §6 row S-12; §7 owner queue, I-05, I-13,
+  I-58 (added); §9 S-12 (corrected; STATUS). CLAUDE_V3_BUILT.md: header; §3.1; §4.2; §4.14. This file: this entry.
+  State changes: S-12 Planned → In progress; D-25 stays Accepted, its row amended (Q9 (a) of `[DOC r42]`, owner,
+  2026-11-21); I-58 opened (Q14 (a)).
+- Checked and left unchanged: D-05's row (Q1 (a) is an approval within it, as decision 3 of `[DOC r30]`, Q9 (a) of
+  `[DOC r33]` and the S-37 approval of `[DOC r36]` were); §0 (Q11 (a)); D-30 and D-31; .gitignore (eval/local/ ignored
+  since S-09); libtool/ and the prompts (no change); CLAUDE.md's rules.
+- Dismissed: none.
+- Documentation domains: code.claude.com
+- Size at the end: CLAUDE_V3.md 146,942 bytes and 1,205 lines, over its 125 KB budget and 135 KB limit inside the step
+  through S-12's spec and STATUS (the lint warns), keeping 133,164 bytes from ac47f38; CLAUDE_V3_BUILT.md 28,360 bytes
+  and 278 lines; CLAUDE.md 19,914 bytes and 116 lines; CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this file 3,470 lines.

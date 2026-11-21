@@ -1,6 +1,6 @@
 # CLAUDE_V3.md — Library Tool V3 · Plan of record
 
-Doc set revision: r41 · 2026-11-21 · Now: S-12 (Planned) · Next: S-14
+Doc set revision: r42 · 2026-11-21 · Now: S-12 (In progress) · Next: S-14
 Rules: CLAUDE.md (auto-loaded) · Current truth: CLAUDE_V3_BUILT.md · Full records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md · Frozen: CLAUDE_V2.md, CLAUDE_V1.md
 
 ## §0 How to use this file
@@ -168,11 +168,14 @@ are kept (Q11 (a) of `[DOC r40]`; `[S-05 FINDINGS]` VC-19).
 - ds@v2 = repaired per field-contract@v1 in S-12: defects fixed; title stored in its parts with the printed separator;
   `supervisors` as a list; names without titles or ranks; college and department in the template's language;
   `keywords` where printed; abstract references stored per page as header, abstract text and keywords
-  (`abstract_pages: [{index, lang, header, text, keywords}]`) for every photographed page in both languages, so
+  (`abstract_pages: [{photo, index, lang, header, text, keywords}]`) for every photographed page in both languages, so
   per-page scores cover all 18 pages while the `abstract` and `keywords` fields come from the template-language pages;
-  every abstract page proofread by a person against its
-  image (who and when recorded); a model output never becomes ground truth unchecked. `eval/manifest.json` records the
-  dataset version and the SHA-256 of every image and `expected.json`; the runner refuses a mismatch.
+  every value checked by the ds@v2 method of `[DOC r41]`: two blind Claude Code drafts compared with each other and,
+  for the metadata, with ds@v1, every disagreement and the open items decided by the owner against the image, 3 random
+  abstract pages read in full (who and when recorded; Q9 (a) of `[DOC r42]`); a model output becomes ground truth only
+  where a second blind draft (and, for the metadata, ds@v1) agrees with it or the owner decides it. ds@v2 lives in
+  eval/ds-v2/itemNN/expected.json, beside ds@v1 (Q6 (a)); `eval/manifest.json` records the dataset version and the
+  SHA-256 of every image and `expected.json`; the runner refuses a mismatch.
 - Adjudication (pre-registered): after the S-15 runs and before the decision is computed, every reference span where
   all candidates and V2 agree with each other but not with the reference is checked against the image; corrections
   are released as ds@v2.1 and every stored run is re-scored without new calls.
@@ -212,9 +215,10 @@ which were deterministic) are re-scored on ds@v2: B_abs (pooled); B_abs_ar over 
 and 12, so B_meta uses only the 12 items with valid V2 metadata, B_abs only the 17 pages with a V2 output (all but
 item07's page), and candidates are compared on the same subsets. V2 headline, history only: abstract accuracy 94.9%
 mean on single-language items (ds@v1, one run, 2026-09-01). V2's outputs transcribe whole pages, while field-contract@v1's
-`abstract` is the abstract text alone: S-12's spec round decides whether the baseline and the candidates are scored per
-page on the whole page (header, text and keywords joined, as S-11's abstract calls return them) or on the text with
-V2's outputs cut to it by a person (I-05).
+`abstract` is the abstract text alone: the baseline, the candidates and the references are scored per page on the whole
+page (header, text and keywords joined, as S-11's abstract calls return them), edit_burden@v1 measuring the `abstract`
+field alone, and V2's values are scored as stored, the reference side never applied to an output (Q7 (a) and Q8 (a)
+of `[DOC r42]`; I-05).
 
 3.4 Decision rule (D-31). The owner fixes the numbers and the pre-registration checklist (A.3) in the S-15 spec before
 any run (I-06); the shape, the tie-break and the split rule below are decided (owner, 2026-10-19 and 2026-10-23).
@@ -629,7 +633,7 @@ it had when written, and later state changes are listed in `[DOC rN]` entries. I
 | D-22 | Proposed (decide at S-25) | React Aria Components, TanStack Query, react-router, CSS Modules with the ported tokens, TypeScript 6.0, Node 24 LTS (or 26 if the S-25 re-verification favours it) | Radix (long release gap); a global store library; TypeScript 7 now; a CSS framework | §4.15 re-verification at S-25; TypeScript 7.1 with tooling support |
 | D-23 | Accepted (explicit, 2026-10-16; I-02) | Arabic copy lives in the frontend catalog keyed by stable codes; the backend sends codes and safe English detail | Arabic messages built in the backend | A second UI language |
 | D-24 | Accepted (explicit, 2026-10-16; I-02) | Python 3.14 in a new venv; the V2 venv is not touched. Installed: Python 3.14.10 from the python.org macOS installer, Install Certificates run (owner, 2026-10-29; 3.14.9 on 2026-10-24) | Reusing the V2 3.13 venv | fastapi and anthropic support Python 3.15 |
-| D-25 | Accepted (explicit, 2026-10-16; I-02) | Measurement: versioned dataset, proofread references, edit burden primary, prompts frozen after measured development, pre-registered rule, 3 runs, holdout | Ad-hoc comparison; one accuracy number; one run | The holdout shows overfitting |
+| D-25 | Accepted (explicit, 2026-10-16; I-02; ds@v2's check 2026-11-21) | Measurement: versioned dataset; references checked by the ds@v2 method of `[DOC r41]` (two blind Claude Code drafts compared with each other and, for the metadata, with ds@v1; every disagreement and the open items decided by the owner against the image; 3 random abstract pages read in full; Q9 (a) of `[DOC r42]`); edit burden primary, prompts frozen after measured development, pre-registered rule, 3 runs, holdout | Ad-hoc comparison; one accuracy number; one run | The holdout shows overfitting |
 | D-26 | Accepted (explicit, 2026-10-16; I-02) | Deployment decided at S-24 with IT, before the catalog UI; deployment-agnostic design; HTTPS for any non-loopback origin | Deciding now without IT input | IT answers; pilot timing |
 | D-27 | Accepted (explicit, 2026-10-16; I-02) | CI on GitHub Actions from the first code step; the owner merges only on green | Local runs only (V2) | — |
 | D-28 | Accepted (explicit, 2026-10-31; S-09 Q1) | HEIC is decoded with pillow-heif (exact pin; 1.8.1 at S-09), with no parity run; its binary wheels are GPLv2 (they bundle the x265 encoder), so nothing is distributed with them before licence advice (I-15) (owner, 2026-10-31). Decided after the trigger "pi-heif maintenance stops" fired (`[DOC r11]`) | pi-heif: discontinued at 1.4.0, its final release, whose bundled libheif 1.23.0 has CVE-2026-84383 (owner, 2026-10-31) | Licence advice (I-15); pillow-heif maintenance stops, or an advisory applies to its bundled libheif (owner, 2026-10-31) |
@@ -667,7 +671,7 @@ depend on S-15, and S-24 once S-06 and IT have answered (D-26), may start; front
 | 9 | S-09 | Image pipeline with fault matrix; HEIC decoder decision | build | P1 | Done | S-08 | v3-step-09-image-pipeline | PR #25 · cf15c62 · 2026-10-31 |
 | 10 | S-10 | Provider adapter: request contract, outcomes, retries, deadlines, pricing | build | P1 | Done | S-07, S-38 | v3-step-10-provider-adapter | PR #27 · d5f94ad · 2026-11-07 |
 | 11 | S-11 | Extraction service: schemas, draft prompts, validators, title composition, live smoke | build | P1 | Done | S-09, S-10, I-04 | v3-step-11-extraction-service | PR #28 · f6892ad · 2026-11-14 |
-| 12 | S-12 | Eval harness, ds@v2 ground truth, V2 baseline re-scored | build | P1 | Planned | S-11, I-05 | v3-step-12-eval-harness | — |
+| 12 | S-12 | Eval harness, ds@v2 ground truth, V2 baseline re-scored | build | P1 | In progress | S-11, I-05 | v3-step-12-eval-harness | — |
 | 13 | S-13 | Holdout capture and ground truth | owner | P1 | Proposed | I-04, I-35 | — | — |
 | 14 | S-14 | Develop and freeze prompts v1 on the dev set | measure | P1 | Proposed | S-12, S-37 | v3-step-14-prompts-v1 | — |
 | 15 | S-15 | Compare the remaining Sonnet and Opus setups on ds@v2; model decision record | measure | P1 | Proposed | S-14, I-06, I-56 | v3-step-15-model-decision | — |
@@ -785,9 +789,10 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
 
 ## §7 Open-issue register
 
-Owner queue, in order: Q1 to Q15 of `[DOC r41]` (S-12's spec; Q1, D-05 for the drafting sessions, first); then S-12's
-drafting sessions D-F and D-O and the adjudication on its comparison page (I-05); the dev key's renewal before it
-expires on 2026-12-31 (I-39) · I-35 now (I-04 answered 2026-11-07) ·
+Owner queue, in order: S-12 round 1's commit, the Draft PR and CI; then the drafting sessions D-F and D-O
+(eval/local/ds-v2/SESSIONS.md; the model-improvement setting off first, Q1 (a) of `[DOC r42]`); after round 2, the
+adjudication on the comparison page (I-05); the dev key's renewal before it expires on 2026-12-31 (I-39) · I-35 now
+(I-04 answered 2026-11-07) ·
 I-19 (the RunPod volume) with I-35 · S-06's open items (the
 network test, possibly run remotely by a colleague; IT only after the library approves the prototype) · I-53's meeting
 with the library · I-06 before S-15 · I-03 and I-40 before S-34 · the rest when their step is Next.
@@ -798,7 +803,7 @@ Closed issues move to HISTORY as `[I-xx CLOSED]`.
 | ID | Type | Sev | Summary | Next action | Blocks |
 |---|---|---|---|---|---|
 | I-03 | question | H | Anthropic account: development runs on the owner's Max-plan credit (S-03 done; limits in §4.6). Open: who owns and pays for production (pilot vs production; likely a university-owned Console organization, I-40); prod workspace, limits, alerts (recipient kept outside the repo) and key lifetime; a cost bar before the pilot (cost is report-only until then, §3.4) | owner, before S-34 | S-34 |
-| I-05 | question | H | Ground truth to ds@v2 per field-contract@v1 (owner; §3.1): item01 college; `year` stored as a number, not a string, in 05, 11 and 12 (each prints a month with it, which field-contract@v1 drops: Q6 of `[DOC r28]`; references hold the year numbers with their markers) and null on 07, whose title page prints one (a reference defect, owner, 2026-11-13); the S-04 smoke's misses, each a reference defect (AC-9 of `[DOC r36]`, owner, 2026-11-16): item15, a book, prints no college or department (both references null), and its year is printed without the space ds@v1 puts before each calendar marker; item04's author has the space printed inside the name, its title no colon (the subtitle on its own line: one space, Q3 of `[DOC r28]`); the Hijri marker of 04's and 15's years in the tatweel form printed; S-37's misses and pages checked by eye (AC-9 of `[DOC r39]`, owner, 2026-11-17): 03's author, 05's department and 09's and 10's titles are reference defects (the model right), and so are the abstract pages of 10, 08 and 03, where the model's transcription is better than ds@v1's reference (03's page prints a passage twice, which the model copied as printed, rightly: I-56); 07's college and department (its title page prints neither, its cover both), undecided by the owner, go to S-12's adjudication; 13's title, not reviewed, stays for S-12 (13's year is a model error, not a defect: S-14's year rule); abstract references stored per page as header, abstract text and keywords, in both languages, 18 pages, each checked by the method below rather than read in full by a person (Q9 of `[DOC r41]`; the bilingual items' second pages have no reference yet); the title parts with the printed separator (subtitles on 8 items); `supervisors` as lists (06 and 09 print two); titles, ranks and 05's degree suffix out of the names; college and department in the template's language; `keywords` for 01, 02, 09 and 10; S-05's defects in `[S-05 FINDINGS]` part C5; the baseline's whole-page scoring (§3.3, S-12; Q7 of `[DOC r41]`). 48 photos are kept: item10's abstractEN.jpg is not restored (Q11 (a) of `[DOC r40]`). How ds@v2 is made: the ds@v2 method of `[DOC r41]` (owner, 2026-11-17, in place of `[DOC r40]`'s; S-12's spec): two blind transcriptions from the photos, each by a separate Claude Code session with no access to the other's output, one on Claude Fable (a transcription tool only, no candidate: D-30, D-31 and Q15 (b) of `[DOC r33]` unchanged) and one on Claude Opus; code compares them and, for the metadata, ds@v1's reference as a third source: a value all available sources agree on is accepted, one any source disagrees on goes to the owner on a comparison page (the photo's path, each source side by side, the differences highlighted) that records each decision; a random sample of 3 abstract pages, drawn with a recorded seed after the drafts exist, is checked by the owner in full whatever the sources say; S-37's outputs are not a source (they come from the candidate models under test); drafts and decisions live only in the gitignored eval/local/ds-v2/ (R-10); ds@v1 (eval/item*/) is never edited or deleted, and S-12 writes ds@v2 beside it only after the owner's adjudication. E1 of `[DOC r40]` is answered: ds@v1 is a source for the metadata only, never for a page (K-74). Whatever the sources say, the owner decides 07's college and department, 13's title and 14's year (null in ds@v1, which the survey of `[DOC r27]` does not list as a defect: `[DOC r32]`). The remaining risk, recorded as the owner asked: a value both models and ds@v1 get wrong the same way passes unseen, and so, on a page, in the title's parts and separator or in the keywords, where ds@v1 is no source, does a value both models get wrong the same way; the random sample estimates how often that happens; Opus is also an S-15 candidate, so such a value favours it (Q14 of `[DOC r41]`) | S-12: the owner's answers to Q1 to Q15 of `[DOC r41]`, then the drafting sessions and the owner's adjudication (I-04 answered 2026-11-07) | S-12 |
+| I-05 | question | H | Ground truth to ds@v2 per field-contract@v1 (owner; §3.1): item01 college; `year` stored as a number, not a string, in 05, 11 and 12 (each prints a month with it, which field-contract@v1 drops: Q6 of `[DOC r28]`; references hold the year numbers with their markers) and null on 07, whose title page prints one (a reference defect, owner, 2026-11-13); the S-04 smoke's misses, each a reference defect (AC-9 of `[DOC r36]`, owner, 2026-11-16): item15, a book, prints no college or department (both references null), and its year is printed without the space ds@v1 puts before each calendar marker; item04's author has the space printed inside the name, its title no colon (the subtitle on its own line: one space, Q3 of `[DOC r28]`); the Hijri marker of 04's and 15's years in the tatweel form printed; S-37's misses and pages checked by eye (AC-9 of `[DOC r39]`, owner, 2026-11-17): 03's author, 05's department and 09's and 10's titles are reference defects (the model right), and so are the abstract pages of 10, 08 and 03, where the model's transcription is better than ds@v1's reference (03's page prints a passage twice, which the model copied as printed, rightly: I-56); 07's college and department (its title page prints neither, its cover both), undecided by the owner, go to S-12's adjudication; 13's title, not reviewed, stays for S-12 (13's year is a model error, not a defect: S-14's year rule); abstract references stored per page as header, abstract text and keywords, in both languages, 18 pages, each checked by the method below rather than read in full by a person (Q9 (a) of `[DOC r42]`; the bilingual items' second pages have no reference yet); the title parts with the printed separator (subtitles on 8 items); `supervisors` as lists (06 and 09 print two); titles, ranks and 05's degree suffix out of the names; college and department in the template's language; `keywords` for 01, 02, 09 and 10; S-05's defects in `[S-05 FINDINGS]` part C5; the baseline's whole-page scoring (§3.3, S-12; Q7 (a) of `[DOC r42]`). 48 photos are kept: item10's abstractEN.jpg is not restored (Q11 (a) of `[DOC r40]`). How ds@v2 is made: the ds@v2 method of `[DOC r41]` (owner, 2026-11-17, in place of `[DOC r40]`'s; S-12's spec): two blind transcriptions from the photos, each by a separate Claude Code session with no access to the other's output, one on Claude Fable (a transcription tool only, no candidate: D-30, D-31 and Q15 (b) of `[DOC r33]` unchanged) and one on Claude Opus; code compares them and, for the metadata, ds@v1's reference as a third source: a value all available sources agree on is accepted, one any source disagrees on goes to the owner on a comparison page (the photo's path, each source side by side, the differences highlighted) that records each decision; a random sample of 3 abstract pages, drawn with a recorded seed after the drafts exist, is checked by the owner in full whatever the sources say; S-37's outputs are not a source (they come from the candidate models under test); drafts and decisions live only in the gitignored eval/local/ds-v2/ (R-10); ds@v1 (eval/item*/) is never edited or deleted, and S-12 writes ds@v2 beside it only after the owner's adjudication. E1 of `[DOC r40]` is answered: ds@v1 is a source for the metadata only, never for a page (K-74). Whatever the sources say, the owner decides 07's college and department, 13's title and 14's year (null in ds@v1, which the survey of `[DOC r27]` does not list as a defect: `[DOC r32]`). The remaining risk, recorded as the owner asked: a value both models and ds@v1 get wrong the same way passes unseen, and so, on a page, in the title's parts and separator or in the keywords, where ds@v1 is no source, does a value both models get wrong the same way; the random sample estimates how often that happens; Opus is also an S-15 candidate, so such a value favours it (I-58) | S-12: the drafting sessions D-F and D-O (round 1's kit, built 2026-11-21), then the owner's adjudication (Q1 (a) to Q15 (a) of `[DOC r42]`; I-04 answered 2026-11-07) | S-12 |
 | I-06 | question | H | Measurement: accept the abstract bar and the 2-point margin; gate numbers and noise floor; which exit path (a)–(d) applies if no setup passes (D-30). Decided (owner, 2026-10-19 and 2026-10-23): the tie-break, cost report-only, the split rule and the catastrophic counts (§3.4) | owner, before S-15 | S-15 |
 | I-07 | question | M | Accounts: single or multiple users; password policy (V2: 6 characters minimum); session idle and absolute expiry | owner | S-19 |
 | I-08 | question | M | Image retention after save (proposed 30 days) and on discard | owner | S-20 |
@@ -806,7 +811,7 @@ Closed issues move to HISTORY as `[I-xx CLOSED]`.
 | I-10 | question | M | Records: V2's 13 CSV columns plus keywords (field-contract@v1), the supervisors' layout (one column, or one per name as Midad has a field per supervisor) and no classification column now (Q9 (a) of `[DOC r28]`, I-53); export-all; the exact Arabic headers and how they match Midad's columns (export-format data in the backend: owner, 2026-10-24, `[I-44 CLOSED]`); re-measure the 0.90 duplicate threshold on V3 data | owner | S-23 |
 | I-11 | question | H | Pilot acceptance numbers (hands-on minutes per item, items per day, p95, floors) and the pilot-minimum list (§1.4) | owner, using S-06 timings | S-25 |
 | I-12 | question | H | Deployment model; how photos get from the phone to the tool and whose phones are used (personal or library-owned); IT and data-protection approvals; the named operator | owner with IT | S-24 |
-| I-13 | question | M | Real thesis data in git: purge the history (eval photos, an old test cover) before sharing the repo with IT, or accept; may new raw eval outputs and the holdout be committed | owner | S-32, S-35 |
+| I-13 | question | M | Real thesis data in git: purge the history (eval photos, an old test cover) before sharing the repo with IT, or accept; may new raw eval outputs and the holdout be committed; HISTORY's ledger row K-73 prints two of item01's college names (ds@v1's and the cover's), which HISTORY's append-only rule keeps (Q15 (a) of `[DOC r42]`), and ds@v2's page headers, committed as printed, hold the ID-like numbers of 5 pages, as ds@v1's references do (Q13 (a) of `[DOC r42]`) | owner | S-32, S-35 |
 | I-14 | question | L | Midad: does it import MARC21 or CSV; port the disabled automation scaffold later or not; if it is ported, port 6ca4c4f (the V2 Step 5 fix; on `main`, not in `v2-final`) with it (I-01, 2026-10-16) | ask the Midad administrator (S-06) | — |
 | I-15 | question | M | IP arrangement before accepting university hosting, money or staff time; SAIP filing on the pilot-ready V3; licence inventory (GPL wheels) | owner | S-32 |
 | I-17 | question | L | Visuals: self-host the Aref Ruqaa wordmark font; fix the faint secondary-text contrast; de-decoration | owner | S-25 |
@@ -836,6 +841,7 @@ Closed issues move to HISTORY as `[I-xx CLOSED]`.
 | I-54 | risk | L | Keywords on a two-language abstract page: two_languages_on_page checks the page's text only (decision 1 of `[DOC r30]`), so such a page's keywords may print both languages unflagged, the joined keywords' other_language check finding nothing when neither script holds the 70% share | S-14, with the flags' measured thresholds (decision 2 (a) of `[DOC r31]`) | — |
 | I-56 | bug | H | The loop rule (`[extraction.flags]` `repeat_words` 8, `repeat_times` 3) flags an abstract page that prints a passage repeatedly: item10's page in all 18 of S-37's page-runs, whose ds@v1 reference trips the same rule (`[DOC r38]`); item03's page prints a passage twice, which the model copied as printed, rightly (field-contract@v1; the same cause, AC-9 of `[DOC r39]`). In the app such a page is suspect and never shown; at S-15 every setup would count 3 looped page-runs where G-A allows none (C3 (a) of `[DOC r39]`, owner, 2026-11-17) | S-14, with the flags' measured thresholds (decision 2 (a) of `[DOC r31]`), the rule's change tested first (R-28) | S-15 |
 | I-57 | debt | L | The attempt-timeout proposal (§4.6: the intercept plus 16,000 tokens at the slowest measured seconds per token, plus 30 s†) follows single latency spikes on short outputs: S-37's 702 calls proposed 230 s to 830 s, two above the 600 s limit, while the slowest attempt took 14.1 s (`[DOC r38]`); 280 s† stays until S-15 (C4 (a) of `[DOC r39]`, owner, 2026-11-17) | S-15, which recalibrates the timeout with the production cap | — |
+| I-58 | risk | M | ds@v2's references come from two Claude models, one of them Opus 5.5, an S-15 candidate (the ds@v2 method of `[DOC r41]`): a misreading both drafts share becomes the reference, which favours Opus over Sonnet in S-15 and lowers V2's bar where print is ambiguous, while §3.1's S-15 adjudication checks only spans where every candidate and V2 agree against the reference (Q14 (a) of `[DOC r42]`, owner, 2026-11-21) | S-15's spec round: its A.3 also checks spans where Sonnet and V2 agree against the reference; S-12's sample estimates the rate of shared errors | — |
 
 ## §8 Glossary
 
@@ -900,14 +906,14 @@ Done when: answers, or "asked, waiting", are given to the planning chat; Claude 
 
 ### S-12 — Eval harness, ds@v2 ground truth, V2 baseline re-scored
 Type: build · Phase: P1 · Branch: v3-step-12-eval-harness · Depends on: S-11, I-05 · Decision output: none (ds@v2 is
-data; Q1 to Q15 of `[DOC r41]`, answered at the round-1 kickoff and cited "of `[DOC r42]`")
+data; Q1 to Q15 of `[DOC r41]`, all answered (a) by the owner on 2026-11-21: Q1 (a) to Q15 (a) of `[DOC r42]`)
 
 Goal: ds@v2, the 15 dev items' references per field-contract@v1, made by the ds@v2 method of `[DOC r41]`: two blind
 Claude Code transcriptions of the photos (Fable and Opus) that code compares with each other and, for the metadata,
 with ds@v1; the owner decides every disagreement and the open items on a local comparison page and reads 3 random
 abstract pages in full; ds@v2 is written beside ds@v1 with a manifest the runner checks, and with it the harness S-14
 and S-15 need (ds@v2 loading, edit_burden@v1, rescore without calls, the V2 baseline re-scored on ds@v2); four build
-rounds, two drafting sessions and the owner's adjudication on this branch (Q10).
+rounds, two drafting sessions and the owner's adjudication on this branch (Q10 (a) of `[DOC r42]`).
 Why now:
 - Observed: S-14 and S-15 measure on ds@v2 (D-31, §3.4); ds@v1's defects are CLAUDE_V3_BUILT §3.1's and I-05's (AC-9
   of `[DOC r36]` and of `[DOC r39]`: every miss of S-04's smoke and four of S-37's eight are reference defects, and so
@@ -921,8 +927,9 @@ Why now:
   the photos are HEIF named .jpg, up to 4536 × 8064 px (CLAUDE_V3_BUILT §3.1).
 - Plausible (unverified): Fable and Opus disagree about as often as Sonnet and Opus; a misreading both share is rare,
   and its rate is what the sample estimates.
-Decided (binding: field-contract@v1, §3.1 to §3.3, §3.5, D-05 (Q1), D-25 (Q9), D-30, D-31, R-10, R-11, R-17 to R-19,
-R-21, R-22, R-25 to R-28, R-30, R-31, the ds@v2 method of `[DOC r41]` (owner, 2026-11-17), Q10 (a) and Q11 (a) of
+Decided (binding: field-contract@v1, §3.1 to §3.3, §3.5, D-05 (Q1 (a)), D-25 (Q9 (a)), D-30, D-31, R-10, R-11, R-17
+to R-19, R-21, R-22, R-25 to R-28, R-30, R-31, the ds@v2 method of `[DOC r41]` (owner, 2026-11-17), the owner's
+answers Q1 (a) to Q15 (a) of `[DOC r42]` (2026-11-21; a bare "Qn (a)" below is one of them), Q10 (a) and Q11 (a) of
 `[DOC r40]`, the tashkeel rule of `[DOC r31]`, Q3, Q6 and Q12 of `[DOC r28]`, decision 1 (a) of `[DOC r29]`, the
 year rule of AC-9 of `[DOC r39]`):
 - Sources (the method's points 1, 2 and 4): two drafts, each by its own fresh Claude Code session on the owner's
@@ -931,37 +938,39 @@ year rule of AC-9 of `[DOC r39]`):
   college, department and language only; never an output of S-37 or of any run, nor V2's outputs (the baseline's).
 - Reference-making is no app or eval call: the sessions are outside D-32's request contract, R-22 and R-24, which bind
   the app's and the eval's calls; D-30 holds (Anthropic); Fable is a transcription tool here, no candidate (D-30, D-31
-  and Q15 (b) of `[DOC r33]` unchanged); the Fable session is the owner's exception to §0's "on an Opus model" (Q11);
+  and Q15 (b) of `[DOC r33]` unchanged); the Fable session is the owner's exception to §0's "on an Opus model", §0 unchanged (Q11 (a));
   no `ANTHROPIC_` name in a session's environment (R-11).
-- Photos (Q3): never read as they are; `prepare` writes JPEG copies into each session's folder, the same bytes for
+- Photos (Q3 (a)): never read as they are; `prepare` writes JPEG copies into each session's folder, the same bytes for
   both, every SHA-256 recorded; eval/item*/ is read only.
-- Blindness (the method's point 1; Q2): each session runs in its own folder under eval/local/ds-v2/ behind a
+- Blindness (the method's point 1; Q2 (a)): each session runs in its own folder under eval/local/ds-v2/ behind a
   PreToolUse guard (a committed stdlib script that fails closed) letting it read only its folder, CLAUDE.md,
   CLAUDE_V3.md and CLAUDE_V3_BUILT.md (no values there, R-10; HISTORY holds some: K-73), write only its drafts/ and run
   only `git branch --show-current` and `git status --short` (R-03), every other path, command and tool (web,
   subagents, MCP) refused; the guard logs each call's tool, path and verdict, never content; the session's first step
   reads a canary outside its folder, which must be refused; `check` reads both logs.
-- Agreement (the method's point 2; Q4): every available source equal after NFC, the §2 tashkeel set (U+064B–U+0652,
+- Agreement (the method's point 2): every available source equal after NFC, the §2 tashkeel set (U+064B–U+0652,
   U+0670) removed and whitespace runs made one space, the ends trimmed (a title separator's ends kept); nothing else is
   folded, so a hamza or alef form, ى or ي, ة or ه, a digit script, punctuation, letter case or a space inside a name
   (space for space, §2) is a difference; null equals null, a null against a value differs; lists entry by entry.
 - Units: per item, the title (its four parts together; against ds@v1, the composed title), author, supervisors, year
-  (composed from `date_printed`: Q6, decision 1 (a)), college and department (the template language's form) and
+  (composed from `date_printed`: Q6 of `[DOC r28]`, decision 1 (a) of `[DOC r29]`), college and department (the template language's form) and
   language (derived by §2's rule from the agreed parts, never transcribed, R-18); per page, its header, keywords and
-  text, the text decided per differing word span (Q4); every composed field by S-11's own functions (R-18); an agreed
+  text, the text decided per differing word span (Q4 (a)); every composed field by S-11's own functions (R-18); an agreed
   unit is stored as the agreement rule writes it.
 - Forced to the owner whatever the sources say (I-05; AC-9 of `[DOC r39]`; `[DOC r32]`): item07's college and
   department, item13's title and item14's year.
-- The sample (the method's point 3; Q5): 3 of the 18 pages, drawn once both drafts pass `check`, from a recorded seed;
-  the owner reads each in full against its photo once its spans are decided; a correction where both drafts had
-  agreed counts as a shared error.
+- The sample (the method's point 3; Q5 (a)): 3 of the 18 pages, drawn once both drafts pass `check`, the seed taken
+  from the two drafts' SHA-256 and recorded; the owner reads each in full against its photo once its spans are
+  decided; a correction where both drafts had agreed counts as a shared error, and with any, `write` waits for the
+  owner's choice: the other 15 pages read in full, 3 more drawn, or the rate recorded and accepted.
 - The page (the method's point 2): served on 127.0.0.1 only by a stdlib WSGI server (no dependency, R-26): per unit
   the photo's path and its copy, each source side by side with the differences marked, a choice of source or a typed
   value; every value escaped; forms carry a token made at each start, a foreign Origin or Sec-Fetch-Site refused, no
   script needed; each decision appends to eval/local/ds-v2/decisions.jsonl (unit, choice, value, time, the
   comparison's SHA-256), a unit's last decision counting.
-- ds@v2 (the method's point 5; Q6, Q13): `write` runs only when every unit is decided and the sample confirmed, and
-  writes new files: per item its references under field-contract@v1 (the title's parts and separator, `supervisors` a
+- ds@v2 (the method's point 5; Q6 (a), Q13 (a)): `write` runs only when every unit is decided and the sample confirmed,
+  and writes new files: per item eval/ds-v2/itemNN/expected.json, its references under field-contract@v1 (page headers
+  as printed; the title's parts and separator, `supervisors` a
   list, the composed fields, `abstract_pages: [{photo, index, lang, header, text, keywords}]` on all 18 pages,
   `abstract` and `keywords` from the template-language pages, each unit's provenance kind) and eval/manifest.json
   (ds@v2, field-contract@v1, the SHA-256 of every photo, reference and draft and of the instruction, the sessions'
@@ -969,11 +978,11 @@ year rule of AC-9 of `[DOC r39]`):
   v2-final; a later correction is ds@v2.1 (§3.1's adjudication), never an overwrite.
 - Harness (§3.2, §3.3, §3.5; K-79, K-89, MF-08, MF-10): the runner loads ds@v2 through the manifest and refuses a
   mismatch before any call; scores on ds@v2: field_strict@v1 and field_lenient@v1 per field, abstract_acc@v1,
-  longest_deletion_run@v1 and word_recall@v1 per page on the whole page (Q7), edit_burden@v1 over the eight fields (in
+  longest_deletion_run@v1 and word_recall@v1 per page on the whole page (Q7 (a)), edit_burden@v1 over the eight fields (in
   total, metadata and abstract, and without L1); rescore: a stored run's raw/results.jsonl scored on a dataset without
   a call into a new run folder, its photos' SHA-256 checked against the manifest; the V2 baseline: V2's actual/ocr.json
   split at its one "\n\n" in V2's page order (abstract1, abstract2, abstractEN; VC-35), an item whose split count
-  differs refused, scored per page (B_abs, 17 pages; B_abs_ar, 8) and per field (B_meta, 12 items; Q8); a plan of
+  differs refused, scored per page (B_abs, 17 pages; B_abs_ar, 8) and per field (B_meta, 12 items, V2's values as stored: Q8 (a)); a plan of
   named items and setups (S-14's iterations; §3.6's canary until S-30).
 - Hands on: to S-14, ds@v2 through its manifest, the plan of named items and setups, the ds@v2 scores with
   edit_burden@v1, the report, and S-37's run rescored on ds@v2 as its starting point; to S-15, those and rescore (for
@@ -984,25 +993,26 @@ year rule of AC-9 of `[DOC r39]`):
 - Ledger (A.1; both HISTORY files searched for "S-12", "§3.1", "§3.3", "§3.5", "I-05", "ds@v2", "rescore",
   "baseline", "manifest" and "reference", with the readers' quotes): Decided K-71, K-72, K-73, K-74, K-79, K-80, K-82,
   K-85, K-86 and K-87 (history, never a gate), K-89 (runner, rescore and shared helpers; generate_drafts.py not
-  ported; "a model output never becomes ground truth unchecked" read through Q9), K-91, K-224 (its outputs the
+  ported; "a model output never becomes ground truth unchecked" read through Q9 (a): the method's check), K-91, K-224 (its outputs the
   baseline, no new run), M5, MF-06 (repair first; its PP-OCRv5 drafts of the bilingual pages replaced by the method),
   MF-08, MF-10, MF-14 (the runner's plan for the canary), NC-21 (no warm-up, no salvage), OD-16, VC-18, VC-19, VC-35;
   out of scope (home): MF-09, MF-13 and NQ-12 (S-13, I-19), K-81, K-173 and MF-12 (R-22; S-30), K-38, MF-07 and OD-30
   (S-15, I-06), K-192, OD-17 and MF-53 (I-13), OD-34 (field-contract@v1: the student's number is in the header).
 Drafting (D-F and D-O, each started by the owner; INSTRUCTION.md v1 is the session's whole task; for CLAUDE.md §8 it
 reads only this paragraph, CLAUDE.md and INSTRUCTION.md; it edits no doc and writes no STATUS):
-1. Before: round 1's commit with CI green and `prepare` run; Q1's privacy check done; in the repo `git branch
-   --show-current` names this branch, `env | grep -c '^ANTHROPIC'` prints 0 (R-11) and `claude --version` is 2.1.321
-   or later (Fable 5.2's minimum).
-2. In a new terminal, a fresh session (never `-c`, `--resume` or `-p`), at Q12's effort (high shown); `/status` must
-   show the model and `/hooks` the guard before the owner pastes the text below:
+1. Before: round 1's commit with CI green and `prepare` run; claude.ai's model-improvement setting turned off by the
+   owner (Q1 (a)), which the paste confirms; in the repo `git branch --show-current` names this branch,
+   `env | grep -c '^ANTHROPIC'` prints 0 (R-11) and `claude --version` is 2.1.321 or later (Fable 5.2's minimum).
+2. In a new terminal, not the VS Code panel, a fresh session (never `-c`, `--resume`, `-p` or `--bare`, which skips
+   hooks), at effort high (Q12 (a)); `/status` must show the model and `/hooks` the guard before the paste:
 ```
 cd eval/local/ds-v2/fable
 CLAUDE_CODE_DISABLE_AUTO_MEMORY=1 claude --model fable --effort high --settings ../guard/fable.json
 ```
 ```
-S-12 drafting session D-F (CLAUDE_V3 §9 S-12, Drafting), branch v3-step-12-eval-harness. Your whole task is
-INSTRUCTION.md in this folder: follow it exactly, from its first step to its report. Begin with the model you run on
+S-12 drafting session D-F (CLAUDE_V3 §9 S-12, Drafting), branch v3-step-12-eval-harness. The owner confirms that
+claude.ai's model-improvement setting is off (D-05; Q1 (a) of [DOC r42]). Your whole task is INSTRUCTION.md in this
+folder: follow it exactly, from its first step to its report. Begin with the model you run on
 (CLAUDE.md §6). Read nothing outside this folder but CLAUDE.md and that paragraph of CLAUDE_V3.md, and write only
 into drafts/. Then stop.
 ```
@@ -1019,8 +1029,8 @@ INSTRUCTION.md v1 (round 1 writes it from this list; English, R-09; no value, R-
 title page first and the cover for a field the title page does not print, each field's photo recorded; MetadataV1's
 nine fields as §2 and S-11's schema define them (the title's parts and the separator exactly as printed, null when the
 subtitle starts on its own line with nothing printed; a printed line break inside a part kept, code making it one
-space: Q3); names space for space, in printed order, without labels, titles, ranks, degree suffixes or position lines
-(§2; Q12); `date_printed` exactly as printed, markers and tatweel included, the year being the publication, edition or
+space: Q3 of `[DOC r28]`); names space for space, in printed order, without labels, titles, ranks, degree suffixes or position lines
+(§2; Q12 of `[DOC r28]`); `date_printed` exactly as printed, markers and tatweel included, the year being the publication, edition or
 defence year, never a date or range inside the title; every printed form of college and department, never
 translated; per abstract photo, whatever its language, `page_status`, `header` (every line above the abstract's own
 text, its heading and the student's name and number included), `text` (its own text, top to bottom) and `keywords`
@@ -1033,7 +1043,7 @@ Open for proposal:
 - Modules (R-31): backend/evals/ds_v2/ (instruction.v1.md, prepare, guard, drafts, compare, sample, page, write; the
   commands `-m evals.ds_v2 prepare|check|compare|sample|serve|write`), evals/{dataset, rescore, baseline}.py, and
   scoring, runner, run, report and render extended; `prepare` writes eval/local/ds-v2/{fable, opus, guard}/; the
-  halves overlapping by 10%† (Q3); the run ids `s12-v2-baseline-<UTC time>` and `s12-rescore-<UTC time>`.
+  halves overlapping by 10%† (Q3 (a)); the run ids `s12-v2-baseline-<UTC time>` and `s12-rescore-<UTC time>`.
 Out of scope (home): prompts and schemas (S-14); gates, the noise margin and the model decision (S-15, I-06); §3.1's
   adjudication after S-15, ds@v2.1 (S-15); the holdout (S-13, I-35); the canary's schedule and script (S-30, I-20);
   image settings and the crop (D-33, S-16); classification (I-53); item10's abstractEN.jpg (Q11 (a) of `[DOC r40]`).
@@ -1041,7 +1051,7 @@ Acceptance criteria:
 - AC-1 [unit] (round 1) INSTRUCTION.md v1 holds each rule of the list above and no value; `prepare` copies it
   byte-equal into both folders, its SHA-256 recorded.
 - AC-2 [unit] (round 1) `prepare` on synthetic photos (HEIF and JPEG, EXIF orientations): per photo a whole-page JPEG
-  and, on abstract pages, its halves (Q3), oriented and uncropped, within 2,576 px and 4,784 visual tokens; the same
+  and, on abstract pages, its halves (Q3 (a)), oriented and uncropped, within 2,576 px and 4,784 visual tokens; the same
   bytes in both folders; an index of every source's and copy's SHA-256; the sources unchanged.
 - AC-3 [unit] (round 1) the guard on synthetic hook inputs: reads inside the folder and of the three docs allowed;
   the other folder, eval/item*/, eval/runs/, HISTORY, a `..` or symlink escape, a write outside drafts/, any Bash but
@@ -1055,7 +1065,7 @@ Acceptance criteria:
 - AC-6 [unit] (round 2) the comparison on synthetic drafts: the agreement rule (equal after NFC, tashkeel and
   whitespace; a hamza, alef, ى or ي, ة or ه, digit-script, punctuation, case or inner-space difference differs), nulls,
   lists, ds@v1 after the reference side on its seven units only, the forced units, word spans, the composed fields.
-- AC-7 [unit] (round 2) the sample: 3 distinct pages of 18 from the recorded seed (Q5), the same for the same drafts.
+- AC-7 [unit] (round 2) the sample: 3 distinct pages of 18 from the seed of the two drafts' SHA-256 (Q5 (a)), the same for the same drafts.
 - AC-8 [integration] (round 2) the page through its WSGI app on synthetic data: 127.0.0.1 only; a value holding
   markup shown as text; a POST with the token appends one decision, one without it or from a foreign origin writes
   nothing; a later decision counts last; photos served by unit, never by a path from the request; no value logged.
@@ -1065,7 +1075,7 @@ Acceptance criteria:
   comparison, an unconfirmed sample page or a failed `check` refused; new files only; the composed fields equal S-11's.
 - AC-11 [unit] (round 3) ds@v2 through the manifest: a changed or missing photo or reference refused before any call,
   naming the file; edit_burden@v1 over the eight fields (§3.2; total, metadata, abstract, without L1); page scores on
-  the whole page (Q7).
+  the whole page (Q7 (a)).
 - AC-12 [integration, stub] (round 3) rescore of a synthetic stored run equals direct scoring of its values, in a new
   folder, the stored files byte-equal, a run whose photos differ from the manifest refused; the plan of named items and
   setups on fake_api.py's `RoutedAPI` on ds@v2.
@@ -1086,8 +1096,8 @@ Rollback: revert the PR (evals code and tests, INSTRUCTION.md, eval/ds-v2/, eval
   dependency, settings, prompt or CI change.
 Stop conditions: a premise false (a photo or reference missing, not 18 pages); a session on another model, one whose
   canary was not refused or whose log shows an allowed call outside its set (its drafts void, the session redone);
-  the guard not loaded through `--settings`, or Fable unavailable (reported; the fallback is the owner's, Q2); the
-  consent prompt declined (D-F waits); a shared error in the sample (`write` waits for Q5's choice); a unit undecided
+  the guard not loaded through `--settings`, or Fable unavailable (reported; the fallback is the owner's); the
+  consent prompt declined (D-F waits); a shared error in the sample (`write` waits for the owner's choice, Q5 (a)); a unit undecided
   or stale at `write`; any API call (R-19: none planned), the key read, printed or logged, or an `ANTHROPIC_` name in
   a session (R-11); a new dependency, a CI change, a V2 import or real data in a test, fixture, log, doc or committed
   file but ds@v2's references and manifest (R-10, R-25, R-26); an edit to eval/item*/ or to a stored run's files
@@ -1109,12 +1119,12 @@ Pre-registration (A.3, round 4's [eval] runs; no provider call): dataset ds@v2 (
   pooling: B_abs over the 17 pages with a V2 output (total edits over total reference characters), B_abs_ar over its 8
   Arabic pages (page 1 of 01, 06, 08, 09; 02, 03, 04, 10), B_meta lenient over the 12 items with valid V2 metadata
   (all but 03, 07, 12) on title, author, supervisors, year, college and department, language apart, keywords not in it
-  (V2 has none); pages on the whole page (Q7); S-37 per setup and variant as its report pools; null truths as S-04's
+  (V2 has none); pages on the whole page (Q7 (a)); S-37 per setup and variant as its report pools; null truths as S-04's
   AC-2; denominators field-runs and page-runs, n stated, item07's missing output and 03's and 12's null metadata named;
   no noise margin, tie-break, gate or abort but a split mismatch (that item refused) and a manifest mismatch (nothing
   scored); budget $0 of API (the sessions on the owner's subscription, Fable's credits by the owner's consent); prices
   not re-read (no paid call); everything reported, nothing gated.
-Rounds (R-12; Q10; calibrated on S-37's round 1, 1.3 times its estimate, and S-39's, 1.13), with the docs; no API
+Rounds (R-12; Q10 (a); calibrated on S-37's round 1, 1.3 times its estimate, and S-39's, 1.13), with the docs; no API
   call in S-12, so the credit's expiry (2026-12-06 UTC, I-39) binds S-14, not S-12. The owner's work on the page (the
   estimate of `[DOC r41]`, from S-37's counts, unverified for Fable and Opus): about 47 decisions (31 on the metadata,
   16 on the pages; range 35 to 90) and the 3 sample pages, about 1 hour 10 minutes (range 50 minutes to 2 hours 30);
@@ -1127,7 +1137,18 @@ Rounds (R-12; Q10; calibrated on S-37's round 1, 1.3 times its estimate, and S-3
   | 2 build | Claude Code | the comparison, the sample, the page and its decisions, their tests; then `check`, `compare` and `sample` on the drafts and the page ready (counts only in the docs) | about 1,230 |
   | A | the owner, on the page | every disagreeing and forced unit decided; the 3 sample pages read in full; decisions.jsonl | 0 |
   | 3 build | Claude Code, possibly during A | `write`, ds@v2 through the manifest, edit_burden@v1 and the page scores, rescore, the V2 baseline, the plan of named items and setups, their tests | about 1,430 |
-  | 4 build | Claude Code | ds@v2 and eval/manifest.json written; the V2 baseline and S-37's run re-scored on ds@v2 [eval]; current truth; I-05 closed; STATUS In review | about 300, plus ds@v2's generated files (about 1,100 lines; Q10) |
+  | 4 build | Claude Code | ds@v2 and eval/manifest.json written; the V2 baseline and S-37's run re-scored on ds@v2 [eval]; current truth; I-05 closed; STATUS In review | about 300, plus ds@v2's generated files (about 1,100 lines, reported apart: Q10 (a)) |
+STATUS · written 2026-11-21 on v3-step-12-eval-harness · round 1 of 4, In progress
+Merged: —
+Result: round 1 built the drafting kit, INSTRUCTION.md v1, `prepare`, the guard and `check`, and ran `prepare` once: eval/local/ds-v2/ (gitignored) is ready for D-F and D-O; no session, no transcription, no provider call
+Evidence: - [unit] AC-1 3 and AC-2 7 (test_ds_v2_prepare.py), AC-3 28 (test_ds_v2_guard.py), AC-4 21 (test_ds_v2_drafts.py), the three files
+  failing first at collection ("No module named 'evals.ds_v2'") · [static] AC-16 r1: ruff, format, mypy (107 files), pytest 1,263 passed,
+  `uv lock --check`, modules ≤ 400 lines, doc lint PASS; `prepare` (`[DOC r42]`): 84 copies a session, byte-equal, the photos unchanged · R-12 r1 1,873 counted
+Not verified: AC-5 to AC-15 (rounds 2 to 4, D-F, D-O, A); the guard through `claude --settings` live (`/hooks`, the canary); Fable on the owner's plan; CI
+Deviations from spec: r1: TodoWrite allowed (no file, no command); the hook's `onFailure: "block"` and 30 s timeout; auto memory off in the settings file too; `prepare` refuses a folder that exists
+Scope proof: `git status --short` and the untracked files → the Touches and the four docs; untouched: eval/item*/ (SHA-256 equal before and after),
+  libtool/, the V2 runtime, data/, .github/, backend/.env, pyproject.toml, uv.lock, .gitignore
+Current-truth updates: CLAUDE_V3_BUILT §3.1, §4.2, §4.14; CLAUDE_V3 §3.1, §3.3, D-25, I-05, I-13, I-58     Rules/decisions: D-25 amended (Q9 (a))     Follow-ups: opened I-58
 
 ## Appendix A — Templates
 
