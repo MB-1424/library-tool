@@ -3004,3 +3004,338 @@ three pass.
   round's own spec and STATUS (14,603 bytes; the next kickoff archives them, leaving about 119.8 KB), under the
   135 KB limit, keeping 105,318 bytes from d3d6891; CLAUDE_V3_BUILT.md 27,186 bytes and 267 lines, under its
   40 KB budget; CLAUDE.md 19,914 bytes and 116 lines; CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this file 3,006 lines.
+
+## [S-39 RECORD] 2026-11-21 — archived verbatim from CLAUDE_V3 §9 at the S-12 spec kickoff (r41)
+
+### S-39 — Split CLAUDE_V3.md: its built and current-truth text into its own file
+Type: docs · Phase: P1 · Branch: v3-step-39-split-current-truth · Depends on: S-37 · Decision output: D-35, the doc
+layout (D-11's revisit), with its HISTORY record (Q1 to Q8 of `[DOC r39]`, answered in `[DOC r40]`)
+
+Goal: CLAUDE_V3.md keeps the plan (field contract; measurement and architecture targets; decisions, steps, issues) and a
+new binding file, CLAUDE_V3_BUILT.md (Q1 (a)), read at every kickoff after it, keeps the current truth (what steps built, measured or proved
+live) under CLAUDE_V3's § numbers; the doc lint reads it (header and END line, citations, no definitions, § pointers,
+patterns, sizes); CLAUDE.md §0 and §5 name it; D-35 records the layout; the lint's CLAUDE_V3.md budget and limit
+return to 125 KB and 135 KB; I-55 closes; one build round (Q7 (a)).
+Why now:
+- Observed (`[DOC r8]`, `[DOC r32]`; R-08): D-11's revisit trigger "compaction no longer clears the size warning" fired
+  twice: at r8 (answered by archiving every merged spec, S6 of `[DOC r9]`) and at r32, when CLAUDE_V3.md held 135,917
+  bytes after S-11's archival and compaction with no movable block left (§4.3's built cell text "is the module map's
+  current truth"); the owner chose a temporary 145 KB budget and 160 KB limit, and this step (Q11 of `[DOC r33]`).
+- Observed (this kickoff, `[DOC r39]`): CLAUDE_V3.md reached 160,623 bytes at S-37's end and 139,607 after S-37's
+  archival; its §3 and §4 hold about 25 KB on what S-04 to S-38 built, measured or proved live: §4.4's built parts 7.1
+  KB; the "Built in" and "Measured in" sentences, HISTORY pointers and commands outside §4.4 to §4.6 5.7 KB; §4.5 4.0
+  KB; §4.3's built cell tails 2.8 KB; §4.6's outcomes, retries and deadlines 2.7 KB; §3.1's dataset facts 2.2 KB; built
+  clauses in §4.11 and §4.14 0.7 KB.
+- Observed (I-55, `[DOC r36]`): lint item 4 counts a STATUS's lines only once its step is Done; S-04's held 16 at
+  ad62cb3 and its kickoff joined one; every archived STATUS holds 15 counted lines or fewer.
+- Observed (`[I-52 CLOSED]`, `[I-45 CLOSED]`, `[DOC r18]`): the lint learned HISTORY's second file the same way (items 1,
+  2 and 4 to 7, a file new since the base allowed, tests first); S-39's PR base, d3d6891, holds no new file and CI's
+  pre-check reads only the three docs there; 623 lines of HISTORY cite a "§3.x" or "§4.x" and never change.
+- Plausible (unverified): moving only the "Built in" text and §4.3's tails (about 9.9 KB) leaves the plan near 132 KB
+  after this step, over the 125 KB budget at every kickoff, so the trigger would fire again (Q2).
+Decided (binding: D-11 until D-35, R-02, R-06, R-08, R-10, R-11, R-12, R-28, R-31 (tools/ exempt), CLAUDE.md
+§5 items 1, 3, 6, 9 and 12, decision 3 (a) of `[DOC r26]`, Q11 of `[DOC r33]`, Q9 (a) of `[DOC r37]`):
+- Layout (Q11; the §6 outline): CLAUDE_V3.md's built and current-truth text moves into its own binding file, read at
+  every kickoff like CLAUDE_V3.md; the lint reads it (definitions, citations, sizes); CLAUDE.md §0 and §5 name it; D-35
+  with its HISTORY record states the layout as D-11's revisit (R-08: the trigger and its evidence above).
+- IDs stay defined where they are (lint item 2): R- in CLAUDE.md; D-, S- and I- in CLAUDE_V3 §5 to §7; `[I-nn CLOSED]`
+  and `[D-nn]` records in HISTORY; the new file cites IDs and defines none.
+- Moves (CLAUDE.md §5 item 12): whole sentences, bullets, lines or cell tails, verbatim, never paraphrased, each
+  `cmp`-equal with its bytes and SHA-256 recorded; one pointer line where text left; HISTORY only appended to, at the end
+  of its newest file (item 6); CLAUDE_V3_HISTORY.md frozen.
+- Limits (Q11): CLAUDE_V3.md's budget 125 KB and limit 135 KB again in tools/check_docs.py (constants, messages,
+  docstring), its tests and CLAUDE.md §5 item 12; "temporary until S-39" left only in HISTORY's records.
+- Lint (I-52's way; P2 of `[DOC r14]`): one standard-library script for any python3 ≥ 3.9; tests first, each failing on
+  the r39 lint (R-28); `FORBIDDEN`, `API_KEY_RE` and `IP_PORT_RE` kept as they are (test_repo_hygiene.py and
+  test_redact.py import them); a file the base's tree does not list is new since the base, one it lists but cannot read
+  fails item 5 (I-45); no CI workflow change.
+- I-55 (Q9 (a) of `[DOC r37]`): fixed here as Q4 decides, tests first.
+- Ledger (A.1): no row names S-39 (both HISTORY files read in full, the frozen one by this session and three read-only
+  subagents, `[DOC r39]`); the doc-process rows reach it through D-11, CLAUDE.md §5 and the lint: Decided K-198, K-201,
+  K-202, K-203, MF-47, MF-48, MF-51, NC-34 and PM-13 (docs first, STATUS discipline, in-place edits, rules in the plan,
+  the doc lint in CI, size budgets, the bootstrap, no whole-file replacement, drift); out of scope K-32, K-125 and K-135,
+  kept in the ledger to save CLAUDE_V3.md's size (`[DOC r1]`): S-28 and S-29.
+Decided by the owner's answers (Q1 (a), Q2 (c), Q3 (a), Q4 (a), Q5 (a), Q6 (a), Q7 (a), Q8 (a) of `[DOC r40]`), as
+`[DOC r39]` proposed them:
+- The file (Q1, Q8): CLAUDE_V3_BUILT.md, "Library Tool V3 · As built (current truth)", its first line after the title
+  the doc set revision header and its last "END OF CLAUDE_V3_BUILT.md"; its sections those of CLAUDE_V3.md it holds,
+  numbered alike ("## §4 ...", "4.5 ...").
+- What moves (Q2 (c)), now and, by CLAUDE.md §5 item 10, at every later step: every §3 and §4 part that steps built,
+  measured or proved live: §3.1's photo survey and ds@v1 bullets; §3.2's S-04 round 1 sentence; §3.4's measured costs;
+  §3.5's built run records; §4.2's built file lists, HISTORY pointers and commands; §4.3's built cell tails, as a
+  "Module | Built" table; §4.4's image normalization (steps 1 to 6 and their pointers), calls per item, message layout,
+  prompts and validators; §4.5 below its heading; §4.6's built pointer, outcomes, retries and deadlines; §4.10's S-08
+  sentence; §4.11's three pointers and its built cost and script clauses; §4.12's built pointer; §4.14's built clauses
+  and sentences (unit, integration, live, CI). A part's sentences on its own next step move with it (S-14's freeze,
+  S-15's recalibration). Stay: §4.4's roles and Result, §4.6's heading and cost guards, every target not yet built, and
+  §0 to §2, §5 to §9 and Appendix A.
+- Resolvability: each CLAUDE_V3 section that lost text keeps its heading and gains the line "Built: CLAUDE_V3_BUILT
+  §N."; so every "§N" and "CLAUDE_V3 §N" in HISTORY, in the D-rows (D-13, D-14, D-32, D-33, D-34), in CLAUDE.md (R-02,
+  R-17, R-24, §7) and in the moved text itself lands on CLAUDE_V3 §N and from there on the text.
+- Lint (tools/check_docs.py), the file one of the docs: item 1 its revision header equal to the others and its END line
+  last; item 2 every ID it cites defined, none defined in it (an `- R-nn` line, a register row or a HISTORY heading
+  fails), every "CLAUDE_V3_BUILT §N" in any doc naming one of its § labels; item 5 in the base comparison (a change
+  raises the revision), new since a base whose tree does not list it, unreadable at one that does failing; item 6 its
+  patterns; item 7 its budget and limit (Q3) on CLAUDE_V3.md's terms (a step warns, a kickoff fails on kept text) and
+  the 220-character line limit. I-55 (Q4 (a)): item 4 counts every §9 STATUS's lines in the round that writes it,
+  whatever the step's state; the Merged and Not verified checks stay for Done steps and new records.
+- Rule texts: CLAUDE.md §0 (its table row; HISTORY binding where CLAUDE.md, CLAUDE_V3.md or the new file cites an ID,
+  since HISTORY's own header names only the first two and never changes; the precedence of Q6), §5 items 1 (the docs
+  Claude Code writes), 4 (every header a target), 5 (a third header), 10 (built facts into the new file's sections, targets and decisions into
+  CLAUDE_V3's), 12 (its limits; moves from either file into HISTORY; 125 KB), §7 (the doc lint, then one pointer to
+  CLAUDE_V3_BUILT §4.2, so CLAUDE.md stays under 20,000 bytes) and §8 (the resume rule reads it); CLAUDE_V3 §0's read
+  order and §4's heading; D-35 (Q5) with its record; `[I-55 CLOSED]`.
+Out of scope (home): HISTORY's existing text (append-only); any other compaction (the next kickoff, item 12); the
+  registers' content; code and its tests but the lint's; CI workflows (.github/); the claude.ai Project copies (the
+  owner, after the merge, §0); CLAUDE_V1.md and CLAUDE_V2.md.
+Acceptance criteria:
+- AC-1 [unit] tests first, each failing on the r39 lint (output recorded): the new file through item 1 (a header
+  revision unlike the others; no END line), item 2 (an ID it cites undefined; an ID it defines; a "CLAUDE_V3_BUILT §N"
+  without that label), item 5 (absent at a base whose tree does not list it: passes; listed but unreadable: fails;
+  changed without a revision bump: fails), item 6 (a key in it) and item 7 (a long line; over its limit inside a step:
+  warns; a kickoff keeping it over its limit: fails).
+- AC-2 [unit] (I-55) an In progress or In review §9 STATUS of 16 counted lines fails item 4, one of 15 passes, Later
+  evidence never counts; failing first on the r39 lint.
+- AC-3 [unit] the restored limits: a kickoff keeping CLAUDE_V3.md over 135 KB fails, a plan over 125 KB warns, no
+  message says "temporary"; the Q11 tests of `[DOC r33]` adapted first.
+- AC-4 [static] the move: a table of every block (from, to, lines, bytes, SHA-256), each `cmp`-equal at both ends; one
+  pointer per section; no ID's definition moved (items 2 and 5); every "CLAUDE_V3_BUILT §N" resolving (item 2).
+- AC-5 [static] the rule texts: CLAUDE.md §0, §5, §7 and §8; CLAUDE_V3 §0 and §4; D-11's row and D-35's (Q5) and
+  its record; I-55 closed; `git grep` finds "temporary until S-39" only in HISTORY.
+- AC-6 [static] doc lint PASS against d3d6891 (CI's base; CLAUDE_V3.md's kept text ≤ 135 KB) and the default base;
+  pytest with `-X warn_default_encoding` green (test_repo_hygiene.py and test_redact.py unchanged); ruff, format and
+  mypy clean; `git status --short` only Touches; the R-12 count; [manual] the owner reports both CI jobs green.
+- AC-7 [static] a fresh general-purpose subagent given only "Read CLAUDE.md, CLAUDE_V3.md and CLAUDE_V3_BUILT.md fully —
+  expect r40" names the Now step and its ACs, the request contract's fields, the attempt timeout, the backend checks
+  and the eval run's command and where each lives, as S-02's and S-36's AC-4 did; its answer is in the report.
+- AC-8 [manual] the owner reads both files once and confirms that nothing reads as lost or misplaced.
+Evidence to show: the AC commands with output; the block table; both files' sizes and kept text; the R-12 count.
+Rollback: revert the PR: the blocks return byte-equal, the new file goes, the lint and its tests return to r39; no code,
+  data, dependency or CI change; once a later step writes into the new file, undoing the split is a step of its own.
+Stop conditions: a listed block not found exactly once, or not byte-equal after its move; a block that could move only
+  paraphrased; an ID definition that would have to move; any HISTORY change but appended entries, or any to
+  CLAUDE_V3_HISTORY.md; a CI workflow change, a dependency or a lint beyond the standard library and Python 3.9 (R-26,
+  R-31); a test outside the lint's needing a change; a doc that contradicts the code, met while moving (R-06). R-12 and
+  the doc sizes are never stop conditions: should CLAUDE_V3.md keep more than 135 KB from d3d6891 after the moves, the
+  round finishes the rest, keeps 145 KB and 160 KB and reports.
+Touches (expected): tools/check_docs.py; backend/tests/unit/test_check_docs.py (the Q11 tests, I-55) and
+  test_check_docs_built.py (new, R-31); CLAUDE_V3_BUILT.md (new; a whole-file write, CLAUDE.md §5 item 1); CLAUDE.md
+  (header, §0, §5 items 1, 4, 5, 10 and 12, §7, §8); CLAUDE_V3.md (header, §0, the moves and pointers in §3 and §4, §5's
+  D-11 row and D-35's, §6 S-39, §7 I-55, §9 S-39's STATUS); CLAUDE_V3_HISTORY_2026Q4.md (`[D-35]`,
+  `[I-55 CLOSED]`, `[DOC r40]`). Must not touch: CLAUDE_V3_HISTORY.md, CLAUDE_V1.md, CLAUDE_V2.md, backend/ but those
+  two test files, eval/, data/, .github/, .claude/settings.json, backend/.env, pyproject.toml, uv.lock, the §4.2 V2
+  runtime.
+Rounds (R-12; Q7 (a) of `[DOC r40]`): one build round of about 750 counted lines with the docs: the lint about 140, its tests about
+  350 (test_check_docs_built.py about 260), the docs about 260 (rule texts, pointers, D-35 and its record,
+  `[I-55 CLOSED]`, the STATUS, `[DOC r40]`); the verbatim move (about 25 KB, some 290 lines out of CLAUDE_V3.md and into
+  the new file) excluded as a verbatim move (R-12; as `[DOC r18]` counted the §7 move, confirmed in `[DOC r19]`); over
+  R-12's about 600 and perhaps near 1,000 (S-37's round 1 ran 1.3 times its estimate), never a stop.
+STATUS · written 2026-11-17 on v3-step-39-split-current-truth · one round, In review
+Merged: PR #31 · d13da69 · 2026-11-17
+Result: CLAUDE_V3.md keeps the plan and CLAUDE_V3_BUILT.md the current truth (31 blocks, 25,266 bytes, moved verbatim), read after it at every
+  kickoff; the lint reads it; D-35 supersedes D-11; CLAUDE_V3.md's 125 KB and 135 KB are back; I-55 closed
+Evidence: - [unit] AC-1 test_check_docs_built.py 19; AC-2 3 and AC-3 3 in test_check_docs.py; 25 failing first on the r39 lint, which printed
+  "→ PASS", the positive cases passing on both · [static] AC-4 the block table (`[DOC r40]`): 31 blocks `cmp`-equal, each once in 782f32c's
+  CLAUDE_V3.md, 13 pointers; AC-5 the rule texts, D-35, `[I-55 CLOSED]`; AC-6 doc lint PASS against d3d6891 and the default base, pytest
+  1,204 passed, ruff, format, mypy (99 files), `uv lock --check`; AC-7 a fresh subagent's answer (the report) · R-12 851 counted
+Not verified: AC-8 (the owner's read); CI (the owner reports both jobs); AC-7 not re-run after the fixes it prompted (`[DOC r40]`)
+Deviations from spec: the built file read when present, as HISTORY's continuations are, so the older tests' three-file sets stay; CLAUDE.md §7 one pointer
+Scope proof: `git status --short` and the untracked files → the Touches; untouched: CLAUDE_V3_HISTORY.md, CLAUDE_V1.md, CLAUDE_V2.md, backend/ but
+  the two lint test files, eval/, data/, .github/, backend/.env, pyproject.toml, uv.lock, the V2 runtime
+Current-truth updates: CLAUDE_V3_BUILT §3 and §4 (moved); CLAUDE_V3 §0, §3.1, §4's heading, §8, I-05, the S-12 outline     Rules/decisions: D-35,
+  D-11 superseded; CLAUDE.md §0, §5 items 1, 4, 5, 10 and 12, §7, §8     Follow-ups: closed I-55
+Later evidence (r41, 2026-11-21): CI green on backend-linux and backend-windows for the build round's commit 582e8ca on PR #31
+  (owner, 2026-11-17); AC-8 by the owner's review and merge (owner, 2026-11-17)
+
+## [DOC r41] 2026-11-21 — S-12 spec round: kickoff (S-39 Done and archived); the ds@v2 method, E1 and D-05; the S-12 spec
+
+- Kickoff (CLAUDE.md §5 items 0, 9 and 12): branch v3-step-12-eval-harness at d13da69, equal to `origin/v3` and to its
+  origin branch, clean, docs at r40. `git fetch`: S-39's PR #31 is merged into `v3` as a merge commit (d13da69,
+  2026-11-17 15:52 +0300, "Merge pull request #31 from MB-1424/v3-step-39-split-current-truth"; parents d3d6891, the
+  previous `v3` tip, and 582e8ca, the build round's commit, whose tree it equals); no step is In progress or In review
+  on another branch.
+- State changes: S-39 In review → Done (Merged: PR #31 · d13da69 · 2026-11-17); S-12 Proposed → Planned (this spec
+  round; the §9 spec replaces its §6 outline); header Now S-12 (Planned), Next S-14 (the lowest-# Proposed or Planned
+  step that is not an owner step).
+- S-39's STATUS before the move: the Merged line filled; "Later evidence (r41, 2026-11-21): ..." appended (A.2) with the
+  prompt's facts, CI green on backend-linux and backend-windows for 582e8ca on PR #31 and AC-8 by the owner's review
+  and merge (owner, 2026-11-17); it keeps 14 counted lines, which lint item 4 checks in the new record.
+- Archival (item 9): `[S-39 RECORD]` (141 lines with its heading, 14,938 bytes, SHA-256
+  2dc3ff37b0221ccab8e42f1702a4a484d7233cdba96251a36a531c0de29e7b49) moved verbatim, just above this entry; it equals §9
+  lines 910–1046 at d13da69 but for the two kickoff edits above (a diff shows those lines only).
+- Read for this round, as the prompt asked: CLAUDE.md, CLAUDE_V3.md and CLAUDE_V3_BUILT.md to their END lines and this
+  file (3,006 lines at r40) in full, by this session; the frozen CLAUDE_V3_HISTORY.md (4,716 lines) in full by three
+  read-only subagents (1–1521; 1522–3031; 3032–4716), each quoting every passage on S-12's topics (the harness, ds@v1
+  and ds@v2, the references and how they were made, the V2 baseline, the ledger rows, data and privacy, D-05, D-25,
+  D-30, D-31, Claude Code sessions); this session read their quotes, not that file. None conflicts with this round
+  beyond what the spec settles or the questions below raise: D-25's and §3.1's "proofread" wording (Q9); K-89's "a
+  model output never becomes ground truth unchecked" (Q9); the photos HEIF and over 8000 px (Q3); a shared misreading
+  favouring the Opus candidate (Q14); HISTORY's row K-73 printing real values (Q15); the Fable session and K-211's
+  "Claude Code runs on Opus" (Q11); D-30's "every model call ... goes to the Anthropic API" and I-41's adapter rule,
+  read as binding the app's and the eval's calls, not reference-making (the spec's Decided); MF-06's PP-OCRv5 drafts
+  of the bilingual pages, replaced by the method; V2's page order for the baseline's split (VC-35).
+- Compaction (item 12): after item 9, CLAUDE_V3.md held 119,817 bytes (962 lines), under its 125 KB budget and 135 KB
+  limit; CLAUDE_V3_BUILT.md 27,186 bytes, under its 40 KB budget; CLAUDE.md 19,914 bytes, under its 20,000-byte limit:
+  no block moved. Sizes at the kickoff's end: CLAUDE.md 19,914 → 19,914 bytes (116 lines); CLAUDE_V3.md 134,421 →
+  119,817 bytes (1,100 → 962 lines); CLAUDE_V3_BUILT.md 27,186 → 27,186 bytes (267 lines).
+- The ds@v2 method (owner, 2026-11-17; recorded here 2026-11-21), answering E1 of `[DOC r40]` and in place of
+  `[DOC r40]`'s method, in substance, cited "the ds@v2 method of `[DOC r41]`" and its points 1 to 6:
+  1. Two blind transcriptions from the photos, each by a separate Claude Code session with no access to the other's
+     output: one with the Claude Fable model, one with Claude Opus. Fable is used here only as a transcription tool
+     inside Claude Code; it is not a candidate model of the app, and this does not change D-30, D-31 or Q15 (b) of
+     `[DOC r33]`.
+  2. Code compares the two transcriptions and, for the metadata fields, ds@v1's reference as a third source. Where all
+     available sources agree, the value is accepted; where any disagree, the value goes to the owner on a comparison
+     page (the photo's path, each source side by side, the differences highlighted), and the page records each
+     decision.
+  3. A random sample of 3 abstract pages, drawn with a recorded seed after the drafts exist, is checked by the owner in
+     full, whatever the sources say, to catch errors both models share.
+  4. S-37's outputs are not a source (they come from the candidate models under test).
+  5. Drafts and decisions live only in the gitignored eval/local/ds-v2/ (R-10); ds@v1 (eval/item*/) is never edited
+     or deleted; S-12 writes ds@v2 beside it only after the owner's adjudication.
+  6. The remaining risk, recorded honestly: a value both models and ds@v1 get wrong the same way passes unseen; the
+     random sample estimates how often that happens.
+  - E1 is answered by point 2: ds@v1 is a source for the metadata only, never for a page (its abstracts were Claude
+    transcriptions, K-74), so neither E1 (a) nor (b) applies; each page is compared between the two drafts and may
+    fall in the sample.
+  - Applied in place (CLAUDE.md §5 item 7; S-12 is not Done): I-05 (the method, E1, the open items, the risk) and the
+    S-12 outline, which the §9 spec replaces; §7's owner queue. Gone with `[DOC r40]`'s method: its single Claude Code
+    draft at high effort, its comparison with S-37's outputs and its owner check of every value without an
+    independent source.
+- D-05 (the prompt's point 2), checked against its row, its record (`[D-05]`; decision e of `[DOC r3]`; A46 of
+  `[S-36 FINDINGS]`) and every approval under it: D-05 covers sending the photos to Anthropic in substance (the
+  provider; its basis, the names and abstracts already public on the library website), but not this channel as
+  approved so far. Each sending had its own approval naming its run (item04: decision 3 of `[DOC r30]`; 06, 15 and 11:
+  Q9 (a) of `[DOC r33]`; all 15 for S-37: `[DOC r36]`), each through the API under commercial terms (§4.10: no
+  training by default, deletion within 30 days); the drafting sessions run on the owner's subscription, a consumer
+  account, whose data trains Anthropic's models when the owner's setting allows it and is then kept 5 years (30 days
+  when it does not; code.claude.com's data-usage page, read 2026-11-21); and five abstract headers print an ID-like
+  number (01 to 04 and 10; VC-20; the flag of `[DOC r36]`), the kind of content D-05's revisit trigger names. Raised
+  as Q1; D-05's row unchanged.
+- The S-12 spec (§9), drafted from its §6 outline (removed, not Done: 9 lines, 1,093 bytes, SHA-256
+  77a6975dca782e1560b6d51579427e664b3680d30a22bdbd40264bf03eb921dc; git keeps it), I-05, field-contract@v1, §0's
+  spec-round rules, the readers' quotes and the prompt's points; the ledger rows (both HISTORY files searched for
+  "S-12", "§3.1", "§3.3", "§3.5", "I-05", "ds@v2", "rescore", "baseline", "manifest" and "reference", with the
+  subagents' quotes; the rows homed to S-12 by name are K-89, NC-21, M5 and MF-06), each cited under Decided or Out of
+  scope with its home. Read-only checks for it (R-10: keys, types, names and counts only): the 15 expected.json files'
+  keys and types; the 48 photos' names (18 abstract pages: two on 01, 05, 06, 08, 09 and 12, none on 13 to 15); V2's
+  actual/ocr.json keys; eval/local/'s contents by name and the S-37 check page's structure (a static page of cards per
+  item and field, no script); the S-37 run's raw/results.jsonl keys; the code S-12 builds on (evals/*.py, the v0
+  prompts, pyproject's mypy files); the lint.
+- The workload estimate (the spec's Why now; counts only, R-10; S-37's outputs read only for it, never a source, point
+  4): Sonnet's and Opus's outputs of S-37's run (medium, run 1, the cover variant) compared by the method's agreement
+  rule: page texts differed on 9 word spans of 14 pages (7 on one page, 2 on another), headers on 3 of 14, keywords on
+  none (every Sonnet and Opus pair of a page: a median of 0 spans, at most 7); metadata on 1 value (a title's main
+  part); where both agreed, ds@v1 after S-04's reference side differed on 29 values (year 9, title 5, supervisors 5,
+  college 4, department 4, author 2). Expected for ds@v2 (unverified: Fable and Opus in Claude Code, on whole pages and
+  halves, may differ more or less): about 31 metadata decisions (those 29, about 1 between the drafts, item14's
+  forced year; range about 25 to 45) and about 16 on the pages (about 12 word spans, 4 headers, 0 to 2 keywords; range
+  about 8 to 45): about 47 decisions in all (range about 35 to 90), plus the 3 sample pages; about 1 hour 10 minutes of
+  the owner's time (range about 50 minutes to 2 hours 30), at about 30 seconds a metadata decision, 45 a word span, a
+  minute a header, about 10 minutes a sample page and 10 minutes to begin. Round 2 reports the real counts first.
+- External facts verified (pages read 2026-11-21 through a fetch tool by two subagents, quotes as returned):
+  https://code.claude.com/docs/en/model-config ("Fable 5.2: run `/model fable`, or launch with `claude --model
+  fable`"; "Fable 5.2 requires Claude Code v2.1.321 or later"; "Depending on your plan and seat tier, Fable usage can
+  bill to usage credits instead of drawing on your plan's included limits"; "In interactive sessions, Claude Code can
+  show a Fable usage-credits consent prompt", never with `-p`; the model shown "In `/status`"; `--effort`, Fable's
+  levels low, medium, high, xhigh and max); https://code.claude.com/docs/en/cli-reference (`--model` takes an alias
+  such as `opus` or `fable` or a full name; `--settings`, "Path to a settings JSON file or an inline JSON string";
+  `--disallowedTools`); https://code.claude.com/docs/en/tools-reference (Read returns PNG, JPEG, GIF and WebP as
+  visual content, "resizes and recompresses large images", and "refuses a file whose extension it treats as binary,
+  such as ... `.heic`"); https://code.claude.com/docs/en/data-usage (consumer accounts, Max included: data trains new
+  models "when this setting is on (including when you use Claude Code from these accounts)"; retention 5 years when
+  allowed, 30 days when not; commercial and API: 30 days; transcripts in plaintext under `~/.claude/projects/` for 30
+  days; `/feedback`, `/bug` and `/share` transcripts kept 5 years); https://code.claude.com/docs/en/hooks (PreToolUse
+  receives `session_id`, `transcript_path`, `cwd`, `tool_name`, `tool_input`; "Exit with code 2 to block the
+  action"); https://code.claude.com/docs/en/memory (CLAUDE.md "from your current working directory and every
+  directory above it"; auto memory off with `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`); one subagent read
+  https://platform.claude.com/docs/en/about-claude/models/overview (`claude-fable-5-2`, `claude-opus-5-5`).
+  Unverified, marked where used: hooks loaded from a `--settings` file (the hooks page lists settings files, not that
+  flag; checked live with `/hooks` and the canary); whether the owner's plan bills Fable to usage credits; the size
+  Claude Code resizes an image to; the sessions' duration; the privacy setting's label.
+- Owner questions raised in the report, not applied (the round-1 kickoff records the answers in the S-12 spec, cited
+  "of `[DOC r42]`"):
+  - Q1 D-05 for the drafting sessions (above): (a) approved, the owner turning the model-improvement setting off in
+    claude.ai's privacy settings before the sessions (recommended: no training and 30 days, close to the terms of
+    every earlier approval); (b) approved with the setting as it is (the copies and transcripts may train models and
+    are kept 5 years); (c) not approved: the method waits for another path, the owner's choice.
+  - Q2 Blindness: (a) each session in its own folder behind the guard, a committed stdlib PreToolUse hook (reads only
+    its folder and the three binding docs, writes only its drafts/, two git commands, everything else refused, every
+    call logged), checked by the canary and by `check` over both logs (recommended: enforced and evidenced, not only
+    asked; about 250 lines with tests); (b) the instruction with Claude Code's own deny rules on the command line
+    (`--disallowedTools` for Bash and the web tools, Read denies for the other folder, eval/item*/, eval/runs/ and
+    HISTORY), checked by searching the second session's transcript for the first folder's name (less code; Read denies
+    reach Grep and Glob only "best effort", and the transcript's format is internal); (c) the instruction alone.
+  - Q3 The images a session reads: (a) per photo the whole page uncropped and, for the 18 abstract pages, also their
+    top and bottom halves overlapping by 10%†, each at Claude's high-resolution cap (2,576 px, 4,784 visual tokens):
+    84 images a session (recommended: dense pages read at more pixels, the whole page kept for order, no crop that
+    could hide print from both the references and the app); (b) the whole pages only (48 images, fewer pixels on dense
+    pages); (c) the app's own normalized images, cropped by D-33 (what the candidates read; a crop error would hide in
+    the reference and the outputs alike).
+  - Q4 A decision on a page's text: (a) one per differing word span, shown with a few words around it (recommended:
+    the owner checks a few words against the photo); (b) one per page's text (a draft's whole text picked, or typed).
+  - Q5 The sample: (a) the seed taken from the two drafts' SHA-256, so no one picks it, and any shared error found
+    makes `write` wait for the owner's choice with the number in hand: the other 15 pages read in full, 3 more drawn,
+    or the rate recorded and accepted (recommended); (b) a seed the owner names once the drafts exist, and any shared
+    error means every page read in full, decided now.
+  - Q6 Where ds@v2 lives: (a) a sibling tree, eval/ds-v2/itemNN/expected.json, with eval/manifest.json, the photos
+    staying in eval/itemNN/ (recommended: ds@v1's 63 files stay byte-equal to v2-final, which one `git diff` shows);
+    (b) eval/itemNN/expected.v2.json beside each expected.json.
+  - Q7 The baseline's abstract scoring (§3.3): (a) per page on the whole page, header, text and keywords joined, for
+    V2's outputs, the candidates and the references alike (recommended: one ruler and no person cutting V2's outputs;
+    edit_burden@v1 measures the abstract field, its text alone, apart); (b) on the text alone, V2's 17 pages cut to
+    it by the owner (a person's cuts join the ruler; about 30 minutes more).
+  - Q8 B_meta: (a) V2's values scored as stored under field-contract@v1 (its ranks, one supervisor text, stored year
+    and college form count as they read), the reference side never applied to an output (recommended: §3.3's same
+    ruler; a low B_meta leaves G-M's 80% floor binding); (b) the reference side's rules applied to V2's outputs too,
+    so B_meta measures reading over V2's older conventions.
+  - Q9 D-25's "per-page, proofread abstract references", §3.1's "every abstract page proofread by a person ...; a model
+    output never becomes ground truth unchecked" and K-89's ledger wording: under the method a value both drafts (and,
+    for the metadata, ds@v1) agree on is accepted unread by a person, who reads the disagreements, the forced units and
+    3 pages in full: (a) D-25's row and §3.1's bullet amended in place to the method at the round-1 kickoff, the row's
+    state naming the owner's date, as D-31's row took Q4 (a) of `[DOC r33]` (recommended: the owner's decision is
+    explicit, its risk recorded and estimated); (b) a new D-row superseding D-25, the methodology restated; (c) D-25
+    and §3.1 kept: the owner reads all 18 pages in full after the comparison (about 2 hours more).
+  - Q10 Rounds and R-12: (a) four build rounds (about 1,100, 1,230, 1,430 and 300 counted lines with the docs),
+    round 3 possibly during the adjudication, ds@v2's generated references and manifest (about 1,100 lines) reported
+    apart like eval/runs/ artifacts (recommended); (b) three build rounds, 2 and 3 together (about 2,660, one session
+    fewer, the harness waiting for the drafts); (c) four rounds, ds@v2's files counted in full.
+  - Q11 §0's "Claude Code (on an Opus model: owner rule)" (K-211): (a) the Fable session recorded as the owner's
+    exception in the S-12 spec and this entry, §0 unchanged (recommended: the rule stays general, the exception has one
+    home); (b) §0 amended to name it.
+  - Q12 The sessions' effort: (a) `--effort high` for both (recommended: `[DOC r40]`'s method named high, and one
+    level keeps the drafts comparable); (b) `max` for both (slower, more of the plan's usage); (c) each model's default.
+  - Q13 ds@v2's committed page headers, 5 of which print an ID-like number (01 to 04 and 10, as ds@v1's references do,
+    VC-20): (a) committed as R-10's eval/ exception allows, headers as printed (recommended: whole-page scores need the
+    header; I-13 decides the history before the repository is shared); (b) committed with those digits masked by a
+    rule in code, the header scored without them; (c) ds@v2 kept gitignored like the drafts until I-13.
+  - Q14 A proposed I-row (risk, M): ds@v2 comes from two Claude models, one of them Opus 5.5, an S-15 candidate, so a
+    misreading both share favours Opus over Sonnet and lowers V2's bar where print is ambiguous, while §3.1's S-15
+    adjudication checks only spans where every candidate and V2 agree against the reference: (a) added, next action
+    S-15's spec round (its A.3: also check spans where Sonnet and V2 agree against the reference) (recommended); (b)
+    dismissed, the sample's estimate covering it.
+  - Q15 R-10 and HISTORY: the ledger row K-73 prints two college names of item01 (ds@v1's and the cover's), real eval
+    content in a doc that HISTORY's append-only rule keeps: (a) recorded under I-13, the history question, the guard
+    keeping the drafting sessions out of HISTORY (recommended); (b) a new I-row (debt, L); (c) dismissed (institutional
+    names, no personal data).
+- Corrected in place (not Done; CLAUDE.md §5 item 7): the S-12 outline, replaced by the §9 spec; I-05 (the method;
+  its per-page clause, which said every page proofread against its image, now pointing to Q9; the baseline's
+  scoring to Q7); §7's owner queue.
+- Current-truth updates (item 10): none in a spec round (§3.1's and §3.3's targets wait for Q7 and Q9).
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §6 rows S-12 and S-39, the S-12 outline (removed); §7 owner queue,
+  I-05; §9 S-39 (archived), S-12 (spec added). CLAUDE_V3_BUILT.md: header. This file: `[S-39 RECORD]` and this entry.
+  State changes: S-39 In review → Done; S-12 Proposed → Planned.
+- Checked and left unchanged: D-05 (Q1); D-25's row and §3.1's ds@v2 bullet (Q9); §0's Opus rule (Q11); §3.3's open
+  choice of scoring (Q7); D-30 and D-31 (point 1); I-39 (S-12 makes no API call; the credit's expiry on 2026-12-06
+  binds S-14); the S-14 and S-15 outlines; .gitignore (eval/local/ ignored since S-09); CLAUDE.md's rules; the code.
+- Dismissed (the readers' findings that the docs already settle):
+  - dismissed: "nothing makes eval/local/ ignored" — .gitignore has ignored it since S-09.
+  - dismissed: "which photo is the title page is unverified" — `[DOC r11]` found inner.jpg the title page on all 15.
+  - dismissed: "item10's abstractEN.jpg must be decided before transcription" — Q11 (a) of `[DOC r40]`: not restored.
+  - dismissed: "field-contract@v1 was still unfinished" — every I-04 item is answered (`[I-04 CLOSED]`, `[DOC r27]`).
+  - dismissed: "1 − CER is undefined on an empty reference" — VC-18's semantics, built in S-04's scorers.
+- Documentation domains: code.claude.com, platform.claude.com
+- Size at the end: CLAUDE_V3.md 142,844 bytes and 1,184 lines, over its 125 KB budget and 135 KB limit through this
+  round's own text (the S-12 spec, 23,791 bytes), which item 12 allows inside the step (the lint warns), keeping 114,335
+  bytes from d13da69; CLAUDE_V3_BUILT.md 27,186 bytes and 267 lines; CLAUDE.md 19,914 bytes and 116 lines;
+  CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this file 3,341 lines.
