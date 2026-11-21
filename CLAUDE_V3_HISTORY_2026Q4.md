@@ -3526,3 +3526,77 @@ Later evidence (r41, 2026-11-21): CI green on backend-linux and backend-windows 
 - Size at the end: CLAUDE_V3.md 147,353 bytes and 1,208 lines, over its 125 KB budget and 135 KB limit inside the step
   through S-12's spec and STATUS (the lint warns), keeping 146,267 bytes from c9f98c7; CLAUDE_V3_BUILT.md 28,532 bytes
   and 279 lines; CLAUDE.md 19,914 bytes and 116 lines; CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this file 3,528 lines.
+
+## [DOC r44] 2026-11-21 — S-12 build, round 1 of 4: D-05 amended for the drafting sessions; no setting precondition
+
+- Kickoff (CLAUDE.md §5 items 0 and 12): branch v3-step-12-eval-harness at ceabdcd (round 1's fix, `[DOC r43]`), equal
+  to its origin branch and to Draft PR #32's head (`git ls-remote`: refs/pull/32/head), clean but for gitignored files
+  (backend/.env among them, never read); docs at r43; `git fetch`: `origin/v3` still d13da69, so no merged step to
+  record and nothing to archive; S-12 stays In progress, round 1 of 4. No new step begins, so item 12 only reports
+  sizes: CLAUDE_V3.md 147,353 bytes at r43, over its 135 KB limit inside the step (it warns).
+- Owner decision (2026-11-21), amending D-05 and superseding Q1 (a) of `[DOC r42]`: "the theses' title pages, names
+  and abstracts are public data, published on the university library's open website. The owner keeps claude.ai's
+  model-improvement setting ON and will not change any account setting. Drop every precondition that the setting is
+  off." R-10 stays unchanged, and the guard, the canary, `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` and the two separate
+  sessions stay as they are (the owner). In `[DOC r41]`'s terms this is Q1 (b), "approved with the setting as it is":
+  the sessions' conversations, with the photo copies their Reads return, may train Anthropic's models and are kept 5
+  years (the data-usage page as `[DOC r41]` read it, 2026-11-21). The API path (§4.10) is not affected.
+- Applied in place (the owner's decision, as D-25's row was amended in `[DOC r42]`; S-12 is not Done, §5 item 7):
+  - CLAUDE_V3 §5 D-05: the state "Accepted (explicit, 2026-10-10; drafting sessions 2026-11-21)" and the decision
+    appended to its text; its basis, planning addition, rejected alternative and revisit trigger unchanged.
+  - §7: the owner queue drops "the model-improvement setting off first, Q1 (a) of `[DOC r42]`" and names its first
+    item as it now stands, the r44 commit on Draft PR #32 with CI green (round 1's commit and the PR are done); I-05's
+    next action cites Q2 (a) to Q15 (a) of `[DOC r42]` and D-05 as amended.
+  - §9 S-12: its decision line (Q1 (a) superseded); Decided (D-05 as amended; the answers Q2 (a) to Q15 (a)); Drafting
+    step 1 (the setting precondition out, "no account setting is a precondition" in); the paste (its sentence "The
+    owner confirms that claude.ai's model-improvement setting is off (D-05; Q1 (a) of [DOC r42])." out); Drafting
+    step 4 (its caution never to use `/feedback`, `/bug` or `/share`, whose transcripts are kept 5 years, out: the one
+    piece found that served privacy only); the STATUS's Rules/decisions (D-05 amended).
+- The kit, read for the owner's point 3 (no code changed):
+  - guard.py is a PreToolUse hook: Claude Code runs it before each tool call, the call on stdin. It reads only the
+    call's tool name, input and working directory, never the transcript whose path the event also carries; it answers
+    by its exit code alone (0 lets the call go ahead, 2 blocks it, any failure blocks), writes its reason to stderr and
+    one JSON line to its local log, and prints nothing to stdout, so it never changes a call's input; it imports only
+    the standard library (argparse, datetime, json, os, sys, collections.abc, dataclasses, pathlib, typing): no
+    network. It decides what a session may read (its own folder and the three binding docs), write (its drafts/) and
+    run (two read-only git commands), and refuses every other tool (web, MCP, subagents): blindness and independence.
+    What Claude Code sends to Anthropic (the paste, the instruction, the replies and every file a Read returns, the
+    photo copies among them) goes as in any session: the guard neither blocks nor filters it.
+  - The canary (eval/local/ds-v2/guard/canary.txt, one line, outside both folders): instruction.v1.md's step 1 has the
+    session read it, the guard must refuse it, and `check` (drafts.py) fails a log without that refusal before the
+    first draft: the proof that the guard was on.
+  - The settings files guard/fable.json and opus.json hold only that hook (matcher "*", `onFailure: "block"`) and
+    `autoMemoryEnabled: false`, which with `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` keeps memory out of both sessions.
+  - Nothing in the kit's code exists for the setting or for privacy; the log and `check` keep values out of the log and
+    the terminal for R-10, unchanged.
+- instruction.v1.md and its copies eval/local/ds-v2/{fable,opus}/INSTRUCTION.md hold no such wording (grep for the
+  setting, privacy, `/feedback`, `/bug`, `/share`, D-05 and Q1: no match), so all three are unchanged: one SHA-256,
+  b9ae99cb…, the index's instruction hash.
+- eval/local/ds-v2/SESSIONS.md (the owner's local guide, gitignored): step A.2 (turn the setting off) and D.14 (turn it
+  back on) removed; the paste's setting sentence removed, so the paste equals the spec's; B.11's `/feedback` caution
+  removed; A.1 names the r44 commit on Draft PR #32 with CI green; the steps renumbered 1 to 14, their
+  cross-references with them (repeat steps 3 to 6; the same as steps 3 to 10). The folder's 174 other files hash the
+  same before and after (26bf4682…, by `find eval/local/ds-v2 -type f ! -name SESSIONS.md | sort | xargs shasum -a
+  256 | shasum -a 256`): no copy, index, instruction or guard file touched, and prepare not re-run.
+- R-12 (reported, never a stop): docs 114 counted lines (CLAUDE_V3.md 36 with its header, CLAUDE.md and
+  CLAUDE_V3_BUILT.md 2 each, this entry 74); no code or test; SESSIONS.md, gitignored and outside the commit, 42 more.
+  Round 1 with its fix and this amendment: 2,162.
+- Current-truth updates (item 10): none (D-05 lives in CLAUDE_V3 §5; CLAUDE_V3_BUILT holds no D-05 or setting text,
+  and the kit's built facts in its §4.2 hold).
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §5 D-05; §7 the owner queue, I-05; §9 S-12 (its decision line,
+  Decided, Drafting steps 1 and 4 and the paste, the STATUS's Rules/decisions). CLAUDE_V3_BUILT.md: header. This file:
+  this entry. State changes: D-05 stays Accepted, its row amended (the owner, 2026-11-21): "Accepted (explicit,
+  2026-10-10)" → "Accepted (explicit, 2026-10-10; drafting sessions 2026-11-21)"; S-12 stays In progress, round 1 of 4.
+- Checked and left unchanged: R-10 and R-11 (CLAUDE.md); §4.10; `[DOC r42]`'s record of Q1 (a) (append-only, superseded
+  here); evals/ds_v2/ and its tests (no setting in code; __init__.py's docstring cites Q1 (a) to Q15 (a) of `[DOC r42]`
+  as the answers round 1 was built from, which stays true); the copies and index.json under eval/local/ds-v2/ (the
+  owner: not touched).
+- Flagged in the report, not applied: the owner's words "real data and photo derivatives are still never committed to
+  git" go further than R-10's text, which lets the ds@v2 references (real text, page headers as printed) be committed
+  inside eval/ (Q6 (a) and Q13 (a) of `[DOC r42]`; `write`, a later round); R-10 binds as written until the owner
+  says otherwise. Five abstract headers print an ID-like number (01 to 04 and 10, `[DOC r41]`), now sent with the
+  setting on; whether the library website shows them is S-06 item 2's open check, and D-05's revisit trigger stands.
+- Dismissed: none.
+- Size at the end: CLAUDE_V3.md 147,660 bytes and 1,208 lines, over its 125 KB budget and 135 KB limit inside the step
+  through S-12's spec and STATUS (the lint warns), keeping 141,029 bytes from ceabdcd; CLAUDE_V3_BUILT.md 28,532 bytes and
+  279 lines; CLAUDE.md 19,914 bytes and 116 lines; CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this file 3,602 lines.
