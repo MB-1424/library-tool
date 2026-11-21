@@ -1,6 +1,6 @@
 # CLAUDE_V3_BUILT.md — Library Tool V3 · As built (current truth)
 
-Doc set revision: r44 · 2026-11-21 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
+Doc set revision: r45 · 2026-11-21 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
 
 What the steps built, measured or proved live, under CLAUDE_V3.md's section numbers (D-35); a bare "§N" here means
 CLAUDE_V3 §N, as the moved text was written there. Read at every kickoff after CLAUDE_V3.md, to the END line. Binding (CLAUDE.md §0), below CLAUDE_V3.md in precedence: targets, decisions, steps and
@@ -36,7 +36,9 @@ their "moved verbatim to HISTORY" pointers still lead to the older built text in
   guard and `check`. `prepare` ran once on 2026-11-21 (41 s; `[DOC r42]`): 15 items, 48 photos (15 title pages, 15
   covers, 18 abstract pages), 84 JPEG copies a session (48 whole pages at 1449 x 2576 px and 4,784 visual tokens, 36
   halves at 1947 x 1904 px and 4,760), the same bytes in both sessions, 42,749,481 bytes a session, every photo's
-  SHA-256 the same after as before; values only in the gitignored eval/local/ds-v2/ (R-10).
+  SHA-256 the same after as before; values only in the gitignored eval/local/ds-v2/ (R-10). The guard runs from its
+  `--settings` file: `claude -p` on synthetic files ran it on Claude Code 2.1.322 and 2.1.330 (a Read allowed, the
+  canary refused), and `/hooks` lists it from 2.1.327 (`[DOC r45]`).
 
 3.2 Metrics. S-04 round 1 changed
   S-08's ported abstract_metric.py to match (its Layer 1 drops shadda; the two ported tests that pinned it adapted,
@@ -78,7 +80,8 @@ CLAUDE_V3.md's 125 KB and 135 KB again in place of S-04's temporary limits, with
 test_check_docs.py's restored-limit and I-55 tests.
 Built in S-12 round 1: evals/ds_v2/{__init__, __main__, prepare, guard, drafts}.py and instruction.v1.md, with
 tests/unit/test_ds_v2_{prepare, guard, drafts}.py; round 1's fix (`[DOC r43]`): `posix_key`, so every relative
-path the kit keys by is POSIX on every OS, and the guard reading a pattern the POSIX and the Windows way alike.
+path the kit keys by is POSIX on every OS, and the guard reading a pattern the POSIX and the Windows way alike; r45
+(`[DOC r45]`): tests of the guard's settings against the documented hook schema and of MCP tools refused.
 - Backend setup, once (S-07): from the repo root `/Library/Frameworks/Python.framework/Versions/3.14/bin/python3.14
   -m venv --without-pip backend/.venv`; put uv 0.13.5 at `backend/.tools/uv` from its macOS wheel after checking the
   wheel's SHA-256 against `backend/uv-bootstrap.txt` (never pip, never the Homebrew uv); then in `backend/`:
@@ -96,7 +99,8 @@ path the kit keys by is POSIX on every OS, and the guard reading a pattern the P
   paid run adds `--confirm <plan id>`, after the §3.4 Console check (rescore: S-12)
 - ds@v2 kit (S-12; the Mac only, never CI), in `backend/`: `.venv/bin/python -X warn_default_encoding -m evals.ds_v2
   prepare` writes a new eval/local/ds-v2/ (refusing one that exists), `... -m evals.ds_v2 check` checks both drafting
-  sessions' drafts and guard logs (counts only); the sessions themselves: eval/local/ds-v2/SESSIONS.md
+  sessions' drafts and guard logs (counts only); the sessions themselves: eval/local/ds-v2/SESSIONS.md, on Claude
+  Code 2.1.327 or later, whose `/hooks` lists the guard (`[DOC r45]`)
 
 4.3 Backend modules.
 

@@ -211,9 +211,31 @@ def test_only_the_two_git_commands_run(layout: tuple[Path, Path, Path]) -> None:
         assert not _allowed(_event("Bash", root, command=command), root, repo), command
 
 
-@pytest.mark.parametrize(
-    "tool", ["WebFetch", "WebSearch", "Agent", "Task", "Skill", "ToolSearch", "mcp__notion__search", "Unknown", "LS"]
-)
+# Every tool a drafting session does not use, MCP tools in each naming the hooks page gives (`mcp__<server>__<tool>`, a
+# claude.ai connector's server, a plugin's `mcp__plugin_<plugin>_<server>__<tool>`) and the MCP resource tools.
+OTHER_TOOLS = [
+    "WebFetch",
+    "WebSearch",
+    "Agent",
+    "Task",
+    "Skill",
+    "ToolSearch",
+    "AskUserQuestion",
+    "Workflow",
+    "Monitor",
+    "NotebookEdit",
+    "Unknown",
+    "LS",
+    "mcp__notion__search",
+    "mcp__claude_ai_Notion__notion-search",
+    "mcp__claude-in-chrome__navigate",
+    "mcp__plugin_engineering_gmail__send_email",
+    "ListMcpResourcesTool",
+    "ReadMcpResourceTool",
+]
+
+
+@pytest.mark.parametrize("tool", OTHER_TOOLS)
 def test_every_other_tool_is_refused(layout: tuple[Path, Path, Path], tool: str) -> None:
     repo, _, root = layout
     assert not _allowed(_event(tool, root, url="https://example.invalid", prompt="x", path=str(root)), root, repo)

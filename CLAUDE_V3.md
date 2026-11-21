@@ -1,6 +1,6 @@
 # CLAUDE_V3.md — Library Tool V3 · Plan of record
 
-Doc set revision: r44 · 2026-11-21 · Now: S-12 (In progress) · Next: S-14
+Doc set revision: r45 · 2026-11-21 · Now: S-12 (In progress) · Next: S-14
 Rules: CLAUDE.md (auto-loaded) · Current truth: CLAUDE_V3_BUILT.md · Full records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md · Frozen: CLAUDE_V2.md, CLAUDE_V1.md
 
 ## §0 How to use this file
@@ -1003,10 +1003,12 @@ year rule of AC-9 of `[DOC r39]`):
 Drafting (D-F and D-O, each started by the owner; INSTRUCTION.md v1 is the session's whole task; for CLAUDE.md §8 it
 reads only this paragraph, CLAUDE.md and INSTRUCTION.md; it edits no doc and writes no STATUS):
 1. Before: round 1's commit with CI green and `prepare` run; in the repo `git branch --show-current` names this
-   branch, `env | grep -c '^ANTHROPIC'` prints 0 (R-11) and `claude --version` is 2.1.321 or later (Fable 5.2's
-   minimum); no account setting is a precondition (D-05 as amended, `[DOC r44]`).
+   branch, `env | grep -c '^ANTHROPIC'` prints 0 (R-11) and `claude --version` is 2.1.327 or later (Fable 5.2 needs
+   2.1.321, and `/hooks` lists a `--settings` hook from 2.1.327, `[DOC r45]`); no account setting is a precondition
+   (D-05 as amended, `[DOC r44]`).
 2. In a new terminal, not the VS Code panel, a fresh session (never `-c`, `--resume`, `-p` or `--bare`, which skips
-   hooks), at effort high (Q12 (a)); `/status` must show the model and `/hooks` the guard before the paste:
+   hooks), at effort high (Q12 (a)); `/status` must show the model and `/hooks` the guard before the paste: the only
+   PreToolUse hook, matcher `*`, source "Startup settings (--settings option)", guard.py with the session's `--root`:
 ```
 cd eval/local/ds-v2/fable
 CLAUDE_CODE_DISABLE_AUTO_MEMORY=1 claude --model fable --effort high --settings ../guard/fable.json
@@ -1145,13 +1147,17 @@ Evidence: - [unit] AC-1 3 and AC-2 8 (test_ds_v2_prepare.py), AC-3 38 (test_ds_v
   failing first at collection ("No module named 'evals.ds_v2'"), the fix's 11 failing first too (`[DOC r43]`) · [static] AC-16 r1 and its fix: ruff,
   format, mypy (107 files), pytest 1,274 passed, `uv lock --check`, modules ≤ 400 lines, doc lint PASS; `prepare` (`[DOC r42]`): 84 copies a
   session, byte-equal, the photos unchanged, nothing of it changed by the fix · R-12 r1 1,873 and its fix 175 counted
-Not verified: AC-5 to AC-15 (rounds 2 to 4, D-F, D-O, A); the guard through `claude --settings` live (`/hooks`, the canary); Fable on the owner's plan; CI on the fix
+Not verified: AC-5 to AC-15 (rounds 2 to 4, D-F, D-O, A); the guard in a live drafting session (the canary; `claude -p` ran it, `[DOC r45]`); Fable on the owner's plan; CI on the fix
 Deviations from spec: r1: TodoWrite allowed (no file, no command); the hook's `onFailure: "block"` and 30 s timeout; auto memory off in the settings file too; `prepare` refuses a folder that exists
 Scope proof: `git status --short` and the untracked files → the Touches and the four docs; untouched: eval/item*/ (SHA-256 equal before and after),
   libtool/, the V2 runtime, data/, .github/, backend/.env, pyproject.toml, uv.lock, .gitignore
 Current-truth updates: CLAUDE_V3_BUILT §3.1, §4.2, §4.14; CLAUDE_V3 §3.1, §3.3, D-25, I-05, I-13, I-58     Rules/decisions: D-25 amended (Q9 (a)); D-05 amended (`[DOC r44]`)     Follow-ups: opened I-58
 Later evidence (r43, 2026-11-21): CI on round 1's commit c9f98c7, Draft PR #32 (owner, 2026-11-21): backend-linux green; backend-windows 1 failed,
   1161 passed (test_ds_v2_prepare.py: KeyError 'item01/inner.jpg', its tree helper's Windows separators), fixed by round 1's fix (`[DOC r43]`)
+Later evidence (r45, 2026-11-21): D-F's first start (owner, Claude Code 2.1.322): `/hooks` listed no PreToolUse hook, so the owner left before the
+  paste (the spec's stop condition). The cause was 2.1.322's `/hooks`, which left `--settings` hooks out (fixed in 2.1.327), not the settings file:
+  `claude doctor` found no invalid entry on 2.1.322 or 2.1.330, `claude -p` on synthetic files ran the guard from `--settings` on both, and 2.1.330's
+  `/hooks` lists it in the session's folder · [unit] 19 new tests (the settings' hook schema; MCP and other tools refused), pytest 1,293 passed
 
 ## Appendix A — Templates
 

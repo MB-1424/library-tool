@@ -3600,3 +3600,103 @@ Later evidence (r41, 2026-11-21): CI green on backend-linux and backend-windows 
 - Size at the end: CLAUDE_V3.md 147,660 bytes and 1,208 lines, over its 125 KB budget and 135 KB limit inside the step
   through S-12's spec and STATUS (the lint warns), keeping 141,029 bytes from ceabdcd; CLAUDE_V3_BUILT.md 28,532 bytes and
   279 lines; CLAUDE.md 19,914 bytes and 116 lines; CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this file 3,602 lines.
+
+## [DOC r45] 2026-11-21 — S-12 build, round 1 of 4: the guard missing from `/hooks` at D-F's first start; the cause, Claude Code 2.1.322
+
+- Kickoff (CLAUDE.md §5 items 0 and 12): branch v3-step-12-eval-harness at 882fc16 (the r44 commit), equal to its
+  origin branch and to Draft PR #32's head (`git ls-remote`: refs/pull/32/head), clean but for gitignored files
+  (backend/.env among them, never read); docs at r44; `git fetch`: `origin/v3` still d13da69, so no merged step to
+  record and nothing to archive; S-12 stays In progress, round 1 of 4. No new step begins, so item 12 only reports
+  sizes: CLAUDE_V3.md 147,660 bytes at r44, over its 135 KB limit inside the step (it warns).
+- The owner's report (2026-11-21): D-F started in VS Code's integrated terminal from eval/local/ds-v2/fable with the
+  spec's command; `/status`: Claude Code 2.1.322, claude-fable-5-2, setting sources "User settings, Project local
+  settings, Command line arguments"; `/hooks`: "6 hooks on 4 events", all [Plugin] hooks of
+  claude-security@claude-plugins-official, no PreToolUse; the owner left before the paste (the spec's stop condition,
+  the guard not loaded through `--settings`) and asked for the cause against code.claude.com's hooks and settings
+  pages, a fix in prepare.py and both guard files, a test against the documented hook schema, whether the plugin's
+  hooks and the MCP servers can let a call past the guard, and SESSIONS.md's exact `/hooks` lines.
+- The cause, from the docs (read 2026-11-21), the CLI and live checks:
+  - Not the settings file. hooks.md's "Command hook fields" lists `onFailure` ("`"continue"` or `"block"` ... Requires
+    Claude Code v2.1.295 or later"), its common fields `type` and `timeout`, and "Matcher patterns" a string matcher
+    with `"*"` matching all; settings.md: `--settings` "can set any key your user settings file can set", and a
+    rejected value "makes Claude Code skip the file or the entry", which `claude doctor` lists. `claude doctor` (no
+    session, no model call) finds no invalid entry in a copy of guard/fable.json on 2.1.322 or on 2.1.330, while it
+    flags a known-bad file on both ("Invalid hook matcher (matcher: Invalid input: expected string, received array)").
+  - Not trust. permissions.md: "In a repository, Claude Code keys the trust on the git repository root"; ~/.claude.json
+    holds `hasTrustDialogAccepted: true` for the repository root, and "What runs before you trust a folder" marks
+    settings-file hooks "Used" under a trusted parent folder.
+  - The CLI's `/hooks` menu. The changelog of 2.1.327: "Fixed `/hooks` leaving out hooks given by `--settings`". A
+    replay of the owner's start in a pseudo-terminal, from eval/local/ds-v2/fable with `--settings ../guard/fable.json`
+    (`/hooks` only: no prompt, no tool call), shows "6 hooks on 4 events" and no PreToolUse on 2.1.322, and on 2.1.330
+    "7 hooks on 5 events", the guard first: "PreToolUse · *", "Source: Startup settings (--settings option)", its
+    command, "This hook comes from --settings." On 2.1.322 no variant listed it: the file by an absolute path, without
+    `onFailure`, without `autoMemoryEnabled`, a one-line hook, inline JSON.
+  - The hook ran on both versions: `claude -p` (Haiku 5.5) in a synthetic folder, with settings written by prepare's
+    own `_write_guard` and the real guard.py, read a synthetic note (the guard's log: allowed) and was refused the
+    synthetic canary (refused), answering "alpha REFUSED", on 2.1.322 and 2.1.330 alike. So D-F's first start most
+    likely had the guard; nothing was pasted, no tool ran, no guard log exists. The CLI has since updated itself to
+    2.1.330.
+- The owner's point 2 not applied (R-06, a premise false): prepare.py's settings and both written guard files match
+  the documented schema, so neither changes; eval/local/ds-v2/ without SESSIONS.md hashes to 26bf4682… (174 files)
+  before and after this round. Instead the sessions need Claude Code 2.1.327 or later (the spec's Drafting step 1,
+  SESSIONS.md, CLAUDE_V3_BUILT §4.2), and the `/hooks` check names the exact entry (Drafting step 2, SESSIONS.md).
+- The test (point 3; tests only): test_ds_v2_prepare.py checks both written settings files against the documented hook
+  schema (only the keys hooks.md's "Hook handler fields" lists, the string matcher "*", a command hook with its
+  command, `onFailure: "block"`, no `async`, `asyncRewake` or `if`, a whole-second timeout) and catches 9 one-string
+  changes of the written file that Claude Code would skip (a matcher array, an unknown event or field, an http type,
+  no `hooks` key) or that guard less (a narrower matcher, `onFailure: "continue"`, `async`, `if`). It passes on the
+  written files: there is no defect to fail first (R-28 is for a fix). test_ds_v2_guard.py's refused tools gain 9
+  names: the MCP shapes of the sessions' servers (a claude.ai connector, an in-process server, a plugin's
+  `mcp__plugin_<plugin>_<server>__<tool>`), the MCP resource tools, AskUserQuestion, Workflow, Monitor, NotebookEdit.
+  Results: the kit's tests 89 (70 and 19 new); ruff "All checks passed!"; format "110 files already formatted"; mypy
+  "Success: no issues found in 107 source files"; pytest 1,293 passed; doc lint PASS.
+- Point 4, the session's other hooks, mods and servers:
+  - They load: the replays' debug logs give "Registered 6 hooks from 8 plugins" (claude-security's six), 7 MCP servers
+    (five claude.ai connectors, the Chrome extension's, the artifacts server) and Claude Code's built-in mods
+    (agents-md, telemetry, plugin-authoring, easel, privacy).
+  - The guard refuses every MCP tool: `decide` refuses every tool but Read, Glob, Grep, Write, Edit, MultiEdit,
+    TodoWrite and the two git commands, and hooks.md: PreToolUse "Matches on tool names other than `EndConversation`:
+    built-in tools ... and any MCP tool names", the matcher "*" matching all ([unit] above).
+  - claude-security cannot let a call past it: its hooks.json holds no PreToolUse hook; hooks.md: exit code 2 on
+    PreToolUse "Blocks the tool call", and "When multiple PreToolUse hooks return different decisions, precedence is
+    `deny` > `defer` > `ask` > `allow`"; its PostToolUse and PostToolUseFailure hooks run after a call that ran, and
+    only for `git push`, `gh pr create` or its own scripts (`if`); its PermissionRequest hook (AskUserQuestion only)
+    runs when a prompt would show, after PreToolUse, and returns only "deny"; UserPromptExpansion only on
+    `/claude-security`.
+  - Mods: permissions.md, "Precedence among rules, hooks, and mods": without managed settings or a Team or Enterprise
+    login "the mod can approve a call that a `PreToolUse` hook blocked"; the owner's plan has neither (the debug log:
+    "cc-plugin-sec-default@builtin not seated: no managed settings and not a Team or Enterprise organization (max)").
+    The session's mods are all built in; two handle `tool.check`, and in 2.1.330's code neither approves over a hook:
+    privacy returns Claude Code's decision or "deny", plugin-authoring Claude Code's decision whenever a hook made it,
+    for its own tool only. mods-overview.md: `--bare`, `--safe-mode` and `disableAllHooks` don't stop built-in mods.
+    So nothing in the session lets a refused call through today; a mod installed later could (an issue row the report
+    proposes). Not needed, so not applied: `--strict-mcp-config` keeps every MCP server out (the probes' debug logs).
+  - A second PreToolUse hook could change a call after the guard checked it (hooks.md: `updatedInput` "Replaces the
+    entire input object"), so SESSIONS.md has the owner check that the guard is the only PreToolUse hook.
+- SESSIONS.md (local, gitignored): the CLI note (2.1.330, self-updating); A.1 the r45 commit; A.2 `2.1.327` or later
+  (`claude update` if older); B.4 `/hooks`'s exact list line, the entry's detail view and D-F's full command, the guard
+  alone under PreToolUse, the six [Plugin] hooks expected, "7 hooks on 5 events"; C.11 D-O's command; D.13 the report.
+- Provider calls (R-19): two `claude -p` runs on the owner's subscription (Haiku 5.5, a synthetic prompt and files in
+  the scratchpad, `--no-session-persistence`, `--strict-mcp-config`), the owner's "non-interactive check", $0.0038 each
+  as Claude Code estimates it; eight pseudo-terminal replays opened `/hooks` only and sent no prompt; no API key
+  (`env -i`, no ANTHROPIC_ name), backend/.env never read; no transcript or project entry left in ~/.claude.
+- R-12 (reported, never a stop): tests 90 counted lines (test_ds_v2_prepare.py 62, test_ds_v2_guard.py 28), docs
+  130 (CLAUDE_V3.md 16 with its header, CLAUDE_V3_BUILT.md 12, CLAUDE.md 2, this entry 100); no code; SESSIONS.md,
+  gitignored and outside the commit, 50 more. Round 1 with its fix, the amendment and this round: 2,382.
+- Current-truth updates (item 10): CLAUDE_V3_BUILT §3.1 (the guard runs from `--settings`; `/hooks` lists it from
+  2.1.327), §4.2 (r45's tests; the sessions on 2.1.327 or later).
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §9 S-12 (Drafting steps 1 and 2; the STATUS's Not verified and its
+  Later evidence). CLAUDE_V3_BUILT.md: header; §3.1; §4.2. This file: this entry. State changes: none (S-12 In
+  progress, round 1 of 4).
+- Checked and left unchanged: prepare.py and guard.py (no defect; their docstrings hold); eval/local/ds-v2/ but
+  SESSIONS.md (the hash above); the spec's stop conditions (the owner's stop matched one); R-10, R-11.
+- Proposed in the report as an issue row, not applied (R-07): `check` cannot see a call that a mod approved after the
+  guard refused it (its log says "refused"); round 2 could compare each session's transcript with its guard log.
+  Noted: auto mode is on in the owner's sessions, so SESSIONS.md B.7's permission prompts may not appear; the
+  repository root's .claude/settings.local.json (9 allow rules) applies in both sessions ("Project local settings"),
+  the guard first.
+- Dismissed: `onFailure` or another key invalid in the guard settings — hooks.md lists every key the file holds, and
+  `claude doctor` accepts the file on 2.1.322 and 2.1.330.
+- Size at the end: CLAUDE_V3.md 148,467 bytes and 1,214 lines, over its 125 KB budget and 135 KB limit inside the step
+  through S-12's spec and STATUS (the lint warns), keeping 147,115 bytes from 882fc16; CLAUDE_V3_BUILT.md 28,931 bytes and
+  283 lines; CLAUDE.md 19,914 bytes and 116 lines; CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this file 3,702 lines.

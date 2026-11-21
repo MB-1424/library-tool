@@ -317,6 +317,68 @@ def test_the_guard_settings_and_the_canary(prepared: tuple[Path, Path, dict[str,
         assert options == {"--root": str(local / session), "--repo": str(repo), "--log": str(log_path(local, session))}
 
 
+# code.claude.com's hooks page, read 2026-11-21 (`[DOC r45]`): "Hook handler fields" lists the common fields and the
+# command hook's own; a matcher group holds `matcher` (a string: an array is invalid and skips the file's PreToolUse
+# hooks) and `hooks`; "*" matches every tool, MCP tools included. The settings reference names `autoMemoryEnabled`.
+COMMAND_HOOK_FIELDS = frozenset(
+    {"type", "if", "timeout", "statusMessage", "once", "command", "args", "async", "asyncRewake", "shell", "onFailure"}
+)
+SCHEMA_CHANGES = [
+    ('"matcher": "*"', '"matcher": ["*"]'),  # an array: invalid, so Claude Code would load none of these hooks
+    ('"matcher": "*"', '"matcher": "Read|Write"'),  # narrower: MCP and other tools would go unguarded
+    ('"type": "command"', '"type": "http"'),
+    ('"onFailure": "block"', '"onFailure": "continue"'),  # a guard that fails would let the call through
+    ('"onFailure": "block"', '"onFailure": "block", "failClosed": true'),  # a field the hooks page does not list
+    ('"onFailure": "block"', '"onFailure": "block", "async": true'),  # in the background it blocks nothing
+    ('"onFailure": "block"', '"onFailure": "block", "if": "Read(*)"'),  # it would run on some calls only
+    ('"PreToolUse"', '"PreToolUSe"'),  # an unknown event, skipped
+    ('"hooks": {', '"hook": {'),
+]
+
+
+def _hook_schema_problems(settings: object) -> list[str]:
+    """Where a guard settings file leaves the documented hook schema, or would leave a call unguarded."""
+    if not isinstance(settings, dict) or set(settings) - {"hooks", "autoMemoryEnabled"}:
+        return ["settings: a key the settings reference does not list"]
+    hooks = settings.get("hooks")
+    groups = hooks.get("PreToolUse") if isinstance(hooks, dict) and set(hooks) == {"PreToolUse"} else None
+    if not isinstance(groups, list) or not groups:
+        return ["hooks: PreToolUse only, with a matcher group"]
+    problems: list[str] = []
+    for group in groups:
+        handlers = group.get("hooks") if isinstance(group, dict) and set(group) <= {"matcher", "hooks"} else None
+        if not isinstance(handlers, list) or not handlers or group.get("matcher") != "*":
+            problems.append("matcher group: the string matcher '*' and its handlers")
+            continue
+        for hook in handlers:
+            timeout = hook.get("timeout") if isinstance(hook, dict) else None
+            if not isinstance(hook, dict) or set(hook) - COMMAND_HOOK_FIELDS:
+                problems.append("handler: a field the hooks page does not list")
+            elif hook.get("type") != "command" or not isinstance(hook.get("command"), str) or not hook["command"]:
+                problems.append("handler: a command hook with its command")
+            elif hook.get("onFailure") != "block" or {"async", "asyncRewake", "if"} & set(hook):
+                problems.append("handler: the guard runs on every call, is waited for and blocks when it fails")
+            elif isinstance(timeout, bool) or not isinstance(timeout, int) or timeout <= 0:
+                problems.append("handler: a timeout in whole seconds")
+    return problems
+
+
+def test_the_guard_settings_follow_the_documented_hook_schema(prepared: tuple[Path, Path, dict[str, str]]) -> None:
+    _, local, _ = prepared
+    for session in SESSIONS:
+        assert _hook_schema_problems(json.loads(settings_path(local, session).read_text(encoding="utf-8"))) == []
+
+
+@pytest.mark.parametrize(("old", "new"), SCHEMA_CHANGES)
+def test_the_schema_check_catches_settings_claude_code_would_skip_or_that_guard_less(
+    prepared: tuple[Path, Path, dict[str, str]], old: str, new: str
+) -> None:
+    _, local, _ = prepared
+    text = settings_path(local, SESSIONS[0]).read_text(encoding="utf-8")
+    assert text.count(old) == 1
+    assert _hook_schema_problems(json.loads(text.replace(old, new))) != []
+
+
 def test_prepare_refuses_a_folder_that_exists(dataset: Path, tmp_path: Path) -> None:
     local = tmp_path / "ds-v2"
     local.mkdir()
