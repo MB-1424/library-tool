@@ -16,8 +16,16 @@ character but a letter or digit written "-">/<session id>.jsonl, read only. Its 
 - every call the guard refuses: Claude Code's permission decision a reject by the PreToolUse hook, and a result that is
   an error carrying the guard's refusal, so the call never ran.
 Printed: counts, model ids, versions and verdicts, never content (R-10).
+
+The verdict is recorded (decision 4 (b) of CLAUDE_V3_HISTORY_2026Q4.md [DOC r47], owner): Claude Code deletes a
+transcript after 30 days, so the first PASS on both sessions writes eval/local/ds-v2/i59.json (gitignored: each
+session's guard log's and transcript files' SHA-256, the counts printed, never content), once. From then on `check`
+reads that record instead of the transcripts, and passes while each guard log is still the one the record names, so
+rounds 3 and 4 need no transcript.
 """
 
+import datetime
+import hashlib
 import json
 import os
 import re
@@ -31,6 +39,8 @@ from evals.ds_v2 import FAMILY, SESSIONS, log_path, session_dir
 from evals.ds_v2.guard import PREFIX, decide
 
 REFUSAL = f"{PREFIX}: refused"
+VERDICT_NAME = "i59.json"
+VERDICT_KIND = "I-59 verdict"
 CONVERSATION = frozenset({"user", "assistant"})
 SYNTHETIC = "<synthetic>"  # Claude Code's own notices in the conversation (an interruption), no model's reply
 # permissionDecision's decision, source and reasonCode when the PreToolUse hook blocked the call (2.1.330's form).
@@ -65,20 +75,68 @@ class TranscriptResult:
 
 
 def check_transcripts(local: Path, repo: Path, projects: Path) -> TranscriptResult:
-    """I-59's check of both sessions: problems (each naming its session) and the counts."""
+    """I-59's check of both sessions: problems (each naming its session) and the counts; the recorded verdict once
+    there is one, else the transcripts themselves, whose first PASS on both is recorded."""
+    if (local / VERDICT_NAME).exists():
+        return recorded_verdict(local)
     problems: list[str] = []
     lines: list[str] = []
+    files: dict[str, list[Path]] = {}
     for session in SESSIONS:
-        found, said = _check_session(local, repo, projects, session)
+        files[session] = transcript_files(projects, session_dir(local, session))
+        found, said = _check_session(local, repo, files[session], session)
         problems += [f"{session} transcript: {problem}" for problem in found]
         lines += said
+    if not problems:
+        lines.append(f"I-59: PASS on both, recorded in eval/local/ds-v2/{_record(local, files, lines)}")
     return TranscriptResult(tuple(problems), tuple(lines))
 
 
-def _check_session(local: Path, repo: Path, projects: Path, session: str) -> tuple[list[str], list[str]]:
-    root = session_dir(local, session)
+def transcript_files(projects: Path, root: Path) -> list[Path]:
     folder = transcript_dir(projects, root)
-    files = sorted(folder.glob("*.jsonl")) if folder.is_dir() else []
+    return sorted(folder.glob("*.jsonl")) if folder.is_dir() else []
+
+
+def recorded_verdict(local: Path) -> TranscriptResult:
+    """The recorded PASS, valid while each session's guard log is the one it names; the transcripts are not read."""
+    try:
+        record = json.loads((local / VERDICT_NAME).read_text(encoding="utf-8"))
+        logs = {session: str(record["sessions"][session]["log_sha256"]) for session in SESSIONS}
+        said = [str(line) for line in record["lines"]]
+        valid = record["kind"] == VERDICT_KIND and record["verdict"] == "PASS"
+    except OSError, ValueError, KeyError, TypeError:
+        return TranscriptResult((f"{VERDICT_NAME}: unreadable, so I-59's verdict is unknown",), ())
+    problems = [] if valid else [f"{VERDICT_NAME}: not a PASS of I-59"]
+    for session in SESSIONS:
+        log = log_path(local, session)
+        if not log.is_file() or _sha256(log) != logs[session]:
+            problems.append(f"{session} transcript: the guard log is not the one I-59's recorded verdict checked")
+    head = f"I-59: the verdict recorded {record.get('time')} in eval/local/ds-v2/{VERDICT_NAME}; transcripts not read"
+    return TranscriptResult(tuple(problems), (head, *(f"recorded: {line}" for line in said)))
+
+
+def _record(local: Path, files: Mapping[str, list[Path]], lines: list[str]) -> str:
+    """i59.json, written once (a new file only): each guard log's and transcript's SHA-256 and the counts printed."""
+    sessions = {
+        session: {
+            "log_sha256": _sha256(log_path(local, session)),
+            "transcripts": [{"file": p.name, "sha256": _sha256(p), "bytes": p.stat().st_size} for p in files[session]],
+        }
+        for session in SESSIONS
+    }
+    time = datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
+    record = {"kind": VERDICT_KIND, "verdict": "PASS", "time": time, "sessions": sessions, "lines": lines}
+    with (local / VERDICT_NAME).open("x", encoding="utf-8") as handle:
+        handle.write(json.dumps(record, ensure_ascii=False, indent=1, sort_keys=True) + "\n")
+    return VERDICT_NAME
+
+
+def _sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _check_session(local: Path, repo: Path, files: list[Path], session: str) -> tuple[list[str], list[str]]:
+    root = session_dir(local, session)
     if not files:
         return ["no transcript found, so the guard's verdicts cannot be checked against what ran"], []
     seen = _Seen()

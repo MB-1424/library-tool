@@ -1,13 +1,14 @@
 """
 evals/ds_v2/decisions.py — the owner's decisions on the comparison page (CLAUDE_V3 §9 S-12, "The page"; AC-8, AC-9):
 eval/local/ds-v2/decisions.jsonl (gitignored, R-10), one JSON line per decision (unit, choice, value, time, the
-comparison's SHA-256), appended and never rewritten; a unit's last decision on the current comparison counts, and one
-on another comparison is stale and never counts. It is the input round 3's `write` reads, so the owner can stop at any
-point and go on later. Also what the decisions make of the comparison: each unit's value, each page's header, text and
-keywords (the agreed words with each decided span), and the basis, the SHA-256 that a full read of a page confirms or
-corrects, so a later change to one of its spans shows the read as stale.
+comparison's SHA-256; a bulk decision also its rule, bulk.py), appended and never rewritten; a unit's last decision on
+the current comparison counts, and one on another comparison is stale and never counts. It is the input round 3's
+`write` reads, so the owner can stop at any point and go on later. Also what the decisions make of the comparison:
+each unit's value, each page's header, text and keywords (the agreed words with each decided span), and the basis, the
+SHA-256 that a full read of a page confirms or corrects, so a later change to one of its spans shows the read as stale.
 
-A source's value comes from the comparison, never from the request; a typed value is kept as typed but for its line
+A source's value comes from the comparison, never from the request ("drafts": the value both drafts give, where
+they agree); a typed value is kept as typed but for its line
 endings and the whitespace at its ends (a title separator keeps its spaces), §2's compositions being `write`'s
 (round 3, R-17). Nothing here prints or logs a value (R-10).
 """
@@ -20,11 +21,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from evals.ds_v2 import SESSIONS
 from evals.ds_v2.compare import JSON, TITLE_PARTS
 
 DECISIONS_NAME = "decisions.jsonl"
 PAGE_PARTS = ("header", "text", "keywords")
 MAX_TYPED = 20_000  # characters in one typed value
+DRAFTS_CHOICE = "drafts"  # the value D-F and D-O both give, on a unit where only ds@v1 differs (bulk.py, review.py)
 
 
 class DecisionError(ValueError):
@@ -38,19 +41,30 @@ class Decision:
     value: Any
     time: str
     comparison: str
+    bulk: str | None = None  # the rule a bulk acceptance saved it by (bulk.py); None for a click
 
 
 def append_decision(path: Path, decision: Decision) -> None:
-    """One line, flushed to disk before the page moves on, so a decision once shown as saved is saved."""
-    record = {
-        "unit": decision.unit,
-        "choice": decision.choice,
-        "value": decision.value,
-        "time": decision.time,
-        "comparison": decision.comparison,
-    }
+    append_decisions(path, [decision])
+
+
+def append_decisions(path: Path, decisions: Sequence[Decision]) -> None:
+    """One line each, written at once and flushed to disk before the page moves on, so a decision once shown as saved
+    is saved."""
+    lines = []
+    for decision in decisions:
+        record = {
+            "unit": decision.unit,
+            "choice": decision.choice,
+            "value": decision.value,
+            "time": decision.time,
+            "comparison": decision.comparison,
+        }
+        if decision.bulk is not None:
+            record["bulk"] = decision.bulk
+        lines.append(json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n")
     with path.open("a", encoding="utf-8") as handle:
-        handle.write(json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n")
+        handle.write("".join(lines))
         handle.flush()
         os.fsync(handle.fileno())
 
@@ -64,7 +78,10 @@ def read_decisions(path: Path) -> tuple[list[Decision], int]:
     for text in path.read_text(encoding="utf-8").splitlines():
         try:
             raw = json.loads(text)
-            found.append(Decision(raw["unit"], raw["choice"], raw["value"], raw["time"], raw["comparison"]))
+            bulk = raw.get("bulk")
+            if bulk is not None and not isinstance(bulk, str):
+                raise TypeError("a bulk decision names its rule")
+            found.append(Decision(raw["unit"], raw["choice"], raw["value"], raw["time"], raw["comparison"], bulk))
         except ValueError, KeyError, TypeError:
             unreadable += 1
     return found, unreadable
@@ -172,9 +189,21 @@ class State:
         raise DecisionError("a full read is confirmed or corrected")
 
 
+def drafts_value(unit: JSON) -> tuple[bool, Any]:
+    """(agree, value): whether D-F and D-O give the unit the same value, and that value."""
+    values = {option["id"]: option["value"] for option in unit["options"] if option["id"] in SESSIONS}
+    agree = len(values) == len(SESSIONS) and values[SESSIONS[0]] == values[SESSIONS[1]]
+    return agree, values[SESSIONS[0]] if agree else None
+
+
 def _value(unit: JSON, choice: str, fields: Mapping[str, str]) -> Any:
     if choice == "agreed" and unit["agree"]:
         return unit["value"]
+    if choice == DRAFTS_CHOICE:
+        agree, value = drafts_value(unit)
+        if not agree:
+            raise DecisionError("the drafts differ on this unit: choose one of them")
+        return value
     for option in unit["options"]:
         if option["id"] == choice:
             return option["value"]

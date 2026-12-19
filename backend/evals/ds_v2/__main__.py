@@ -7,6 +7,8 @@ evals/ds_v2/__main__.py — the ds@v2 kit's commands (CLAUDE_V3 §9 S-12), in ba
   .venv/bin/python -X warn_default_encoding -m evals.ds_v2 compare   the comparison, once `check` passes (round 2)
   .venv/bin/python -X warn_default_encoding -m evals.ds_v2 sample    the 3 sample pages, once `check` passes (round 2)
   .venv/bin/python -X warn_default_encoding -m evals.ds_v2 serve     the comparison page on http://127.0.0.1:8765/
+  .venv/bin/python -X warn_default_encoding -m evals.ds_v2 classify  the units the bulk acceptance takes (class A, by
+                                                                     rule) and those the owner decides (class B)
 
 Round 3 adds write. Every line printed is a count, an id, a path or a file name, never a value (R-10). Settings come
 from the committed settings.toml alone: backend/.env is never read (R-11), since nothing here needs the key or calls a
@@ -18,13 +20,14 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+from evals.ds_v2 import bulk
 from evals.ds_v2.compare import build, load_comparison, summary, write_comparison
-from evals.ds_v2.decisions import DECISIONS_NAME, read_decisions
+from evals.ds_v2.decisions import DECISIONS_NAME, State, read_decisions
 from evals.ds_v2.drafts import check
 from evals.ds_v2.page import DEFAULT_PORT, serve
 from evals.ds_v2.prepare import PrepareError, prepare
 from evals.ds_v2.prepare import summary as prepare_summary
-from evals.ds_v2.sample import SampleError, take_sample
+from evals.ds_v2.sample import SAMPLE_NAME, SampleError, load_sample, take_sample
 from evals.ds_v2.transcripts import check_transcripts, default_projects
 from libtool.settings import load_settings
 
@@ -36,6 +39,7 @@ COMMANDS = {
     "compare": "compare the two drafts (and ds@v1 for the metadata) into eval/local/ds-v2/comparison.json",
     "sample": "draw the 3 pages the owner reads in full",
     "serve": "serve the comparison page on 127.0.0.1",
+    "classify": "count the units the bulk acceptance takes and those the owner decides (ids only)",
 }
 
 
@@ -64,6 +68,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
     if args.command == "serve":
         return serve(args.local, args.port, sys.stdout)
+    if args.command == "classify":
+        return _classify(args.local)
     passed = _check(args)
     if args.command == "check":
         return 0 if passed else 1
@@ -91,6 +97,18 @@ def _check(args: argparse.Namespace) -> bool:
         print(f"problem: {problem}")
     print("check: PASS" if not problems else f"check: FAIL, {len(problems)} problems")
     return not problems
+
+
+def _classify(local: Path) -> int:
+    """bulk.py's classes on the comparison and the decisions as they stand; it reads, never writes."""
+    if not (local / "comparison.json").is_file() or not (local / SAMPLE_NAME).is_file():
+        print("classify: refused: run compare and sample first")
+        return 1
+    comparison, sha256 = load_comparison(local)
+    decisions, _ = read_decisions(local / DECISIONS_NAME)
+    for line in bulk.summary(State(comparison, sha256, decisions, load_sample(local).pages)):
+        print(f"classify: {line}")
+    return 0
 
 
 def _compare(args: argparse.Namespace) -> int:

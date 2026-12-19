@@ -1,6 +1,6 @@
 # CLAUDE_V3_BUILT.md — Library Tool V3 · As built (current truth)
 
-Doc set revision: r46 · 2026-11-21 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
+Doc set revision: r47 · 2026-12-19 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
 
 What the steps built, measured or proved live, under CLAUDE_V3.md's section numbers (D-35); a bare "§N" here means
 CLAUDE_V3 §N, as the moved text was written there. Read at every kickoff after CLAUDE_V3.md, to the END line. Binding (CLAUDE.md §0), below CLAUDE_V3.md in precedence: targets, decisions, steps and
@@ -50,6 +50,15 @@ their "moved verbatim to HISTORY" pointers still lead to the older built text in
   2 headers, 1 keywords and 24 word spans on 5 pages (15 on one; each 1 or 2 words): 57 units in all. `sample` (seed
   f420ea7a…, the two drafts' SHA-256): item08/abstractEN.jpg, item04/abstract1.jpg, item07/abstract1.jpg. The page:
   `serve` on 127.0.0.1, its status codes checked on the real data (R-10), its design in a browser on synthetic data.
+- The bulk acceptance and I-59's verdict, round 2's follow-up (`[DOC r47]`; counts and ids only): 25 of the 57 units are
+  metadata units both drafts give the same value and only ds@v1 disputes. Class A, 10, is a difference field-contract@v1
+  alone explains (`classify`: year-marker 7, the years of 01, 02, 03, 04, 09, 10 and 15; tatweel 1, 03's supervisors;
+  title-separator 2, the titles of 04 and 14; ds@v1 holds no tatweel in any of its 90 metadata values), accepted in one
+  confirmed click; class B, 15, the owner decides row by row on /review. The sample reads abstract pages only and does
+  not guard the metadata, where ds@v1's disagreement is the guard against an error both drafts share. I-59's verdict was
+  recorded on 2026-12-19 (eval/local/ds-v2/i59.json), so `check` reads no transcript. Until r47 the page refused every
+  POST from a browser (its no-referrer policy made Chrome send `Origin: null`); with same-origin, a click and the bulk
+  were saved in Chrome on synthetic data, and the bulk saved 10 decisions on a copy of the real data.
 
 3.2 Metrics. S-04 round 1 changed
   S-08's ported abstract_metric.py to match (its Layer 1 drops shadda; the two ported tests that pinned it adapted,
@@ -97,7 +106,9 @@ path the kit keys by is POSIX on every OS, and the guard reading a pattern the P
 `set_sha256` and `drafts_sha256` (__init__.py), the commands compare, sample and serve and I-59's transcript check in
 `check` (__main__.py), with tests/unit/test_ds_v2_{compare, sample, transcripts}.py, tests/integration/test_ds_v2_page.py
 and tests/ds_v2_synthetic.py (the shared synthetic layouts); test_ds_v2_drafts.py's command test given synthetic
-transcripts.
+transcripts. Its follow-up (`[DOC r47]`): evals/ds_v2/{bulk, review}.py, the `drafts` choice and the bulk mark
+(decisions.py), I-59's recorded verdict (transcripts.py), the command classify, the page's /bulk and /review and its
+Referrer-Policy same-origin, with tests/unit/test_ds_v2_bulk.py and tests/integration/test_ds_v2_review.py.
 - Backend setup, once (S-07): from the repo root `/Library/Frameworks/Python.framework/Versions/3.14/bin/python3.14
   -m venv --without-pip backend/.venv`; put uv 0.13.5 at `backend/.tools/uv` from its macOS wheel after checking the
   wheel's SHA-256 against `backend/uv-bootstrap.txt` (never pip, never the Homebrew uv); then in `backend/`:
@@ -115,9 +126,10 @@ transcripts.
   paid run adds `--confirm <plan id>`, after the §3.4 Console check (rescore: S-12)
 - ds@v2 kit (S-12; the Mac only, never CI), in `backend/`: `.venv/bin/python -X warn_default_encoding -m evals.ds_v2
   prepare` writes a new eval/local/ds-v2/ (refusing one that exists), `... -m evals.ds_v2 check` checks both drafting
-  sessions' drafts, guard logs and transcripts (I-59; counts only); `... compare` and `... sample`, each once `check`
+  sessions' drafts, guard logs and transcripts (I-59, from its verdict recorded on 2026-12-19; counts only); `... compare` and `... sample`, each once `check`
   passes, write eval/local/ds-v2/comparison.json and sample.json (counts printed); `... serve` serves the comparison
-  page on 127.0.0.1, port 8765 (`--port`), each choice appended to eval/local/ds-v2/decisions.jsonl; the sessions
+  page on 127.0.0.1, port 8765 (`--port`), each choice appended to eval/local/ds-v2/decisions.jsonl, its /bulk
+  accepting class A in one confirmed click and /review holding class B; `... classify` prints both (ids only); the sessions
   themselves: eval/local/ds-v2/SESSIONS.md, on Claude Code 2.1.327 or later, whose `/hooks` lists the guard
   (`[DOC r45]`)
 
@@ -291,11 +303,13 @@ transcripts.
   HISTORY `[DOC r32]` (CLAUDE.md §5 item 12)); the scorers (built in S-04 round 1: tests/unit/test_eval_{scoring, references}.py) and the report
   (round 2: test_eval_report.py); S-37's statistics (round 1: test_eval_stats.py); S-12 round 1's drafting kit:
   test_ds_v2_{prepare, guard, drafts}.py (synthetic photos, hook inputs, drafts and logs); round 2's
-  test_ds_v2_{compare, sample, transcripts}.py (synthetic drafts, references, logs and transcripts).
+  test_ds_v2_{compare, sample, transcripts}.py (synthetic drafts, references, logs and transcripts); r47's
+  test_ds_v2_bulk.py (the classification and the bulk decisions).
 - Integration: Built in S-10 rounds 3 and 4 and S-11 round 2: moved verbatim
   to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12). Built in S-04 round 2: tests/integration/test_eval_runner.py (S-04's runner and run
   command on fake_api.py's `RoutedAPI`), with S-37's full plan since S-37 round 1. S-12 round 2:
-  tests/integration/test_ds_v2_page.py (the comparison page through its WSGI app on synthetic data).
+  tests/integration/test_ds_v2_page.py (the comparison page through its WSGI app on synthetic data); r47's
+  test_ds_v2_review.py (the bulk acceptance and class B's table).
 - Live: Built in S-10 round 5 and S-11
   round 3: moved verbatim to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12).
 - CI: Built in S-07: `.github/workflows/ci.yml` with

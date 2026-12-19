@@ -3,6 +3,8 @@ evals/ds_v2/page.py — `serve`, the comparison page (CLAUDE_V3 §9 S-12, "The p
 library's server (no dependency, R-26), bound to 127.0.0.1 and nothing else, which the owner opens in a browser to
 decide every disagreeing and forced unit and to read the sample's pages in full; each choice is appended to
 eval/local/ds-v2/decisions.jsonl at once (decisions.py), so the owner can stop the server at any time and go on later.
+The bulk acceptance (bulk.py, review.py): /bulk shows the count of class A's open units and saves them on one confirmed
+POST; /review is class B's table, whose choices post to /decide like any other.
 
 Before it serves, it checks that the drafts are those the comparison and the sample were made from, and that every photo
 copy it shows is the one index.json recorded (the bytes both sessions read). Each request must name the server itself
@@ -19,6 +21,7 @@ import hashlib
 import hmac
 import json
 import secrets
+from collections import Counter
 from collections.abc import Iterable
 from pathlib import Path
 from typing import Any, TextIO
@@ -26,9 +29,17 @@ from urllib.parse import parse_qs
 from wsgiref.simple_server import WSGIRequestHandler, WSGIServer, make_server
 from wsgiref.types import StartResponse, WSGIEnvironment
 
-from evals.ds_v2 import IMAGES, SESSIONS, drafts_sha256, index_path, session_dir, views
+from evals.ds_v2 import IMAGES, SESSIONS, drafts_sha256, index_path, review, session_dir, views
+from evals.ds_v2.bulk import bulk_decisions
 from evals.ds_v2.compare import TITLE_PARTS, load_comparison
-from evals.ds_v2.decisions import DECISIONS_NAME, DecisionError, State, append_decision, read_decisions
+from evals.ds_v2.decisions import (
+    DECISIONS_NAME,
+    DecisionError,
+    State,
+    append_decision,
+    append_decisions,
+    read_decisions,
+)
 from evals.ds_v2.markup import anchor
 from evals.ds_v2.sample import load_sample
 
@@ -36,7 +47,7 @@ HOST = "127.0.0.1"
 DEFAULT_PORT = 8765
 STYLE = Path(__file__).with_name("page.css")
 MAX_BODY = 256 * 1024
-FIELDS = ("token", "unit", "choice", "value", "basis", "header", "text", "keywords", *TITLE_PARTS)
+FIELDS = ("token", "unit", "choice", "value", "basis", "back", "header", "text", "keywords", *TITLE_PARTS)
 HEADERS = [
     (
         "Content-Security-Policy",
@@ -44,7 +55,9 @@ HEADERS = [
         "base-uri 'none'",
     ),
     ("X-Content-Type-Options", "nosniff"),
-    ("Referrer-Policy", "no-referrer"),
+    # same-origin, never no-referrer: under no-referrer a browser sends "Origin: null" on the page's own form POSTs,
+    # which the origin check refuses (every click in Chrome, [DOC r47]); no other site ever gets a referrer.
+    ("Referrer-Policy", "same-origin"),
     ("Cache-Control", "no-store"),
     ("Cross-Origin-Resource-Policy", "same-origin"),
     ("X-Frame-Options", "DENY"),
@@ -100,6 +113,8 @@ class PageApp:
         method, path = environ.get("REQUEST_METHOD", "GET"), environ.get("PATH_INFO", "/")
         if method == "POST" and path == "/decide":
             return self._decide(environ)
+        if method == "POST" and path == "/bulk":
+            return self._bulk(environ)
         if method != "GET":
             return _html("405 Method Not Allowed", views.refused_page("method not allowed"))
         if path == "/":
@@ -112,6 +127,10 @@ class PageApp:
             return _html("200 OK", views.item_page(state, path.removeprefix("/item/"), self.token))
         if path == "/photo":
             return self._photo(environ)
+        if path in {"/bulk", "/review"}:
+            state, _ = self.state()
+            page = views.bulk_page if path == "/bulk" else views.review_page
+            return _html("200 OK", page(state, self.token))
         return _html("404 Not Found", views.refused_page("not found"))
 
     def _refusal(self, environ: WSGIEnvironment) -> str | None:
@@ -127,33 +146,58 @@ class PageApp:
             return "a request from another site"  # a link from elsewhere opens the page; nothing else may load it
         return None
 
-    def _decide(self, environ: WSGIEnvironment) -> Response:
+    def _form(self, environ: WSGIEnvironment) -> tuple[dict[str, str], Response | None]:
+        """The posted form's known fields, or the refusal: too large, unreadable, or without this start's token."""
         try:
             length = int(environ.get("CONTENT_LENGTH") or 0)
         except ValueError:
             length = -1
         if not 0 < length <= MAX_BODY:
-            return _html("413 Content Too Large", views.refused_page("the form is empty or too large"))
+            return {}, _html("413 Content Too Large", views.refused_page("the form is empty or too large"))
         try:
             body = environ["wsgi.input"].read(length).decode("utf-8")
             parsed = parse_qs(body, keep_blank_values=True, max_num_fields=len(FIELDS) + 1)
         except UnicodeDecodeError, ValueError:
-            return _html("400 Bad Request", views.refused_page("the form could not be read"))
+            return {}, _html("400 Bad Request", views.refused_page("the form could not be read"))
         fields = {key: values[0] for key, values in parsed.items() if key in FIELDS and values}
         if not hmac.compare_digest(fields.get("token", "").encode(), self.token.encode()):
-            return _html("403 Forbidden", views.refused_page("the form's token is not this start's: reload the page"))
+            return {}, _html(
+                "403 Forbidden", views.refused_page("the form's token is not this start's: reload the page")
+            )
+        return fields, None
+
+    def _decide(self, environ: WSGIEnvironment) -> Response:
+        fields, refused = self._form(environ)
+        if refused is not None:
+            return refused
         state, _ = self.state()
-        time = datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
         try:
-            decision = state.decide(fields.get("unit", ""), fields.get("choice", ""), fields, time)
+            decision = state.decide(fields.get("unit", ""), fields.get("choice", ""), fields, _now())
         except DecisionError as error:
             return _html("400 Bad Request", views.refused_page(str(error)))
         append_decision(self.local / DECISIONS_NAME, decision)
         self.out.write(f"saved: {decision.unit} ({decision.choice.split(':')[0]})\n")
         after, _ = self.state()
+        if fields.get("back") == review.BACK:
+            return "303 See Other", [("Location", review.next_row(after, decision.unit))], b""
         following = after.next_open(decision.unit)
         target = following["id"] if following is not None else decision.unit
         return "303 See Other", [("Location", f"/item/{decision.unit.split('/')[0]}#{anchor(target)}")], b""
+
+    def _bulk(self, environ: WSGIEnvironment) -> Response:
+        """Class A's open units, each saved as the drafts' value with its rule, if they are what the page showed."""
+        fields, refused = self._form(environ)
+        if refused is not None:
+            return refused
+        state, _ = self.state()
+        try:
+            decisions = bulk_decisions(state, fields.get("basis", ""), _now())
+        except DecisionError as error:
+            return _html("400 Bad Request", views.refused_page(str(error)))
+        append_decisions(self.local / DECISIONS_NAME, decisions)
+        rules = ", ".join(f"{rule} {n}" for rule, n in sorted(Counter(str(d.bulk) for d in decisions).items()))
+        self.out.write(f"saved in bulk: {len(decisions)} units ({rules})\n")
+        return "303 See Other", [("Location", "/")], b""
 
     def _photo(self, environ: WSGIEnvironment) -> Response:
         query = parse_qs(environ.get("QUERY_STRING", ""), max_num_fields=4)
@@ -214,6 +258,10 @@ def _check_copies(local: Path, images: Path) -> None:
                 path = images / item / copy["name"]
                 if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != copy["sha256"]:
                     raise PageError(f"{item}/{copy['name']}: the copy is not the one index.json recorded")
+
+
+def _now() -> str:
+    return datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
 def _html(status: str, page: str) -> Response:

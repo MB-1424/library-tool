@@ -97,6 +97,11 @@ button {
 button.opus { background: var(--red); }
 button.ds-v1, button.owner { background: var(--gold); }
 button.plain { background: var(--card); color: var(--ink); border-color: var(--ink-2); }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+a.button {
+  display: inline-block; font-weight: 700; font-size: 17px; border-radius: 12px; padding-block: 8px; padding-inline: 20px;
+  color: #fff; background: var(--blue); text-decoration: none;
+}
 button:hover { filter: brightness(1.08); }
 button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible {
   outline: 3px solid var(--blue); outline-offset: 2px;
@@ -106,3 +111,19 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .photo img { display: block; inline-size: 100%; block-size: auto; border-radius: 12px; border: 1px solid var(--line); background: #fff; }
 .photo figcaption { font-size: 15px; font-weight: 600; color: var(--ink-2); margin-block-start: 4px; }
 ul.sample { margin: 0; padding-inline-start: 24px; }
+table.review { border-collapse: collapse; inline-size: 100%; margin-block-start: 12px; font-size: 17px; }
+table.review th, table.review td {
+  text-align: start; vertical-align: top; border-block-end: 1px solid var(--line); padding-block: 8px; padding-inline: 8px;
+}
+table.review th { color: var(--ink-2); font-size: 15px; white-space: nowrap; }
+table.review.units tbody.open { border-inline-start: 6px solid var(--red); }
+table.review.units tbody.done { border-inline-start: 6px solid var(--blue); }
+table.review.units tbody tr:first-child td { border-block-end: none; padding-block-end: 0; }
+table.review.units tbody tr:last-child td { border-block-end: 2px solid var(--line); padding-block-end: 14px; }
+.row-actions { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+.row-actions form, .row-actions p { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0; }
+.row-actions input[type="text"], .row-actions textarea { font-size: 17px; inline-size: 18em; }
+.row-actions button { margin-block-start: 0; }
+.scroll { overflow-x: auto; }
+.cell-value { min-inline-size: 7em; font-weight: 600; overflow-wrap: anywhere; }
+.cell-chars { min-inline-size: 13em; }

@@ -129,6 +129,18 @@ def test_a_post_with_the_token_appends_one_decision_and_returns_to_the_next_unit
     assert decision.comparison == app.sha256 and decision.time.endswith("Z")
 
 
+def test_a_form_posted_from_the_page_by_a_browser_is_saved(layout: Layout, app: PageApp) -> None:
+    """The Origin a browser sends on a same-origin form POST follows the page's Referrer-Policy (the Fetch standard's
+    request-origin serialization): "null" under no-referrer, which Chrome sent to round 2's page, so every click was
+    refused ([DOC r47]); the page's own origin under same-origin."""
+    _, headers, _ = _call(app, "/item/item01")
+    origin = "null" if headers["Referrer-Policy"] == "no-referrer" else f"http://127.0.0.1:{PORT}"
+    form = urlencode({"token": app.token, "unit": "item01/author", "choice": "opus"}).encode()
+    sent = {"HTTP_ORIGIN": origin, "HTTP_SEC_FETCH_SITE": "same-origin"}
+    assert _call(app, "/decide", method="POST", body=form, **sent)[0] == "303 See Other"
+    assert headers["Referrer-Policy"] == "same-origin" and len(_decisions(layout)) == 1  # no referrer leaves the page
+
+
 @pytest.mark.parametrize(
     "headers",
     [

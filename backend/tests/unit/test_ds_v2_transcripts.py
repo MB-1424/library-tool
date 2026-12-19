@@ -1,7 +1,8 @@
 """I-59's check (CLAUDE_V3 §7 I-59; the owner, 2026-11-21): each drafting session's transcript compared with its guard
 log, so a call the guard refused but a mod then approved, a call the guard never saw, or a log line no call matches
-fails `check`; counts and verdicts only. Every transcript and log here is synthetic, in Claude Code 2.1.330's shape as
-round 2 read it (structure only), in a temporary folder (R-10)."""
+fails `check`; counts and verdicts only; the first PASS recorded, so `check` needs no transcript after it (decision
+4 (b) of [DOC r47]). Every transcript and log here is synthetic, in Claude Code 2.1.330's shape as round 2 read it
+(structure only), in a temporary folder (R-10)."""
 
 from pathlib import Path
 from typing import Any
@@ -9,9 +10,9 @@ from typing import Any
 import pytest
 from ds_v2_synthetic import ACCEPT, Layout, build, call_entries, clean_trails, trail, write_trail
 
-from evals.ds_v2 import session_dir
+from evals.ds_v2 import log_path, session_dir
 from evals.ds_v2.__main__ import main
-from evals.ds_v2.transcripts import check_transcripts, transcript_dir
+from evals.ds_v2.transcripts import VERDICT_NAME, check_transcripts, transcript_dir
 
 PHOTOS = {"item01": ["inner.jpg", "cover.jpg", "abstract1.jpg"], "item02": ["inner.jpg", "cover.jpg"]}
 
@@ -103,8 +104,43 @@ def test_request_copies_and_other_entries_are_skipped(layout: Layout) -> None:
 
 def test_the_check_command_runs_both_checks(layout: Layout, capsys: pytest.CaptureFixture[str]) -> None:
     args = ["check", "--local", str(layout.local), "--repo", str(layout.repo), "--projects", str(layout.projects)]
-    assert main(args) == 0
+    _rewrite(layout, "fable", lambda log, entries: entries.pop(3))
+    assert main(args) == 1 and not (layout.local / VERDICT_NAME).exists()
+    clean_trails(layout)
+    assert main(args) == 0 and (layout.local / VERDICT_NAME).is_file()
     _rewrite(layout, "fable", lambda log, entries: log.pop(0))
     assert main(args) == 1
     out = capsys.readouterr().out
     assert "I-59: FAIL" in out and "check: FAIL" in out and "Sentinel" not in out
+    assert "fable transcript: the guard log is not the one I-59's recorded verdict checked" in out
+
+
+def test_the_first_pass_is_recorded_and_later_checks_read_no_transcript(layout: Layout) -> None:
+    first = check_transcripts(layout.local, layout.repo, layout.projects)
+    assert (
+        first.problems == () and first.lines[-1] == f"I-59: PASS on both, recorded in eval/local/ds-v2/{VERDICT_NAME}"
+    )
+    record = (layout.local / VERDICT_NAME).read_text(encoding="utf-8")
+    assert "Sentinel" not in record and '"verdict": "PASS"' in record and "synthetic-session.jsonl" in record
+    for session in ("fable", "opus"):  # Claude Code deletes them after 30 days
+        for path in transcript_dir(layout.projects, session_dir(layout.local, session)).iterdir():
+            path.unlink()
+    later = check_transcripts(layout.local, layout.repo, layout.projects)
+    assert later.problems == () and later.lines[0].endswith("transcripts not read")
+    assert [line.removeprefix("recorded: ") for line in later.lines[1:]] == list(first.lines[:-1])
+    assert (layout.local / VERDICT_NAME).read_text(encoding="utf-8") == record  # written once
+
+
+def test_a_guard_log_changed_after_the_record_or_an_unreadable_record_fails(layout: Layout) -> None:
+    assert check_transcripts(layout.local, layout.repo, layout.projects).problems == ()
+    with log_path(layout.local, "opus").open("a", encoding="utf-8") as handle:
+        handle.write("{}\n")
+    assert _problems(layout) == "opus transcript: the guard log is not the one I-59's recorded verdict checked"
+    (layout.local / VERDICT_NAME).write_text("{", encoding="utf-8")
+    assert _problems(layout) == f"{VERDICT_NAME}: unreadable, so I-59's verdict is unknown"
+
+
+def test_a_failing_check_records_nothing(layout: Layout) -> None:
+    _rewrite(layout, "opus", lambda log, entries: entries.pop(3))
+    assert "1 calls without exactly one result" in _problems(layout)
+    assert not (layout.local / VERDICT_NAME).exists()

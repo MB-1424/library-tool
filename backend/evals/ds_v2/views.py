@@ -4,11 +4,13 @@ Arabic and right to left, a light cream background, cards with 16 px corners, re
 readable secondary text; page.css). The overview: the decisions file (the input of round 3's `write`), the sample's
 3 pages and one card per item with its counts. An item's page: its metadata units in field order, then each abstract
 page's header, keywords, spans and full read; a unit that waits for the owner is an open card, an agreed one a closed
-<details>. A bar at the top names every item (red while it has open units) and counts what is decided. No script.
+<details>. A bar at the top names every item (red while it has open units) and counts what is decided. The bulk
+acceptance's confirmation and class B's table (review.py) are pages of their own. No script.
 """
 
 from typing import Any
 
+from evals.ds_v2 import review
 from evals.ds_v2.cards import read_chip, unit_card
 from evals.ds_v2.decisions import State
 from evals.ds_v2.markup import COPY, anchor, chip, esc, tag, void
@@ -55,10 +57,17 @@ def overview(state: State, files: dict[str, Any]) -> str:
         lines.append(COPY["unreadable"].format(n=files["unreadable"]))
     record = tag("h2", COPY["file"]) + tag("p", esc(files["path"]), class_="path ltr")
     record += tag("p", " · ".join(lines), class_="meta") + tag("p", COPY["file_note"])
-    body = tag("div", record, class_="card") + tag(
-        "div", tag("h2", COPY["sample_title"]) + tag("ul", sample, class_="sample"), class_="card"
-    )
+    body = tag("div", record, class_="card") + review.quick_card(state)
+    body += tag("div", tag("h2", COPY["sample_title"]) + tag("ul", sample, class_="sample"), class_="card")
     return document(COPY["app"], body + tag("div", "".join(cards), class_="grid"), _nav(state, None))
+
+
+def bulk_page(state: State, token: str) -> str:
+    return document(f"{COPY['bulk_title']} · {COPY['app']}", review.bulk_body(state, token), _nav(state, None))
+
+
+def review_page(state: State, token: str) -> str:
+    return document(f"{COPY['review_title']} · {COPY['app']}", review.review_body(state, token), _nav(state, None))
 
 
 def item_page(state: State, item: str, token: str) -> str:

@@ -3829,3 +3829,134 @@ Later evidence (r41, 2026-11-21): CI green on backend-linux and backend-windows 
 - Size at the end: CLAUDE_V3.md 150,549 bytes and 1,224 lines, over its 125 KB budget and 135 KB limit inside the step
   through S-12's spec and STATUS (the lint warns), keeping 142,296 bytes from 7d21d49; CLAUDE_V3_BUILT.md 31,252 bytes and
   304 lines; CLAUDE.md 19,914 bytes and 116 lines; CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this file 3,831 lines.
+
+## [DOC r47] 2026-12-19 — S-12 build, round 2 of 4, its follow-up: owner decisions 1–5; the bulk acceptance and class B's table; I-59's verdict recorded; the page's refused POSTs
+
+- Kickoff (CLAUDE.md §5 items 0 and 2): branch v3-step-12-eval-harness at f0cb39f (the r46 commit), equal to its
+  origin branch and to Draft PR #32's head (`git ls-remote`: refs/pull/32/head); `git fetch`: `origin/v3` still
+  d13da69, so no merged step to record and nothing to archive; S-12 stays In progress, round 2 of 4 (this round is its
+  follow-up); docs at r46 and clean. No new step begins, so item 12 only reports sizes (below).
+- Owner decisions (the prompt, 2026-12-14; 1 to 4 answer round 2's report), each cited "decision k of `[DOC r47]`":
+  1. (a) Keep the server: round 2's flag on the prompt's "a local HTML file under eval/local/" and "exported" is
+     closed; the page stays the stdlib WSGI server on 127.0.0.1. Recorded in the S-12 spec's page item.
+  2. (a) I-59 closes at round 3's kickoff. Recorded in I-59's next action.
+  3. (a) Corrections counted apart from the sample: a correction of an agreed unit, or of a page read in full outside
+     the sample, is reported apart and never enters the sample's shared-error estimate. Recorded in the spec's sample
+     item.
+  4. (b) I-59's verdict recorded now, so round 4's `write` needs no transcript: Claude Code deletes a transcript after
+     30 days, about 2026-12-21 for D-F's and D-O's. Built and run below.
+  5. The bulk acceptance (the owner's decision of 2026-12-14): among the open metadata units where D-F and D-O give the
+     same value and ds@v1 is the only reason, class (A) is a difference field-contract@v1 alone explains, so that ds@v1
+     is wrong by a named rule ("when in doubt, it is (B)"), and class (B) everything else (a letter, word, digit or name
+     that differs in content), which stays with the owner; one button on the index page, «اعتمد الفروق التي تفسرها
+     القواعد», shows class A's count and saves it on one confirm click, each unit a normal decision marked bulk with its
+     rule, so round 3's `write` treats it as a click and the report counts bulk decisions apart; one compact review view
+     for class B (the field, the agreed value, ds@v1, the character diff and a photo link; accept, ds@v1 and type on
+     each row, saved as normal decisions); excluded from both: forced units (I-05), any unit on the 3 sample pages,
+     headers, keywords, word spans and item13's title. Recorded: the sample covers abstract pages only and does not
+     guard the metadata; for the metadata, ds@v1's disagreement is the guard against an error both drafts share, which
+     is why class B stays with the owner. Applied: the S-12 spec's Decided list (a bulk item; the sample item), AC-17,
+     AC-18 and Touches.
+- The classification (bulk.py, by code, R-18; values read by code only, the output counts and ids, R-10). The
+  candidates are the units whose reasons are ds@v1 alone: 25 of the 30 metadata units to decide (the other 5: item07's
+  college and department and item14's year, forced; item13's title, forced and the drafts differ; item08's department,
+  two printed forms in both drafts). A rule explains a difference only where every letter and digit of the agreed value
+  is also ds@v1's, so ds@v1 still guards the content:
+  - year-marker 7 (item01/year, item02/year, item03/year, item04/year, item09/year, item10/year, item15/year): the same
+    years in the same order with the same calendar letters, only a marker's printed form differing, its tatweel (all 7)
+    or the space before it (item15's, I-05's "the space ds@v1 puts before each calendar marker"); §2's year row, "each
+    with its calendar marker as printed".
+  - tatweel 1 (item03/supervisors): equal once tatweel is removed, the tatweel inside a name; §2's tashkeel rule (a),
+    tatweel never touched. ds@v1 types no tatweel: 0 in its 90 metadata values, 13 in D-F's.
+  - title-separator 2 (item04/title, item14/title): ds@v1's title is the main title, a punctuation mark and the
+    subtitle, where both drafts print nothing between them (one space, Q3 of `[DOC r28]`); item04's is I-05's "its
+    title no colon".
+  - parallel-title 0. Applied before the comparison, so 0 by construction: tashkeel only and whitespace runs (round 2's
+    agreement rule), a title, rank or degree suffix in a name (S-04's reference side, strip_name_labels), the year from
+    a full date, its calendars and " / " (the reference side, compose_reference_year); the template language's form of
+    college or department, since a draft printing two forms puts the unit to the owner whatever ds@v1 says (round 2's
+    forms reason).
+  - Class B 15, by the kind of difference (value-free): a letter (item02/department, an alef or hamza form); words
+    (item01/college, I-05's "the reference names another college"; item05/department); a space inside a name
+    (item03/author; item04/author, where AC-9 of `[DOC r36]` found the printed space ds@v1 lacks); a space inside the
+    title (item12/title); a letter and the two names in one text (item06/supervisors); a name ds@v1 lacks
+    (item09/supervisors); a subtitle ds@v1 lacks (item10/title); a letter and 7 words ds@v1 lacks (item09/title); a
+    punctuation mark ds@v1 ends with (item12/college); a year ds@v1 lacks (item07/year); digits and separators the
+    drafts' two years lack (item13/year); a college and a department ds@v1 has where both drafts find none printed
+    (item15/college, item15/department; a book, AC-9 of `[DOC r36]`). In doubt, so B: a space or a punctuation mark
+    inside a name, a title or a college, which no rule of §2 settles without the photo.
+  - Units open: 60 now (57 and the 3 full reads); 50 after the bulk acceptance (47 to decide: 15 class B, the other 5
+    metadata units, 2 headers, 1 keywords, 24 word spans; then the 3 full reads).
+- Built (round 2's follow-up; the S-12 STATUS):
+  - evals/ds_v2/bulk.py (153 lines): `candidate`, `classify`, `explain` (the four rules), `open_class_a`, `basis` (the
+    SHA-256 of the units and rules a confirmation showed), `bulk_decisions` (refused unless the open set is the one
+    shown), `summary` (counts and ids).
+  - evals/ds_v2/review.py (166): the overview's card (the button with class A's count, a link to class B's table), the
+    confirmation (the count, then the confirm button, then each unit with its rule and both values), class B's table
+    (one row per unit: its id and state, the field, the drafts' value and ds@v1's marked against each other, the
+    character diff, the photo links; under them the drafts', ds@v1's (not for a title, which ds@v1 holds without its
+    parts: disabled with the reason) and a typed value (a title typed in its card, the language picked in its card);
+    each through /decide, returning to the table's next open row).
+  - decisions.py: the choice `drafts` (the value both drafts give, refused where they differ); a decision's optional
+    `bulk` (its rule), written only on bulk lines and read back, a non-text rule an unreadable line;
+    `append_decisions`, every bulk line in one write and one fsync. page.py: GET /bulk and /review, POST /bulk (the
+    token, a same-origin request, the basis; "saved in bulk: <n> units (<rule> <n>, …)" its only log line), a form's
+    `back`, the shared form reading. cards.py: `char_detail` and `choice_label` public, the label naming a bulk rule.
+    views.py, markup.py (the Arabic copy), page.css (the table, its rows' second line of choices, a horizontal scroll
+    where the window is too narrow), __main__.py (`classify`, read only).
+  - transcripts.py: I-59's verdict recorded (decision 4 (b)): the first PASS on both sessions writes
+    eval/local/ds-v2/i59.json once (a new file; each session's guard log's SHA-256, each transcript file's name, SHA-256
+    and size, the count lines printed, never content); from then on `check` reads the record and not the transcripts,
+    and fails when a guard log is not the one the record names or the record is unreadable.
+- Found and fixed (R-28, its test failing first): round 2's page refused every form a browser posted. Its
+  `Referrer-Policy: no-referrer` makes a browser send `Origin: null` on the page's own POSTs (the Fetch standard's
+  request-origin serialization), which the origin check refuses as a foreign origin; a scratch server in Chrome showed
+  `origin=null site=same-origin` under no-referrer and the page's own origin under same-origin. Round 2's
+  tests posted with the page's origin and its Chrome check did not post. Fixed with `Referrer-Policy: same-origin`
+  (no referrer to another site, and the page links to none); test_ds_v2_page.py's new test models the browser's rule,
+  failed (403) before the fix and passes after; in Chrome on synthetic data a click on the table and the bulk
+  confirmation were then saved. No decision was lost: eval/local/ds-v2/decisions.jsonl does not exist yet.
+- The transcripts: after the record, nothing reads them. `check` (also run by `compare` and `sample`, and by round 3's
+  `write`, AC-10) reads i59.json in their place; nothing else in the repo reads ~/.claude (grep: `default_projects`
+  only in __main__.py's `--projects`); the tests use synthetic transcripts. SESSIONS.md step 14 (local) says so.
+- Tests (synthetic only; written after the code but the POST fix's): test_ds_v2_bulk.py 7 (AC-17: each rule, the B
+  cases, the exclusions, the bulk's set and decided units, the `drafts` choice, an unreadable bulk line);
+  test_ds_v2_review.py 9 (AC-17: the button's count, the confirmation then one click, 5 refused POSTs, class B's table
+  and its three choices, a language row without a typed form, `classify`'s output); test_ds_v2_transcripts.py 3 new,
+  1 changed (AC-18; the command test now fails first on a transcript and then on a guard log changed after the record);
+  test_ds_v2_page.py 1 (the POST fix). Thirteen deliberate rule breaks (a marker's tatweel kept; a forced unit admitted;
+  letters allowed between the title's parts; the basis check off; decided units re-saved; item13's title admitted; the
+  `drafts` choice where the drafts differ; the bulk mark not written; a value unescaped; class A on the table; the bulk
+  POST without its token check; the record trusted whatever the log; a failing check recorded), each in place, each
+  caught by its tests, each file restored byte-equal; the language row's fix (found on the synthetic demo) failed
+  without it.
+- Results: ruff "All checks passed!"; format clean; mypy "Success: no issues found in 124 source files"; pytest 1,372
+  passed (1,352 at r46; 20 new); `uv lock --check` "Resolved 32 packages", no change; modules ≤ 400 lines (compare.py
+  345 the longest); doc lint PASS.
+- Run on the real data (counts and ids only, R-10): `check` PASS, the same counts as r46, and "I-59: PASS on both,
+  recorded in eval/local/ds-v2/i59.json" at 2026-12-19T11:11:26Z (D-F's transcript 103,264,574 bytes, D-O's
+  98,604,429); a second `check` "transcripts not read". `classify`: the lines above. The page (`serve` on port 8799,
+  GETs only): /, /bulk and /review 200, the button and the count 10, the confirmation's 10 rows, class B's 15 rows
+  open, a tokenless POST /bulk 403, no decisions.jsonl written. On a copy of eval/local/ds-v2/ in the session's
+  scratchpad, deleted after: the confirmed POST saved 10 decisions (`drafts`: year-marker 7, title-separator 2,
+  tatweel 1), `classify` then 50 open, a second POST 400. The owner's work left: 15 class B rows, the 32 other units,
+  the 3 full reads; at `[DOC r41]`'s rates about 1 hour 10 minutes (1 hour 15 before).
+- R-12 (reported, never a stop): code 629 counted lines (new 319: bulk.py 153, review.py 166; changed 310), tests 407
+  (new 349; changed 58), docs 225 (+198/−27): 1,261 in all, against no estimate (the owner's addition to round 2);
+  S-12 so far 6,597.
+- Current-truth updates (item 10): CLAUDE_V3_BUILT §3.1 (the bulk acceptance, the classes, the sample's scope, I-59's
+  record, the POST fix), §4.2 (the follow-up's files, `classify`, /bulk and /review), §4.14 (its tests).
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §7 the owner queue, I-05 (its next action), I-59 (its next
+  action); §9 S-12 (Decided: the sample item, the page item, the bulk item new; AC-17 and AC-18 new; Touches; the
+  STATUS). CLAUDE_V3_BUILT.md: header; §3.1; §4.2; §4.14. This file: this entry. State changes: none (S-12 stays In
+  progress, round 2 of 4; I-59 stays open until round 3's kickoff, decision 2 (a)).
+- Checked and left unchanged: compare.py and comparison.json (its SHA-256 f47e091d… as at r46, so no decision goes
+  stale), sample.py and sample.json, guard.py, prepare.py, drafts.py and instruction.v1.md; libtool/ and the prompts;
+  eval/item*/ (no change in git); .gitignore (eval/local/ ignored).
+- Proposed, not applied: none new; round 3's `write` takes a bulk decision as a click and counts bulk decisions apart
+  (decision 5), and counts corrections apart from the sample (decision 3 (a)).
+- Dismissed: none.
+- Documentation domains: none read this round (the Fetch standard's origin rule observed in Chrome, not read).
+- Size at the end: CLAUDE_V3.md 154,356 bytes and 1,250 lines, over its 125 KB budget and 135 KB limit inside the step
+  through S-12's spec and STATUS (the lint warns; 150,549 at r46); CLAUDE_V3_BUILT.md 32,941 bytes and 318 lines;
+  CLAUDE.md 19,914 bytes and 116 lines; CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this file 3,962 lines.

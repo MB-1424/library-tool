@@ -12,7 +12,7 @@ from typing import Any
 from urllib.parse import quote
 
 from evals.ds_v2.compare import DS_V1, JSON, TITLE_PARTS
-from evals.ds_v2.decisions import Decision, State
+from evals.ds_v2.decisions import DRAFTS_CHOICE, Decision, State
 from evals.ds_v2.markup import COPY, anchor, chip, esc, marked, null, plain, tag, void
 
 HALF_AT = 0.45  # a span this far into the text is shown on the bottom half (the text starts below the header)
@@ -27,7 +27,7 @@ def unit_card(state: State, unit: JSON, token: str) -> str:
     still = state.is_open(unit)
     reasons = "".join(chip(_reason(reason), "red") for reason in unit["reasons"])
     head = tag("h3", f"{COPY[unit['field']]} {_state_chip(still)}") + tag("p", reasons, class_="chips")
-    values = _context(unit) + _rows(unit, token, choose=True) + _detail(unit) + _typed_form(unit, token)
+    values = _context(unit) + _rows(unit, token, choose=True) + char_detail(unit) + _typed_form(unit, token)
     values += _null_button(unit, token) + _decision(state, unit)
     body = tag("div", tag("div", values, class_="values") + _photos(state, unit), class_="unit")
     return tag("section", head + body, class_=f"card {'open' if still else 'done'}", id=anchor(unit["id"]))
@@ -37,7 +37,7 @@ def read_chip(state: State, page_id: str) -> str:
     unit = state.units[f"{page_id}/page"]
     decision = state.current.get(unit["id"])
     if decision is not None and not state.is_open(unit):
-        return chip(_choice(decision), "blue")
+        return chip(choice_label(decision), "blue")
     return chip(COPY["open"], "red")
 
 
@@ -102,7 +102,7 @@ def _value(unit: JSON, option: JSON) -> str:
     return marked(value, None if "form" in option else other.get("value"))
 
 
-def _detail(unit: JSON) -> str:
+def char_detail(unit: JSON) -> str:
     """The differing characters, each with its code point, so a difference that looks alike shows (a comma, a hamza
     or alef form, a tatweel, a space): D-F against D-O, or against ds@v1 when only ds@v1 differs."""
     if unit["field"] == "language":
@@ -214,15 +214,19 @@ def _decision(state: State, unit: JSON) -> str:
         return ""
     when = tag("span", esc(decision.time[:16].replace("T", " ")) + " UTC", class_="ltr")
     value = "" if unit["kind"] == "page" else " · " + tag("span", plain(decision.value), dir="auto")
-    return tag("p", f"{COPY['current']}: {_choice(decision)} · {when}{value}", class_="decision")
+    return tag("p", f"{COPY['current']}: {choice_label(decision)} · {when}{value}", class_="decision")
 
 
-def _choice(decision: Decision) -> str:
+def choice_label(decision: Decision) -> str:
+    """A decision's choice in the page's words; a bulk one with its rule."""
     named = {"typed": "typed", "null": "null", "agreed": "keep_agreed", "confirmed": "confirmed"}
-    named |= {"corrected": "corrected"}
+    named |= {"corrected": "corrected", DRAFTS_CHOICE: "choice_drafts"}
     source, _, form = decision.choice.partition(":")
     label = COPY.get(named.get(decision.choice, source), decision.choice)
-    return esc(label + (f" · {COPY['form'].format(n=form)}" if form else ""))
+    label += f" · {COPY['form'].format(n=form)}" if form else ""
+    if decision.bulk is not None:
+        label += " · " + COPY["bulk_mark"].format(rule=COPY.get(f"rule-{decision.bulk}", decision.bulk))
+    return esc(label)
 
 
 def _full_read(state: State, unit: JSON, token: str) -> str:
