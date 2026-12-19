@@ -1,6 +1,6 @@
 # CLAUDE_V3_BUILT.md — Library Tool V3 · As built (current truth)
 
-Doc set revision: r47 · 2026-12-19 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
+Doc set revision: r48 · 2026-12-19 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
 
 What the steps built, measured or proved live, under CLAUDE_V3.md's section numbers (D-35); a bare "§N" here means
 CLAUDE_V3 §N, as the moved text was written there. Read at every kickoff after CLAUDE_V3.md, to the END line. Binding (CLAUDE.md §0), below CLAUDE_V3.md in precedence: targets, decisions, steps and
@@ -50,15 +50,16 @@ their "moved verbatim to HISTORY" pointers still lead to the older built text in
   2 headers, 1 keywords and 24 word spans on 5 pages (15 on one; each 1 or 2 words): 57 units in all. `sample` (seed
   f420ea7a…, the two drafts' SHA-256): item08/abstractEN.jpg, item04/abstract1.jpg, item07/abstract1.jpg. The page:
   `serve` on 127.0.0.1, its status codes checked on the real data (R-10), its design in a browser on synthetic data.
-- The bulk acceptance and I-59's verdict, round 2's follow-up (`[DOC r47]`; counts and ids only): 25 of the 57 units are
-  metadata units both drafts give the same value and only ds@v1 disputes. Class A, 10, is a difference field-contract@v1
-  alone explains (`classify`: year-marker 7, the years of 01, 02, 03, 04, 09, 10 and 15; tatweel 1, 03's supervisors;
-  title-separator 2, the titles of 04 and 14; ds@v1 holds no tatweel in any of its 90 metadata values), accepted in one
-  confirmed click; class B, 15, the owner decides row by row on /review. The sample reads abstract pages only and does
+- The bulk acceptance and I-59's verdict, round 2's follow-up (`[DOC r47]`, `[DOC r48]`; counts and ids only): 25 of the 57 units are
+  metadata units both drafts give the same value and only ds@v1 disputes. Class A, 9, is a difference field-contract@v1
+  alone explains (`classify`: year-marker 7, the years of 01, 02, 03, 04, 09, 10 and 15; title-separator 2, the titles
+  of 04 and 14), accepted in one confirmed click; class B, 16, the owner decides row by row on /review, a tatweel-only
+  difference outside the year's marker among them (03's supervisors, `[DOC r48]`). A unit on a sample page is that
+  page's own, never a metadata unit (`[DOC r48]`). The sample reads abstract pages only and does
   not guard the metadata, where ds@v1's disagreement is the guard against an error both drafts share. I-59's verdict was
   recorded on 2026-12-19 (eval/local/ds-v2/i59.json), so `check` reads no transcript. Until r47 the page refused every
   POST from a browser (its no-referrer policy made Chrome send `Origin: null`); with same-origin, a click and the bulk
-  were saved in Chrome on synthetic data, and the bulk saved 10 decisions on a copy of the real data.
+  were saved in Chrome on synthetic data, and the bulk saved 9 decisions on a copy of the real data (10 at r47).
 
 3.2 Metrics. S-04 round 1 changed
   S-08's ported abstract_metric.py to match (its Layer 1 drops shadda; the two ported tests that pinned it adapted,

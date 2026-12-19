@@ -11,9 +11,10 @@ letter and digit of the agreed value is ds@v1's too, and in doubt the unit is B.
 
 The rules, each in code (R-18):
 - year-marker: the same years in the same order with the same calendar letters; only a marker's printed form differs,
-  its tatweel or the one space before it (§2's year row: "each with its calendar marker as printed"; year.py).
-- tatweel: equal once tatweel is removed (§2's tashkeel rule (a): tatweel is never touched, kept as printed; ds@v1
-  types none).
+  its tatweel or the one space before it (§2's year row: "each with its calendar marker as printed"; year.py). A
+  tatweel after the Hijri marker is a writing convention; anywhere else, a name above all, it is typographic, a
+  cataloguer does not type it and the bulk acceptance must not fix it into a value, so a tatweel-only difference
+  outside the marker is B (the owner's decision 2 (b) of 2026-12-19, [DOC r48]).
 - title-separator: the titles differ only between the main title and the subtitle, by no letter or digit (§2's title
   row: the separator exactly as printed, one space where nothing is printed between them, Q3 of [DOC r28]).
 - parallel-title: ds@v1's title is the agreed title with the parallel title beside it (§2: never entered).
@@ -33,7 +34,7 @@ from evals.ds_v2.compare import DS_V1, JSON
 from evals.ds_v2.decisions import DRAFTS_CHOICE, Decision, DecisionError, State
 from libtool.extraction.year import compose_year, printed_years
 
-RULES = ("year-marker", "tatweel", "title-separator", "parallel-title")
+RULES = ("year-marker", "title-separator", "parallel-title")
 EXCLUDED = frozenset({"item13/title"})  # the owner's whatever the sources say (I-05), as are the forced units
 TATWEEL = "\u0640"
 
@@ -71,8 +72,6 @@ def explain(unit: JSON) -> str | None:
         return None
     if field == "year":
         return "year-marker" if _same_years(agreed, v1) else None
-    if _without_tatweel(agreed) == _without_tatweel(v1):
-        return "tatweel"
     if field == "title":
         parts = shown["fable"]["value"]
         main, subtitle, parallel = parts["title_main"], parts["title_subtitle"], parts["title_parallel"]
@@ -138,12 +137,6 @@ def _same_years(agreed: str, v1: str) -> bool:
 
 def _letters(marker: str) -> str:
     return marker.replace(TATWEEL, "").replace(" ", "")
-
-
-def _without_tatweel(value: object) -> object:
-    if isinstance(value, list):
-        return [_without_tatweel(entry) for entry in value]
-    return value.replace(TATWEEL, "") if isinstance(value, str) else value
 
 
 def _between(text: str, first: str, last: str) -> bool:

@@ -107,7 +107,6 @@ COPY = {
     "bulk_mark": "اعتماد جماعي: {rule}",
     "rule": "القاعدة",
     "rule-year-marker": "علامة التقويم كما طبعت",
-    "rule-tatweel": "التطويل كما طبع",
     "rule-title-separator": "فاصل العنوان كما طبع",
     "rule-parallel-title": "العنوان الموازي خارج العنوان",
     "review_title": "فروق يحسمها المالك",

@@ -2,7 +2,9 @@
 metadata units where both drafts agree and only ds@v1 differs, class A is a difference field-contract@v1 alone explains,
 by its named rule, and everything else is class B; forced units, item13's title and units the drafts disagree on are
 never candidates; the bulk acceptance saves each open class-A unit as the drafts' value marked with its rule, never a
-unit already decided, and refuses a set other than the one shown. Every draft and reference is synthetic (R-10)."""
+unit already decided, and refuses a set other than the one shown. A tatweel-only difference is class A only in the
+year's marker, never in a name or another field (the owner's decision of 2026-12-19, [DOC r48]). Every draft and
+reference is synthetic (R-10)."""
 
 import json
 from pathlib import Path
@@ -33,7 +35,7 @@ CASES: dict[str, tuple[dict[str, Any], dict[str, Any]]] = {
         {"date_printed": "1445هـ 2024م"},
         {"year": "1445 ه - 2024 م"},
     ),
-    "item02": (  # tatweel in a name; the title's separator where nothing is printed
+    "item02": (  # B: tatweel in a name; the title's separator where nothing is printed
         {"author": "Sentinel Autـhor"},
         {"title": "Sentinel Main Title: Sentinel Subtitle"},
     ),
@@ -55,8 +57,8 @@ CASES: dict[str, tuple[dict[str, Any], dict[str, Any]]] = {
             "year": "1445\u06be",  # U+06BE, the other Hijri marker letter
         },
     ),
-    "item05": (  # B: a year ds@v1 lacks, a word between the title's parts
-        {},
+    "item05": (  # B: a year ds@v1 lacks, a word between the title's parts, tatweel in a supervisor and a department
+        {"supervisors": ["Sentinel Advـiser"], "department_forms": ["Sentinel Departـment"]},
         {"year": None, "title": "Sentinel Main Title or Sentinel Subtitle"},
     ),
     "item07": (  # forced (I-05): never a candidate, whatever ds@v1 says
@@ -67,7 +69,7 @@ CASES: dict[str, tuple[dict[str, Any], dict[str, Any]]] = {
 EXPECTED = {
     "item01/year": "year-marker",
     "item02/title": "title-separator",
-    "item02/author": "tatweel",
+    "item02/author": None,
     "item03/title": "parallel-title",
     "item03/author": None,
     "item03/year": None,
@@ -77,6 +79,8 @@ EXPECTED = {
     "item04/year": None,
     "item04/college": None,
     "item05/title": None,
+    "item05/supervisors": None,
+    "item05/department": None,
     "item05/year": None,
 }
 
@@ -105,6 +109,18 @@ def test_each_rule_explains_only_its_own_difference_and_the_rest_is_b(layout: La
     assert found == EXPECTED
 
 
+def test_a_tatweel_only_difference_is_class_a_in_the_years_marker_alone(layout: Layout) -> None:
+    """The owner's decision 2 (b) of 2026-12-19: a tatweel inside a name is typographic, a cataloguer does not type
+    it, and the bulk acceptance must not fix it into a name; after the Hijri marker it is a writing convention."""
+    state = _state(layout)
+    found = {c.unit: c.rule for c in classify(state)}
+    for unit in ("item02/author", "item05/supervisors", "item05/department"):
+        assert "\u0640" in json.dumps(state.units[unit]["shown"]["fable"], ensure_ascii=False)
+        assert found[unit] is None
+    assert found["item01/year"] == "year-marker"
+    assert "tatweel" not in "\n".join(summary(state))
+
+
 def test_forced_units_disagreeing_drafts_and_agreed_units_are_never_candidates(layout: Layout) -> None:
     state = _state(layout)
     units = {c.unit for c in classify(state)}
@@ -118,9 +134,9 @@ def test_bulk_saves_each_open_class_a_unit_as_the_drafts_value_with_its_rule(lay
     shown = open_class_a(state)
     decisions = bulk_decisions(state, basis(shown), TIME)
     assert [(d.unit, d.choice, d.bulk) for d in decisions] == [(c.unit, "drafts", c.rule) for c in shown]
-    assert len(decisions) == 4 and all(d.comparison == state.sha256 and d.time == TIME for d in decisions)
+    assert len(decisions) == 3 and all(d.comparison == state.sha256 and d.time == TIME for d in decisions)
     by_unit = {d.unit: d.value for d in decisions}
-    assert by_unit["item01/year"] == "1445هـ / 2024م" and by_unit["item02/author"] == "Sentinel Autـhor"
+    assert by_unit["item01/year"] == "1445هـ / 2024م"
     assert by_unit["item02/title"] == state.units["item02/title"]["options"][0]["value"]  # the drafts' parts
     append_decisions(layout.local / DECISIONS_NAME, decisions)
     after = _state(layout)
@@ -129,7 +145,7 @@ def test_bulk_saves_each_open_class_a_unit_as_the_drafts_value_with_its_rule(lay
         after.is_open(after.units[unit]) for unit, rule in EXPECTED.items() if not rule
     )
     text = "\n".join(summary(after))
-    assert "class A 4, open 0; class B 9, open 9" in text and "Sentinel" not in text
+    assert "class A 3, open 0; class B 12, open 12" in text and "Sentinel" not in text
 
 
 def test_bulk_leaves_a_decided_unit_alone_and_refuses_another_set_than_the_one_shown(layout: Layout) -> None:
@@ -137,7 +153,7 @@ def test_bulk_leaves_a_decided_unit_alone_and_refuses_another_set_than_the_one_s
     shown = basis(open_class_a(state))
     append_decision(layout.local / DECISIONS_NAME, state.decide("item01/year", "ds-v1", {}, TIME))
     later = _state(layout)
-    assert [c.unit for c in open_class_a(later)] == ["item02/title", "item02/author", "item03/title"]
+    assert [c.unit for c in open_class_a(later)] == ["item02/title", "item03/title"]
     with pytest.raises(DecisionError, match="changed since they were shown"):
         bulk_decisions(later, shown, TIME)
     append_decisions(layout.local / DECISIONS_NAME, bulk_decisions(later, basis(open_class_a(later)), TIME))

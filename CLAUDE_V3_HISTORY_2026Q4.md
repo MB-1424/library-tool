@@ -3960,3 +3960,57 @@ Later evidence (r41, 2026-11-21): CI green on backend-linux and backend-windows 
 - Size at the end: CLAUDE_V3.md 154,356 bytes and 1,250 lines, over its 125 KB budget and 135 KB limit inside the step
   through S-12's spec and STATUS (the lint warns; 150,549 at r46); CLAUDE_V3_BUILT.md 32,941 bytes and 318 lines;
   CLAUDE.md 19,914 bytes and 116 lines; CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this file 3,962 lines.
+
+## [DOC r48] 2026-12-19 — S-12 build, round 2 of 4, its follow-up: the owner's answers to r47's two questions; a tatweel-only difference in a name is class B
+
+- Kickoff (CLAUDE.md §5 item 2): branch v3-step-12-eval-harness at 2a16874 (the r47 commit), equal to its origin
+  branch and to Draft PR #32's head (`git ls-remote`: refs/pull/32/head); `git fetch`: `origin/v3` still d13da69, so no
+  merged step to record and nothing to archive; S-12 stays In progress, round 2 of 4; docs at r47 and clean. No new
+  step begins, so item 12 only reports sizes (below).
+- Owner decisions (the prompt, 2026-12-19, answering r47's report), each cited "decision k of `[DOC r48]`":
+  1. (a) Keep it as built: "any unit on the 3 sample pages" (decision 5 of `[DOC r47]`) means the units of those
+     abstract pages themselves; metadata units are never excluded by it. Recorded in the S-12 spec's bulk item and in
+     CLAUDE_V3_BUILT §3.1. No code change: `candidate` already compared a unit's page, which a metadata unit lacks.
+  2. (b) item03/supervisors moves from class A to class B. A tatweel inside a person's name is typographic: a
+     cataloguer does not type it, and the bulk acceptance must not fix it into a name. The year-marker rule stays in
+     class A, since a tatweel after the Hijri marker is a writing convention. The classifier makes a tatweel-only
+     difference class B in a name field (author, supervisors), and, since class A keeps tatweel only for the year
+     marker, in every other field too: bulk.py's rule `tatweel` is removed, so RULES is year-marker, title-separator,
+     parallel-title. Recorded in the S-12 spec's bulk item, AC-17, I-05's next action and CLAUDE_V3_BUILT §3.1.
+- Built: evals/ds_v2/bulk.py (the rule `tatweel` and its helper removed; the module text on the year marker's tatweel
+  and decision 2 (b)); evals/ds_v2/markup.py (the rule's label removed; a saved bulk line naming an unknown rule still
+  shows its code, cards.py's fallback). No decision was saved before the change: eval/local/ds-v2/decisions.jsonl does
+  not exist, so no bulk line names the removed rule.
+- Tests (R-28, failing first): tests/unit/test_ds_v2_bulk.py gained a test that a tatweel-only difference is class A in
+  the year's marker alone (in an author, a supervisor and a department, synthetic: B; the year's marker: A) and its
+  cases changed to match (item02's author B; item05's supervisor and department new, B; the bulk 3 decisions, not 4);
+  run before the change, 4 tests failed (the three units classed `tatweel`, 6 decisions saved, not 3); after it, all
+  pass.
+- Results: ruff "All checks passed!"; format clean (127 files); mypy "Success: no issues found in 124 source files";
+  pytest 1,373 passed (1,372 at r47; 1 new); doc lint PASS.
+- Run on the real data (counts and ids only, R-10): `check` PASS from I-59's recorded verdict, "transcripts not read".
+  `classify`: 25 candidates; class A 9: year-marker 7 (item01/year, item02/year, item03/year, item04/year,
+  item09/year, item10/year, item15/year), title-separator 2 (item04/title, item14/title), parallel-title 0; class B
+  16: item01/college, item02/department, item03/author, item03/supervisors, item04/author, item05/department,
+  item06/supervisors, item07/year, item09/title, item09/supervisors, item10/title, item12/title, item12/college,
+  item13/year, item15/college, item15/department; 60 units open with the 3 full reads. On a copy of
+  eval/local/ds-v2/ in the session's scratchpad, deleted after: `serve` on port 8799, GET /bulk 200, the confirmed
+  POST /bulk 303 saved 9 decisions (`drafts`: year-marker 7, title-separator 2), `classify` then 51 open (48 to decide
+  and the 3 full reads), a second POST 400. The real decisions.jsonl was not written.
+- R-12 (reported, never a stop): code 18 counted lines, tests 34, docs 110 (+88/−22; by file: CLAUDE.md 2, CLAUDE_V3.md 39, CLAUDE_V3_BUILT.md 15, this entry 54): 162 in all, against no
+  estimate; S-12 so far 6,759.
+- Current-truth updates (item 10): CLAUDE_V3_BUILT §3.1 (class A 9, class B 16, the tatweel outside the marker B, a
+  sample page's units its own).
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §7 the owner queue, I-05 (its next action); §9 S-12 (Decided: the
+  bulk item, corrected in place, item 7; AC-17, corrected in place; the STATUS: Result, Evidence, Current-truth
+  updates, and its Later evidence (r48)). CLAUDE_V3_BUILT.md: header; §3.1. This file: this entry. State changes: none
+  (S-12 stays In progress, round 2 of 4; I-05 and I-59 open).
+- Checked and left unchanged: review.py, page.py, decisions.py and cards.py (they read bulk.RULES and the rule labels);
+  compare.py and comparison.json; sample.py and sample.json; transcripts.py and i59.json; eval/item*/ (no change in
+  git).
+- Proposed, not applied: none.
+- Dismissed: none.
+- Documentation domains: none read this round.
+- Size at the end: CLAUDE_V3.md 155,683 bytes and 1,261 lines, over its 125 KB budget and 135 KB limit inside the step
+  (the lint warns; 154,356 at r47); CLAUDE_V3_BUILT.md 33,057 bytes and 319 lines; CLAUDE.md 19,914 bytes and 116
+  lines; CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this file 4,016 lines.
