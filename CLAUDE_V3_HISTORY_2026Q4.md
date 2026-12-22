@@ -4843,3 +4843,142 @@ by compose.py; compare.py (the five fields as read), write.py (the rule in the r
 changed) and dataset.py (`FIELD_CONTRACT`), with tests/unit/test_extraction_tatweel.py; eval/ds-v2/ and
 eval/manifest.json.
 ```
+
+## [I-54 CLOSED] 2026-12-22 — Keywords printed in two languages get the two-language flag as their own
+
+Row at closing:
+| I-54 | risk | L | Keywords on a two-language abstract page: two_languages_on_page checks the page's text only (decision 1 of `[DOC r30]`), so such a page's keywords may print both languages unflagged, the joined keywords' other_language check finding nothing when neither script holds the 70% share | S-14 round 1 (its spec): the same flag on the keywords, by the same share (decision 2 (a) of `[DOC r31]`) | — |
+
+Answer (S-14 round 1, `[DOC r52]`; decision 2 (a) of `[DOC r31]`): `page_flags` (libtool/extraction/flags.py) checks an
+abstract page's keywords by the same share as its text (0.10) and puts two_languages_on_page on the keywords, apart from
+the text's own flag. The page's outcome, its place in the abstract and what is composed do not change. The tests failed
+first (3 on the flags, 1 through the service). Its hits are tested on synthetic pages only: no page on record prints
+such keywords (0 of ds@v2's 6 pages with keywords, 0 of the 72 stored outputs with keywords).
+
+## [I-56 CLOSED] 2026-12-22 — A loop is a passage standing 3 times back to back; item10's printed repetitions no longer hide its page
+
+Row at closing:
+| I-56 | bug | H | The loop rule (`[extraction.flags]` `repeat_words` 8, `repeat_times` 3) flags an abstract page that prints a passage repeatedly: item10's page in all 18 of S-37's page-runs, whose ds@v1 reference trips the same rule (`[DOC r38]`), and ds@v2's too, the page printing one 8-word run 6 times (`[DOC r51]`); item03's page prints a passage twice, which the model copied as printed, rightly (field-contract@v1; the same cause, AC-9 of `[DOC r39]`). In the app such a page is suspect and never shown; at S-15 every setup would count 3 looped page-runs where G-A allows none (C3 (a) of `[DOC r39]`, owner, 2026-11-17) | S-14 round 1 (its spec): copies back to back in place of runs found anywhere (Q2 of `[DOC r51]`), tested first (R-28) | S-15 |
+
+Answer (S-14 round 1; decision 2 (a) of `[DOC r52]`, owner, 2026-12-22): abstract_repetition fires when a passage of any
+length stands at least `repeat_times` (3) times back to back, `repeat_words` × `repeat_times` (24) words or more in all,
+in place of an 8-word run found 3 times anywhere on the page; the settings' two values are unchanged. The tests failed
+first (R-28). On the stored outputs [eval] (s14-rescore-20261222T135849Z, no call): item10's page is flagged in 0 of its
+18 page-runs, 18 before, and its abstract is composed in all 18; no other page of the 252 was or is flagged. No page of
+ds@v2 (18) and none of V2's outputs (17) trips the rule. It misses a passage repeated with other words between and a
+looped line with a changing number, as the question said; a loop that runs to the token cap is OUTPUT_TRUNCATED already.
+
+## [DOC r52] 2026-12-22 — S-14 build round 1 of 3: owner decisions 1–5; one decimal mark and @v3 metrics, the loop rule, the keywords' flag, `reopen`; V2 and S-37 scored again; 7 units open; I-54 and I-56 closed, I-61
+
+- Kickoff (CLAUDE.md §5 items 0 and 2): branch v3-step-14-prompts-v1 at c77a2b4 (the r51 commit), equal to its origin
+  branch; `git fetch`: `origin/v3` still 684adc8, so no merged step to record and nothing to archive; no PR from the
+  branch yet; docs at r51 and clean. The definition of ready (A.1) is met: S-12 and S-37 Done, Q1 to Q5 answered below.
+- Owner decisions (the prompt, 2026-12-22): (a) for all five questions of `[DOC r51]`, each cited "decision k (a) of
+  `[DOC r52]`":
+  1. Q1: the year rule is dropped when any other field is right fewer times with it than without it, of 45 runs, on
+     either model, strict or lenient, the year itself on the lenient score only; a tie keeps it.
+  2. Q2: the loop rule flags copies directly after each other.
+  3. Q3: I-60's two pages are read in the same sitting as item01's 5 spans: 7 units, one ds@v2.1 at most.
+  4. Q4: S-14 and S-15 stay on the 5.5 models.
+  5. Q5: three rounds; caps of $10 a run and $20 in all for S-14, $40 for S-15.
+- Owner instruction (the same prompt): Sonnet 5.6 and Opus 5.6 are checked after S-15: I-61.
+- Built, the tests first (32 cases, new or changed, failed before their code):
+  - The decimal mark (decision 3 of `[DOC r51]`; scoring only): `fold_decimal_marks` (evals/abstract_metric.py) reads a
+    comma, U+060C or U+066B between two digits, of either script, as a comma, after the punctuation-spacing rule, on
+    both sides of the field, page and plain operands. field_strict, abstract_acc, longest_deletion_run, word_recall and
+    edit_burden are @v3; field_lenient@v1 stays, proved equal with and without the fold.
+  - The loop rule (I-56): `_loops` (libtool/extraction/flags.py), on the two settings as they are: a passage of any
+    length at least 3 times back to back, 24 words or more in all. It equals its plain definition on about 1.23 million
+    random texts and takes at most 71 ms on hostile 8,000-word pages.
+  - The keywords' flag (I-54): two_languages_on_page on the keywords, by the text's share, as their own.
+  - `rescore`: the stored parts composed again, each stored page's flags and outcome set again and the abstract composed
+    from them, as the service does (tested equal to its result); run.json counts the abstracts changed apart.
+  - `evals.baseline --step`, as `rescore` has it: the new run's id names its step.
+  - `reopen <unit> ...` (evals/ds_v2/): one line per named unit added to decisions.jsonl (choice `reopened`), all or
+    none; a name that is no unit, given twice or open already is refused. A reopened unit waits for the owner whether or
+    not it had to before; its earlier decision stays in the file, no longer counts and is not shown.
+  - The page: the overview lists the reopened units with their state, and a reopened full read has both its buttons, so
+    I-60's two pages can be confirmed (`[CORRECTION r51]`).
+- Found on the page and fixed (R-28, each test failing first):
+  - Found by clicking: once a correction was saved, a full read's card still showed the text from before it and started
+    its form from that text, so a second correction would have dropped the first, and the "no error" button would have
+    withdrawn the correction without saying so. The card now shows the corrected text, the change marked; the form
+    starts from it; the button says that it withdraws the correction. S-12's code; no decision was touched, since the
+    owner had corrected no page.
+  - The closing line counted every line of the file as a saved decision, which `reopened` lines made untrue; it now
+    gives the lines, the units decided and the units open.
+- Clicked through in Chrome on synthetic data (real clicks on the served page; not §4's [browser-e2e], which is
+  Playwright): the real command opened 7 of 10 units; the 5 spans decided by a draft's reading or typed, one by a double
+  click, which saved it twice and no other span; one page confirmed by its button; the other corrected, corrected again
+  with the first correction kept, then the correction withdrawn; 0 units open, no console error, the earlier lines byte
+  for byte the same.
+- On the real data (counts, ids and hashes only, R-10), rehearsed first on a copy, since deleted: `reopen` for
+  item01/abstract1.jpg/text/1 to /5, item08/abstract1.jpg/page and item03/abstract1.jpg/page; decisions.jsonl 64 → 71
+  lines.
+  - Its first 64 lines have SHA-256 8349f158bd5386bce6924b93a2c9eee7922033a4025add03611b33a95557b89a, which
+    eval/manifest.json recorded for ds@v2: all 60 decisions are in it, byte for byte.
+  - 55 of them count as before, each equal; the 5 on item01's spans no longer count. 62 units need the owner; exactly 7
+    are open.
+  - `serve` on it: the overview and the item pages 200; the 7 links, forms and photos there; no earlier decision shown;
+    the file unchanged by the visit. comparison.json and sample.json unchanged.
+- Results [eval] (AC-6; ds@v2, the stored outputs, no call, no key). A number of one version is never compared with one
+  of another; the edits show what the rules do to the same outputs:
+
+  | Pages, pooled accuracy (edits) | abstract_acc@v2 (`[DOC r50]`) | abstract_acc@v3 |
+  |---|---|---|
+  | V2, B_abs: 17 pages, 32,440 characters | 96.178% (1,240) | 96.184% (1,238) |
+  | V2, B_abs_ar: 8 pages, 14,860 characters | 92.281% (1,147) | 92.295% (1,145) |
+  | Sonnet low: 42 page-runs, 75,903 characters, as each below | 99.855% (110) | 99.917% (63) |
+  | Sonnet medium | 99.837% (124) | 99.899% (77) |
+  | Sonnet high | 99.793% (157) | 99.852% (112) |
+  | Opus low | 99.914% (65) | 99.976% (18) |
+  | Opus medium | 99.914% (65) | 99.979% (16) |
+  | Opus high | 99.906% (71) | 99.971% (22) |
+  | S-37's page-runs flagged as a loop, of 252 | 18, all item10's | 0 |
+
+  - Fields: none changed, in V2 (48/72 lenient, 41/72 strict) or in S-37's 3,150 field scores. No page-run has more
+    edits, 25 have fewer: item10's 302 → 32 over its 18, item02's 37 → 23. Every pair of setups stays a tie within
+    §3.4's margin.
+  - Runs: s12-v2-baseline-20261222T103454Z and s12-rescore-20261222T103448Z at @v2, s14-v2-baseline-20261222T135907Z and
+    s14-rescore-20261222T135849Z at @v3 (666 executions; 35 composed or flagged otherwise than S-37 stored them: 18
+    abstracts by the loop rule, 17 titles by field-contract@v2, as at r50). The two new folders hold ids, fixed labels
+    and numbers only; every other file of eval/ has the SHA-256 it had before.
+  - I-06's bars do not move at one decimal: 94.2% pooled, 90.3% Arabic, 80% metadata.
+  - What the numbers do not support: a model choice (S-37 is indicative: prompts v0, 3 runs a setup, ties; D-31). They
+    include item01's page with its 5 spans as ds@v2 holds them, open again now; what the two readings do to the models'
+    scores stays out of this entry, as out of `[DOC r51]`, until the owner has decided.
+- The owner's sitting, before round 2 (a double click or a stop in between does no harm: each choice is saved at once):
+  1. In a terminal at backend/: `.venv/bin/python -X warn_default_encoding -m evals.ds_v2 serve`. It says 71 lines and 7
+     units open.
+  2. In Chrome: 127.0.0.1:8765. The card of the reopened units links to the 7.
+  3. item01/abstract1.jpg/text/1 to /5: each decided from the photo alone, one of the two readings or typed.
+  4. item03/abstract1.jpg/page and item08/abstract1.jpg/page: the whole page read against its photo, then confirmed with
+     its button, or corrected in the form and saved; the card then shows the page as it will be saved.
+  5. Ctrl-C in the terminal: the last line says 62 units decided, 0 units open. Nothing of it is committed
+     (eval/local/).
+- Corrected in place in the S-14 spec (not Done; CLAUDE.md §5 item 7), the answers taking the place of the questions:
+  Decision output; Decided (its binding list, the loop rule, the reopened units, the A/B's rejected control, the
+  verdict); Out of scope (5.6: I-61); AC-5 (7 units); Touches (round 1's four further files); Pre-registration (the
+  step's cap).
+- Current-truth updates (item 10): CLAUDE_V3_BUILT §3.1 (the reopened units), §3.2 (the fold, @v3), §3.3 and §3.4 (the
+  numbers at @v3, in place of r50's at @v2, which `[DOC r50]` and the old runs keep), §3.5 (`rescore`), §4.2 (the
+  commands), §4.3 and §4.4 (the flags), §4.14 (the tests); CLAUDE_V3 §3.2 to §3.4 (the metrics' names; decision 3 no
+  longer a target).
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §3.2, §3.3, §3.4; D-31 (its trigger's answer); §6 (S-14's state,
+  S-15's Depends without I-56, S-15's outline); §7 the owner queue, I-06, I-22, I-39, I-58, I-60, I-54 and I-56 (moved
+  to their closing entries), I-61 (new); §9 S-14 (above; its STATUS). CLAUDE_V3_BUILT: header; the sections above. This
+  file: `[I-54 CLOSED]`, `[I-56 CLOSED]`, this entry. State changes: S-14 Planned → In progress; I-54 and I-56 open →
+  closed; I-61 opened.
+- Checked and left unchanged: the prompts and schemas; the settings' values; write.py, compare.py, sample.py, bulk.py,
+  review.py; evals/named.py's cap, round 2's; I-13, I-57; §3.4's gates and margins.
+- Dismissed:
+  - dismissed: a link to a unit lands with the card's title line under the page's fixed top bar — cosmetic, the choices
+    are in view; page.css is outside the round.
+  - dismissed: the @v2 numbers in I-58's row and in Done records — measured at r50 and named with their version.
+- Documentation domains: none read this round.
+- R-12 (reported, never a stop): code 397 counted lines, tests 553 (test_ds_v2_reopen.py 265 new; changed 288), docs 316
+  (CLAUDE.md 2, CLAUDE_V3.md 95, CLAUDE_V3_BUILT.md 80, this file 139): 1,266 in all, against round 1's estimate of
+  about 720, about 1,600 at S-12's pace. Apart: the two run folders.
+- Size at the end: CLAUDE_V3.md 142,051 bytes and 1,160 lines, over its 125 KB budget and 135 KB limit inside the step
+  (the lint warns; 139,444 bytes at r51); CLAUDE_V3_BUILT.md 39,977 bytes and 389 lines, under its 40 KB budget (38,692
+  at r51); CLAUDE.md 19,914 bytes and 116 lines; CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this file 4,984 lines.

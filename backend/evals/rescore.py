@@ -1,6 +1,6 @@
 """
 evals/rescore.py — a stored run scored again, without a call (CLAUDE_V3 §3.1 and §3.5; the S-12 spec's Harness item:
-AC-12), in backend/, on the Mac that keeps the run's raw/ folder (R-10):
+AC-12; S-14's AC-4), in backend/, on the Mac that keeps the run's raw/ folder (R-10):
 
   .venv/bin/python -X warn_default_encoding -m evals.rescore --run <run id> --dataset ds@v2
 
@@ -10,9 +10,9 @@ scores.json and report.md, numbers only. Refused, naming what differs, never a v
 the dataset's (ds@v2's by its manifest), results that are not the record's one to one, a run an abort ended (§3.4:
 nothing from it is scored).
 
-An output is scored as S-11 composes it now from the stored parts (R-18), so a later field contract is scored on the
-same calls; how many records that changes is printed and kept (none while the composition is the run's own). The flags
-stay the run's.
+An output is scored by the rules as they stand now (R-18): the stored parts composed again, each stored page's flags
+and outcome set again and the abstract composed from them, so a later field contract or flag rule is scored on the
+same calls. How many executions that changes is printed and kept (none while the rules are the run's own).
 """
 
 import argparse
@@ -30,18 +30,21 @@ from pydantic import TypeAdapter, ValidationError
 
 from evals.dataset import DatasetError, load_dataset
 from evals.named import SETUPS
-from evals.references import DS_V1, DS_V2
+from evals.references import DS_V1, DS_V2, Reference
 from evals.run import BACKEND, REPO, Guard, write_records
 from evals.runner import ARM, Execution, ItemRun, calls_of
 from evals.scoring import METRICS
-from libtool.extraction.compose import compose_metadata
-from libtool.extraction.service import ItemResult
-from libtool.extraction.settings import ExtractionSettings
+from libtool.extraction.compose import compose_abstract, compose_metadata
+from libtool.extraction.flags import is_suspect, page_flags
+from libtool.extraction.language import Language
+from libtool.extraction.service import AbstractOutcome, ComponentOutcome, ItemResult, PageOutcome, ResultCode
+from libtool.extraction.settings import ExtractionSettings, FlagSettings
 from libtool.settings import load_settings
 
 _RESULT = TypeAdapter(ItemResult)
 _SETUPS = SETUPS | {ARM.name: ARM}
 _SAME = ("item", "setup", "variant", "repeat", "repeated")  # what a results line and its execution's record share
+_NOT_COMPOSED: tuple[ComponentOutcome, ...] = ("failed", "suspect")  # an abstract's outcome by its worst page
 
 
 class RescoreError(ValueError):
@@ -68,8 +71,10 @@ def rescore(
     stored = stored_executions(source, record)
     loaded = load_dataset(root, dataset, record["items"])
     _check_photos(stored, loaded.photo_sha256)
-    executions = [dataclasses.replace(e, result=_recomposed(e.result, extraction)) for e in stored]
-    changed = sum(now.result != before.result for now, before in zip(executions, stored, strict=True))
+    executions = [recomposed(e, loaded.references[e.item_run.item], extraction) for e in stored]
+    pairs = list(zip(executions, stored, strict=True))
+    changed = sum(now.result != before.result for now, before in pairs)
+    abstracts = sum(now.result.abstract != before.result.abstract for now, before in pairs)
     started = datetime.now(UTC)
     name = f"{step.lower().replace('-', '')}-rescore-{started:%Y%m%dT%H%M%SZ}"
     facts = {
@@ -86,6 +91,7 @@ def rescore(
             path: hashlib.sha256((source / path).read_bytes()).hexdigest() for path in ("run.json", "raw/results.jsonl")
         },
         "recomposed_differently": changed,
+        "abstracts_changed": abstracts,
         "seed": record["seed"],
         "items": record["items"],
         "max_tokens": record["max_tokens"],
@@ -102,8 +108,8 @@ def rescore(
     for line in write_records(folder, facts, executions, loaded.references, extraction, guard, several=several):
         guard.line(line)
     guard.line(
-        f"rescore {name}: {len(executions)} stored executions of {run_id} on {dataset}, no call made; outputs composed "
-        f"otherwise than the run stored them: {changed}"
+        f"rescore {name}: {len(executions)} stored executions of {run_id} on {dataset}, no call made; composed or "
+        f"flagged otherwise than the run stored them: {changed} (abstract {abstracts}, metadata {changed - abstracts})"
     )
     return folder
 
@@ -163,12 +169,36 @@ def _check_photos(executions: Sequence[Execution], photo_sha256: Any) -> None:
         raise RescoreError("; ".join(sorted(other)))
 
 
-def _recomposed(result: ItemResult, extraction: ExtractionSettings) -> ItemResult:
-    metadata = result.metadata
-    if metadata is None or metadata.parts is None:
-        return result
-    composed = compose_metadata(metadata.parts, extraction=extraction)
-    return dataclasses.replace(result, metadata=dataclasses.replace(metadata, result=composed))
+def recomposed(execution: Execution, reference: Reference, extraction: ExtractionSettings) -> Execution:
+    """The execution with its result by the current rules, applied to the stored outputs as service.py applies them to
+    a call's (tested equal to its result). The abstract is composed in the language the runner passed in, the
+    reference's. The verdict stays: §3.4 reads it from the calls alone."""
+    metadata, abstract = execution.result.metadata, execution.result.abstract
+    if metadata is not None and metadata.parts is not None:
+        metadata = dataclasses.replace(metadata, result=compose_metadata(metadata.parts, extraction=extraction))
+    if abstract is not None:
+        abstract = _abstract(abstract, reference.template, extraction)
+    return dataclasses.replace(execution, result=ItemResult(metadata, abstract))
+
+
+def _abstract(stored: AbstractOutcome, language: Language | None, extraction: ExtractionSettings) -> AbstractOutcome:
+    pages = tuple(_flagged(page, extraction.flags) for page in stored.pages)
+    outcomes = {page.outcome for page in pages}
+    for outcome in _NOT_COMPOSED:
+        if outcome in outcomes:
+            return AbstractOutcome(outcome, pages, None)
+    clean = {page.index: page.page for page in pages if page.page is not None}
+    return AbstractOutcome("ok", pages, compose_abstract(clean, language, extraction=extraction))
+
+
+def _flagged(page: PageOutcome, rules: FlagSettings) -> PageOutcome:
+    """The page with its flags and outcome set again; a failed call read nothing to flag."""
+    if page.page is None:
+        return page
+    flags = tuple(page_flags(page.index, page.page, rules=rules))
+    if is_suspect(flags):
+        return dataclasses.replace(page, outcome="suspect", code=ResultCode.OUTPUT_SUSPECT, flags=flags)
+    return dataclasses.replace(page, outcome="ok", code=None, flags=flags)
 
 
 def main(argv: Sequence[str] | None = None) -> int:

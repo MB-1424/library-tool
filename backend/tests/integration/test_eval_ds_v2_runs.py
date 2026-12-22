@@ -1,7 +1,8 @@
 """The harness on ds@v2 (S-12's AC-11 and AC-12) on the fake Messages API, synthetic photos, references and answers only
-(R-10): the plan of named items and setups, dry and paid, each page scored on its own photo's reference and
-edit_burden@v2 by hand; a changed photo or reference refused before any call; a stored run rescored equal to its direct
-scoring, in a new folder, its own files byte-equal, on ds@v1 too; a run whose photos or results differ refused."""
+(R-10): the plan of named items and setups, dry and paid, each page scored on its own photo's reference and edit_burden
+by hand; a changed photo or reference refused before any call; a stored run rescored equal to its direct scoring, in a
+new folder, its own files byte-equal, on ds@v1 too, its flags, outcomes and compositions by the current rules (S-14's
+AC-4); a run whose photos or results differ refused."""
 
 import asyncio
 import base64
@@ -18,7 +19,7 @@ from fake_api import RoutedAPI, Scripted, error, ok, provider_settings
 from evals.dataset import DatasetError, load_dataset
 from evals.named import PlanError, named_plan
 from evals.references import DS_V1, DS_V2
-from evals.rescore import RescoreError, rescore
+from evals.rescore import RescoreError, recomposed, rescore, stored_executions
 from evals.run import main, run_plan
 from evals.runner import PreparedItem, prepare
 
@@ -128,7 +129,7 @@ def test_ds_v2_scores_every_page_on_its_own_reference_and_the_burden_by_hand(lay
     assert (folder.name[:10], run["dataset"], run["metrics"]["edit_burden"]) == (
         "s14-named-",
         "ds@v2",
-        "edit_burden@v2",
+        "edit_burden@v3",
     )
     scores = {(score["item"], score["component"]): score for score in _scores(folder)}
     assert len(scores) == 7 and {score["variant"] for score in scores.values()} == {
@@ -146,7 +147,7 @@ def test_ds_v2_scores_every_page_on_its_own_reference_and_the_burden_by_hand(lay
     (page,) = scores[("item07", "abstract")]["pages"]  # its second photo: matched by the photo, not by the order
     assert (page["edits"], page["reference_chars"] > 0) == (0, True)
     report = (folder / "report.md").read_text(encoding="utf-8")
-    assert "## Edit burden (edit_burden@v2" in report and "Reference defects" not in report
+    assert "## Edit burden (edit_burden@v3" in report and "Reference defects" not in report
     assert "Sentinel" not in report
 
 
@@ -222,6 +223,62 @@ def test_a_rescore_scores_what_the_composition_gives_now_and_counts_what_changed
     folder = rescore(tmp_path / "runs", layout.dataset, stored.name, DS_V2, EXTRACTION, emit=lambda line: None)
     assert json.loads((folder / "run.json").read_text(encoding="utf-8"))["recomposed_differently"] == 1
     assert [score["fields"] for score in _scores(folder)] == [score["fields"] for score in direct]
+
+
+def _flagged_by_the_old_rule(abstract: dict[str, Any]) -> None:
+    """item05's pages as S-37's run stored item10's (I-56): the second flagged as a loop, suspect, nothing composed."""
+    page = abstract["pages"][1]
+    page |= {"outcome": "suspect", "code": "OUTPUT_SUSPECT"}
+    page["flags"].insert(0, {"name": "abstract_repetition", "field": "abstract", "page": 1})
+    abstract |= {"outcome": "suspect", "result": None}
+
+
+def _not_flagged_by_the_old_rule(abstract: dict[str, Any]) -> None:
+    """A loop as a rule that misses it would have stored it: both pages ok and composed."""
+    page = abstract["pages"][1]
+    page |= {"outcome": "ok", "code": None}
+    page["flags"] = [flag for flag in page["flags"] if flag["name"] != "abstract_repetition"]
+    composed = {"abstract": "stored", "keywords": None, "entered": [0, 1], "left_out": [], "flags": []}
+    abstract |= {"outcome": "ok", "result": composed}
+
+
+RUN_OF_8 = "phi chi psi omega rho sigma tau upsilon"
+
+
+@pytest.mark.parametrize(
+    ("text", "stored_as", "outcome"),
+    [
+        (" ".join(f"{RUN_OF_8} row{n}" for n in range(6)), _flagged_by_the_old_rule, "ok"),  # printed so, no loop
+        (" ".join([RUN_OF_8] * 6), _not_flagged_by_the_old_rule, "suspect"),
+    ],
+    ids=["flagged by the old rule", "missed by the old rule"],
+)
+def test_a_rescore_sets_flags_outcome_and_abstract_by_the_current_rules_and_counts_the_change(
+    layout: Layout, tmp_path: Path, text: str, stored_as: Any, outcome: str
+) -> None:
+    page_two = {"page_status": "transcribed", "header": "Page Two", "text": text, "keywords": "six"}
+    answers = _answers(layout) | {"Abstract page 2": [ok(json.dumps(page_two))] * 20}
+    code, lines = _run(layout, tmp_path / "runs", RoutedAPI(answers), confirm=True)
+    assert code == 0, lines[-3:]
+    (stored,) = (tmp_path / "runs").iterdir()
+    direct = [score | {"seconds": round(score["seconds"], 3)} for score in _scores(stored)]
+    entries, record = _entries(stored), json.loads((stored / "run.json").read_text(encoding="utf-8"))
+    truth = stored_executions(stored, record)  # what the service itself returned for these outputs under these rules
+    (abstract,) = [e["result"]["abstract"] for e in entries if e["item"] == "item05" and e["result"]["abstract"]]
+    assert abstract["outcome"] == outcome
+    stored_as(abstract)
+    _store(stored, entries)
+    before = _bytes(stored)
+    references = load_dataset(layout.dataset, DS_V2, ITEMS).references
+    old = stored_executions(stored, record)
+    assert old != truth
+    assert [recomposed(e, references[e.item_run.item], EXTRACTION) for e in old] == truth
+    printed: list[str] = []
+    folder = rescore(tmp_path / "runs", layout.dataset, stored.name, DS_V2, EXTRACTION, emit=printed.append)
+    assert _bytes(stored) == before and _scores(folder) == direct
+    run = json.loads((folder / "run.json").read_text(encoding="utf-8"))
+    assert (run["recomposed_differently"], run["abstracts_changed"]) == (1, 1)
+    assert "composed or flagged otherwise than the run stored them: 1 (abstract 1, metadata 0)" in printed[-1]
 
 
 def _older(value: Any) -> Any:

@@ -61,7 +61,7 @@ class CallStat:
 @dataclass(frozen=True)
 class ExecutionScore:
     """One execution's scores and numbers, values left behind; which run it was, and its edit burden (None when §3.4
-    does not score it), which S-37's statistics pair item by item (evals/stats.py): S-04's own on ds@v1, edit_burden@v2
+    does not score it), which S-37's statistics pair item by item (evals/stats.py): S-04's own on ds@v1, edit_burden
     on ds@v2, where `burden_plain` is the same without L1."""
 
     item: str

@@ -6,7 +6,6 @@ thresholds are the plan's starting points (†; the thresholds in settings' [ext
 """
 
 import re
-from collections import Counter
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
@@ -133,7 +132,7 @@ def page_flags(index: int, page: CleanPage, *, rules: FlagSettings) -> list[Flag
         flags.append(Flag(FlagName.ABSTRACT_EMPTY, "abstract", index))
         return flags
     words = _words(text)
-    if _repeats(words, rules.repeat_words, rules.repeat_times):
+    if _loops(words, rules.repeat_words, rules.repeat_times):
         flags.append(Flag(FlagName.ABSTRACT_REPETITION, "abstract", index))
     if not rules.page_min_chars <= len(text) <= rules.page_max_chars:
         flags.append(Flag(FlagName.ABSTRACT_LENGTH_ABNORMAL, "abstract", index))
@@ -143,8 +142,11 @@ def page_flags(index: int, page: CleanPage, *, rules: FlagSettings) -> list[Flag
         flags.append(Flag(FlagName.LABEL_LEAK, "keywords", index))
     texts = (("abstract", text), ("keywords", keywords))
     flags += [Flag(FlagName.FOREIGN_SCRIPT, field, index) for field, value in texts if _foreign([value])]
-    if holds_two_languages(text, rules=rules):
-        flags.append(Flag(FlagName.TWO_LANGUAGES_ON_PAGE, "abstract", index))
+    flags += [
+        Flag(FlagName.TWO_LANGUAGES_ON_PAGE, field, index)
+        for field, value in texts
+        if value is not None and holds_two_languages(value, rules=rules)
+    ]
     return flags
 
 
@@ -157,7 +159,8 @@ def holds_two_languages(text: str, *, rules: FlagSettings) -> bool:
     """True when the smaller script holds at least `two_languages_min_share` of the text's Arabic and Latin letters: a
     page that prints its abstract in both languages, which code cannot split by page (decision 1 of
     CLAUDE_V3_HISTORY_2026Q4.md [DOC r30]); compose.py enters it whatever the template, and the reviewer removes the
-    other language's part. Never suspect: its text must be shown."""
+    other language's part. The keywords get the same flag by the same share (I-54), which decides no page. Never
+    suspect: its text must be shown."""
     return minority_share(text) >= rules.two_languages_min_share
 
 
@@ -181,10 +184,27 @@ def _holds(words: Sequence[str], phrase: Sequence[str]) -> bool:
     return any(list(words[start : start + size]) == list(phrase) for start in range(len(words) - size + 1))
 
 
-def _repeats(words: Sequence[str], size: int, times: int) -> bool:
-    """True when some run of `size` words occurs `times` times or more on the page (a loop, K-53)."""
-    runs = Counter(tuple(words[start : start + size]) for start in range(len(words) - size + 1))
-    return any(count >= times for count in runs.values())
+def _loops(words: Sequence[str], size: int, times: int) -> bool:
+    """True when a passage of any length stands at least `times` times back to back, `size` x `times` words or more in
+    all (a loop, K-53): a phrase the page itself prints again with other words between is none (I-56).
+
+    Copies of `length` words stand so where every word but the last copy's is the one `length` places on. A stretch of
+    `stretch` such words always covers one of the places looked at first, and the search widens only from those: a page
+    without a loop is read quickly at any length, on the event loop (R-32)."""
+    for length in range(1, len(words) // times + 1):
+        copies = max(times, -(-size * times // length))
+        stretch, last = (copies - 1) * length, len(words) - length
+        for place in range(stretch - 1, last, stretch):
+            if words[place] != words[place + length]:
+                continue
+            start, end = place, place + 1
+            while start > 0 and words[start - 1] == words[start - 1 + length]:
+                start -= 1
+            while end < last and words[end] == words[end + length]:
+                end += 1
+            if end - start >= stretch:
+                return True
+    return False
 
 
 def _year_flag(date_printed: str | None, rules: FlagSettings) -> FlagName | None:

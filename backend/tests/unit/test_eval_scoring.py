@@ -1,17 +1,19 @@
-"""The scorers (evals/scoring.py; CLAUDE_V3 §3.2 and §3.4; the S-04 spec's AC-1 to AC-3, S-12's AC-11), on synthetic
-text only (R-10): field_strict@v2 and field_lenient@v1 with each fold, the list join, null truths and edits; the
-critical errors; the page scorers (the joined page, abstract_acc@v2, pooled accuracy, longest_deletion_run@v2,
-word_recall@v2) and §3.4's catastrophic checks; edit_burden@v2; tashkeel never counted on either side (rule (c) of
+"""The scorers (evals/scoring.py; CLAUDE_V3 §3.2 and §3.4; the S-04 spec's AC-1 to AC-3, S-12's AC-11, S-14's AC-1), on
+synthetic text only (R-10): field_strict and field_lenient with each fold, the list join, null truths and edits; the
+critical errors; the page scorers (the joined page, abstract_acc, pooled accuracy, longest_deletion_run, word_recall)
+and §3.4's catastrophic checks; edit_burden; tashkeel never counted on either side (rule (c) of
 CLAUDE_V3_HISTORY_2026Q4.md [DOC r31]) while the alef forms fold and the hamza on waw and yeh stays (decision 3 (a) of
-[DOC r32], confirmed as decision 2 of [DOC r49]); punctuation spacing never counted either (decision 1 of [DOC r49])."""
+[DOC r32], confirmed as decision 2 of [DOC r49]); punctuation spacing never counted either (decision 1 of [DOC r49]),
+nor which decimal mark stands between two digits (decision 3 of [DOC r51])."""
 
 import random
+import re
 import unicodedata
 from pathlib import Path
 
 import pytest
 
-from evals.abstract_metric import PUNCTUATION_MARKS, abstract_cer_accuracy, collapse_ws, normalize_basic
+from evals.abstract_metric import PUNCTUATION_MARKS, abstract_cer_accuracy, normalize_basic
 from evals.scoring import (
     METRICS,
     FieldScore,
@@ -39,6 +41,7 @@ from libtool.settings import load_settings
 
 RULES = load_settings(Path(__file__).resolve().parents[2] / "settings.toml", None, {}).extraction.flags
 SHARE = 0.70  # §2's language share, as the runner passes it from settings
+DECIMAL_MARKS = (",", "\u060c", "\u066b")  # the comma, the Arabic comma, the Arabic decimal separator
 # Synthetic Arabic words (not names): «نص» text, «تجريبي» trial, «مكتبة» library, «جامعة» university.
 ARABIC = "نص تجريبي عن مكتبة جامعة"
 WORDS = [f"word{n}" for n in range(20)]
@@ -109,24 +112,77 @@ def test_dropping_the_space_at_a_mark_joins_no_words() -> None:
 
 
 def test_field_lenient_keeps_its_version_since_no_value_of_it_changes() -> None:
-    # It reads every mark as a space already, so its operand is the same with or without the rule: v1's own operand, L1
-    # and whitespace alone, folded the same way, for any text.
+    # It reads every punctuation mark as a space already, so its operand is the same with or without the two rules: a
+    # copy of the text whose marks are spaces from the start gives neither rule anything to change, for any text.
     rng = random.Random(49)  # noqa: S311 - a seeded test, nothing secret
-    alphabet = [*PUNCTUATION_MARKS, *"    ab\u0627\u0647\u0640\u20131\u0661-/A"]
-    for _ in range(2_000):
+    alphabet = [
+        *PUNCTUATION_MARKS,
+        *DECIMAL_MARKS * 4,
+        "\u066c",
+        *"    ab\u0627\u0647\u0640\u2013-/A",
+        *"12\u0661\u0662" * 4,
+    ]
+    decimals = 0
+    for _ in range(4_000):
         text = "".join(rng.choices(alphabet, k=24))
-        v1 = collapse_ws(normalize_basic(text))
-        assert lenient_operand(text) == lenient_operand("".join(" " if c in PUNCTUATION_MARKS else c for c in v1))
+        spaced = "".join(" " if unicodedata.category(c).startswith("P") else c for c in normalize_basic(text))
+        assert lenient_operand(text) == lenient_operand(spaced)
+        decimals += re.search(rf"\d[{''.join(DECIMAL_MARKS)}]\d", text) is not None
+    assert decimals > 500  # the decimal marks' rule had something to fold in many of them
+
+
+# --- Which decimal mark never counts (decision 3 of [DOC r51]); only between two digits ------------------------------
+
+
+@pytest.mark.parametrize(("one", "two"), [("3", "4"), ("\u0663", "\u0664"), ("\u06f3", "\u06f4"), ("3", "\u0664")])
+def test_the_three_decimal_marks_are_one_between_two_digits(one: str, two: str) -> None:
+    for reference in DECIMAL_MARKS:
+        for actual in DECIMAL_MARKS:
+            texts = f"mean {one}{reference}{two} of", f"mean {one}{actual}{two} of"
+            field = score_field("title", *texts, scored=True)
+            assert (field.strict, field.lenient, field.edits) == (True, True, 0)
+            page = score_page(*texts, looped=False, deciding_share=SHARE)
+            assert (page.accuracy, page.edits, page.deletion_run, page.word_recall) == (1.0, 0, 0, 1.0)
+            burden = edit_burden({"abstract": texts[0]}, {"abstract": texts[1]})
+            assert (burden.total, burden.total_plain) == (0, 0)
+
+
+def test_a_list_of_numbers_spaced_on_one_side_only_reads_the_same() -> None:
+    # Folded before the punctuation spacing goes, "1, 2" would keep its comma and "1\u060c2" would not.
+    lists = ["1, 2, 3", "1,2,3", "1\u060c 2\u060c 3", "1\u060c2\u060c3", "1 , 2 \u060c3"]
+    for reference in lists:
+        for actual in lists:
+            assert score_field("title", reference, actual, scored=True).edits == 0
+            assert score_page(reference, actual, looped=False, deciding_share=SHARE).word_recall == 1.0
+
+
+@pytest.mark.parametrize(
+    ("reference", "actual"),
+    [
+        ("alpha, beta", "alpha\u060c beta"),  # between two letters
+        ("3, beta", "3\u060c beta"),  # beside one letter, on either side
+        ("alpha, 3", "alpha\u060c 3"),
+        ("alpha 3,", "alpha 3\u060c"),  # at the end
+        ("3,4", "3.4"),  # a full stop
+        ("3,400", "3\u066c400"),  # the thousands separator
+        ("3,4", "34"),  # the mark itself still counts
+        ("3,4", "3,5"),
+    ],
+)
+def test_a_mark_beside_a_letter_and_any_other_mark_still_count(reference: str, actual: str) -> None:
+    assert score_field("title", reference, actual, scored=True).edits == 1
+    assert score_page(reference, actual, looped=False, deciding_share=SHARE).edits == 1
+    assert edit_burden({"title": reference}, {"title": actual}).total_plain == 1
 
 
 def test_the_metrics_names_carry_their_versions() -> None:
     assert METRICS == {
-        "field_strict": "field_strict@v2",
+        "field_strict": "field_strict@v3",
         "field_lenient": "field_lenient@v1",
-        "abstract_acc": "abstract_acc@v2",
-        "longest_deletion_run": "longest_deletion_run@v2",
-        "word_recall": "word_recall@v2",
-        "edit_burden": "edit_burden@v2",
+        "abstract_acc": "abstract_acc@v3",
+        "longest_deletion_run": "longest_deletion_run@v3",
+        "word_recall": "word_recall@v3",
+        "edit_burden": "edit_burden@v3",
     }
 
 
@@ -291,7 +347,7 @@ def test_the_faster_distance_and_accuracy_are_the_ported_ones_on_every_pair() ->
         assert page.accuracy == abstract_cer_accuracy(one, other), (one, other)
 
 
-# --- edit_burden@v2 (S-12's AC-11): the eight fields, metadata and abstract apart, and without L1 ---------------------
+# --- edit_burden (S-12's AC-11): the eight fields, metadata and abstract apart, and without L1 ------------------------
 
 
 def test_edit_burden_sums_the_eight_fields_metadata_and_abstract_apart() -> None:

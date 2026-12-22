@@ -1,0 +1,56 @@
+{
+ "run_id": "s14-v2-baseline-20261222T135907Z",
+ "step": "S-14",
+ "plan_kind": "v2-baseline",
+ "dataset": "ds@v2",
+ "metrics": {
+  "field_strict": "field_strict@v3",
+  "field_lenient": "field_lenient@v1",
+  "abstract_acc": "abstract_acc@v3",
+  "longest_deletion_run": "longest_deletion_run@v3",
+  "word_recall": "word_recall@v3"
+ },
+ "started_utc": "2026-12-22T13:59:07.042589+00:00",
+ "outputs_sha256": {
+  "item01": "4a58b4f0df7b546997043c22cf95ae277382cd454b9ae731c15d26aedbec6040",
+  "item02": "98ccd6a1b7d7c289b10e5ca6c3eab580f5644bd0f369896d674abac33e3331cf",
+  "item03": "34bc4b154c4b67f7743559f99dea652be33191106fd52aa53c1c72a0fcd22bee",
+  "item04": "718e5ac74fc6b8e5f8b279160655af6fb8ce06af611997d01e0db0ffc40bc475",
+  "item05": "f48efd2bff1bbef571d2ff760ef6ec2e31e8e19b18cb42c139079c0d9065c820",
+  "item06": "9fdf3a0e7f3349aaa136fab37be104181fd8abca2679baea25153a52156778f5",
+  "item07": "cb4ee13d62a5ca112dd41193611666237cef43e28ecbd003164155e4538c2e24",
+  "item08": "7c39968206b3ba5b8a610c8489a49d27e8b75c0b7e83b1d7d18150f3f8e7e1e4",
+  "item09": "854ea3f6db5449e6905565f3edc921954d7356c0ac0fe0fe5a9c35984f0ab387",
+  "item10": "835e88a9acf418b35a0843dbbfd9ff63a722da690878d8e7ce88d93547634ee3",
+  "item11": "eebc3ad5c948716ddbf9e1bda2c6255fc73229953a96b4ee2f84f2346eea6f7a",
+  "item12": "42c3a13a06813e8e73eb0aab3351efabb18212bf2fe2a172468f82246e1e6030",
+  "item13": "3dc9141b12707f37dbee2ef59ff05221779f9ccccadd1380fec6aeef104fd8da",
+  "item14": "a367d8f4d0b286aa01fa9f78855579be4be9897501bad82293fca32ffae67ba1",
+  "item15": "182c923ee361d8b3e22b7fd2304ca3fef70b05aa123acc2228e6f972f56680d8"
+ },
+ "v2": [
+  "qwen3-vl:32b, 2026-07-20"
+ ],
+ "references": {
+  "item01": "bd567b943785a2c8fe27e6676a372b826994efa822082b10a8c77c9fc364bf82",
+  "item02": "0f72d67a0da4b7a33a12c9e90340351d33d61bf589e0d36f52e9c5f5a56ca9d0",
+  "item03": "d0575a48b6690fe145c82acf2269e6d900f2fc7a4810101bf3ba7e437a5253d9",
+  "item04": "c82f32b1fd4dfbc7daa95d2b780d8e25cfa736e4bbe4f3ca3a963ba576a4ac25",
+  "item05": "48440b5ad0660a9034e728a8835906b2e1d1aff4f956dec5343c50a1759bcac2",
+  "item06": "1071438ea81e8c11e82248df0e2f93577d89e178e1bb42da175c1189dee7620a",
+  "item07": "3e1c2ebb5d2b857cdd20f0c84e8d2c2a2f284e5d0ceb214ffc8cf856f1786940",
+  "item08": "ce2a6a8488e8084dad504dc24c25e389564660b356a6bf2dfae8a5a997e8144d",
+  "item09": "250919fa3e2fb69192bb18e684f51348b7e327a5a81e9515561e25058a26e1fa",
+  "item10": "28219557b9eca959a10a181d87ee5b199f8bccf3ae08fba57660a80005bd1912",
+  "item11": "704dadafb7e191ffdebfe6a6261169e3b338af9e9fb48f0c39b08f59a07ec996",
+  "item12": "bb2a46a01ed2eeacd889293b09b8685eb0f8724fbfb75b6525a69559342ed8de",
+  "item13": "1826248c9e5cf32413aa1e7a1cdfd0d3e0f1a5b28cb86704777c809ee8f897e9",
+  "item14": "72ef24cdd8cc1e6aaec03fdd9fb30b4d82dec1326a18a0c95635721535506d20",
+  "item15": "1632c0ec3d6f56e27f7b242ee2ada77836f58382a6ec57cf0fa4c49a33f5344b"
+ },
+ "left_out": [
+  "item03: V2's metadata is all null",
+  "item07: no V2 output, neither metadata nor 1 abstract page(s)",
+  "item12: V2's metadata is all null"
+ ]
+}

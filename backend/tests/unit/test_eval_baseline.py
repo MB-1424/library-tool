@@ -1,7 +1,7 @@
 """V2's stored outputs on ds@v2's ruler (evals/baseline.py; S-12's AC-13), on synthetic outputs and references only
 (R-10), shaped as the dev set is: the split in V2's page order, an item whose parts do not match its photos refused by
 name, the subsets the outputs themselves decide (12 items, 17 pages, 8 Arabic), and B_abs, B_abs_ar and B_meta with
-their denominators, each value scored as V2 stored it."""
+their denominators, each value scored as V2 stored it; the step a run names (S-14)."""
 
 import json
 from pathlib import Path
@@ -11,7 +11,7 @@ import pytest
 from ds_v2_synthetic import EXTRACTION, Layout, build, decide_all, draft, page
 
 from evals.abstract_metric import normalize_for_scoring
-from evals.baseline import SplitError, baseline, score_v2, split_pages
+from evals.baseline import SplitError, baseline, main, score_v2, split_pages
 from evals.dataset import load_dataset
 from evals.ds_v2 import SESSIONS
 from evals.ds_v2.write import compose, write
@@ -125,12 +125,12 @@ def test_the_run_is_a_new_folder_of_numbers_and_changes_no_output(
         (layout.dataset / item / "actual" / "ocr.json").write_text(json.dumps(output), encoding="utf-8")
     before = {item: (layout.dataset / item / "actual" / "ocr.json").read_bytes() for item in ALL_ITEMS}
     lines: list[str] = []
-    folder = baseline(layout.dataset, tmp_path, EXTRACTION, emit=lines.append)
-    assert folder.name.startswith("s12-v2-baseline-")
+    folder = baseline(layout.dataset, tmp_path, EXTRACTION, step="S-14", emit=lines.append)
+    assert folder.name.startswith("s14-v2-baseline-") and lines[0] == f"# S-14 V2 baseline: {folder.name}"
     files = {path.name: path.read_text(encoding="utf-8") for path in folder.iterdir()}
     assert set(files) == {"run.json", "scores.json", "report.md"}
     run = json.loads(files["run.json"])
-    assert (run["dataset"], run["metrics"]["abstract_acc"]) == ("ds@v2", "abstract_acc@v2")
+    assert (run["step"], run["dataset"], run["metrics"]["abstract_acc"]) == ("S-14", "ds@v2", "abstract_acc@v3")
     assert "edit_burden" not in run["metrics"] and len(run["left_out"]) == 3
     text = "\n".join(lines)
     assert "pooled over 17 pages" in text and "pooled over 8 Arabic pages" in text
@@ -138,3 +138,9 @@ def test_the_run_is_a_new_folder_of_numbers_and_changes_no_output(
     for shown in (*files.values(), text):
         assert "Sentinel" not in shown and "اصطناعي" not in shown and "made up" not in shown
     assert before == {item: (layout.dataset / item / "actual" / "ocr.json").read_bytes() for item in ALL_ITEMS}
+
+
+def test_the_command_refuses_a_step_that_is_none(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as stopped:
+        main(["--step", "../S-14"])  # it becomes a folder's name
+    assert stopped.value.code == 2 and "error: --step is a step such as S-14" in capsys.readouterr().err

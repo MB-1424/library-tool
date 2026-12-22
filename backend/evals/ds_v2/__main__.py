@@ -9,6 +9,8 @@ evals/ds_v2/__main__.py — the ds@v2 kit's commands (CLAUDE_V3 §9 S-12), in ba
   .venv/bin/python -X warn_default_encoding -m evals.ds_v2 serve     the comparison page on http://127.0.0.1:8765/
   .venv/bin/python -X warn_default_encoding -m evals.ds_v2 classify  the units the bulk acceptance takes (class A, by
                                                                      rule) and those the owner decides (class B)
+  .venv/bin/python -X warn_default_encoding -m evals.ds_v2 reopen U  each unit named, open again on the page, by a
+                                                                     line added to decisions.jsonl (S-14)
   .venv/bin/python -X warn_default_encoding -m evals.ds_v2 write     ds@v2 from the decisions, once `check` passes and
                                                                      nothing is open (round 3); --dry-run: counts only
 
@@ -19,12 +21,13 @@ settings.toml alone: backend/.env is never read (R-11), since nothing here needs
 import argparse
 import sys
 from collections.abc import Sequence
+from datetime import UTC, datetime
 from pathlib import Path
 
 from evals.dataset import MANIFEST_NAME, load_dataset, sha256_of
 from evals.ds_v2 import bulk
 from evals.ds_v2.compare import build, load_comparison, summary, write_comparison
-from evals.ds_v2.decisions import DECISIONS_NAME, State, read_decisions
+from evals.ds_v2.decisions import DECISIONS_NAME, DecisionError, State, append_decisions, read_decisions
 from evals.ds_v2.drafts import check
 from evals.ds_v2.page import DEFAULT_PORT, serve
 from evals.ds_v2.prepare import PrepareError, prepare
@@ -44,6 +47,7 @@ COMMANDS = {
     "sample": "draw the 3 pages the owner reads in full",
     "serve": "serve the comparison page on 127.0.0.1",
     "classify": "count the units the bulk acceptance takes and those the owner decides (ids only)",
+    "reopen": "open decided units again, each by a line added to decisions.jsonl",
     "write": "write eval/ds-v2/ and eval/manifest.json from the decisions, new files only",
 }
 
@@ -59,6 +63,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         sub.add_argument("--projects", type=Path, default=default_projects(), help=argparse.SUPPRESS)
         if name == "serve":
             sub.add_argument("--port", type=int, default=DEFAULT_PORT, help="the port on 127.0.0.1 (8765)")
+        if name == "reopen":
+            sub.add_argument("units", nargs="+", metavar="unit", help="a unit's id; a full read's is <page>/page")
         if name == "write":
             sub.add_argument("--dry-run", action="store_true", help="the counts and the problems; write nothing")
     args = parser.parse_args(argv)
@@ -77,6 +83,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return serve(args.local, args.port, sys.stdout)
     if args.command == "classify":
         return _classify(args.local)
+    if args.command == "reopen":
+        return _reopen(args.local, args.units)
     passed = _check(args)
     if args.command == "check":
         return 0 if passed else 1
@@ -145,6 +153,31 @@ def _classify(local: Path) -> int:
     decisions, _ = read_decisions(local / DECISIONS_NAME)
     for line in bulk.summary(State(comparison, sha256, decisions, load_sample(local).pages)):
         print(f"classify: {line}")
+    return 0
+
+
+def _reopen(local: Path, units: Sequence[str]) -> int:
+    """Every unit named opens again, or none does; nothing in decisions.jsonl is rewritten. Ids and counts only."""
+    if not _compared(local):
+        print("reopen: refused: run compare and sample first")
+        return 1
+    path, sample = local / DECISIONS_NAME, load_sample(local).pages
+    comparison, sha256 = load_comparison(local)
+    before, _ = read_decisions(path)
+    now = datetime.now(UTC).isoformat(timespec="seconds").replace("+00:00", "Z")  # as the page writes it
+    try:
+        lines = State(comparison, sha256, before, sample).reopen(units, now)
+    except DecisionError as error:
+        print(f"reopen: refused: {error}; nothing written")
+        return 1
+    append_decisions(path, lines)
+    after, _ = read_decisions(path)
+    still = len(State(comparison, sha256, after, sample).open_units())
+    print(f"reopen: {', '.join(units)}")
+    print(
+        f"reopen: {len(units)} units open again; {len(before)} lines before, {len(after)} now, none rewritten; units "
+        f"open in all: {still}"
+    )
     return 0
 
 

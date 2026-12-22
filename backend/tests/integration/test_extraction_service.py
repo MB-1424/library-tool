@@ -241,6 +241,20 @@ def test_a_page_in_two_languages_is_entered_and_flagged() -> None:
     assert result.abstract.result.entered == (0, 1)
 
 
+def test_keywords_in_two_languages_change_neither_the_outcome_nor_what_is_composed() -> None:
+    # I-54 (S-14 round 1's AC-3): the flag is new, on the keywords; the page is ok and enters as it did.
+    both = "مفتاح، تجريبي؛ keyword, synthetic"
+    result, _ = run_item(routes(None, [answer(PAGE_0)], [answer(PAGE_1 | {"keywords": both})]))
+    assert result.abstract is not None and result.abstract.result is not None
+    page = result.abstract.pages[1]
+    assert (page.outcome, page.code) == ("ok", None)
+    assert page.flags == (Flag(FlagName.TWO_LANGUAGES_ON_PAGE, "keywords", 1),)
+    assert (result.abstract.outcome, result.abstract.result) == (
+        "ok",
+        AbstractResult(f"{FIRST}\n\n{SECOND}", both, (0, 1), (), ()),
+    )
+
+
 def test_the_record_fields_lose_tashkeel_while_the_parts_keep_it() -> None:
     # The tashkeel rule (a) of [DOC r31]: code removes it from the catalogued fields; the parts stay as returned.
     printed = "".join(char if char == " " else char + chr(0x064E) for char in "عنوان تجريبي")

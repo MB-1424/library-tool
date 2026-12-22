@@ -106,11 +106,14 @@ max_tokens = 16_000
 [extraction.flags]
 page_min_chars = 100      # an abstract page's text shorter than this ...
 page_max_chars = 6_000    # ... or longer than this is abstract_length_abnormal
-repeat_words = 8          # a run of this many words found ...
-repeat_times = 3          # ... this many times on one page is abstract_repetition (a loop)
+# A passage of any length that stands at least repeat_times times back to back, repeat_words x repeat_times words or
+# more in all, is abstract_repetition, a loop (decision 2 (a) of CLAUDE_V3_HISTORY_2026Q4.md [DOC r52]).
+repeat_words = 8
+repeat_times = 3
 hijri_years = [1300, 1500]       # a 4-digit year in neither range is year_implausible; the ranges never overlap,
 gregorian_years = [1900, 2100]   # so a year printed without its calendar marker is told by its range
 # An abstract page whose text gives the smaller script at least this share of its Arabic and Latin letters prints both
 # languages: two_languages_on_page, the page entered whatever the template, for the reviewer to remove the other
 # language's part (decision 1 of CLAUDE_V3_HISTORY_2026Q4.md [DOC r30]). On ds@v1's abstract references it is 0.2% at most.
+# Keywords that reach it get the same flag, as their own (I-54).
 two_languages_min_share = 0.10

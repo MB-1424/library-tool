@@ -7,7 +7,9 @@
 # accuracy criterion, owner, 2026-11-14): Layer 1 drops shadda like every other combining mark, the docstrings and
 # comments say so, and V2's _SHADDA constant is gone; the alef fold and the kept waw and yeh hamza are unchanged
 # (decision 3 (a) of [DOC r32]). Changed in S-12 round 3 (decision 1 of [DOC r49], owner, 2026-12-22): the operand drops
-# the spaces beside a punctuation mark (drop_punctuation_spacing), which makes the metric abstract_acc@v2.
+# the spaces beside a punctuation mark (drop_punctuation_spacing), which made the metric abstract_acc@v2. Changed in
+# S-14 round 1 (decision 3 of [DOC r51], owner, 2026-12-22): a decimal mark between two digits reads as a comma
+# (fold_decimal_marks), which makes it abstract_acc@v3.
 """
 evals/abstract_metric.py — the abstract-scoring metric (V2 Step 21 follow-up).
 
@@ -87,6 +89,9 @@ PUNCTUATION_MARKS = (
     "()[]{}\ufd3e\ufd3f"
 )
 _SPACED_MARK = re.compile(rf"\s*([{re.escape(PUNCTUATION_MARKS)}])\s*")
+# The comma, the Arabic comma and the Arabic decimal separator between two digits of any script (decision 3 of
+# [DOC r51]); a full stop and the thousands separator (U+066C) are none of them.
+_DECIMAL_MARK = re.compile(r"(?<=\d)[,\u060c\u066b](?=\d)")
 
 
 def strip_combining_marks(text: str) -> str:
@@ -156,6 +161,12 @@ def drop_punctuation_spacing(text: str) -> str:
     return _SPACED_MARK.sub(r"\1", text)
 
 
+def fold_decimal_marks(text: str) -> str:
+    """`text` with each decimal mark between two digits read as a comma (decision 3 of [DOC r51]). Applied once
+    punctuation spacing is dropped: before that, a list of numbers spaced on one side only would still differ."""
+    return _DECIMAL_MARK.sub(",", text)
+
+
 def normalize_basic(value: object) -> str:
     """Normalise any field value to a trimmed string ('' for None) + Layer 1.
 
@@ -174,13 +185,14 @@ def normalize_basic(value: object) -> str:
 
 
 def normalize_for_scoring(value: object) -> str:
-    """The 3-layer abstract-scoring operand: Layer 1 → collapse whitespace → drop punctuation spacing → Layer 2.
+    """The 3-layer abstract-scoring operand: Layer 1 → collapse whitespace → drop punctuation spacing → fold the
+    decimal marks → Layer 2.
 
     Applied identically to `expected` and `actual` before CER, so the metric measures
     recognition quality rather than rendering trivia. Reuses `normalize_basic`
     (Layer 1) and `collapse_ws` — it does not re-implement (fork) either.
     """
-    return fold_arabic_letters(drop_punctuation_spacing(collapse_ws(normalize_basic(value))))
+    return fold_arabic_letters(fold_decimal_marks(drop_punctuation_spacing(collapse_ws(normalize_basic(value)))))
 
 
 def abstract_cer_accuracy(expected: object, actual: object) -> float | None:

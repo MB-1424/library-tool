@@ -2,7 +2,7 @@
 evals/baseline.py — V2 on ds@v2's ruler (CLAUDE_V3 §3.3; the S-12 spec's Harness item and pre-registration: AC-13), in
 backend/:
 
-  .venv/bin/python -X warn_default_encoding -m evals.baseline
+  .venv/bin/python -X warn_default_encoding -m evals.baseline --step S-14
 
 V2's committed outputs, eval/itemNN/actual/ocr.json (July 2026, one run: qwen3-vl:32b for the metadata, PP-OCRv5 for
 the abstracts), are read, never written and never run again. V2 joined an item's abstract pages with one blank line in
@@ -14,14 +14,15 @@ reference (Q7 (a) of [DOC r42]) and each value as V2 stored it, the reference si
 - B_meta, field_lenient over the items whose V2 metadata is not all null, on the six fields a librarian types; the
   language, which V3 derives, is reported apart, and V2 has no keywords.
 
-What has no output is named. Numbers, item numbers and photo names only, in a new folder s12-v2-baseline-<UTC time>
-(R-10): run.json, scores.json, report.md. No gate and no comparison is made here (S-15).
+What has no output is named. Numbers, item numbers and photo names only, in a new folder, <step>-v2-baseline-<UTC
+time> (R-10): run.json, scores.json, report.md. No gate and no comparison is made here (S-15).
 """
 
 import argparse
 import dataclasses
 import hashlib
 import json
+import re
 import sys
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
@@ -123,12 +124,12 @@ def score_v2(outputs: Mapping[str, Any], references: Mapping[str, Reference], *,
     return Baseline(tuple(pages), tuple(fields), tuple(left_out))
 
 
-def report(found: Baseline, run_id: str) -> list[str]:
+def report(found: Baseline, run_id: str, step: str) -> list[str]:
     everything, arabic = found.abstract(), found.abstract("arabic")
     pooled = found.metadata()
     items = len({field.item for field in found.fields})
     lines = [
-        f"# S-12 V2 baseline: {run_id}",
+        f"# {step} V2 baseline: {run_id}",
         "",
         f"V2's committed outputs (July 2026, one run) on {DS_V2}, no call made; {METRICS['abstract_acc']} on whole "
         f"pages, {METRICS['field_lenient']} and {METRICS['field_strict']} on the values as stored. S-15 sets the bars.",
@@ -166,6 +167,7 @@ def baseline(
     runs: Path,
     extraction: ExtractionSettings,
     *,
+    step: str = "S-12",
     items: Sequence[str] = ALL_ITEMS,
     emit: Callable[[str], None] = print,
 ) -> Path:
@@ -175,10 +177,10 @@ def baseline(
     outputs = {item: json.loads(data.decode("utf-8")) for item, data in stored.items()}
     found = score_v2(outputs, loaded.references, deciding_share=extraction.language_deciding_share)
     started = datetime.now(UTC)
-    run_id = f"s12-v2-baseline-{started:%Y%m%dT%H%M%SZ}"
+    run_id = f"{step.lower().replace('-', '')}-v2-baseline-{started:%Y%m%dT%H%M%SZ}"
     facts = {
         "run_id": run_id,
-        "step": "S-12",
+        "step": step,
         "plan_kind": "v2-baseline",
         "dataset": DS_V2,
         "metrics": {name: METRICS[name] for name in METRICS if name != "edit_burden"},
@@ -191,7 +193,7 @@ def baseline(
     guard = Guard("", emit)  # no key is loaded here; the search for anything shaped like one stays (R-11)
     folder = runs / run_id
     folder.mkdir()
-    lines = report(found, run_id)
+    lines = report(found, run_id, step)
     guard.write(folder / "run.json", json.dumps(facts, ensure_ascii=False, indent=1) + "\n")
     guard.write(folder / "scores.json", json.dumps(dataclasses.asdict(found), indent=1) + "\n")
     guard.write(folder / "report.md", "\n".join(lines) + "\n")
@@ -202,10 +204,13 @@ def baseline(
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m evals.baseline", description="Score V2's outputs on ds@v2.")
-    parser.parse_args(argv)
+    parser.add_argument("--step", default="S-12", help="the step the new run's id names")
+    args = parser.parse_args(argv)
+    if not re.fullmatch(r"S-\d{2}", args.step):
+        parser.error("--step is a step such as S-14")
     extraction = load_settings(BACKEND / "settings.toml", None, {}).extraction  # the committed file alone (R-11)
     try:
-        baseline(REPO / "eval", REPO / "eval" / "runs", extraction)
+        baseline(REPO / "eval", REPO / "eval" / "runs", extraction, step=args.step)
     except DatasetError as error:
         print(f"baseline: refused: {error}; nothing written")
         return 1
