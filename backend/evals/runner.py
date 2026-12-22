@@ -24,8 +24,8 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from evals.references import Reference, item_photos, load_reference
-from libtool.extraction.language import Language
+from evals.dataset import load_dataset
+from evals.references import DS_V1, Reference
 from libtool.extraction.service import CallRecord, Component, ExtractionService, ItemImages, ItemResult
 from libtool.extraction.settings import ComponentSettings, ExtractionSettings
 from libtool.images.normalize import ImageRole, NormalizedImage, normalize_image_async
@@ -126,20 +126,23 @@ class PreparedItem:
         return [image for image in images if image is not None]
 
 
-async def prepare(dataset: Path, items: Sequence[str], settings: ImageSettings) -> dict[str, PreparedItem]:
-    """Each item's reference and its photos by role, normalized with the committed [images] settings (crop on, D-33)."""
+async def prepare(
+    dataset: Path, items: Sequence[str], settings: ImageSettings, name: str = DS_V1
+) -> dict[str, PreparedItem]:
+    """Each item's reference and its photos by role, from the dataset of that name (evals/dataset.py: a ds@v2 that is
+    not whole raises DatasetError), normalized with the committed [images] settings (crop on, D-33)."""
 
     async def normalized(path: Path, role: ImageRole) -> NormalizedImage:
         return await normalize_image_async(await asyncio.to_thread(path.read_bytes), role, settings)
 
+    loaded = await asyncio.to_thread(load_dataset, dataset, name, items)
     prepared = {}
     for item in items:
-        reference = load_reference(dataset / item)
-        photos = item_photos(dataset / item, reference.language)
+        photos = loaded.photos[item]
         title = await normalized(photos.title_page, ImageRole.TITLE_PAGE) if photos.title_page else None
         cover = await normalized(photos.cover, ImageRole.COVER) if photos.cover else None
         pages = tuple([await normalized(page, ImageRole.ABSTRACT_PAGE) for page in photos.abstract_pages])
-        prepared[item] = PreparedItem(reference, title, cover, pages)
+        prepared[item] = PreparedItem(loaded.references[item], title, cover, pages)
     return prepared
 
 
@@ -173,7 +176,8 @@ def full_plan(prepared: Mapping[str, PreparedItem], runs: int = RUNS) -> list[It
 
 @dataclass(frozen=True)
 class PlanKind:
-    """A pre-registered plan: the step it serves, its items, runs, run cap and how it is built from prepared items."""
+    """A pre-registered plan: the step it serves, its items, runs, run cap and how it is built from prepared items; its
+    setups as the dry run prints them, the arguments that name it to evals/run.py, and its dataset."""
 
     name: str
     step: str
@@ -181,10 +185,17 @@ class PlanKind:
     runs: int
     cap_micro_usd: int
     build: Callable[[Mapping[str, PreparedItem]], list[ItemRun]]
+    setups: str
+    arguments: str = ""
+    dataset: str = DS_V1
 
 
-SMOKE = PlanKind("smoke", "S-04", SMOKE_ITEMS, 1, RUN_CAP_MICRO_USD, smoke_plan)
-FULL = PlanKind("full", "S-37", ALL_ITEMS, RUNS, FULL_RUN_CAP_MICRO_USD, full_plan)
+_GRIDS = (
+    f"metadata {len(METADATA_SETUPS)}, each on the title page and cover and on the title page alone; "
+    f"abstract {len(ABSTRACT_SETUPS)}"
+)
+SMOKE = PlanKind("smoke", "S-04", SMOKE_ITEMS, 1, RUN_CAP_MICRO_USD, smoke_plan, f"{_GRIDS} and the arm ({ARM.name})")
+FULL = PlanKind("full", "S-37", ALL_ITEMS, RUNS, FULL_RUN_CAP_MICRO_USD, full_plan, f"{_GRIDS}, no arm", " --plan full")
 
 
 def ordered(plan: Sequence[ItemRun], seed: int) -> list[ItemRun]:
@@ -312,7 +323,7 @@ async def execute(
                 outcome.stopped = "cap"
                 return outcome
             started = time.monotonic()
-            language = _language(ready.reference.language) if run.setup.component == "abstract" else None
+            language = ready.reference.template if run.setup.component == "abstract" else None
             result = await services[run.setup].extract(
                 ready.images(run.variant), components=(run.setup.component,), language=language
             )
@@ -340,10 +351,6 @@ async def execute(
 
 def _sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
-
-
-def _language(value: str | None) -> Language | None:
-    return "arabic" if value == "arabic" else "english" if value == "english" else None
 
 
 def _call_class(call: CallRecord) -> tuple[str, Code | None]:

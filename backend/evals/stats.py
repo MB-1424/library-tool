@@ -2,7 +2,8 @@
 evals/stats.py — S-37's statistics (CLAUDE_V3 §3.2 and §3.4; the S-37 spec's Statistics, Marking, Thinking and
 References items, with Q2 (a), Q4 (a) and Q8 (a) of CLAUDE_V3_HISTORY_2026Q4.md [DOC r37]) over the runs of a plan:
 
-- each item's ds@v1 edit burden, the mean of its counted repeats (evals/report.py's `burden`);
+- each item's edit burden, the mean of its counted repeats (evals/report.py's `burden`: S-04's on ds@v1,
+  edit_burden@v2 on ds@v2, there also without L1 and beside the derived language, which no pool counts);
 - for each pair of setups of a component (for metadata, within one variant) and for each metadata setup's two variants
   (the cover comparison), the paired per-item differences of that burden and §3.4's noise margin, max(2 x their
   standard error, 5% of the lower burden);
@@ -32,7 +33,7 @@ STABILITY_FIELDS = ("title", "author", "supervisors", "year", "college", "depart
 @dataclass(frozen=True)
 class Margin:
     """Two setups of one group (or, in the cover comparison, one setup's two variants) compared item by item on the
-    ds@v1 edit burden: the items both have, each mean burden, the mean paired difference (first minus second), its
+    edit burden: the items both have, each mean burden, the mean paired difference (first minus second), its
     standard error and §3.4's noise margin; `variant` is the setups' own, empty in the cover comparison."""
 
     group: str
@@ -75,17 +76,42 @@ def paired(
     return Margin(group, first, second, len(common), a, b, mean, error, margin, variant)
 
 
-def item_burdens(scores: Sequence[ExecutionScore]) -> dict[tuple[str, str], dict[str, float]]:
-    """Per setup and variant, each item's mean ds@v1 edit burden over its counted repeats (an execution §3.4 does not
-    score has none)."""
+def item_burdens(scores: Sequence[ExecutionScore], *, plain: bool = False) -> dict[tuple[str, str], dict[str, float]]:
+    """Per setup and variant, each item's mean edit burden over its counted repeats (an execution §3.4 does not score
+    has none); `plain` is ds@v2's without L1."""
     found: dict[tuple[str, str], dict[str, list[int]]] = {}
     for score in scores:
-        if score.burden is not None:
-            found.setdefault((score.setup, score.variant), {}).setdefault(score.item, []).append(score.burden)
+        burden = score.burden_plain if plain else score.burden
+        if burden is not None:
+            found.setdefault((score.setup, score.variant), {}).setdefault(score.item, []).append(burden)
     return {
         key: {item: statistics.fmean(values) for item, values in sorted(items.items())}
         for key, items in sorted(found.items())
     }
+
+
+@dataclass(frozen=True)
+class SetupBurden:
+    """One setup and variant on ds@v2: its items, the mean over them of edit_burden@v2 with and without L1, and the
+    field-runs whose derived language is right, of those scored (a metadata setup's only)."""
+
+    setup: str
+    variant: str
+    items: int
+    burden: float
+    plain: float
+    language: tuple[int, int]
+
+
+def setup_burdens(scores: Sequence[ExecutionScore]) -> list[SetupBurden]:
+    counted, plain = item_burdens(scores), item_burdens(scores, plain=True)
+    lines = []
+    for (setup, variant), items in plain.items():
+        runs = [score for score in scores if (score.setup, score.variant) == (setup, variant)]
+        languages = [field.lenient for score in runs for field in score.fields if field.field == "language"]
+        means = (statistics.fmean(counted[(setup, variant)].values()), statistics.fmean(items.values()))
+        lines.append(SetupBurden(setup, variant, len(items), *means, (sum(languages), len(languages))))
+    return lines
 
 
 def setup_margins(scores: Sequence[ExecutionScore]) -> list[Margin]:
@@ -215,7 +241,7 @@ def stability(executions: Sequence[Execution]) -> list[Stability]:
 @dataclass(frozen=True)
 class Spread:
     """One abstract setup's items with two or more scored page-runs: the widest and the mean range of their
-    abstract_acc@v1 across the repeats (§3.2's per-item abstract spread)."""
+    abstract_acc across the repeats (§3.2's per-item abstract spread)."""
 
     setup: str
     items: int

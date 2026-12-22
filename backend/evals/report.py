@@ -1,14 +1,13 @@
 """
 evals/report.py — S-04's report (CLAUDE_V3 §3.2, §3.4 and §3.5; the S-04 spec's Report, Timeout and Crops items): each
-execution scored on its ds@v1 reference (evals/scoring.py, evals/references.py), the scores summarized per setup and
-component, the setups another setup of their component beats on every measure marked, the attempt timeout proposed per
-model and call type, and the whole rendered as Markdown lines.
+execution scored on its reference, ds@v1's or ds@v2's (evals/scoring.py, evals/item_scores.py), the scores summarized
+per setup and component, the setups another setup of their component beats on every measure marked, the attempt timeout
+proposed per model and call type, and the whole rendered as Markdown lines (evals/render.py).
 
 Indicative only: no gate and no model choice (D-31); only the owner drops a setup (decision 23 of [DOC r4]). What is
 rendered is numbers, setup names, item numbers and codes: never an extracted or reference value (R-10). Scored are the
 executions §3.4 counts (`scored`); a page whose call failed for the model's reason scores as an empty page-run, one that
-failed for the infrastructure's is not scored. The pages of one item-run score as one, joined in page order, since ds@v1
-holds the two pages of 05 and 12 as one text (C4 of `[S-05 FINDINGS]`).
+failed for the infrastructure's is not scored.
 """
 
 import math
@@ -17,21 +16,20 @@ from collections import Counter
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 
-from evals.references import METADATA_FIELDS, Reference, keywords_expected, scored
+from evals.item_scores import burden_of, page_scores, record_values
+from evals.references import DS_V1, METADATA_FIELDS, Reference
 from evals.runner import PAGES, WITH_COVER, Execution, calls_of
 from evals.scoring import (
     FieldScore,
     PageScore,
     label_errors,
-    page_operand,
     pooled_accuracy,
     score_field,
-    score_page,
     strict_operand,
     wrong_year_digits,
 )
-from libtool.extraction.flags import FlagName
 from libtool.extraction.service import CallRecord
+from libtool.extraction.settings import ExtractionSettings
 from libtool.provider.types import Outcome
 
 # The proposal's margin over a call that thinks to the cap at the slowest speed measured (†; §4.6), in seconds.
@@ -62,8 +60,9 @@ class CallStat:
 
 @dataclass(frozen=True)
 class ExecutionScore:
-    """One execution's scores and numbers, values left behind; which run it was, and its ds@v1 edit burden (None when
-    §3.4 does not score it), which S-37's statistics pair item by item (evals/stats.py)."""
+    """One execution's scores and numbers, values left behind; which run it was, and its edit burden (None when §3.4
+    does not score it), which S-37's statistics pair item by item (evals/stats.py): S-04's own on ds@v1, edit_burden@v2
+    on ds@v2, where `burden_plain` is the same without L1."""
 
     item: str
     setup: str
@@ -85,11 +84,13 @@ class ExecutionScore:
     cost_micro_usd: int
     repeat: int = 1
     burden: int | None = None
+    burden_plain: int | None = None
 
 
-def score_execution(execution: Execution, reference: Reference, *, deciding_share: float) -> ExecutionScore:
-    """The execution against its reference: the record fields of an ok metadata component; the pages of an abstract
-    component as one page-run; `deciding_share` is §2's language share (the translated check)."""
+def score_execution(execution: Execution, reference: Reference, *, extraction: ExtractionSettings) -> ExecutionScore:
+    """The execution against its reference: the record fields of an ok metadata component, the pages of an abstract
+    component, and the edit burden; `extraction` holds §2's language share (the translated check) and the compositions'
+    rules."""
     run, result = execution.item_run, execution.result
     fields: tuple[FieldScore, ...] = ()
     pages: tuple[PageScore, ...] = ()
@@ -101,39 +102,27 @@ def score_execution(execution: Execution, reference: Reference, *, deciding_shar
         outcome, code = metadata.outcome, metadata.code
         found = metadata.result
         if execution.verdict == "scored" and metadata.outcome == "ok" and found is not None:
-            values = {
-                "title": found.title,
-                "author": found.author,
-                "supervisors": list(found.supervisors),
-                "year": found.year,
-                "college": found.college,
-                "department": found.department,
-                "language": found.language,
-            }
             fields = tuple(
-                score_field(name, reference.fields[name], value, scored=scored(run.item, name))
-                for name, value in values.items()
+                score_field(name, reference.fields[name], value, scored=reference.scores(name))
+                for name, value in record_values(found).items()
             )
-            wrong_year = scored(run.item, "year") and wrong_year_digits(reference.fields["year"], found.year)
+            wrong_year = reference.scores("year") and wrong_year_digits(reference.fields["year"], found.year)
             labels = tuple(sorted(label_errors(found.flags)))
     if abstract is not None:
         outcome = abstract.outcome
         code = next((page.code for page in abstract.pages if page.code), None)
-        operands, looped, keywords = [], False, False
-        for page in abstract.pages:
-            if page.page is not None:  # ok or suspect: the text kept
-                operands.append(page_operand(page.page["header"], page.page["text"], page.page["keywords"]))
-                looped = looped or any(flag.name is FlagName.ABSTRACT_REPETITION for flag in page.flags)
-                keywords = keywords or page.page["keywords"] is not None
-            else:  # the model failed it (an infrastructure failure is never `scored`): an empty page-run
-                operands.append("")
-        if execution.verdict == "scored" and operands:
-            joined = "\n".join(operands)
-            pages = (score_page(reference.abstract, joined, looped=looped, deciding_share=deciding_share),)
-        keywords_invented = keywords and not keywords_expected(run.item)
+        if execution.verdict == "scored":
+            pages = page_scores(abstract, reference, deciding_share=extraction.language_deciding_share)
+        keywords = any(page.page is not None and page.page["keywords"] is not None for page in abstract.pages)
+        keywords_invented = keywords and not reference.prints_keywords
+    burden, plain = _burden(execution, reference, fields, pages), None
+    if reference.dataset != DS_V1 and execution.verdict == "scored":
+        measured = burden_of(result, reference, extraction)
+        burden, plain = measured.total, measured.total_plain
     return ExecutionScore(
         repeat=run.repeat,
-        burden=_burden(execution, reference, fields, pages),
+        burden=burden,
+        burden_plain=plain,
         item=run.item,
         setup=run.setup.name,
         component=run.setup.component,
@@ -340,8 +329,7 @@ def _burden(
     if execution.verdict != "scored":
         return None
     if execution.result.metadata is not None and not fields:
-        item = execution.item_run.item
-        return sum(len(strict_operand(reference.fields[name])) for name in METADATA_FIELDS if scored(item, name))
+        return sum(len(strict_operand(reference.fields[name])) for name in METADATA_FIELDS if reference.scores(name))
     return sum(field.edits for field in fields if field.scored) + sum(page.edits for page in pages)
 
 

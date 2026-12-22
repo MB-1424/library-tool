@@ -1,29 +1,37 @@
-"""The S-04 scorers (evals/scoring.py; CLAUDE_V3 §3.2 and §3.4; the S-04 spec's AC-1 to AC-3), on synthetic text only
-(R-10): field_strict@v1 and field_lenient@v1 with each fold, the list join, null truths and edits; the critical errors;
-the page scorers (the joined page, abstract_acc@v1, pooled accuracy, longest_deletion_run@v1, word_recall@v1) and §3.4's
-catastrophic checks; tashkeel never counted on either side (the tashkeel rule (c) of CLAUDE_V3_HISTORY_2026Q4.md
-[DOC r31]) while the alef forms fold and the hamza on waw and yeh stays (decision 3 (a) of [DOC r32])."""
+"""The scorers (evals/scoring.py; CLAUDE_V3 §3.2 and §3.4; the S-04 spec's AC-1 to AC-3, S-12's AC-11), on synthetic
+text only (R-10): field_strict@v2 and field_lenient@v1 with each fold, the list join, null truths and edits; the
+critical errors; the page scorers (the joined page, abstract_acc@v2, pooled accuracy, longest_deletion_run@v2,
+word_recall@v2) and §3.4's catastrophic checks; edit_burden@v2; tashkeel never counted on either side (rule (c) of
+CLAUDE_V3_HISTORY_2026Q4.md [DOC r31]) while the alef forms fold and the hamza on waw and yeh stays (decision 3 (a) of
+[DOC r32], confirmed as decision 2 of [DOC r49]); punctuation spacing never counted either (decision 1 of [DOC r49])."""
 
+import random
+import unicodedata
 from pathlib import Path
 
 import pytest
 
-from evals.abstract_metric import abstract_cer_accuracy
+from evals.abstract_metric import PUNCTUATION_MARKS, abstract_cer_accuracy, collapse_ws, normalize_basic
 from evals.scoring import (
+    METRICS,
     FieldScore,
-    PageScore,
+    Value,
+    distance,
     edit_burden,
     label_errors,
     lenient_operand,
     longest_deletion_run,
     page_operand,
+    plain_operand,
     pooled_accuracy,
     score_field,
     score_page,
     strict_operand,
     word_recall,
+    word_tokens,
     wrong_year_digits,
 )
+from libtool.domain.edit_distance import levenshtein
 from libtool.extraction.flags import metadata_flags
 from libtool.extraction.tashkeel import TASHKEEL
 from libtool.extraction.validators import validate_metadata
@@ -59,6 +67,67 @@ def test_alef_forms_fold_and_waw_and_yeh_hamza_stay() -> None:
     assert strict_operand("أنشطة إدارة آفاق") == strict_operand("انشطة ادارة افاق")
     assert strict_operand("مسؤول") != strict_operand("مسوول")
     assert strict_operand("قائمة") != strict_operand("قايمة")
+
+
+# --- Punctuation spacing never counts (decision 1 of [DOC r49]); spaces between words, and at a dash or slash, do -----
+
+
+@pytest.mark.parametrize("mark", list(PUNCTUATION_MARKS))
+def test_a_space_beside_a_punctuation_mark_is_not_scored(mark: str) -> None:
+    assert unicodedata.category(mark).startswith("P")  # so field_lenient@v1, which reads it as a space, never changed
+    spaced = [f"alpha {mark} beta gamma", f"alpha{mark} beta gamma", f"alpha {mark}beta gamma"]
+    for reference in spaced:
+        for actual in (*spaced, f"alpha{mark}beta gamma"):
+            field = score_field("title", reference, actual, scored=True)
+            assert (field.strict, field.edits) == (True, 0)
+            page = score_page(reference, actual, looped=False, deciding_share=SHARE)
+            assert (page.accuracy, page.edits, page.deletion_run, page.word_recall) == (1.0, 0, 0, 1.0)
+
+
+def test_the_marks_are_the_owners_list_and_nothing_else_is_ignored() -> None:
+    assert set(".\u060c,\u061b;:\u061f?!") < set(PUNCTUATION_MARKS)
+    assert all(mark in PUNCTUATION_MARKS for mark in "\"'\u00ab\u00bb\u201c\u201d\u2018\u2019()[]{}\ufd3e\ufd3f")
+    assert len(set(PUNCTUATION_MARKS)) == len(PUNCTUATION_MARKS) == 31
+    for reference, actual in (
+        ("alpha beta", "alphabeta"),  # a space between words
+        ("alpha - beta", "alpha-beta"),  # a dash, not on the list
+        ("1445 / 2024", "1445/2024"),  # a slash, not on the list
+        ("alpha, beta", "alpha beta"),  # the mark itself still counts
+    ):
+        assert score_field("title", reference, actual, scored=True).edits > 0
+        assert score_page(reference, actual, looped=False, deciding_share=SHARE).edits > 0
+
+
+def test_dropping_the_space_at_a_mark_joins_no_words() -> None:
+    assert word_tokens("alpha,beta gamma(delta)epsilon") == ["alpha,", "beta", "gamma(", "delta)", "epsilon"]
+    assert word_tokens("alpha beta") == ["alpha", "beta"] and word_tokens("") == []
+    line = [f"{word}," for word in WORDS]
+    spaced, tight = " ".join(line).replace(",", " , "), " ".join(line)
+    dropped = " ".join(line[:5] + line[13:])  # eight words left out, each with its comma
+    assert score_page(spaced, dropped, looped=False, deciding_share=SHARE).deletion_run == 8
+    assert score_page(tight, dropped, looped=False, deciding_share=SHARE).deletion_run == 8
+
+
+def test_field_lenient_keeps_its_version_since_no_value_of_it_changes() -> None:
+    # It reads every mark as a space already, so its operand is the same with or without the rule: v1's own operand, L1
+    # and whitespace alone, folded the same way, for any text.
+    rng = random.Random(49)  # noqa: S311 - a seeded test, nothing secret
+    alphabet = [*PUNCTUATION_MARKS, *"    ab\u0627\u0647\u0640\u20131\u0661-/A"]
+    for _ in range(2_000):
+        text = "".join(rng.choices(alphabet, k=24))
+        v1 = collapse_ws(normalize_basic(text))
+        assert lenient_operand(text) == lenient_operand("".join(" " if c in PUNCTUATION_MARKS else c for c in v1))
+
+
+def test_the_metrics_names_carry_their_versions() -> None:
+    assert METRICS == {
+        "field_strict": "field_strict@v2",
+        "field_lenient": "field_lenient@v1",
+        "abstract_acc": "abstract_acc@v2",
+        "longest_deletion_run": "longest_deletion_run@v2",
+        "word_recall": "word_recall@v2",
+        "edit_burden": "edit_burden@v2",
+    }
 
 
 # --- AC-2: the field scorers --------------------------------------------------------------------------------------
@@ -209,10 +278,57 @@ def test_catastrophic_checks_fire_on_their_case_and_not_on_a_clean_page() -> Non
     assert _checks(page, page, looped=True) == ("looped",)
 
 
-def test_edit_burden_sums_the_scored_fields_and_the_pages_apart() -> None:
-    fields = [
-        score_field("title", "Alpha", "Alphx", scored=True),
-        score_field("college", "Beta", "Gamma", scored=False),  # reported only: not in the burden
-    ]
-    pages: list[PageScore] = [score_page("abcd", "abce", looped=False, deciding_share=SHARE)]
-    assert edit_burden(fields, pages) == (1, 1)
+def test_the_faster_distance_and_accuracy_are_the_ported_ones_on_every_pair() -> None:
+    draw = random.Random(20261222)  # noqa: S311 - synthetic pairs, nothing secret
+    pairs = [("", ""), ("a", ""), ("", "a"), ("aa", "aaa"), ("aba", "a"), ("ab", "ba")]
+    for _ in range(400):
+        text = "".join(draw.choices("ab c.", k=draw.randrange(14)))
+        cut, more = draw.randrange(len(text) + 1), "".join(draw.choices("ab c.", k=draw.randrange(4)))
+        pairs += [(text, text[:cut] + more + text[cut + draw.randrange(3) :]), (text, text[::-1])]
+    for one, other in pairs:
+        assert distance(one, other) == levenshtein(one, other), (one, other)
+        page = score_page(one, other, looped=False, deciding_share=SHARE)
+        assert page.accuracy == abstract_cer_accuracy(one, other), (one, other)
+
+
+# --- edit_burden@v2 (S-12's AC-11): the eight fields, metadata and abstract apart, and without L1 ---------------------
+
+
+def test_edit_burden_sums_the_eight_fields_metadata_and_abstract_apart() -> None:
+    reference: dict[str, Value] = {
+        "title": "Alpha: beta",
+        "author": "أحمد",  # an alef-seated hamza: folded by L1, counted without it
+        "supervisors": ("Gamma Delta", "Epsilon"),
+        "year": "2024",
+        "college": None,
+        "department": "Zeta",
+        "language": "english",  # derived, never typed: not in the burden
+        "abstract": "one two three.\n\nfour five",
+        "keywords": "one; two",
+    }
+    output = reference | {
+        "title": "Alpha : beta",  # punctuation spacing: never scored
+        "author": "احمد",
+        "supervisors": ["Gamma Delta", "Epsilom"],  # 1
+        "year": None,  # 4 typed
+        "college": "Eta",  # 3 deleted
+        "language": "arabic",
+        "abstract": "one two three. four fave",  # 1; the page break is whitespace
+        "keywords": None,  # 7 typed: the space after ";" is not scored
+    }
+    burden = edit_burden(reference, output)
+    assert (burden.metadata, burden.abstract, burden.total) == (8, 8, 16)
+    assert (burden.metadata_plain, burden.abstract_plain, burden.total_plain) == (9, 8, 17)
+    assert edit_burden(reference, reference).total_plain == 0
+
+
+def test_edit_burden_of_one_component_leaves_the_other_part_zero() -> None:
+    abstract = {"abstract": "alpha beta", "keywords": None}
+    burden = edit_burden(abstract, {})  # the call failed: every character typed
+    assert (burden.metadata, burden.abstract, burden.total) == (0, 10, 10)
+
+
+def test_the_plain_operand_ignores_tashkeel_and_spacing_but_keeps_every_letter_form() -> None:
+    assert plain_operand(_vocalized(ARABIC)) == plain_operand(ARABIC)
+    assert plain_operand("أ") == plain_operand(unicodedata.normalize("NFD", "أ")) != plain_operand("ا")
+    assert plain_operand("Alpha ,\n beta") == "Alpha,beta" and plain_operand(None) == ""

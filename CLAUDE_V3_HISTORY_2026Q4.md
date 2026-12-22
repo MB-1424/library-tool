@@ -3004,3 +3004,1307 @@ three pass.
   round's own spec and STATUS (14,603 bytes; the next kickoff archives them, leaving about 119.8 KB), under the
   135 KB limit, keeping 105,318 bytes from d3d6891; CLAUDE_V3_BUILT.md 27,186 bytes and 267 lines, under its
   40 KB budget; CLAUDE.md 19,914 bytes and 116 lines; CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this file 3,006 lines.
+
+## [S-39 RECORD] 2026-11-21 — archived verbatim from CLAUDE_V3 §9 at the S-12 spec kickoff (r41)
+
+### S-39 — Split CLAUDE_V3.md: its built and current-truth text into its own file
+Type: docs · Phase: P1 · Branch: v3-step-39-split-current-truth · Depends on: S-37 · Decision output: D-35, the doc
+layout (D-11's revisit), with its HISTORY record (Q1 to Q8 of `[DOC r39]`, answered in `[DOC r40]`)
+
+Goal: CLAUDE_V3.md keeps the plan (field contract; measurement and architecture targets; decisions, steps, issues) and a
+new binding file, CLAUDE_V3_BUILT.md (Q1 (a)), read at every kickoff after it, keeps the current truth (what steps built, measured or proved
+live) under CLAUDE_V3's § numbers; the doc lint reads it (header and END line, citations, no definitions, § pointers,
+patterns, sizes); CLAUDE.md §0 and §5 name it; D-35 records the layout; the lint's CLAUDE_V3.md budget and limit
+return to 125 KB and 135 KB; I-55 closes; one build round (Q7 (a)).
+Why now:
+- Observed (`[DOC r8]`, `[DOC r32]`; R-08): D-11's revisit trigger "compaction no longer clears the size warning" fired
+  twice: at r8 (answered by archiving every merged spec, S6 of `[DOC r9]`) and at r32, when CLAUDE_V3.md held 135,917
+  bytes after S-11's archival and compaction with no movable block left (§4.3's built cell text "is the module map's
+  current truth"); the owner chose a temporary 145 KB budget and 160 KB limit, and this step (Q11 of `[DOC r33]`).
+- Observed (this kickoff, `[DOC r39]`): CLAUDE_V3.md reached 160,623 bytes at S-37's end and 139,607 after S-37's
+  archival; its §3 and §4 hold about 25 KB on what S-04 to S-38 built, measured or proved live: §4.4's built parts 7.1
+  KB; the "Built in" and "Measured in" sentences, HISTORY pointers and commands outside §4.4 to §4.6 5.7 KB; §4.5 4.0
+  KB; §4.3's built cell tails 2.8 KB; §4.6's outcomes, retries and deadlines 2.7 KB; §3.1's dataset facts 2.2 KB; built
+  clauses in §4.11 and §4.14 0.7 KB.
+- Observed (I-55, `[DOC r36]`): lint item 4 counts a STATUS's lines only once its step is Done; S-04's held 16 at
+  ad62cb3 and its kickoff joined one; every archived STATUS holds 15 counted lines or fewer.
+- Observed (`[I-52 CLOSED]`, `[I-45 CLOSED]`, `[DOC r18]`): the lint learned HISTORY's second file the same way (items 1,
+  2 and 4 to 7, a file new since the base allowed, tests first); S-39's PR base, d3d6891, holds no new file and CI's
+  pre-check reads only the three docs there; 623 lines of HISTORY cite a "§3.x" or "§4.x" and never change.
+- Plausible (unverified): moving only the "Built in" text and §4.3's tails (about 9.9 KB) leaves the plan near 132 KB
+  after this step, over the 125 KB budget at every kickoff, so the trigger would fire again (Q2).
+Decided (binding: D-11 until D-35, R-02, R-06, R-08, R-10, R-11, R-12, R-28, R-31 (tools/ exempt), CLAUDE.md
+§5 items 1, 3, 6, 9 and 12, decision 3 (a) of `[DOC r26]`, Q11 of `[DOC r33]`, Q9 (a) of `[DOC r37]`):
+- Layout (Q11; the §6 outline): CLAUDE_V3.md's built and current-truth text moves into its own binding file, read at
+  every kickoff like CLAUDE_V3.md; the lint reads it (definitions, citations, sizes); CLAUDE.md §0 and §5 name it; D-35
+  with its HISTORY record states the layout as D-11's revisit (R-08: the trigger and its evidence above).
+- IDs stay defined where they are (lint item 2): R- in CLAUDE.md; D-, S- and I- in CLAUDE_V3 §5 to §7; `[I-nn CLOSED]`
+  and `[D-nn]` records in HISTORY; the new file cites IDs and defines none.
+- Moves (CLAUDE.md §5 item 12): whole sentences, bullets, lines or cell tails, verbatim, never paraphrased, each
+  `cmp`-equal with its bytes and SHA-256 recorded; one pointer line where text left; HISTORY only appended to, at the end
+  of its newest file (item 6); CLAUDE_V3_HISTORY.md frozen.
+- Limits (Q11): CLAUDE_V3.md's budget 125 KB and limit 135 KB again in tools/check_docs.py (constants, messages,
+  docstring), its tests and CLAUDE.md §5 item 12; "temporary until S-39" left only in HISTORY's records.
+- Lint (I-52's way; P2 of `[DOC r14]`): one standard-library script for any python3 ≥ 3.9; tests first, each failing on
+  the r39 lint (R-28); `FORBIDDEN`, `API_KEY_RE` and `IP_PORT_RE` kept as they are (test_repo_hygiene.py and
+  test_redact.py import them); a file the base's tree does not list is new since the base, one it lists but cannot read
+  fails item 5 (I-45); no CI workflow change.
+- I-55 (Q9 (a) of `[DOC r37]`): fixed here as Q4 decides, tests first.
+- Ledger (A.1): no row names S-39 (both HISTORY files read in full, the frozen one by this session and three read-only
+  subagents, `[DOC r39]`); the doc-process rows reach it through D-11, CLAUDE.md §5 and the lint: Decided K-198, K-201,
+  K-202, K-203, MF-47, MF-48, MF-51, NC-34 and PM-13 (docs first, STATUS discipline, in-place edits, rules in the plan,
+  the doc lint in CI, size budgets, the bootstrap, no whole-file replacement, drift); out of scope K-32, K-125 and K-135,
+  kept in the ledger to save CLAUDE_V3.md's size (`[DOC r1]`): S-28 and S-29.
+Decided by the owner's answers (Q1 (a), Q2 (c), Q3 (a), Q4 (a), Q5 (a), Q6 (a), Q7 (a), Q8 (a) of `[DOC r40]`), as
+`[DOC r39]` proposed them:
+- The file (Q1, Q8): CLAUDE_V3_BUILT.md, "Library Tool V3 · As built (current truth)", its first line after the title
+  the doc set revision header and its last "END OF CLAUDE_V3_BUILT.md"; its sections those of CLAUDE_V3.md it holds,
+  numbered alike ("## §4 ...", "4.5 ...").
+- What moves (Q2 (c)), now and, by CLAUDE.md §5 item 10, at every later step: every §3 and §4 part that steps built,
+  measured or proved live: §3.1's photo survey and ds@v1 bullets; §3.2's S-04 round 1 sentence; §3.4's measured costs;
+  §3.5's built run records; §4.2's built file lists, HISTORY pointers and commands; §4.3's built cell tails, as a
+  "Module | Built" table; §4.4's image normalization (steps 1 to 6 and their pointers), calls per item, message layout,
+  prompts and validators; §4.5 below its heading; §4.6's built pointer, outcomes, retries and deadlines; §4.10's S-08
+  sentence; §4.11's three pointers and its built cost and script clauses; §4.12's built pointer; §4.14's built clauses
+  and sentences (unit, integration, live, CI). A part's sentences on its own next step move with it (S-14's freeze,
+  S-15's recalibration). Stay: §4.4's roles and Result, §4.6's heading and cost guards, every target not yet built, and
+  §0 to §2, §5 to §9 and Appendix A.
+- Resolvability: each CLAUDE_V3 section that lost text keeps its heading and gains the line "Built: CLAUDE_V3_BUILT
+  §N."; so every "§N" and "CLAUDE_V3 §N" in HISTORY, in the D-rows (D-13, D-14, D-32, D-33, D-34), in CLAUDE.md (R-02,
+  R-17, R-24, §7) and in the moved text itself lands on CLAUDE_V3 §N and from there on the text.
+- Lint (tools/check_docs.py), the file one of the docs: item 1 its revision header equal to the others and its END line
+  last; item 2 every ID it cites defined, none defined in it (an `- R-nn` line, a register row or a HISTORY heading
+  fails), every "CLAUDE_V3_BUILT §N" in any doc naming one of its § labels; item 5 in the base comparison (a change
+  raises the revision), new since a base whose tree does not list it, unreadable at one that does failing; item 6 its
+  patterns; item 7 its budget and limit (Q3) on CLAUDE_V3.md's terms (a step warns, a kickoff fails on kept text) and
+  the 220-character line limit. I-55 (Q4 (a)): item 4 counts every §9 STATUS's lines in the round that writes it,
+  whatever the step's state; the Merged and Not verified checks stay for Done steps and new records.
+- Rule texts: CLAUDE.md §0 (its table row; HISTORY binding where CLAUDE.md, CLAUDE_V3.md or the new file cites an ID,
+  since HISTORY's own header names only the first two and never changes; the precedence of Q6), §5 items 1 (the docs
+  Claude Code writes), 4 (every header a target), 5 (a third header), 10 (built facts into the new file's sections, targets and decisions into
+  CLAUDE_V3's), 12 (its limits; moves from either file into HISTORY; 125 KB), §7 (the doc lint, then one pointer to
+  CLAUDE_V3_BUILT §4.2, so CLAUDE.md stays under 20,000 bytes) and §8 (the resume rule reads it); CLAUDE_V3 §0's read
+  order and §4's heading; D-35 (Q5) with its record; `[I-55 CLOSED]`.
+Out of scope (home): HISTORY's existing text (append-only); any other compaction (the next kickoff, item 12); the
+  registers' content; code and its tests but the lint's; CI workflows (.github/); the claude.ai Project copies (the
+  owner, after the merge, §0); CLAUDE_V1.md and CLAUDE_V2.md.
+Acceptance criteria:
+- AC-1 [unit] tests first, each failing on the r39 lint (output recorded): the new file through item 1 (a header
+  revision unlike the others; no END line), item 2 (an ID it cites undefined; an ID it defines; a "CLAUDE_V3_BUILT §N"
+  without that label), item 5 (absent at a base whose tree does not list it: passes; listed but unreadable: fails;
+  changed without a revision bump: fails), item 6 (a key in it) and item 7 (a long line; over its limit inside a step:
+  warns; a kickoff keeping it over its limit: fails).
+- AC-2 [unit] (I-55) an In progress or In review §9 STATUS of 16 counted lines fails item 4, one of 15 passes, Later
+  evidence never counts; failing first on the r39 lint.
+- AC-3 [unit] the restored limits: a kickoff keeping CLAUDE_V3.md over 135 KB fails, a plan over 125 KB warns, no
+  message says "temporary"; the Q11 tests of `[DOC r33]` adapted first.
+- AC-4 [static] the move: a table of every block (from, to, lines, bytes, SHA-256), each `cmp`-equal at both ends; one
+  pointer per section; no ID's definition moved (items 2 and 5); every "CLAUDE_V3_BUILT §N" resolving (item 2).
+- AC-5 [static] the rule texts: CLAUDE.md §0, §5, §7 and §8; CLAUDE_V3 §0 and §4; D-11's row and D-35's (Q5) and
+  its record; I-55 closed; `git grep` finds "temporary until S-39" only in HISTORY.
+- AC-6 [static] doc lint PASS against d3d6891 (CI's base; CLAUDE_V3.md's kept text ≤ 135 KB) and the default base;
+  pytest with `-X warn_default_encoding` green (test_repo_hygiene.py and test_redact.py unchanged); ruff, format and
+  mypy clean; `git status --short` only Touches; the R-12 count; [manual] the owner reports both CI jobs green.
+- AC-7 [static] a fresh general-purpose subagent given only "Read CLAUDE.md, CLAUDE_V3.md and CLAUDE_V3_BUILT.md fully —
+  expect r40" names the Now step and its ACs, the request contract's fields, the attempt timeout, the backend checks
+  and the eval run's command and where each lives, as S-02's and S-36's AC-4 did; its answer is in the report.
+- AC-8 [manual] the owner reads both files once and confirms that nothing reads as lost or misplaced.
+Evidence to show: the AC commands with output; the block table; both files' sizes and kept text; the R-12 count.
+Rollback: revert the PR: the blocks return byte-equal, the new file goes, the lint and its tests return to r39; no code,
+  data, dependency or CI change; once a later step writes into the new file, undoing the split is a step of its own.
+Stop conditions: a listed block not found exactly once, or not byte-equal after its move; a block that could move only
+  paraphrased; an ID definition that would have to move; any HISTORY change but appended entries, or any to
+  CLAUDE_V3_HISTORY.md; a CI workflow change, a dependency or a lint beyond the standard library and Python 3.9 (R-26,
+  R-31); a test outside the lint's needing a change; a doc that contradicts the code, met while moving (R-06). R-12 and
+  the doc sizes are never stop conditions: should CLAUDE_V3.md keep more than 135 KB from d3d6891 after the moves, the
+  round finishes the rest, keeps 145 KB and 160 KB and reports.
+Touches (expected): tools/check_docs.py; backend/tests/unit/test_check_docs.py (the Q11 tests, I-55) and
+  test_check_docs_built.py (new, R-31); CLAUDE_V3_BUILT.md (new; a whole-file write, CLAUDE.md §5 item 1); CLAUDE.md
+  (header, §0, §5 items 1, 4, 5, 10 and 12, §7, §8); CLAUDE_V3.md (header, §0, the moves and pointers in §3 and §4, §5's
+  D-11 row and D-35's, §6 S-39, §7 I-55, §9 S-39's STATUS); CLAUDE_V3_HISTORY_2026Q4.md (`[D-35]`,
+  `[I-55 CLOSED]`, `[DOC r40]`). Must not touch: CLAUDE_V3_HISTORY.md, CLAUDE_V1.md, CLAUDE_V2.md, backend/ but those
+  two test files, eval/, data/, .github/, .claude/settings.json, backend/.env, pyproject.toml, uv.lock, the §4.2 V2
+  runtime.
+Rounds (R-12; Q7 (a) of `[DOC r40]`): one build round of about 750 counted lines with the docs: the lint about 140, its tests about
+  350 (test_check_docs_built.py about 260), the docs about 260 (rule texts, pointers, D-35 and its record,
+  `[I-55 CLOSED]`, the STATUS, `[DOC r40]`); the verbatim move (about 25 KB, some 290 lines out of CLAUDE_V3.md and into
+  the new file) excluded as a verbatim move (R-12; as `[DOC r18]` counted the §7 move, confirmed in `[DOC r19]`); over
+  R-12's about 600 and perhaps near 1,000 (S-37's round 1 ran 1.3 times its estimate), never a stop.
+STATUS · written 2026-11-17 on v3-step-39-split-current-truth · one round, In review
+Merged: PR #31 · d13da69 · 2026-11-17
+Result: CLAUDE_V3.md keeps the plan and CLAUDE_V3_BUILT.md the current truth (31 blocks, 25,266 bytes, moved verbatim), read after it at every
+  kickoff; the lint reads it; D-35 supersedes D-11; CLAUDE_V3.md's 125 KB and 135 KB are back; I-55 closed
+Evidence: - [unit] AC-1 test_check_docs_built.py 19; AC-2 3 and AC-3 3 in test_check_docs.py; 25 failing first on the r39 lint, which printed
+  "→ PASS", the positive cases passing on both · [static] AC-4 the block table (`[DOC r40]`): 31 blocks `cmp`-equal, each once in 782f32c's
+  CLAUDE_V3.md, 13 pointers; AC-5 the rule texts, D-35, `[I-55 CLOSED]`; AC-6 doc lint PASS against d3d6891 and the default base, pytest
+  1,204 passed, ruff, format, mypy (99 files), `uv lock --check`; AC-7 a fresh subagent's answer (the report) · R-12 851 counted
+Not verified: AC-8 (the owner's read); CI (the owner reports both jobs); AC-7 not re-run after the fixes it prompted (`[DOC r40]`)
+Deviations from spec: the built file read when present, as HISTORY's continuations are, so the older tests' three-file sets stay; CLAUDE.md §7 one pointer
+Scope proof: `git status --short` and the untracked files → the Touches; untouched: CLAUDE_V3_HISTORY.md, CLAUDE_V1.md, CLAUDE_V2.md, backend/ but
+  the two lint test files, eval/, data/, .github/, backend/.env, pyproject.toml, uv.lock, the V2 runtime
+Current-truth updates: CLAUDE_V3_BUILT §3 and §4 (moved); CLAUDE_V3 §0, §3.1, §4's heading, §8, I-05, the S-12 outline     Rules/decisions: D-35,
+  D-11 superseded; CLAUDE.md §0, §5 items 1, 4, 5, 10 and 12, §7, §8     Follow-ups: closed I-55
+Later evidence (r41, 2026-11-21): CI green on backend-linux and backend-windows for the build round's commit 582e8ca on PR #31
+  (owner, 2026-11-17); AC-8 by the owner's review and merge (owner, 2026-11-17)
+
+## [DOC r41] 2026-11-21 — S-12 spec round: kickoff (S-39 Done and archived); the ds@v2 method, E1 and D-05; the S-12 spec
+
+- Kickoff (CLAUDE.md §5 items 0, 9 and 12): branch v3-step-12-eval-harness at d13da69, equal to `origin/v3` and to its
+  origin branch, clean, docs at r40. `git fetch`: S-39's PR #31 is merged into `v3` as a merge commit (d13da69,
+  2026-11-17 15:52 +0300, "Merge pull request #31 from MB-1424/v3-step-39-split-current-truth"; parents d3d6891, the
+  previous `v3` tip, and 582e8ca, the build round's commit, whose tree it equals); no step is In progress or In review
+  on another branch.
+- State changes: S-39 In review → Done (Merged: PR #31 · d13da69 · 2026-11-17); S-12 Proposed → Planned (this spec
+  round; the §9 spec replaces its §6 outline); header Now S-12 (Planned), Next S-14 (the lowest-# Proposed or Planned
+  step that is not an owner step).
+- S-39's STATUS before the move: the Merged line filled; "Later evidence (r41, 2026-11-21): ..." appended (A.2) with the
+  prompt's facts, CI green on backend-linux and backend-windows for 582e8ca on PR #31 and AC-8 by the owner's review
+  and merge (owner, 2026-11-17); it keeps 14 counted lines, which lint item 4 checks in the new record.
+- Archival (item 9): `[S-39 RECORD]` (141 lines with its heading, 14,938 bytes, SHA-256
+  2dc3ff37b0221ccab8e42f1702a4a484d7233cdba96251a36a531c0de29e7b49) moved verbatim, just above this entry; it equals §9
+  lines 910–1046 at d13da69 but for the two kickoff edits above (a diff shows those lines only).
+- Read for this round, as the prompt asked: CLAUDE.md, CLAUDE_V3.md and CLAUDE_V3_BUILT.md to their END lines and this
+  file (3,006 lines at r40) in full, by this session; the frozen CLAUDE_V3_HISTORY.md (4,716 lines) in full by three
+  read-only subagents (1–1521; 1522–3031; 3032–4716), each quoting every passage on S-12's topics (the harness, ds@v1
+  and ds@v2, the references and how they were made, the V2 baseline, the ledger rows, data and privacy, D-05, D-25,
+  D-30, D-31, Claude Code sessions); this session read their quotes, not that file. None conflicts with this round
+  beyond what the spec settles or the questions below raise: D-25's and §3.1's "proofread" wording (Q9); K-89's "a
+  model output never becomes ground truth unchecked" (Q9); the photos HEIF and over 8000 px (Q3); a shared misreading
+  favouring the Opus candidate (Q14); HISTORY's row K-73 printing real values (Q15); the Fable session and K-211's
+  "Claude Code runs on Opus" (Q11); D-30's "every model call ... goes to the Anthropic API" and I-41's adapter rule,
+  read as binding the app's and the eval's calls, not reference-making (the spec's Decided); MF-06's PP-OCRv5 drafts
+  of the bilingual pages, replaced by the method; V2's page order for the baseline's split (VC-35).
+- Compaction (item 12): after item 9, CLAUDE_V3.md held 119,817 bytes (962 lines), under its 125 KB budget and 135 KB
+  limit; CLAUDE_V3_BUILT.md 27,186 bytes, under its 40 KB budget; CLAUDE.md 19,914 bytes, under its 20,000-byte limit:
+  no block moved. Sizes at the kickoff's end: CLAUDE.md 19,914 → 19,914 bytes (116 lines); CLAUDE_V3.md 134,421 →
+  119,817 bytes (1,100 → 962 lines); CLAUDE_V3_BUILT.md 27,186 → 27,186 bytes (267 lines).
+- The ds@v2 method (owner, 2026-11-17; recorded here 2026-11-21), answering E1 of `[DOC r40]` and in place of
+  `[DOC r40]`'s method, in substance, cited "the ds@v2 method of `[DOC r41]`" and its points 1 to 6:
+  1. Two blind transcriptions from the photos, each by a separate Claude Code session with no access to the other's
+     output: one with the Claude Fable model, one with Claude Opus. Fable is used here only as a transcription tool
+     inside Claude Code; it is not a candidate model of the app, and this does not change D-30, D-31 or Q15 (b) of
+     `[DOC r33]`.
+  2. Code compares the two transcriptions and, for the metadata fields, ds@v1's reference as a third source. Where all
+     available sources agree, the value is accepted; where any disagree, the value goes to the owner on a comparison
+     page (the photo's path, each source side by side, the differences highlighted), and the page records each
+     decision.
+  3. A random sample of 3 abstract pages, drawn with a recorded seed after the drafts exist, is checked by the owner in
+     full, whatever the sources say, to catch errors both models share.
+  4. S-37's outputs are not a source (they come from the candidate models under test).
+  5. Drafts and decisions live only in the gitignored eval/local/ds-v2/ (R-10); ds@v1 (eval/item*/) is never edited
+     or deleted; S-12 writes ds@v2 beside it only after the owner's adjudication.
+  6. The remaining risk, recorded honestly: a value both models and ds@v1 get wrong the same way passes unseen; the
+     random sample estimates how often that happens.
+  - E1 is answered by point 2: ds@v1 is a source for the metadata only, never for a page (its abstracts were Claude
+    transcriptions, K-74), so neither E1 (a) nor (b) applies; each page is compared between the two drafts and may
+    fall in the sample.
+  - Applied in place (CLAUDE.md §5 item 7; S-12 is not Done): I-05 (the method, E1, the open items, the risk) and the
+    S-12 outline, which the §9 spec replaces; §7's owner queue. Gone with `[DOC r40]`'s method: its single Claude Code
+    draft at high effort, its comparison with S-37's outputs and its owner check of every value without an
+    independent source.
+- D-05 (the prompt's point 2), checked against its row, its record (`[D-05]`; decision e of `[DOC r3]`; A46 of
+  `[S-36 FINDINGS]`) and every approval under it: D-05 covers sending the photos to Anthropic in substance (the
+  provider; its basis, the names and abstracts already public on the library website), but not this channel as
+  approved so far. Each sending had its own approval naming its run (item04: decision 3 of `[DOC r30]`; 06, 15 and 11:
+  Q9 (a) of `[DOC r33]`; all 15 for S-37: `[DOC r36]`), each through the API under commercial terms (§4.10: no
+  training by default, deletion within 30 days); the drafting sessions run on the owner's subscription, a consumer
+  account, whose data trains Anthropic's models when the owner's setting allows it and is then kept 5 years (30 days
+  when it does not; code.claude.com's data-usage page, read 2026-11-21); and five abstract headers print an ID-like
+  number (01 to 04 and 10; VC-20; the flag of `[DOC r36]`), the kind of content D-05's revisit trigger names. Raised
+  as Q1; D-05's row unchanged.
+- The S-12 spec (§9), drafted from its §6 outline (removed, not Done: 9 lines, 1,093 bytes, SHA-256
+  77a6975dca782e1560b6d51579427e664b3680d30a22bdbd40264bf03eb921dc; git keeps it), I-05, field-contract@v1, §0's
+  spec-round rules, the readers' quotes and the prompt's points; the ledger rows (both HISTORY files searched for
+  "S-12", "§3.1", "§3.3", "§3.5", "I-05", "ds@v2", "rescore", "baseline", "manifest" and "reference", with the
+  subagents' quotes; the rows homed to S-12 by name are K-89, NC-21, M5 and MF-06), each cited under Decided or Out of
+  scope with its home. Read-only checks for it (R-10: keys, types, names and counts only): the 15 expected.json files'
+  keys and types; the 48 photos' names (18 abstract pages: two on 01, 05, 06, 08, 09 and 12, none on 13 to 15); V2's
+  actual/ocr.json keys; eval/local/'s contents by name and the S-37 check page's structure (a static page of cards per
+  item and field, no script); the S-37 run's raw/results.jsonl keys; the code S-12 builds on (evals/*.py, the v0
+  prompts, pyproject's mypy files); the lint.
+- The workload estimate (the spec's Why now; counts only, R-10; S-37's outputs read only for it, never a source, point
+  4): Sonnet's and Opus's outputs of S-37's run (medium, run 1, the cover variant) compared by the method's agreement
+  rule: page texts differed on 9 word spans of 14 pages (7 on one page, 2 on another), headers on 3 of 14, keywords on
+  none (every Sonnet and Opus pair of a page: a median of 0 spans, at most 7); metadata on 1 value (a title's main
+  part); where both agreed, ds@v1 after S-04's reference side differed on 29 values (year 9, title 5, supervisors 5,
+  college 4, department 4, author 2). Expected for ds@v2 (unverified: Fable and Opus in Claude Code, on whole pages and
+  halves, may differ more or less): about 31 metadata decisions (those 29, about 1 between the drafts, item14's
+  forced year; range about 25 to 45) and about 16 on the pages (about 12 word spans, 4 headers, 0 to 2 keywords; range
+  about 8 to 45): about 47 decisions in all (range about 35 to 90), plus the 3 sample pages; about 1 hour 10 minutes of
+  the owner's time (range about 50 minutes to 2 hours 30), at about 30 seconds a metadata decision, 45 a word span, a
+  minute a header, about 10 minutes a sample page and 10 minutes to begin. Round 2 reports the real counts first.
+- External facts verified (pages read 2026-11-21 through a fetch tool by two subagents, quotes as returned):
+  https://code.claude.com/docs/en/model-config ("Fable 5.2: run `/model fable`, or launch with `claude --model
+  fable`"; "Fable 5.2 requires Claude Code v2.1.321 or later"; "Depending on your plan and seat tier, Fable usage can
+  bill to usage credits instead of drawing on your plan's included limits"; "In interactive sessions, Claude Code can
+  show a Fable usage-credits consent prompt", never with `-p`; the model shown "In `/status`"; `--effort`, Fable's
+  levels low, medium, high, xhigh and max); https://code.claude.com/docs/en/cli-reference (`--model` takes an alias
+  such as `opus` or `fable` or a full name; `--settings`, "Path to a settings JSON file or an inline JSON string";
+  `--disallowedTools`); https://code.claude.com/docs/en/tools-reference (Read returns PNG, JPEG, GIF and WebP as
+  visual content, "resizes and recompresses large images", and "refuses a file whose extension it treats as binary,
+  such as ... `.heic`"); https://code.claude.com/docs/en/data-usage (consumer accounts, Max included: data trains new
+  models "when this setting is on (including when you use Claude Code from these accounts)"; retention 5 years when
+  allowed, 30 days when not; commercial and API: 30 days; transcripts in plaintext under `~/.claude/projects/` for 30
+  days; `/feedback`, `/bug` and `/share` transcripts kept 5 years); https://code.claude.com/docs/en/hooks (PreToolUse
+  receives `session_id`, `transcript_path`, `cwd`, `tool_name`, `tool_input`; "Exit with code 2 to block the
+  action"); https://code.claude.com/docs/en/memory (CLAUDE.md "from your current working directory and every
+  directory above it"; auto memory off with `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`); one subagent read
+  https://platform.claude.com/docs/en/about-claude/models/overview (`claude-fable-5-2`, `claude-opus-5-5`).
+  Unverified, marked where used: hooks loaded from a `--settings` file (the hooks page lists settings files, not that
+  flag; checked live with `/hooks` and the canary); whether the owner's plan bills Fable to usage credits; the size
+  Claude Code resizes an image to; the sessions' duration; the privacy setting's label.
+- Owner questions raised in the report, not applied (the round-1 kickoff records the answers in the S-12 spec, cited
+  "of `[DOC r42]`"):
+  - Q1 D-05 for the drafting sessions (above): (a) approved, the owner turning the model-improvement setting off in
+    claude.ai's privacy settings before the sessions (recommended: no training and 30 days, close to the terms of
+    every earlier approval); (b) approved with the setting as it is (the copies and transcripts may train models and
+    are kept 5 years); (c) not approved: the method waits for another path, the owner's choice.
+  - Q2 Blindness: (a) each session in its own folder behind the guard, a committed stdlib PreToolUse hook (reads only
+    its folder and the three binding docs, writes only its drafts/, two git commands, everything else refused, every
+    call logged), checked by the canary and by `check` over both logs (recommended: enforced and evidenced, not only
+    asked; about 250 lines with tests); (b) the instruction with Claude Code's own deny rules on the command line
+    (`--disallowedTools` for Bash and the web tools, Read denies for the other folder, eval/item*/, eval/runs/ and
+    HISTORY), checked by searching the second session's transcript for the first folder's name (less code; Read denies
+    reach Grep and Glob only "best effort", and the transcript's format is internal); (c) the instruction alone.
+  - Q3 The images a session reads: (a) per photo the whole page uncropped and, for the 18 abstract pages, also their
+    top and bottom halves overlapping by 10%†, each at Claude's high-resolution cap (2,576 px, 4,784 visual tokens):
+    84 images a session (recommended: dense pages read at more pixels, the whole page kept for order, no crop that
+    could hide print from both the references and the app); (b) the whole pages only (48 images, fewer pixels on dense
+    pages); (c) the app's own normalized images, cropped by D-33 (what the candidates read; a crop error would hide in
+    the reference and the outputs alike).
+  - Q4 A decision on a page's text: (a) one per differing word span, shown with a few words around it (recommended:
+    the owner checks a few words against the photo); (b) one per page's text (a draft's whole text picked, or typed).
+  - Q5 The sample: (a) the seed taken from the two drafts' SHA-256, so no one picks it, and any shared error found
+    makes `write` wait for the owner's choice with the number in hand: the other 15 pages read in full, 3 more drawn,
+    or the rate recorded and accepted (recommended); (b) a seed the owner names once the drafts exist, and any shared
+    error means every page read in full, decided now.
+  - Q6 Where ds@v2 lives: (a) a sibling tree, eval/ds-v2/itemNN/expected.json, with eval/manifest.json, the photos
+    staying in eval/itemNN/ (recommended: ds@v1's 63 files stay byte-equal to v2-final, which one `git diff` shows);
+    (b) eval/itemNN/expected.v2.json beside each expected.json.
+  - Q7 The baseline's abstract scoring (§3.3): (a) per page on the whole page, header, text and keywords joined, for
+    V2's outputs, the candidates and the references alike (recommended: one ruler and no person cutting V2's outputs;
+    edit_burden@v1 measures the abstract field, its text alone, apart); (b) on the text alone, V2's 17 pages cut to
+    it by the owner (a person's cuts join the ruler; about 30 minutes more).
+  - Q8 B_meta: (a) V2's values scored as stored under field-contract@v1 (its ranks, one supervisor text, stored year
+    and college form count as they read), the reference side never applied to an output (recommended: §3.3's same
+    ruler; a low B_meta leaves G-M's 80% floor binding); (b) the reference side's rules applied to V2's outputs too,
+    so B_meta measures reading over V2's older conventions.
+  - Q9 D-25's "per-page, proofread abstract references", §3.1's "every abstract page proofread by a person ...; a model
+    output never becomes ground truth unchecked" and K-89's ledger wording: under the method a value both drafts (and,
+    for the metadata, ds@v1) agree on is accepted unread by a person, who reads the disagreements, the forced units and
+    3 pages in full: (a) D-25's row and §3.1's bullet amended in place to the method at the round-1 kickoff, the row's
+    state naming the owner's date, as D-31's row took Q4 (a) of `[DOC r33]` (recommended: the owner's decision is
+    explicit, its risk recorded and estimated); (b) a new D-row superseding D-25, the methodology restated; (c) D-25
+    and §3.1 kept: the owner reads all 18 pages in full after the comparison (about 2 hours more).
+  - Q10 Rounds and R-12: (a) four build rounds (about 1,100, 1,230, 1,430 and 300 counted lines with the docs),
+    round 3 possibly during the adjudication, ds@v2's generated references and manifest (about 1,100 lines) reported
+    apart like eval/runs/ artifacts (recommended); (b) three build rounds, 2 and 3 together (about 2,660, one session
+    fewer, the harness waiting for the drafts); (c) four rounds, ds@v2's files counted in full.
+  - Q11 §0's "Claude Code (on an Opus model: owner rule)" (K-211): (a) the Fable session recorded as the owner's
+    exception in the S-12 spec and this entry, §0 unchanged (recommended: the rule stays general, the exception has one
+    home); (b) §0 amended to name it.
+  - Q12 The sessions' effort: (a) `--effort high` for both (recommended: `[DOC r40]`'s method named high, and one
+    level keeps the drafts comparable); (b) `max` for both (slower, more of the plan's usage); (c) each model's default.
+  - Q13 ds@v2's committed page headers, 5 of which print an ID-like number (01 to 04 and 10, as ds@v1's references do,
+    VC-20): (a) committed as R-10's eval/ exception allows, headers as printed (recommended: whole-page scores need the
+    header; I-13 decides the history before the repository is shared); (b) committed with those digits masked by a
+    rule in code, the header scored without them; (c) ds@v2 kept gitignored like the drafts until I-13.
+  - Q14 A proposed I-row (risk, M): ds@v2 comes from two Claude models, one of them Opus 5.5, an S-15 candidate, so a
+    misreading both share favours Opus over Sonnet and lowers V2's bar where print is ambiguous, while §3.1's S-15
+    adjudication checks only spans where every candidate and V2 agree against the reference: (a) added, next action
+    S-15's spec round (its A.3: also check spans where Sonnet and V2 agree against the reference) (recommended); (b)
+    dismissed, the sample's estimate covering it.
+  - Q15 R-10 and HISTORY: the ledger row K-73 prints two college names of item01 (ds@v1's and the cover's), real eval
+    content in a doc that HISTORY's append-only rule keeps: (a) recorded under I-13, the history question, the guard
+    keeping the drafting sessions out of HISTORY (recommended); (b) a new I-row (debt, L); (c) dismissed (institutional
+    names, no personal data).
+- Corrected in place (not Done; CLAUDE.md §5 item 7): the S-12 outline, replaced by the §9 spec; I-05 (the method;
+  its per-page clause, which said every page proofread against its image, now pointing to Q9; the baseline's
+  scoring to Q7); §7's owner queue.
+- Current-truth updates (item 10): none in a spec round (§3.1's and §3.3's targets wait for Q7 and Q9).
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §6 rows S-12 and S-39, the S-12 outline (removed); §7 owner queue,
+  I-05; §9 S-39 (archived), S-12 (spec added). CLAUDE_V3_BUILT.md: header. This file: `[S-39 RECORD]` and this entry.
+  State changes: S-39 In review → Done; S-12 Proposed → Planned.
+- Checked and left unchanged: D-05 (Q1); D-25's row and §3.1's ds@v2 bullet (Q9); §0's Opus rule (Q11); §3.3's open
+  choice of scoring (Q7); D-30 and D-31 (point 1); I-39 (S-12 makes no API call; the credit's expiry on 2026-12-06
+  binds S-14); the S-14 and S-15 outlines; .gitignore (eval/local/ ignored since S-09); CLAUDE.md's rules; the code.
+- Dismissed (the readers' findings that the docs already settle):
+  - dismissed: "nothing makes eval/local/ ignored" — .gitignore has ignored it since S-09.
+  - dismissed: "which photo is the title page is unverified" — `[DOC r11]` found inner.jpg the title page on all 15.
+  - dismissed: "item10's abstractEN.jpg must be decided before transcription" — Q11 (a) of `[DOC r40]`: not restored.
+  - dismissed: "field-contract@v1 was still unfinished" — every I-04 item is answered (`[I-04 CLOSED]`, `[DOC r27]`).
+  - dismissed: "1 − CER is undefined on an empty reference" — VC-18's semantics, built in S-04's scorers.
+- Documentation domains: code.claude.com, platform.claude.com
+- Size at the end: CLAUDE_V3.md 142,844 bytes and 1,184 lines, over its 125 KB budget and 135 KB limit through this
+  round's own text (the S-12 spec, 23,791 bytes), which item 12 allows inside the step (the lint warns), keeping 114,335
+  bytes from d13da69; CLAUDE_V3_BUILT.md 27,186 bytes and 267 lines; CLAUDE.md 19,914 bytes and 116 lines;
+  CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this file 3,341 lines.
+
+## [DOC r42] 2026-11-21 — S-12 build, round 1 of 4: owner answers Q1–Q15; D-25 amended, I-58; the drafting kit; `prepare` run
+
+- Kickoff (CLAUDE.md §5 items 0, 9 and 12): branch v3-step-12-eval-harness at ac47f38 (the spec round's commit,
+  pushed), equal to its origin branch, clean but for the gitignored backend/.env; docs at r41, as this session wrote them
+  (ac47f38's numstat against d13da69 equals the spec round's: CLAUDE.md +1/−1, CLAUDE_V3.md +234/−150,
+  CLAUDE_V3_BUILT.md +1/−1, this file +335/−0; sizes 19,914, 142,844, 27,186 and 339,082 bytes); `git fetch`:
+  `origin/v3` still d13da69, so no merged step to record and nothing to archive. S-12 Planned → In progress (definition
+  of ready, A.1: S-11 Done; I-05's method decided, the ds@v2 method of `[DOC r41]`, and Q1 to Q15 answered below, so what
+  I-05 still needs is S-12's own work; every AC tagged; rollback and stop conditions filled in; the ledger rows cited).
+  No new step begins, so item 12 only reports sizes: CLAUDE_V3.md 142,844 bytes at r41, over its 135 KB limit inside the
+  step through the S-12 spec (it warns); CLAUDE.md 19,914 bytes; CLAUDE_V3_BUILT.md 27,186 bytes.
+- Read for this round: CLAUDE.md, CLAUDE_V3.md and CLAUDE_V3_BUILT.md (to their END lines) and this file at r41, as this
+  session wrote them after reading r40 in full in the spec round, committed unchanged as ac47f38; CLAUDE_V3_HISTORY.md
+  unchanged since d5f94ad (frozen; read in full in the spec round by three read-only subagents, `[DOC r41]`); re-read for
+  this round: the S-12 spec, D-05, D-25, §3.1, §3.3, I-05, I-13, and the code the round builds on
+  (libtool/images/{decode, sizing, normalize}.py, libtool/extraction/schemas.py and the v0 prompts, evals/image_check.py,
+  settings.toml's `[images]`).
+- Owner answers to Q1–Q15 of `[DOC r41]` (owner, 2026-11-21), in substance, each cited "of `[DOC r42]`":
+  - Q1 (a): D-05 approves sending the photo copies to Anthropic through the owner's Claude Code subscription for the two
+    drafting sessions, with claude.ai's model-improvement setting turned off by the owner before the sessions, which the
+    owner confirms at the session prompt (read here as a sentence of the text the owner pastes into each session).
+  - Q2 (a): the guard hook plus the canary, `check` reading the logs.
+  - Q3 (a): whole pages plus the top and bottom halves of the 18 abstract pages.
+  - Q4 (a): one decision per differing word span.
+  - Q5 (a): the sample's seed from the two drafts' SHA-256; `write` waits for the owner if a shared error appears.
+  - Q6 (a): eval/ds-v2/itemNN/expected.json plus eval/manifest.json.
+  - Q7 (a): whole-page scoring for V2, the candidates and the references alike.
+  - Q8 (a): V2's values scored as stored.
+  - Q9 (a): D-25's row and §3.1 amended in place now, in line with the ds@v2 method.
+  - Q10 (a): four build rounds; ds@v2's generated files reported apart.
+  - Q11 (a): the Fable session is the owner's exception, recorded in the spec and here; §0 unchanged.
+  - Q12 (a): effort high for both sessions.
+  - Q13 (a): the page headers committed as printed.
+  - Q14 (a): the I-row (risk, M) on Opus reference bias added, next action S-15's spec round: I-58.
+  - Q15 (a): K-73's college names recorded under I-13.
+- Applied in place (CLAUDE.md §5 item 7; S-12 is not Done): the S-12 spec (its decision line, Goal, Decided's header
+  and its Blindness, Photos, Sources, Units, Sample and ds@v2 items, the Harness's Q7 and Q8, the Ledger's K-89, the
+  Drafting steps 1 and 2 and the paste, which now carries the owner's D-05 confirmation, Open for proposal, AC-2, AC-7,
+  AC-11, Stop conditions, the pre-registration and Rounds); D-25's row (Q9 (a): its state "Accepted (explicit,
+  2026-10-16; I-02; ds@v2's check 2026-11-21)" and "references checked by the ds@v2 method" in place of "proofread
+  references"); §3.1's ds@v2 bullet (Q9 (a), Q6 (a); `photo` in `abstract_pages`); §3.3 (Q7 (a), Q8 (a)); I-05 (Q7
+  (a), Q9 (a), I-58, its next action); I-13 (Q13 (a), Q15 (a)); I-58 added (Q14 (a)); §7's owner queue; §6 S-12.
+- Corrected in place too: the spec round had cited `[DOC r28]`'s Q3, Q6 and Q12 and `[DOC r41]`'s questions alike as a
+  bare "Qn"; the spec now names `[DOC r28]` where it means it, and its Decided header says that a bare "Qn (a)" is one
+  of the answers above.
+- Built in round 1 (S-12 STATUS "round 1 of 4, In progress"):
+  - Tests first: with tests/unit/test_ds_v2_{guard, prepare, drafts}.py in place and no code, pytest stopped at 3
+    errors during collection, each "ModuleNotFoundError: No module named 'evals.ds_v2'". After the code, two errors of
+    the tests' own were fixed (a phrase checked across a line wrap; an image left open, which pytest's warnings-as-errors
+    caught); then all 59 passed.
+  - evals/ds_v2/__init__.py (49 lines): the layout (eval/local/ds-v2/: index.json; per session INSTRUCTION.md, images/,
+    drafts/; guard/ with each session's settings file and log and the canary), SESSIONS, FAMILY and HALF_SHARE (0.55†:
+    the halves overlap by a tenth of the page).
+  - evals/ds_v2/instruction.v1.md (107 lines, SHA-256 b9ae99cbb208594f…): INSTRUCTION.md v1, written from the spec's
+    list (the canary; the title page first, each field's photo; MetadataV1's nine fields; names space for space without
+    labels, titles, ranks, degree suffixes or position lines; `date_printed` as printed and the year rule; every printed
+    form of college and department; per abstract photo `page_status`, `header`, `text`, `keywords`; never a page number,
+    stamp, seal, handwriting or library label; tashkeel left out; the format, the resume rule, the report). It quotes
+    only Arabic label words that S-11's v0 prompts quote (a test).
+  - evals/ds_v2/guard.py (174 lines, standard library only): the PreToolUse hook. `decide` allows a Read of the
+    session's folder or of CLAUDE.md, CLAUDE_V3.md and CLAUDE_V3_BUILT.md, a Glob or Grep inside the folder (a Grep of
+    those docs too), a Write, Edit or MultiEdit inside drafts/, Bash only for `git branch --show-current` and `git status
+    --short`, and TodoWrite; every other tool, path and command is refused, every path resolved through its symlinks and
+    `..` first. `main` exits 0 or 2, and 2 on any error, a log it cannot write included; one log line per call, never
+    content (a refused command by its length). `permitted` is the rule `check` re-runs on the log.
+  - evals/ds_v2/prepare.py (234 lines): `prepare` refuses a folder that exists, copies the instruction byte-equal, and
+    per photo decodes with S-09's decoder (upright, 8-bit RGB, no metadata), never crops, sizes by Claude's rule to the
+    slot's target of the committed `[images]` table and writes the JPEG at its quality into both sessions' folders, an
+    abstract page also as its top and bottom halves; then the canary, each session's settings file (the hook with
+    `onFailure: "block"` and a 30 s timeout, auto memory off) and index.json; it checks that every photo's SHA-256 is
+    the same after as before. Settings come from settings.toml alone (`load_settings(..., None, {})`, never
+    backend/.env, R-11).
+  - evals/ds_v2/drafts.py (168 lines): `check` validates each draft's keys, item, model family, `sources`, `pages` (one
+    per abstract photo, in name order) and fields through S-11's MetadataV1 and AbstractPageV1, naming error locations,
+    never input; it checks each session's instruction copy, and each guard log: the canary refused before any draft was
+    written, and every allowed line through guard.permitted. Counts and file names only.
+  - evals/ds_v2/__main__.py (56 lines): `-m evals.ds_v2 prepare|check`.
+  - Tests: test_ds_v2_prepare.py 10 (AC-1 3, AC-2 7), test_ds_v2_guard.py 28 (AC-3), test_ds_v2_drafts.py 21 (AC-4);
+    synthetic photos (JPEG and HEIF, EXIF orientation 6), hook inputs, drafts and logs in temporary folders (R-10).
+    The symlink cases are a test of their own, skipped where the OS creates no symlinks (CI's Windows runner may
+    not), and no path assumes `/` separators.
+  - `prepare` on the real photos, once (2026-11-21; `.venv/bin/python -X warn_default_encoding -m evals.ds_v2
+    prepare`, 41 s): 15 items; 48 photos (15 title pages, 15 covers, 18 abstract pages); 84 copies a session (48 whole,
+    36 halves), the same bytes in both sessions; whole pages 1449 x 2576 px at 4,784 visual tokens, halves 1947 x 1904
+    at 4,760 (about 1.34 times the whole page's width); 42,749,481 bytes a session; every photo's SHA-256 the same after
+    as before (also a hash of eval/item*/'s files before and after: equal); `git status` showed no tracked change and
+    eval/local/ds-v2/ ignored (.gitignore line 29).
+  - The hook as configured, run outside Claude Code on synthetic calls with its `--log` pointed at a file in the
+    session's scratchpad, so the real logs stay empty for the sessions: for each session the canary, the other
+    session's folder and ds@v1's expected.json refused (exit 2), its own INSTRUCTION.md read and a draft written
+    allowed (exit 0); eval/local/ds-v2/guard/ holds no log yet.
+  - The installed CLI (read-only): `claude --version` 2.1.322 (Fable 5.2 needs 2.1.321 or later), the standalone CLI at
+    ~/.local/bin; `claude --help`: `--model` takes an alias such as 'fable' or 'opus', `--effort` the levels low to
+    max, `--settings` a settings file; `--bare` skips hooks, so the guide forbids it.
+  - Results: ruff "All checks passed!"; format "110 files already formatted"; mypy "Success: no issues found in 107
+    source files"; pytest 1,263 passed (1,204 at r40; 59 new); `uv lock --check` (backend/.tools/uv 0.13.5) "Resolved
+    32 packages", no change; doc lint PASS.
+  - R-12 (reported, never a stop): code 681 (evals/ds_v2/'s five modules), the instruction 107, tests 816, docs 269: the
+    round 1,873 counted lines, counted alike (no V2 port, no verbatim move), against the spec's about 1,100 (1.7 times;
+    S-37's round 1 ran 1.3), over R-12's about 600.
+- The owner's session guide: eval/local/ds-v2/SESSIONS.md (gitignored; the round's report holds it in full).
+- External facts verified (pages read 2026-11-21 through a fetch subagent, quotes as returned):
+  https://code.claude.com/docs/en/hooks (a PreToolUse group `{"matcher": ..., "hooks": [{"type": "command", "command":
+  ...}]}`; `"*"`, `""` or no matcher "Match all"; `tool_input` of Read `file_path`, Write `file_path` and `content`,
+  Glob `pattern` and `path`, Grep `pattern`, `path` and `glob`, Bash `command`; "Blocking error: your hook exits 2";
+  "Non-blocking error: your hook exits with any other code, or fails in some other way ... The action goes ahead,
+  except for hooks whose failure blocks the action, for example a hook with `onFailure` set to "block""; a command
+  hook's default timeout 600 s; hooks also fire for MCP tools and inside subagents; `/hooks` lists each hook with its
+  source); https://code.claude.com/docs/en/vs-code ("The extension bundles its own copy of the CLI ... for the chat
+  panel. To run `claude` in VS Code's integrated terminal, you also need the standalone CLI install.");
+  https://code.claude.com/docs/en/settings-reference (`autoMemoryEnabled` "Turn auto memory off or on"). Unverified,
+  marked where used: hooks loaded from a `--settings` file (the docs list settings files, not that flag: `/hooks` and
+  the canary check it live at each session's start); whether the owner's plan bills Fable to usage credits; how the
+  refusal looks in Claude Code's screen.
+- Current-truth updates (item 10): CLAUDE_V3_BUILT §3.1 (the kit and `prepare`'s run), §4.2 (the files, the commands),
+  §4.14 (the tests).
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §3.1; §3.3; §5 D-25; §6 row S-12; §7 owner queue, I-05, I-13,
+  I-58 (added); §9 S-12 (corrected; STATUS). CLAUDE_V3_BUILT.md: header; §3.1; §4.2; §4.14. This file: this entry.
+  State changes: S-12 Planned → In progress; D-25 stays Accepted, its row amended (Q9 (a) of `[DOC r42]`, owner,
+  2026-11-21); I-58 opened (Q14 (a)).
+- Checked and left unchanged: D-05's row (Q1 (a) is an approval within it, as decision 3 of `[DOC r30]`, Q9 (a) of
+  `[DOC r33]` and the S-37 approval of `[DOC r36]` were); §0 (Q11 (a)); D-30 and D-31; .gitignore (eval/local/ ignored
+  since S-09); libtool/ and the prompts (no change); CLAUDE.md's rules.
+- Dismissed: none.
+- Documentation domains: code.claude.com
+- Size at the end: CLAUDE_V3.md 146,942 bytes and 1,205 lines, over its 125 KB budget and 135 KB limit inside the step
+  through S-12's spec and STATUS (the lint warns), keeping 133,164 bytes from ac47f38; CLAUDE_V3_BUILT.md 28,360 bytes
+  and 278 lines; CLAUDE.md 19,914 bytes and 116 lines; CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this file 3,470 lines.
+
+## [DOC r43] 2026-11-21 — S-12 build, round 1 of 4, its fix: CI's backend-windows failure; relative keys POSIX; the guard's patterns
+
+- Kickoff (CLAUDE.md §5 items 0 and 12): branch v3-step-12-eval-harness at c9f98c7 (round 1's commit, pushed), equal
+  to its origin branch and to Draft PR #32's head (`git ls-remote`: refs/pull/32/head), clean but for the gitignored
+  backend/.env; docs at r42, as this session wrote them (c9f98c7 holds round 1's 13 files, +1,819/−54 against ac47f38);
+  `git fetch`: `origin/v3` still d13da69, so no merged step to record and nothing to archive; S-12 stays In progress,
+  round 1 of 4. No new step begins, so item 12 only reports sizes: CLAUDE_V3.md 146,942 bytes at r42, over its 135 KB
+  limit inside the step (it warns); CLAUDE.md 19,914 bytes; CLAUDE_V3_BUILT.md 28,360 bytes.
+- CI on round 1's commit (owner, 2026-11-21): backend-linux green; backend-windows 1 failed and 1161 passed (Windows,
+  Python 3.14): tests/unit/test_ds_v2_prepare.py::test_both_sessions_get_the_same_bytes_and_the_index_holds_every_sha256,
+  KeyError 'item01/inner.jpg' at its lookup `first[f"{item}/{copy['name']}"]`. Appended to the STATUS as Later evidence.
+- The cause, from a scan of evals/ds_v2/ and its tests for every place a path becomes a string or a pattern is checked:
+  - test_ds_v2_prepare.py's `_tree` keyed each file by `str(p.relative_to(root))`, which holds backslashes on Windows,
+    while the test looks the keys up with "/": the failure, in the test's helper.
+  - prepare.py's `_tree` had the same expression: latent, since its one use, `summary`'s check that both sessions hold
+    the same bytes, compares two trees built alike on one OS; nothing writes or prints its keys.
+  - guard.py's `_escapes` read a glob pattern by a leading "/", "~" or backslash and its `..` parts: a drive-absolute
+    "C:/" pattern, a drive-relative "C:x" or a climb written with backslashes passed it, a gap of the guard on Windows
+    (the drafting sessions run on the Mac, where Claude Code reads a backslash or a drive literally).
+  - The rest holds: the index, the copies' names and the drafts' keys are plain file names; the guard's logged paths, the
+    hook's command and `check`'s canary test are absolute, realpath'd native paths, compared as `Path` objects or
+    realpath against realpath on one OS.
+- The fix (R-28: tests first):
+  - Tests first: test_ds_v2_prepare.py gains `test_relative_keys_are_posix_on_every_os` (a Windows path through
+    `posix_key` on any OS, by `PureWindowsPath`, and prepare's `_tree` shown to key through it), its own tree helper keys
+    through `posix_key`, and the index's names and every tree key are checked free of a separator; test_ds_v2_guard.py
+    gains 9 escaping patterns, each refused by Glob and by Grep's `glob`, and a test that patterns inside the folder pass.
+    On round 1's code test_ds_v2_prepare.py stopped at collection ("ImportError: cannot import name 'posix_key' from
+    'evals.ds_v2'") and test_ds_v2_guard.py gave "4 failed, 34 passed" (the two drive-absolute patterns, the
+    drive-relative one and the backslash climb). The new tests hold no backslash literal: the Windows forms come from
+    `PureWindowsPath` and `chr(92)`, since the editing tools turn some escapes into characters (`[DOC r28]`).
+  - evals/ds_v2/__init__.py: `posix_key(path, root)`, `path.relative_to(root).as_posix()`, the one place a relative path
+    becomes a key; prepare.py's `_tree` keys through it.
+  - evals/ds_v2/guard.py: `_escapes` reads a pattern as a `PurePosixPath` and a `PureWindowsPath` alike, on every OS:
+    an escape when it starts with "~", is POSIX-absolute, has a Windows anchor (a root, a drive or a UNC share) or a
+    `..` part in either reading.
+  - Results: the kit's tests 70 (59 and 11 new); ruff "All checks passed!"; format "110 files already formatted"; mypy
+    "Success: no issues found in 107 source files"; pytest 1,274 passed; `uv lock --check` "Resolved 32 packages", no
+    change; doc lint PASS.
+- What prepare wrote is unchanged, so prepare is not re-run: the fix changes no code that writes eval/local/ds-v2/
+  (`_write_index`, `_write_guard`, `copies_of`, `_encode`, the instruction's copy); the index holds names and hashes only
+  (132 names, none with a separator, and no backslash in the file), the guard's settings files hold absolute POSIX paths
+  (no backslash), and the copies are named by plain file names; a hash of the folder's 175 files is the same before and
+  after this round (cf9f714f…). The hook runs the guard script itself, so both sessions run the fixed `_escapes`.
+- R-12 (reported, never a stop): code 27 (evals/ds_v2/__init__.py 9, guard.py 15, prepare.py 3), tests 70, docs 78: the
+  fix 175 counted lines, counted alike, under R-12's about 600; round 1 with its fix 2,048.
+- Current-truth updates (item 10): CLAUDE_V3_BUILT §4.2 (round 1's fix).
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §9 S-12 (its STATUS: the evidence and the Later evidence).
+  CLAUDE_V3_BUILT.md: header; §4.2. This file: this entry. State changes: none (S-12 In progress, round 1 of 4).
+- Checked and left unchanged: drafts.py (its canary check compares realpath with realpath, its other checks go through
+  `permitted`); prepare's hook command (native absolute paths, right for a command line on the OS that runs it);
+  eval/local/ds-v2/ (read for hashes and names only, never written); the spec and its Touches (no new file);
+  CLAUDE.md's rules.
+- Dismissed: none.
+- Size at the end: CLAUDE_V3.md 147,353 bytes and 1,208 lines, over its 125 KB budget and 135 KB limit inside the step
+  through S-12's spec and STATUS (the lint warns), keeping 146,267 bytes from c9f98c7; CLAUDE_V3_BUILT.md 28,532 bytes
+  and 279 lines; CLAUDE.md 19,914 bytes and 116 lines; CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this file 3,528 lines.
+
+## [DOC r44] 2026-11-21 — S-12 build, round 1 of 4: D-05 amended for the drafting sessions; no setting precondition
+
+- Kickoff (CLAUDE.md §5 items 0 and 12): branch v3-step-12-eval-harness at ceabdcd (round 1's fix, `[DOC r43]`), equal
+  to its origin branch and to Draft PR #32's head (`git ls-remote`: refs/pull/32/head), clean but for gitignored files
+  (backend/.env among them, never read); docs at r43; `git fetch`: `origin/v3` still d13da69, so no merged step to
+  record and nothing to archive; S-12 stays In progress, round 1 of 4. No new step begins, so item 12 only reports
+  sizes: CLAUDE_V3.md 147,353 bytes at r43, over its 135 KB limit inside the step (it warns).
+- Owner decision (2026-11-21), amending D-05 and superseding Q1 (a) of `[DOC r42]`: "the theses' title pages, names
+  and abstracts are public data, published on the university library's open website. The owner keeps claude.ai's
+  model-improvement setting ON and will not change any account setting. Drop every precondition that the setting is
+  off." R-10 stays unchanged, and the guard, the canary, `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` and the two separate
+  sessions stay as they are (the owner). In `[DOC r41]`'s terms this is Q1 (b), "approved with the setting as it is":
+  the sessions' conversations, with the photo copies their Reads return, may train Anthropic's models and are kept 5
+  years (the data-usage page as `[DOC r41]` read it, 2026-11-21). The API path (§4.10) is not affected.
+- Applied in place (the owner's decision, as D-25's row was amended in `[DOC r42]`; S-12 is not Done, §5 item 7):
+  - CLAUDE_V3 §5 D-05: the state "Accepted (explicit, 2026-10-10; drafting sessions 2026-11-21)" and the decision
+    appended to its text; its basis, planning addition, rejected alternative and revisit trigger unchanged.
+  - §7: the owner queue drops "the model-improvement setting off first, Q1 (a) of `[DOC r42]`" and names its first
+    item as it now stands, the r44 commit on Draft PR #32 with CI green (round 1's commit and the PR are done); I-05's
+    next action cites Q2 (a) to Q15 (a) of `[DOC r42]` and D-05 as amended.
+  - §9 S-12: its decision line (Q1 (a) superseded); Decided (D-05 as amended; the answers Q2 (a) to Q15 (a)); Drafting
+    step 1 (the setting precondition out, "no account setting is a precondition" in); the paste (its sentence "The
+    owner confirms that claude.ai's model-improvement setting is off (D-05; Q1 (a) of [DOC r42])." out); Drafting
+    step 4 (its caution never to use `/feedback`, `/bug` or `/share`, whose transcripts are kept 5 years, out: the one
+    piece found that served privacy only); the STATUS's Rules/decisions (D-05 amended).
+- The kit, read for the owner's point 3 (no code changed):
+  - guard.py is a PreToolUse hook: Claude Code runs it before each tool call, the call on stdin. It reads only the
+    call's tool name, input and working directory, never the transcript whose path the event also carries; it answers
+    by its exit code alone (0 lets the call go ahead, 2 blocks it, any failure blocks), writes its reason to stderr and
+    one JSON line to its local log, and prints nothing to stdout, so it never changes a call's input; it imports only
+    the standard library (argparse, datetime, json, os, sys, collections.abc, dataclasses, pathlib, typing): no
+    network. It decides what a session may read (its own folder and the three binding docs), write (its drafts/) and
+    run (two read-only git commands), and refuses every other tool (web, MCP, subagents): blindness and independence.
+    What Claude Code sends to Anthropic (the paste, the instruction, the replies and every file a Read returns, the
+    photo copies among them) goes as in any session: the guard neither blocks nor filters it.
+  - The canary (eval/local/ds-v2/guard/canary.txt, one line, outside both folders): instruction.v1.md's step 1 has the
+    session read it, the guard must refuse it, and `check` (drafts.py) fails a log without that refusal before the
+    first draft: the proof that the guard was on.
+  - The settings files guard/fable.json and opus.json hold only that hook (matcher "*", `onFailure: "block"`) and
+    `autoMemoryEnabled: false`, which with `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` keeps memory out of both sessions.
+  - Nothing in the kit's code exists for the setting or for privacy; the log and `check` keep values out of the log and
+    the terminal for R-10, unchanged.
+- instruction.v1.md and its copies eval/local/ds-v2/{fable,opus}/INSTRUCTION.md hold no such wording (grep for the
+  setting, privacy, `/feedback`, `/bug`, `/share`, D-05 and Q1: no match), so all three are unchanged: one SHA-256,
+  b9ae99cb…, the index's instruction hash.
+- eval/local/ds-v2/SESSIONS.md (the owner's local guide, gitignored): step A.2 (turn the setting off) and D.14 (turn it
+  back on) removed; the paste's setting sentence removed, so the paste equals the spec's; B.11's `/feedback` caution
+  removed; A.1 names the r44 commit on Draft PR #32 with CI green; the steps renumbered 1 to 14, their
+  cross-references with them (repeat steps 3 to 6; the same as steps 3 to 10). The folder's 174 other files hash the
+  same before and after (26bf4682…, by `find eval/local/ds-v2 -type f ! -name SESSIONS.md | sort | xargs shasum -a
+  256 | shasum -a 256`): no copy, index, instruction or guard file touched, and prepare not re-run.
+- R-12 (reported, never a stop): docs 114 counted lines (CLAUDE_V3.md 36 with its header, CLAUDE.md and
+  CLAUDE_V3_BUILT.md 2 each, this entry 74); no code or test; SESSIONS.md, gitignored and outside the commit, 42 more.
+  Round 1 with its fix and this amendment: 2,162.
+- Current-truth updates (item 10): none (D-05 lives in CLAUDE_V3 §5; CLAUDE_V3_BUILT holds no D-05 or setting text,
+  and the kit's built facts in its §4.2 hold).
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §5 D-05; §7 the owner queue, I-05; §9 S-12 (its decision line,
+  Decided, Drafting steps 1 and 4 and the paste, the STATUS's Rules/decisions). CLAUDE_V3_BUILT.md: header. This file:
+  this entry. State changes: D-05 stays Accepted, its row amended (the owner, 2026-11-21): "Accepted (explicit,
+  2026-10-10)" → "Accepted (explicit, 2026-10-10; drafting sessions 2026-11-21)"; S-12 stays In progress, round 1 of 4.
+- Checked and left unchanged: R-10 and R-11 (CLAUDE.md); §4.10; `[DOC r42]`'s record of Q1 (a) (append-only, superseded
+  here); evals/ds_v2/ and its tests (no setting in code; __init__.py's docstring cites Q1 (a) to Q15 (a) of `[DOC r42]`
+  as the answers round 1 was built from, which stays true); the copies and index.json under eval/local/ds-v2/ (the
+  owner: not touched).
+- Flagged in the report, not applied: the owner's words "real data and photo derivatives are still never committed to
+  git" go further than R-10's text, which lets the ds@v2 references (real text, page headers as printed) be committed
+  inside eval/ (Q6 (a) and Q13 (a) of `[DOC r42]`; `write`, a later round); R-10 binds as written until the owner
+  says otherwise. Five abstract headers print an ID-like number (01 to 04 and 10, `[DOC r41]`), now sent with the
+  setting on; whether the library website shows them is S-06 item 2's open check, and D-05's revisit trigger stands.
+- Dismissed: none.
+- Size at the end: CLAUDE_V3.md 147,660 bytes and 1,208 lines, over its 125 KB budget and 135 KB limit inside the step
+  through S-12's spec and STATUS (the lint warns), keeping 141,029 bytes from ceabdcd; CLAUDE_V3_BUILT.md 28,532 bytes and
+  279 lines; CLAUDE.md 19,914 bytes and 116 lines; CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this file 3,602 lines.
+
+## [DOC r45] 2026-11-21 — S-12 build, round 1 of 4: the guard missing from `/hooks` at D-F's first start; the cause, Claude Code 2.1.322
+
+- Kickoff (CLAUDE.md §5 items 0 and 12): branch v3-step-12-eval-harness at 882fc16 (the r44 commit), equal to its
+  origin branch and to Draft PR #32's head (`git ls-remote`: refs/pull/32/head), clean but for gitignored files
+  (backend/.env among them, never read); docs at r44; `git fetch`: `origin/v3` still d13da69, so no merged step to
+  record and nothing to archive; S-12 stays In progress, round 1 of 4. No new step begins, so item 12 only reports
+  sizes: CLAUDE_V3.md 147,660 bytes at r44, over its 135 KB limit inside the step (it warns).
+- The owner's report (2026-11-21): D-F started in VS Code's integrated terminal from eval/local/ds-v2/fable with the
+  spec's command; `/status`: Claude Code 2.1.322, claude-fable-5-2, setting sources "User settings, Project local
+  settings, Command line arguments"; `/hooks`: "6 hooks on 4 events", all [Plugin] hooks of
+  claude-security@claude-plugins-official, no PreToolUse; the owner left before the paste (the spec's stop condition,
+  the guard not loaded through `--settings`) and asked for the cause against code.claude.com's hooks and settings
+  pages, a fix in prepare.py and both guard files, a test against the documented hook schema, whether the plugin's
+  hooks and the MCP servers can let a call past the guard, and SESSIONS.md's exact `/hooks` lines.
+- The cause, from the docs (read 2026-11-21), the CLI and live checks:
+  - Not the settings file. hooks.md's "Command hook fields" lists `onFailure` ("`"continue"` or `"block"` ... Requires
+    Claude Code v2.1.295 or later"), its common fields `type` and `timeout`, and "Matcher patterns" a string matcher
+    with `"*"` matching all; settings.md: `--settings` "can set any key your user settings file can set", and a
+    rejected value "makes Claude Code skip the file or the entry", which `claude doctor` lists. `claude doctor` (no
+    session, no model call) finds no invalid entry in a copy of guard/fable.json on 2.1.322 or on 2.1.330, while it
+    flags a known-bad file on both ("Invalid hook matcher (matcher: Invalid input: expected string, received array)").
+  - Not trust. permissions.md: "In a repository, Claude Code keys the trust on the git repository root"; ~/.claude.json
+    holds `hasTrustDialogAccepted: true` for the repository root, and "What runs before you trust a folder" marks
+    settings-file hooks "Used" under a trusted parent folder.
+  - The CLI's `/hooks` menu. The changelog of 2.1.327: "Fixed `/hooks` leaving out hooks given by `--settings`". A
+    replay of the owner's start in a pseudo-terminal, from eval/local/ds-v2/fable with `--settings ../guard/fable.json`
+    (`/hooks` only: no prompt, no tool call), shows "6 hooks on 4 events" and no PreToolUse on 2.1.322, and on 2.1.330
+    "7 hooks on 5 events", the guard first: "PreToolUse · *", "Source: Startup settings (--settings option)", its
+    command, "This hook comes from --settings." On 2.1.322 no variant listed it: the file by an absolute path, without
+    `onFailure`, without `autoMemoryEnabled`, a one-line hook, inline JSON.
+  - The hook ran on both versions: `claude -p` (Haiku 5.5) in a synthetic folder, with settings written by prepare's
+    own `_write_guard` and the real guard.py, read a synthetic note (the guard's log: allowed) and was refused the
+    synthetic canary (refused), answering "alpha REFUSED", on 2.1.322 and 2.1.330 alike. So D-F's first start most
+    likely had the guard; nothing was pasted, no tool ran, no guard log exists. The CLI has since updated itself to
+    2.1.330.
+- The owner's point 2 not applied (R-06, a premise false): prepare.py's settings and both written guard files match
+  the documented schema, so neither changes; eval/local/ds-v2/ without SESSIONS.md hashes to 26bf4682… (174 files)
+  before and after this round. Instead the sessions need Claude Code 2.1.327 or later (the spec's Drafting step 1,
+  SESSIONS.md, CLAUDE_V3_BUILT §4.2), and the `/hooks` check names the exact entry (Drafting step 2, SESSIONS.md).
+- The test (point 3; tests only): test_ds_v2_prepare.py checks both written settings files against the documented hook
+  schema (only the keys hooks.md's "Hook handler fields" lists, the string matcher "*", a command hook with its
+  command, `onFailure: "block"`, no `async`, `asyncRewake` or `if`, a whole-second timeout) and catches 9 one-string
+  changes of the written file that Claude Code would skip (a matcher array, an unknown event or field, an http type,
+  no `hooks` key) or that guard less (a narrower matcher, `onFailure: "continue"`, `async`, `if`). It passes on the
+  written files: there is no defect to fail first (R-28 is for a fix). test_ds_v2_guard.py's refused tools gain 9
+  names: the MCP shapes of the sessions' servers (a claude.ai connector, an in-process server, a plugin's
+  `mcp__plugin_<plugin>_<server>__<tool>`), the MCP resource tools, AskUserQuestion, Workflow, Monitor, NotebookEdit.
+  Results: the kit's tests 89 (70 and 19 new); ruff "All checks passed!"; format "110 files already formatted"; mypy
+  "Success: no issues found in 107 source files"; pytest 1,293 passed; doc lint PASS.
+- Point 4, the session's other hooks, mods and servers:
+  - They load: the replays' debug logs give "Registered 6 hooks from 8 plugins" (claude-security's six), 7 MCP servers
+    (five claude.ai connectors, the Chrome extension's, the artifacts server) and Claude Code's built-in mods
+    (agents-md, telemetry, plugin-authoring, easel, privacy).
+  - The guard refuses every MCP tool: `decide` refuses every tool but Read, Glob, Grep, Write, Edit, MultiEdit,
+    TodoWrite and the two git commands, and hooks.md: PreToolUse "Matches on tool names other than `EndConversation`:
+    built-in tools ... and any MCP tool names", the matcher "*" matching all ([unit] above).
+  - claude-security cannot let a call past it: its hooks.json holds no PreToolUse hook; hooks.md: exit code 2 on
+    PreToolUse "Blocks the tool call", and "When multiple PreToolUse hooks return different decisions, precedence is
+    `deny` > `defer` > `ask` > `allow`"; its PostToolUse and PostToolUseFailure hooks run after a call that ran, and
+    only for `git push`, `gh pr create` or its own scripts (`if`); its PermissionRequest hook (AskUserQuestion only)
+    runs when a prompt would show, after PreToolUse, and returns only "deny"; UserPromptExpansion only on
+    `/claude-security`.
+  - Mods: permissions.md, "Precedence among rules, hooks, and mods": without managed settings or a Team or Enterprise
+    login "the mod can approve a call that a `PreToolUse` hook blocked"; the owner's plan has neither (the debug log:
+    "cc-plugin-sec-default@builtin not seated: no managed settings and not a Team or Enterprise organization (max)").
+    The session's mods are all built in; two handle `tool.check`, and in 2.1.330's code neither approves over a hook:
+    privacy returns Claude Code's decision or "deny", plugin-authoring Claude Code's decision whenever a hook made it,
+    for its own tool only. mods-overview.md: `--bare`, `--safe-mode` and `disableAllHooks` don't stop built-in mods.
+    So nothing in the session lets a refused call through today; a mod installed later could (an issue row the report
+    proposes). Not needed, so not applied: `--strict-mcp-config` keeps every MCP server out (the probes' debug logs).
+  - A second PreToolUse hook could change a call after the guard checked it (hooks.md: `updatedInput` "Replaces the
+    entire input object"), so SESSIONS.md has the owner check that the guard is the only PreToolUse hook.
+- SESSIONS.md (local, gitignored): the CLI note (2.1.330, self-updating); A.1 the r45 commit; A.2 `2.1.327` or later
+  (`claude update` if older); B.4 `/hooks`'s exact list line, the entry's detail view and D-F's full command, the guard
+  alone under PreToolUse, the six [Plugin] hooks expected, "7 hooks on 5 events"; C.11 D-O's command; D.13 the report.
+- Provider calls (R-19): two `claude -p` runs on the owner's subscription (Haiku 5.5, a synthetic prompt and files in
+  the scratchpad, `--no-session-persistence`, `--strict-mcp-config`), the owner's "non-interactive check", $0.0038 each
+  as Claude Code estimates it; eight pseudo-terminal replays opened `/hooks` only and sent no prompt; no API key
+  (`env -i`, no ANTHROPIC_ name), backend/.env never read; no transcript or project entry left in ~/.claude.
+- R-12 (reported, never a stop): tests 90 counted lines (test_ds_v2_prepare.py 62, test_ds_v2_guard.py 28), docs
+  130 (CLAUDE_V3.md 16 with its header, CLAUDE_V3_BUILT.md 12, CLAUDE.md 2, this entry 100); no code; SESSIONS.md,
+  gitignored and outside the commit, 50 more. Round 1 with its fix, the amendment and this round: 2,382.
+- Current-truth updates (item 10): CLAUDE_V3_BUILT §3.1 (the guard runs from `--settings`; `/hooks` lists it from
+  2.1.327), §4.2 (r45's tests; the sessions on 2.1.327 or later).
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §9 S-12 (Drafting steps 1 and 2; the STATUS's Not verified and its
+  Later evidence). CLAUDE_V3_BUILT.md: header; §3.1; §4.2. This file: this entry. State changes: none (S-12 In
+  progress, round 1 of 4).
+- Checked and left unchanged: prepare.py and guard.py (no defect; their docstrings hold); eval/local/ds-v2/ but
+  SESSIONS.md (the hash above); the spec's stop conditions (the owner's stop matched one); R-10, R-11.
+- Proposed in the report as an issue row, not applied (R-07): `check` cannot see a call that a mod approved after the
+  guard refused it (its log says "refused"); round 2 could compare each session's transcript with its guard log.
+  Noted: auto mode is on in the owner's sessions, so SESSIONS.md B.7's permission prompts may not appear; the
+  repository root's .claude/settings.local.json (9 allow rules) applies in both sessions ("Project local settings"),
+  the guard first.
+- Dismissed: `onFailure` or another key invalid in the guard settings — hooks.md lists every key the file holds, and
+  `claude doctor` accepts the file on 2.1.322 and 2.1.330.
+- Size at the end: CLAUDE_V3.md 148,467 bytes and 1,214 lines, over its 125 KB budget and 135 KB limit inside the step
+  through S-12's spec and STATUS (the lint warns), keeping 147,115 bytes from 882fc16; CLAUDE_V3_BUILT.md 28,931 bytes and
+  283 lines; CLAUDE.md 19,914 bytes and 116 lines; CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this file 3,702 lines.
+
+## [DOC r46] 2026-11-21 — S-12 build, round 2 of 4: the drafting sessions; owner decisions 1–3, I-59; the comparison, the sample, the page
+
+- Kickoff (CLAUDE.md §5 items 0 and 12): branch v3-step-12-eval-harness at 7d21d49 (the r45 commit), equal to its
+  origin branch and to Draft PR #32's head (`git ls-remote`: refs/pull/32/head), clean but for gitignored files
+  (backend/.env among them, never read); docs at r45; `git fetch`: `origin/v3` still d13da69, so no merged step to
+  record and nothing to archive; S-12 stays In progress, round 1 of 4 → round 2 of 4. No new step begins, so item 12
+  only reports sizes: CLAUDE_V3.md 148,467 bytes at r45, over its 135 KB limit inside the step (it warns).
+- The owner's report (2026-11-21), the drafting sessions' results (§5 item 0): D-F and D-O ran on Claude Code 2.1.330
+  from VS Code's integrated terminal, each with its guard loaded (`/hooks`: the PreToolUse [Startup] guard first, "7
+  hooks on 5 events") and `--strict-mcp-config`; D-F (Fable 5.2): 15 drafts, the canary refused and one more refusal (a
+  chained shell command); D-O (Opus 5.5): 15 drafts, the canary refused and one more refusal (`ls`/`cat`); D-O reports
+  that items 01 to 05 left its context before a second look, so those rest on its first reading, and lists two
+  department forms for item08; `-m evals.ds_v2 check` printed PASS. Not reported: the Fable usage-credits consent prompt
+  (Drafting step 6 asks for it). Recorded as the STATUS's Later evidence (r46).
+- Owner decisions (2026-11-21), all (a), each cited "decision k (a) of `[DOC r46]`":
+  1. R-10 and the ds@v2 references: as written. The adjudicated references are committed in eval/ds-v2/; the photos,
+     their JPEG copies and the drafts never are. Answers `[DOC r44]`'s flag; applied to the S-12 spec's Data item.
+  2. I-59 added: this round compares each session's transcript with its guard log, so a call a mod approved after a
+     refusal is caught (`[DOC r45]`'s proposal). Applied: §7 I-59, built and run below.
+  3. `--strict-mcp-config` on both session commands; the spec's Drafting step 2 and SESSIONS.md now hold the commands
+     the sessions ran.
+- The page as the prompt asked for it, and one reading flagged: every disagreement between D-F and D-O field by field,
+  the photo it comes from beside it, a side or a typed value in one click; a field where a draft gives more than one
+  value a disagreement (the owner's rule: `compare`'s `forms:` reason, each printed form its own option); agreed fields
+  listed, closed, any of them open to read and, should both drafts share an error, to correct; a tashkeel-only
+  difference never a disagreement (the spec's agreement rule removes the §2 set from every unit), tatweel, spaces and
+  punctuation shown, each differing character also with its code point; Arabic, right to left; the design (a light
+  cream background, white cards with 16 px corners, red, gold and blue accents, bold dark secondary text); the choices
+  saved at each click and kept across stops; the guard logs and transcripts read only for I-59, counts and verdicts
+  printed. Flagged: the prompt's "a local HTML file under eval/local/" and "exported", beside its "Build round 2 as the
+  spec defines it": the spec's Decided page was built (a stdlib WSGI server on 127.0.0.1, a token made at each start,
+  a foreign Origin or Sec-Fetch-Site refused, no script, each decision appended to eval/local/ds-v2/decisions.jsonl):
+  local (127.0.0.1 only), every file it reads or writes under the gitignored eval/local/ds-v2/, and decisions.jsonl is
+  itself the input round 3's `write` reads, so no export step; a static file would need a script, keep the choices in
+  the browser's storage and an export moved by hand.
+- Built in round 2 (the S-12 STATUS, "round 2 of 4, In progress"):
+  - evals/ds_v2/compare.py (345 lines): `agreement_form` (NFC, the §2 tashkeel set out, each whitespace run one space,
+    the ends trimmed but a separator's); the units: the title's four parts (against ds@v1 the composed title), author,
+    supervisors (entry by entry; ds@v1's one text one entry), year, college, department and language, every composed
+    one by S-11's compose_metadata, each with its reasons (`drafts`, `ds-v1`, `forms:<session>`, `forced`) and options
+    (each draft, each further printed form, ds@v1 but for the title, the two languages for the language); per page its
+    header, keywords, each differing word span (difflib on the rule's words, autojunk off; 5 words of context; its place
+    for the half shown) and the page itself; the forced units of I-05; comparison.json with sorted keys, so the same
+    drafts give the same bytes; `summary` counts only.
+  - sample.py (84): the seed, the SHA-256 of "fable <sha>\nopus <sha>\n" over each session's draft set (`set_sha256`);
+    the 3 pages with the lowest SHA-256 of seed and page id (no random generator); sample.json written once, a sample
+    for other drafts refused.
+  - decisions.py (209): decisions.jsonl appended and flushed to disk at each decision; `State`: the last decision per
+    unit on the current comparison counting, a decision on another comparison stale; a page's header, text and keywords
+    from its agreed and decided units; the basis (SHA-256) a full read confirms or corrects, stale once a span changes;
+    `decide` (a source's value from the comparison, never the request; typed values as typed but their line endings and
+    ends; a typed title needs its main part; the language only from its options).
+  - page.py (220): the WSGI app on wsgiref, bound to 127.0.0.1 alone; before serving, the drafts' SHA-256 against the
+    comparison's and the sample's and every copy's against index.json; each request's Host must be 127.0.0.1:<port>
+    (no DNS rebinding) and its address local; a POST needs this start's token, a same-origin Sec-Fetch-Site and no
+    foreign Origin; a link from another site may open a page (a top-level GET), nothing else from another site loads;
+    photos by unit id, the file named by the comparison; a CSP without script, no-store, no framing; no request line,
+    value or traceback logged, only "saved: <unit> (<choice>)".
+  - views.py (101), cards.py (333), markup.py (169), page.css (108): the overview (the decisions file, the sample, an
+    item card each), the item pages (metadata in field order, then each page), the unit cards (each source side by
+    side, words and spaces marked against the other draft, a line of the differing characters with their code points,
+    one-click choices, a typed value prefilled from D-F, "not printed"), agreed units in <details>, the full read, the
+    Arabic copy table COPY; every element through `tag`/`void`, which escape every attribute.
+  - transcripts.py (204): I-59's check (below).
+  - __init__.py: `set_sha256`, `drafts_sha256`; __main__.py: compare, sample, serve, and `check` running I-59 too.
+  - Tests (synthetic only, in temporary folders; written after the code, R-28 binding fixes): test_ds_v2_compare.py 29
+    (AC-6), test_ds_v2_sample.py 4 (AC-7), test_ds_v2_transcripts.py 10 (I-59), tests/integration/test_ds_v2_page.py 16
+    (AC-8, with `compare` and `sample` refused until `check` passes), tests/ds_v2_synthetic.py (shared layouts: drafts,
+    index.json, ds@v1 references, JPEG copies, guard logs, transcripts in 2.1.330's shape); test_ds_v2_drafts.py's
+    command test given synthetic transcripts, so no test reads ~/.claude. Seven deliberate breaks of a rule (ى folded
+    into ي; no forced units; the token check off; the Host check off; a refused call let run; no escaping; the draw
+    without the seed), each in place, each caught by its tests, each file restored byte-equal.
+  - Results: ruff "All checks passed!"; format clean; mypy "Success: no issues found in 120 source files"; pytest 1,352
+    passed (1,293 at r45; 59 new); `uv lock --check` "Resolved 32 packages", no change; modules ≤ 400 lines (cards.py
+    333 the longest new); doc lint PASS.
+- I-59's check, read from the transcripts' structure only (a probe of type tags, key names and counts, never content):
+  each session has one transcript in ~/.claude/projects/<its folder, each non-alphanumeric character "-">/; its
+  "user" and "assistant" entries hold one tool_use per guard-log line (149 and 126), each with exactly one result, while
+  the "api-request-blob" entries hold copies of requests (skipped); each result's entry carries Claude Code's
+  `permissionDecision` (decision, source, reasonType, reasonCode). `check` re-decides every call with guard.decide on its
+  input and working directory and compares the multiset with the log; a call the guard refuses passes only as a reject
+  by "hook:PreToolUse" whose result is an error carrying the guard's refusal. On the real data: D-F 149 calls (Bash 4,
+  Read 130, Write 15), 149 matched; refused 2, not blocked by the hook 0; decisions accept (mode) 144, accept
+  (classifier) 3, reject (hook) 2; every assistant message claude-fable-5-2 (183); Claude Code 2.1.330. D-O 126 calls
+  (Bash 3, Read 108, Write 15), 126 matched; refused 2, 0 not blocked; accept (mode) 122, accept (classifier) 2, reject
+  (hook) 2; claude-opus-5-5 (163); 2.1.330. No subagent entry; every entry in its session's folder. I-59: PASS on both.
+- Run on the real data (counts and ids only, R-10): `check` PASS (the lines above); `compare` (comparison SHA-256
+  f47e091d8b9d29d1…): items 15, pages 18; metadata units 105: agreed 75, to decide 30 (title 6, author 2, supervisors 3,
+  year 10, college 4, department 5, language 0); reasons: the drafts differ 1 (item13's title), ds@v1 differs 28 (the
+  only reason on 25), a draft gives more than one form on item07's college and department (both drafts) and item08's
+  department (both drafts), forced 4; pages: headers to decide 2 of 18 (item02, item03), keywords 1 (item09), text spans
+  24 on 5 pages (item01's page 1: 5, item06's 2, item08's 1, item09's 1, item10's 15), every span 1 or 2 words; page
+  statuses that differ 0; 57 units in all, then the 3 sample pages. `sample`: seed f420ea7ab623fb82… (the two drafts'
+  SHA-256): item08/abstractEN.jpg, item04/abstract1.jpg, item07/abstract1.jpg, none with an open unit. The owner's time
+  at `[DOC r41]`'s rates (30 s a metadata decision, 45 s a span, a minute a header or keywords, 10 minutes a sample
+  page, 10 to begin): about 1 hour 15 minutes, inside `[DOC r41]`'s range (estimated 47 decisions; 57 found).
+  The page's smoke on the real data, `serve` on port 8799, status codes and sizes only: the overview and three item
+  pages 200, photos 200, an unknown path and a path-like unit 404, a foreign Host, a cross-site request and a tokenless
+  POST 403, no decisions.jsonl written. Its design looked at in Chrome on a synthetic demo (made-up values; the
+  scratchpad): three faults found and fixed in the round, each with a test where it is behaviour: the first load refused
+  (Chrome labels a navigation from outside the page cross-site): a top-level GET from another site now opens the page;
+  an empty side of a span shown blank: now "بلا كلمات"; a look-alike character parted from its code point by the bidi
+  algorithm: the line is one left-to-right run naming each side.
+- SESSIONS.md (local, gitignored): steps 3 and 11's commands with `--strict-mcp-config` and a note (decision 3 (a));
+  step 14: the transcripts kept until `write` has run (I-59: `write` refuses a failed `check`), Claude Code keeping
+  transcripts for 30 days (`[DOC r41]`'s data-usage page), so until about 2026-12-21.
+- R-12 (reported, never a stop): code 1,880 counted lines (new 1,773; __init__.py and __main__.py 107), tests 866 (new
+  839; test_ds_v2_drafts.py 27), docs 208 (+184/−24): round 2 2,954, against the spec's about 1,230 (the page's five modules and
+  I-59's check, which decision 2 (a) added); S-12 so far 5,336; SESSIONS.md, gitignored and outside the commit, 14 more.
+- Current-truth updates (item 10): CLAUDE_V3_BUILT §3.1 (the sessions, `check`, I-59, `compare`, `sample`, the page),
+  §4.2 (round 2's files and commands), §4.14 (its tests).
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §7 the owner queue, I-05 (its next action), I-59 (added); §9 S-12
+  (Decided's Data item, Drafting step 2 and its command, the STATUS). CLAUDE_V3_BUILT.md: header; §3.1; §4.2; §4.14.
+  This file: this entry. State changes: S-12 stays In progress (round 1 of 4 → round 2 of 4); I-59 opened (decision 2
+  (a) of `[DOC r46]`, owner, 2026-11-21).
+- Checked and left unchanged: R-10's text (decision 1 (a): as written); D-05; guard.py, prepare.py, drafts.py and
+  instruction.v1.md (what the sessions ran and `check`'s first half); libtool/ and the prompts; .gitignore (eval/local/
+  ignored since S-09); eval/item*/ (no change in git); eval/local/ds-v2/ but SESSIONS.md, comparison.json and
+  sample.json (the drafts' SHA-256 the comparison recorded still match; the copies match index.json, which `serve`
+  checks).
+- Proposed in the report, not applied: closing I-59 (its check built and PASS); round 3's `write` handling a correction
+  of an agreed unit and a full read of a page outside the sample, which the page offers; the transcripts' 30 days
+  against round 4's `write`, which reruns `check`.
+- Dismissed: none.
+- Documentation domains: none read this round.
+- Size at the end: CLAUDE_V3.md 150,549 bytes and 1,224 lines, over its 125 KB budget and 135 KB limit inside the step
+  through S-12's spec and STATUS (the lint warns), keeping 142,296 bytes from 7d21d49; CLAUDE_V3_BUILT.md 31,252 bytes and
+  304 lines; CLAUDE.md 19,914 bytes and 116 lines; CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this file 3,831 lines.
+
+## [DOC r47] 2026-12-19 — S-12 build, round 2 of 4, its follow-up: owner decisions 1–5; the bulk acceptance and class B's table; I-59's verdict recorded; the page's refused POSTs
+
+- Kickoff (CLAUDE.md §5 items 0 and 2): branch v3-step-12-eval-harness at f0cb39f (the r46 commit), equal to its
+  origin branch and to Draft PR #32's head (`git ls-remote`: refs/pull/32/head); `git fetch`: `origin/v3` still
+  d13da69, so no merged step to record and nothing to archive; S-12 stays In progress, round 2 of 4 (this round is its
+  follow-up); docs at r46 and clean. No new step begins, so item 12 only reports sizes (below).
+- Owner decisions (the prompt, 2026-12-14; 1 to 4 answer round 2's report), each cited "decision k of `[DOC r47]`":
+  1. (a) Keep the server: round 2's flag on the prompt's "a local HTML file under eval/local/" and "exported" is
+     closed; the page stays the stdlib WSGI server on 127.0.0.1. Recorded in the S-12 spec's page item.
+  2. (a) I-59 closes at round 3's kickoff. Recorded in I-59's next action.
+  3. (a) Corrections counted apart from the sample: a correction of an agreed unit, or of a page read in full outside
+     the sample, is reported apart and never enters the sample's shared-error estimate. Recorded in the spec's sample
+     item.
+  4. (b) I-59's verdict recorded now, so round 4's `write` needs no transcript: Claude Code deletes a transcript after
+     30 days, about 2026-12-21 for D-F's and D-O's. Built and run below.
+  5. The bulk acceptance (the owner's decision of 2026-12-14): among the open metadata units where D-F and D-O give the
+     same value and ds@v1 is the only reason, class (A) is a difference field-contract@v1 alone explains, so that ds@v1
+     is wrong by a named rule ("when in doubt, it is (B)"), and class (B) everything else (a letter, word, digit or name
+     that differs in content), which stays with the owner; one button on the index page, «اعتمد الفروق التي تفسرها
+     القواعد», shows class A's count and saves it on one confirm click, each unit a normal decision marked bulk with its
+     rule, so round 3's `write` treats it as a click and the report counts bulk decisions apart; one compact review view
+     for class B (the field, the agreed value, ds@v1, the character diff and a photo link; accept, ds@v1 and type on
+     each row, saved as normal decisions); excluded from both: forced units (I-05), any unit on the 3 sample pages,
+     headers, keywords, word spans and item13's title. Recorded: the sample covers abstract pages only and does not
+     guard the metadata; for the metadata, ds@v1's disagreement is the guard against an error both drafts share, which
+     is why class B stays with the owner. Applied: the S-12 spec's Decided list (a bulk item; the sample item), AC-17,
+     AC-18 and Touches.
+- The classification (bulk.py, by code, R-18; values read by code only, the output counts and ids, R-10). The
+  candidates are the units whose reasons are ds@v1 alone: 25 of the 30 metadata units to decide (the other 5: item07's
+  college and department and item14's year, forced; item13's title, forced and the drafts differ; item08's department,
+  two printed forms in both drafts). A rule explains a difference only where every letter and digit of the agreed value
+  is also ds@v1's, so ds@v1 still guards the content:
+  - year-marker 7 (item01/year, item02/year, item03/year, item04/year, item09/year, item10/year, item15/year): the same
+    years in the same order with the same calendar letters, only a marker's printed form differing, its tatweel (all 7)
+    or the space before it (item15's, I-05's "the space ds@v1 puts before each calendar marker"); §2's year row, "each
+    with its calendar marker as printed".
+  - tatweel 1 (item03/supervisors): equal once tatweel is removed, the tatweel inside a name; §2's tashkeel rule (a),
+    tatweel never touched. ds@v1 types no tatweel: 0 in its 90 metadata values, 13 in D-F's.
+  - title-separator 2 (item04/title, item14/title): ds@v1's title is the main title, a punctuation mark and the
+    subtitle, where both drafts print nothing between them (one space, Q3 of `[DOC r28]`); item04's is I-05's "its
+    title no colon".
+  - parallel-title 0. Applied before the comparison, so 0 by construction: tashkeel only and whitespace runs (round 2's
+    agreement rule), a title, rank or degree suffix in a name (S-04's reference side, strip_name_labels), the year from
+    a full date, its calendars and " / " (the reference side, compose_reference_year); the template language's form of
+    college or department, since a draft printing two forms puts the unit to the owner whatever ds@v1 says (round 2's
+    forms reason).
+  - Class B 15, by the kind of difference (value-free): a letter (item02/department, an alef or hamza form); words
+    (item01/college, I-05's "the reference names another college"; item05/department); a space inside a name
+    (item03/author; item04/author, where AC-9 of `[DOC r36]` found the printed space ds@v1 lacks); a space inside the
+    title (item12/title); a letter and the two names in one text (item06/supervisors); a name ds@v1 lacks
+    (item09/supervisors); a subtitle ds@v1 lacks (item10/title); a letter and 7 words ds@v1 lacks (item09/title); a
+    punctuation mark ds@v1 ends with (item12/college); a year ds@v1 lacks (item07/year); digits and separators the
+    drafts' two years lack (item13/year); a college and a department ds@v1 has where both drafts find none printed
+    (item15/college, item15/department; a book, AC-9 of `[DOC r36]`). In doubt, so B: a space or a punctuation mark
+    inside a name, a title or a college, which no rule of §2 settles without the photo.
+  - Units open: 60 now (57 and the 3 full reads); 50 after the bulk acceptance (47 to decide: 15 class B, the other 5
+    metadata units, 2 headers, 1 keywords, 24 word spans; then the 3 full reads).
+- Built (round 2's follow-up; the S-12 STATUS):
+  - evals/ds_v2/bulk.py (153 lines): `candidate`, `classify`, `explain` (the four rules), `open_class_a`, `basis` (the
+    SHA-256 of the units and rules a confirmation showed), `bulk_decisions` (refused unless the open set is the one
+    shown), `summary` (counts and ids).
+  - evals/ds_v2/review.py (166): the overview's card (the button with class A's count, a link to class B's table), the
+    confirmation (the count, then the confirm button, then each unit with its rule and both values), class B's table
+    (one row per unit: its id and state, the field, the drafts' value and ds@v1's marked against each other, the
+    character diff, the photo links; under them the drafts', ds@v1's (not for a title, which ds@v1 holds without its
+    parts: disabled with the reason) and a typed value (a title typed in its card, the language picked in its card);
+    each through /decide, returning to the table's next open row).
+  - decisions.py: the choice `drafts` (the value both drafts give, refused where they differ); a decision's optional
+    `bulk` (its rule), written only on bulk lines and read back, a non-text rule an unreadable line;
+    `append_decisions`, every bulk line in one write and one fsync. page.py: GET /bulk and /review, POST /bulk (the
+    token, a same-origin request, the basis; "saved in bulk: <n> units (<rule> <n>, …)" its only log line), a form's
+    `back`, the shared form reading. cards.py: `char_detail` and `choice_label` public, the label naming a bulk rule.
+    views.py, markup.py (the Arabic copy), page.css (the table, its rows' second line of choices, a horizontal scroll
+    where the window is too narrow), __main__.py (`classify`, read only).
+  - transcripts.py: I-59's verdict recorded (decision 4 (b)): the first PASS on both sessions writes
+    eval/local/ds-v2/i59.json once (a new file; each session's guard log's SHA-256, each transcript file's name, SHA-256
+    and size, the count lines printed, never content); from then on `check` reads the record and not the transcripts,
+    and fails when a guard log is not the one the record names or the record is unreadable.
+- Found and fixed (R-28, its test failing first): round 2's page refused every form a browser posted. Its
+  `Referrer-Policy: no-referrer` makes a browser send `Origin: null` on the page's own POSTs (the Fetch standard's
+  request-origin serialization), which the origin check refuses as a foreign origin; a scratch server in Chrome showed
+  `origin=null site=same-origin` under no-referrer and the page's own origin under same-origin. Round 2's
+  tests posted with the page's origin and its Chrome check did not post. Fixed with `Referrer-Policy: same-origin`
+  (no referrer to another site, and the page links to none); test_ds_v2_page.py's new test models the browser's rule,
+  failed (403) before the fix and passes after; in Chrome on synthetic data a click on the table and the bulk
+  confirmation were then saved. No decision was lost: eval/local/ds-v2/decisions.jsonl does not exist yet.
+- The transcripts: after the record, nothing reads them. `check` (also run by `compare` and `sample`, and by round 3's
+  `write`, AC-10) reads i59.json in their place; nothing else in the repo reads ~/.claude (grep: `default_projects`
+  only in __main__.py's `--projects`); the tests use synthetic transcripts. SESSIONS.md step 14 (local) says so.
+- Tests (synthetic only; written after the code but the POST fix's): test_ds_v2_bulk.py 7 (AC-17: each rule, the B
+  cases, the exclusions, the bulk's set and decided units, the `drafts` choice, an unreadable bulk line);
+  test_ds_v2_review.py 9 (AC-17: the button's count, the confirmation then one click, 5 refused POSTs, class B's table
+  and its three choices, a language row without a typed form, `classify`'s output); test_ds_v2_transcripts.py 3 new,
+  1 changed (AC-18; the command test now fails first on a transcript and then on a guard log changed after the record);
+  test_ds_v2_page.py 1 (the POST fix). Thirteen deliberate rule breaks (a marker's tatweel kept; a forced unit admitted;
+  letters allowed between the title's parts; the basis check off; decided units re-saved; item13's title admitted; the
+  `drafts` choice where the drafts differ; the bulk mark not written; a value unescaped; class A on the table; the bulk
+  POST without its token check; the record trusted whatever the log; a failing check recorded), each in place, each
+  caught by its tests, each file restored byte-equal; the language row's fix (found on the synthetic demo) failed
+  without it.
+- Results: ruff "All checks passed!"; format clean; mypy "Success: no issues found in 124 source files"; pytest 1,372
+  passed (1,352 at r46; 20 new); `uv lock --check` "Resolved 32 packages", no change; modules ≤ 400 lines (compare.py
+  345 the longest); doc lint PASS.
+- Run on the real data (counts and ids only, R-10): `check` PASS, the same counts as r46, and "I-59: PASS on both,
+  recorded in eval/local/ds-v2/i59.json" at 2026-12-19T11:11:26Z (D-F's transcript 103,264,574 bytes, D-O's
+  98,604,429); a second `check` "transcripts not read". `classify`: the lines above. The page (`serve` on port 8799,
+  GETs only): /, /bulk and /review 200, the button and the count 10, the confirmation's 10 rows, class B's 15 rows
+  open, a tokenless POST /bulk 403, no decisions.jsonl written. On a copy of eval/local/ds-v2/ in the session's
+  scratchpad, deleted after: the confirmed POST saved 10 decisions (`drafts`: year-marker 7, title-separator 2,
+  tatweel 1), `classify` then 50 open, a second POST 400. The owner's work left: 15 class B rows, the 32 other units,
+  the 3 full reads; at `[DOC r41]`'s rates about 1 hour 10 minutes (1 hour 15 before).
+- R-12 (reported, never a stop): code 629 counted lines (new 319: bulk.py 153, review.py 166; changed 310), tests 407
+  (new 349; changed 58), docs 225 (+198/−27): 1,261 in all, against no estimate (the owner's addition to round 2);
+  S-12 so far 6,597.
+- Current-truth updates (item 10): CLAUDE_V3_BUILT §3.1 (the bulk acceptance, the classes, the sample's scope, I-59's
+  record, the POST fix), §4.2 (the follow-up's files, `classify`, /bulk and /review), §4.14 (its tests).
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §7 the owner queue, I-05 (its next action), I-59 (its next
+  action); §9 S-12 (Decided: the sample item, the page item, the bulk item new; AC-17 and AC-18 new; Touches; the
+  STATUS). CLAUDE_V3_BUILT.md: header; §3.1; §4.2; §4.14. This file: this entry. State changes: none (S-12 stays In
+  progress, round 2 of 4; I-59 stays open until round 3's kickoff, decision 2 (a)).
+- Checked and left unchanged: compare.py and comparison.json (its SHA-256 f47e091d… as at r46, so no decision goes
+  stale), sample.py and sample.json, guard.py, prepare.py, drafts.py and instruction.v1.md; libtool/ and the prompts;
+  eval/item*/ (no change in git); .gitignore (eval/local/ ignored).
+- Proposed, not applied: none new; round 3's `write` takes a bulk decision as a click and counts bulk decisions apart
+  (decision 5), and counts corrections apart from the sample (decision 3 (a)).
+- Dismissed: none.
+- Documentation domains: none read this round (the Fetch standard's origin rule observed in Chrome, not read).
+- Size at the end: CLAUDE_V3.md 154,356 bytes and 1,250 lines, over its 125 KB budget and 135 KB limit inside the step
+  through S-12's spec and STATUS (the lint warns; 150,549 at r46); CLAUDE_V3_BUILT.md 32,941 bytes and 318 lines;
+  CLAUDE.md 19,914 bytes and 116 lines; CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this file 3,962 lines.
+
+## [DOC r48] 2026-12-19 — S-12 build, round 2 of 4, its follow-up: the owner's answers to r47's two questions; a tatweel-only difference in a name is class B
+
+- Kickoff (CLAUDE.md §5 item 2): branch v3-step-12-eval-harness at 2a16874 (the r47 commit), equal to its origin
+  branch and to Draft PR #32's head (`git ls-remote`: refs/pull/32/head); `git fetch`: `origin/v3` still d13da69, so no
+  merged step to record and nothing to archive; S-12 stays In progress, round 2 of 4; docs at r47 and clean. No new
+  step begins, so item 12 only reports sizes (below).
+- Owner decisions (the prompt, 2026-12-19, answering r47's report), each cited "decision k of `[DOC r48]`":
+  1. (a) Keep it as built: "any unit on the 3 sample pages" (decision 5 of `[DOC r47]`) means the units of those
+     abstract pages themselves; metadata units are never excluded by it. Recorded in the S-12 spec's bulk item and in
+     CLAUDE_V3_BUILT §3.1. No code change: `candidate` already compared a unit's page, which a metadata unit lacks.
+  2. (b) item03/supervisors moves from class A to class B. A tatweel inside a person's name is typographic: a
+     cataloguer does not type it, and the bulk acceptance must not fix it into a name. The year-marker rule stays in
+     class A, since a tatweel after the Hijri marker is a writing convention. The classifier makes a tatweel-only
+     difference class B in a name field (author, supervisors), and, since class A keeps tatweel only for the year
+     marker, in every other field too: bulk.py's rule `tatweel` is removed, so RULES is year-marker, title-separator,
+     parallel-title. Recorded in the S-12 spec's bulk item, AC-17, I-05's next action and CLAUDE_V3_BUILT §3.1.
+- Built: evals/ds_v2/bulk.py (the rule `tatweel` and its helper removed; the module text on the year marker's tatweel
+  and decision 2 (b)); evals/ds_v2/markup.py (the rule's label removed; a saved bulk line naming an unknown rule still
+  shows its code, cards.py's fallback). No decision was saved before the change: eval/local/ds-v2/decisions.jsonl does
+  not exist, so no bulk line names the removed rule.
+- Tests (R-28, failing first): tests/unit/test_ds_v2_bulk.py gained a test that a tatweel-only difference is class A in
+  the year's marker alone (in an author, a supervisor and a department, synthetic: B; the year's marker: A) and its
+  cases changed to match (item02's author B; item05's supervisor and department new, B; the bulk 3 decisions, not 4);
+  run before the change, 4 tests failed (the three units classed `tatweel`, 6 decisions saved, not 3); after it, all
+  pass.
+- Results: ruff "All checks passed!"; format clean (127 files); mypy "Success: no issues found in 124 source files";
+  pytest 1,373 passed (1,372 at r47; 1 new); doc lint PASS.
+- Run on the real data (counts and ids only, R-10): `check` PASS from I-59's recorded verdict, "transcripts not read".
+  `classify`: 25 candidates; class A 9: year-marker 7 (item01/year, item02/year, item03/year, item04/year,
+  item09/year, item10/year, item15/year), title-separator 2 (item04/title, item14/title), parallel-title 0; class B
+  16: item01/college, item02/department, item03/author, item03/supervisors, item04/author, item05/department,
+  item06/supervisors, item07/year, item09/title, item09/supervisors, item10/title, item12/title, item12/college,
+  item13/year, item15/college, item15/department; 60 units open with the 3 full reads. On a copy of
+  eval/local/ds-v2/ in the session's scratchpad, deleted after: `serve` on port 8799, GET /bulk 200, the confirmed
+  POST /bulk 303 saved 9 decisions (`drafts`: year-marker 7, title-separator 2), `classify` then 51 open (48 to decide
+  and the 3 full reads), a second POST 400. The real decisions.jsonl was not written.
+- R-12 (reported, never a stop): code 18 counted lines, tests 34, docs 110 (+88/−22; by file: CLAUDE.md 2, CLAUDE_V3.md 39, CLAUDE_V3_BUILT.md 15, this entry 54): 162 in all, against no
+  estimate; S-12 so far 6,759.
+- Current-truth updates (item 10): CLAUDE_V3_BUILT §3.1 (class A 9, class B 16, the tatweel outside the marker B, a
+  sample page's units its own).
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §7 the owner queue, I-05 (its next action); §9 S-12 (Decided: the
+  bulk item, corrected in place, item 7; AC-17, corrected in place; the STATUS: Result, Evidence, Current-truth
+  updates, and its Later evidence (r48)). CLAUDE_V3_BUILT.md: header; §3.1. This file: this entry. State changes: none
+  (S-12 stays In progress, round 2 of 4; I-05 and I-59 open).
+- Checked and left unchanged: review.py, page.py, decisions.py and cards.py (they read bulk.RULES and the rule labels);
+  compare.py and comparison.json; sample.py and sample.json; transcripts.py and i59.json; eval/item*/ (no change in
+  git).
+- Proposed, not applied: none.
+- Dismissed: none.
+- Documentation domains: none read this round.
+- Size at the end: CLAUDE_V3.md 155,683 bytes and 1,261 lines, over its 125 KB budget and 135 KB limit inside the step
+  (the lint warns; 154,356 at r47); CLAUDE_V3_BUILT.md 33,057 bytes and 319 lines; CLAUDE.md 19,914 bytes and 116
+  lines; CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this file 4,016 lines.
+
+## [I-59 CLOSED] 2026-12-22 — No refused call of the two drafting sessions ran; the verdict is recorded, so no transcript is needed
+
+Row at closing:
+| I-59 | risk | M | A drafting session's guard log holds the guard's verdicts, not what ran: without managed settings or a Team or Enterprise login, a mod can approve a call that a PreToolUse hook blocked (code.claude.com's permissions page, `[DOC r45]`), so a refused call could run while its log line says "refused" (decision 2 (a) of `[DOC r46]`, owner, 2026-11-21) | S-12 round 2: `check` compares each session's transcript with its guard log, every call by its guard verdict and Claude Code's permission decision; PASS on D-F and D-O (`[DOC r46]`); the verdict recorded on 2026-12-19 in eval/local/ds-v2/i59.json, which `check` reads in place of the transcripts while both guard logs are unchanged, so no transcript is needed (decision 4 (b) of `[DOC r47]`); closed at round 3's kickoff (decision 2 (a) of `[DOC r47]`) | — |
+
+Answer (built and run in S-12's round 2, `[DOC r46]` and `[DOC r47]`; closed at round 3's kickoff, decision 2 (a) of
+`[DOC r47]`): no refused call ran. Each session's transcript was compared with its guard log, every call by the guard's
+verdict and by Claude Code's own permission decision: D-F's 149 calls and D-O's 126 each matched one to one, and the 2
+refusals of each were rejected by the PreToolUse hook. The verdict was recorded on 2026-12-19 at 11:11:26 UTC in
+eval/local/ds-v2/i59.json with each guard log's SHA-256 (decision 4 (b) of `[DOC r47]`), so `check`, which round 4's
+`write` runs first, needs no transcript, which Claude Code deletes after 30 days; `check` passed from the record on
+2026-12-22. No other drafting session is planned; a new one would need the same comparison.
+
+## [DOC r49] 2026-12-22 — S-12 build, round 3 of 4: owner decisions 1–4; the @v2 metrics, `write`, ds@v2's loader, the named plan, rescore, the V2 baseline; I-59 closed
+
+- Kickoff (CLAUDE.md §5 items 0 and 2): branch v3-step-12-eval-harness at 0a02697 (the r48 commit), equal to its origin
+  branch and to Draft PR #32's head (`git ls-remote`: refs/pull/32/head); `git fetch`: `origin/v3` still d13da69, so no
+  merged step to record and nothing to archive; S-12 stays In progress, now round 3 of 4; docs at r48 and clean. I-59
+  closed (`[I-59 CLOSED]`). No new step begins, so item 12 only reports sizes (below).
+- The owner's report (the prompt, 2026-12-22): the adjudication is finished, the page showing 60 of 60 decided and
+  decisions.jsonl holding 64 lines, 60 current; the 3 sample pages were read in full with no error; CI is green on
+  0a02697. The code reads the same counts (below).
+- The rounds (asked by the owner; the spec's Rounds table). Round 3, this one, builds and tests on synthetic data:
+  `write`, ds@v2 through the manifest, edit_burden and the page scores, rescore, the V2 baseline, the plan of named
+  items and setups (AC-10 to AC-13, AC-16). Round 4 runs them on the real data: ds@v2 and eval/manifest.json written
+  (AC-14), the V2 baseline and S-37's run scored on ds@v2 [eval] (AC-15), AC-9's [static] part, I-05 closed, STATUS In
+  review.
+- Owner decisions (the prompt, 2026-12-22), each cited "decision k of `[DOC r49]`":
+  1. Punctuation spacing is not scored: a space directly before or after a punctuation mark (. ، , ؛ ; : ؟ ? !, quotes
+     and brackets) is ignored on both sides of the comparison; spaces between words still count. A new metric version,
+     applied before any baseline is computed; its numbers are never compared with older ones. Applied: §3.2, §3.3,
+     §3.4's G-A, I-06, the S-12 spec (Scoring, Harness, AC-11, AC-15, the pre-registration). AC-15 now sets S-37's run
+     on ds@v2 beside the same run rescored on ds@v1 with the same versions, never beside its stored @v1 numbers.
+  2. The hamza on an alef stays folded in scoring (L1, as already defined); stored values keep what is printed. Recorded
+     in §3.2; no code change.
+  3. Tatweel removed by code from the metadata text fields (title, author, supervisors, college, department), where
+     tashkeel is removed, for the tool's output and the ds@v2 references alike; the year's Hijri marker keeps its own
+     rule; the abstract and keywords untouched; "if this conflicts with a rule or an accepted decision, stop on this
+     item only, and ask me". It conflicts, so nothing is built for it (R-06):
+     - The accepted text: §2's tashkeel rule (a), part of field-contract@v1 (owner, 2026-11-14, `[DOC r31]`): "letters,
+       the hamza forms (U+0653–U+0655 and U+065F included) and tatweel are never touched"; decision 1 (a) of `[DOC r32]`
+       kept that set as built, and libtool/extraction/tashkeel.py and its tests pin it. §2 also asks of a change "a new
+       version, a ground-truth update and re-scoring of stored runs", and the S-12 spec bars "a change to libtool/
+       beyond a bug fix". R-17 is no obstacle once §2 says so: stored values are as §2's compositions give them.
+     - What it touches (counts and ids only): in the five fields of the decided references, item13/title alone holds
+       tatweel, 2 of them, one typographic in the main title and one after a Hijri marker's heh in the subtitle;
+       item03/supervisors was decided without the one both drafts read. Of S-37's 450 stored metadata outputs 29 hold
+       one, all in item13/title (12 only the marker's); none of item03/supervisors' 30 does.
+     - Option (a), recommended: accept it as field-contract@v2, replacing that clause for the five fields only, and lift
+       the libtool/ bar for this one change, built at the start of round 4 before `write`. ds@v2 is not written yet, so
+       no reference is made twice; code composes the values, so no model runs again, and rescore composes stored runs by
+       the new rule. Within it, a tatweel right after a Hijri marker inside a title: kept (recommended, the writing
+       convention of decision 2 (b) of `[DOC r48]`) or removed too.
+     - Option (b): field-contract@v1 stays, and the owner decides item03/supervisors again as both drafts read it.
+     Until the answer `write` refuses item03/supervisors, so round 4 cannot write ds@v2 before it.
+  4. A question added to the library's and Midad's list: does Midad's search match «إدارة» with «ادارة», and if not,
+     what is the library's data-entry rule for hamza? Applied: S-06's checklist item 6 and the owner queue.
+- Built (round 3; the S-12 STATUS):
+  - The scoring rule (decision 1): evals/abstract_metric.py's PUNCTUATION_MARKS (31: the owner's nine, 14 quotes, 8
+    brackets) and `drop_punctuation_spacing`, in the operands of the fields and of the pages. evals/scoring.py's METRICS
+    names each version: field_strict, abstract_acc, longest_deletion_run, word_recall and edit_burden @v2,
+    field_lenient@v1 (it already read a mark as a space). A word ends at whitespace or after a mark, so a dropped space
+    joins no two words. A dash and a slash are not on the owner's list, so a space beside one still counts.
+  - edit_burden@v2 (scoring.py): the eight fields, metadata and abstract apart, each also without L1.
+  - evals/dataset.py (129 lines): ds@v1 as before, ds@v2 only through eval/manifest.json; every file of the manifest is
+    checked before any call or score, and a mismatch names the file.
+  - evals/item_scores.py (79): a page against its own photo's reference on ds@v2, an item's pages joined on ds@v1.
+  - evals/named.py (61): the plan of named items and setups (AC-12), `--plan named` of evals/run.py, on ds@v2 only.
+  - evals/rescore.py (192): a stored run scored on either dataset without a call into a new folder; each record composed
+    again from its stored parts, the changed ones counted; refused: a photo that is not the dataset's, results that are
+    not the record's, a run an abort ended.
+  - evals/baseline.py (216): V2's stored outputs on ds@v2: B_abs, B_abs_ar, B_meta, what has no output named.
+  - evals/ds_v2/write.py (326) and the command `write` (`--dry-run`: the counts and what it would refuse, no file):
+    S-11's own compositions, each unit's provenance kind, new files only, the manifest last; refused: an open,
+    unreadable or stale decision, a shared error on a sample page, a changed photo, draft or reference, a ds@v2 already
+    there and a value that breaks field-contract@v1 (one §2 composes differently, a label, title or rank, two languages
+    in one value, a language §2 does not derive, no metadata or no page in the template's language, a tatweel both
+    drafts read that the decision drops).
+  - Changed for these: references.py (ds@v2's references by page), runner.py, run.py, report.py, render.py and stats.py
+    (the dataset and the metrics' versions in each record, the burden's table on ds@v2, S-04's reference defects on
+    ds@v1 only), sample.py (the bounds a clean sample gives).
+- Found and fixed (R-28, each test failing first): decisions.py read the file with `splitlines`, which also cuts at
+  U+2028, a character JSON leaves in a value, so such a decision would have read as two unreadable lines (none of the 64
+  does); rescore refused S-04's older record, which lacks the fields S-37 added (now accepted, only those fields and
+  only when absent); a malformed stored result raised pydantic's own error, whose text quotes the stored values (now a
+  refusal naming the result's number, R-10). Rescoring S-37's run took 251 s and now takes 16: `distance` aligns only
+  what lies between two texts' first and last difference, each pair once (tested equal to libtool's Levenshtein), and a
+  page's accuracy comes from the edits already counted.
+- Tests (synthetic only): test_ds_v2_write.py 33 (AC-10), test_eval_dataset.py 11 (AC-11), test_eval_scoring.py 38 more
+  and test_eval_stats.py 1 more (AC-11), test_eval_baseline.py 4 (AC-13), test_eval_ds_v2_runs.py 29 (AC-11 and AC-12,
+  through the runner on `RoutedAPI`); test_eval_report.py gained assertions, no case. Failing first: the scoring rule
+  (33 failed, 38 passed before the code), the loader's file (at collection) and the three fixes above. The others were
+  written with or after their code, so 123 deliberate rule breaks were run on copies of the code: 26 got through the
+  first passes; 25 led to new or wider tests and one showed a redundant condition, removed; all 123 are caught now.
+- Results: ruff "All checks passed!"; format clean (137 files); mypy "Success: no issues found in 134 source files";
+  pytest 1,489 passed (1,373 at r48; 116 new); `uv lock --check` "Resolved 32 packages", no change; modules ≤ 400 lines
+  (runner.py 375 the longest changed); doc lint PASS. No API call, no key read.
+- The decisions by source (`write --dry-run`; counts and ids only, R-10): 64 lines, 60 current, 0 unreadable, 0 stale;
+  item01/year, item02/year, item01/college and item02/department were decided twice, the last counting.
+  - opus 28 (21 word spans, 6 metadata units, 1 header); drafts 21 (all metadata); fable 7 (3 word spans, 2 metadata
+    units, 1 header, 1 keywords); ds@v1 1 (item03/supervisors); typed 0; "not printed" 0; confirmed 3 (the sample).
+  - In bulk 7 of the drafts' 21: year-marker 5 (the years of 03, 04, 09, 10 and 15), title-separator 2 (the titles of 04
+    and 14); class A's other 2, the years of 01 and 02, were decided singly.
+  - Null values chosen through a source, not through "not printed": item14/year (opus), item15/college and
+    item15/department (drafts).
+- The sample: item08/abstractEN.jpg, item04/abstract1.jpg and item07/abstract1.jpg read in full, 4,524 characters and
+  641 words, no error both drafts share; no agreed value corrected outside it. What 3 clean pages of 18 support: at 95%,
+  at most 10 of the 18 pages hold a shared error (3 clean pages would come up 6.9% of the time with 10 such pages, 4.3%
+  with 11). Were errors independent, the rate would be at most 0.066% of characters and 0.47% of words; they cluster by
+  page, so the true uncertainty is wider. What they cannot support: a low error rate per page; anything on the metadata
+  (the sample reads abstract pages only); much on Arabic pages (1 of the 3; 8 of the 18) or on the 5 pages where the
+  drafts differed in words (none of the 3).
+- field-contract@v1: of the 60 decisions one breaks it, item03/supervisors (decision 3). None puts two values in a
+  single-value field: item08/department, where both drafts read two printed forms, was decided as one. No value holds a
+  label, a title or rank, a line break or tashkeel. The dry run composes the 15 items and 18 pages (8 Arabic, 10
+  English), keywords on 4 (01, 02, 09, 10), nulls on the three books only (13, 14, 15), and one harmless flag,
+  item10/abstract1.jpg's abstract_repetition (I-56).
+- Run on the real data (counts and ids only): `check` PASS from I-59's record; `write --dry-run` exit 1, "refused, 1
+  problem(s); nothing written"; decisions.jsonl (SHA-256 8349f158…), comparison.json (f47e091d…) and sample.json
+  (7e509120…) unchanged; no eval/ds-v2/, no eval/manifest.json, no new folder in eval/runs/.
+- A trial of the chain on a copy in the session's scratchpad, item03/supervisors decided there as both drafts read it,
+  deleted after (structure and equality only; no accuracy was read or recorded, so round 4's numbers stay unseen):
+  - `write`: no problem, 16 files, 1,035 lines, 112,749 bytes, read back through the manifest; each item's uploads and
+    template language as on ds@v1.
+  - rescore, S-37's run on ds@v1: 666 executions, none composed differently, every verdict, code, critical error, call,
+    cost and lenient result equal to the stored ones, no strict result gained or lost, the catastrophic counts equal;
+    page edits fell on 154 of 216 page-runs (284 in all) and rose on 8, all item01's (5 each): where the reference
+    prints a mark and the output a letter, only the mark's own spaces are dropped. On ds@v2: 252 page-runs. S-04's run
+    on ds@v1: 61 executions, the same equalities. The stored runs byte-equal after.
+  - The baseline: 17 pages with a V2 output, 8 Arabic; 12 items with V2 metadata (03 and 12 all null, 07 no output).
+- R-12 (reported, never a stop): code 1,629 counted lines (new 1,003: the six new modules; changed 626), tests 1,252
+  (new 967; changed 285), docs 373 (CLAUDE.md 2, CLAUDE_V3.md 161, CLAUDE_V3_BUILT.md 56, this file 154): 3,254 in all,
+  against round 3's estimate of about 1,430, 2.3 times it (the tests and docs alone pass it); S-12 so far 10,013.
+- Current-truth updates (item 10): CLAUDE_V3_BUILT §3.1 (the adjudication, the sample's bounds, `write`), §3.2 (the
+  scorers' versions), §3.3 (new: the baseline), §3.5 (the records, the named plan, rescore), §4.2 (the files and the
+  commands), §4.14 (the tests); CLAUDE_V3 §3.2 (the scoring rules), §3.3 and §3.4 (the metrics' versions).
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §3.2; §3.3; §3.4 (G-A); §7 the owner queue, I-05 and I-06 (their
+  next actions), I-59 (its row moved to `[I-59 CLOSED]`); §9 S-06 (checklist item 6) and S-12 (Goal; Decided: ds@v2,
+  Scoring (new), Harness, Hands on; AC-10, AC-11, AC-15, corrected in place, item 7; Touches; Pre-registration; Rounds 3
+  and 4; the STATUS and its Later evidence (r49)). CLAUDE_V3_BUILT.md: header; §3.1; §3.2; §3.3; §3.5; §4.2; §4.14. This
+  file: `[I-59 CLOSED]`, this entry. State changes: I-59 open → closed (decision 2 (a) of `[DOC r47]`); S-12 stays In
+  progress, round 2 of 4 → round 3 of 4; I-05 stays open until round 4.
+- Checked and left unchanged: §2 and libtool/ (decision 3 waits), the prompts; compare.py, prepare.py, guard.py,
+  drafts.py, transcripts.py, bulk.py, the page's modules and instruction.v1.md; eval/item*/ and the stored eval/runs/
+  files (no change in git); .gitignore (eval/local/ ignored); I-22's 98.7%, S-37's own measurement with abstract_acc@v1.
+- Proposed, not applied: decision 3's option (a), field-contract@v2.
+- Dismissed: the 8 page-runs whose edits rose — the rule acts on each side alone, as decision 1 says, and a mark read as
+  a letter is an error either way; pytest's exit 1 with every test passed in some parallel runs — sessions run at the
+  same time race to clean pytest's shared temporary folder; a single run, and CI, have one.
+- Documentation domains: none read this round.
+- Size at the end: CLAUDE_V3.md 158,156 bytes and 1,284 lines, over its 125 KB budget and 135 KB limit inside the step
+  (the lint warns; 155,683 bytes at r48); CLAUDE_V3_BUILT.md 37,462 bytes and 361 lines; CLAUDE.md 19,914 bytes and 116
+  lines; CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this file 4,170 lines.
+
+## [I-05 CLOSED] 2026-12-22 — ds@v2 is written: the 15 dev items' references under field-contract@v2
+
+Row at closing:
+| I-05 | question | H | Ground truth to ds@v2 per field-contract@v1 (owner; §3.1): item01 college; `year` stored as a number, not a string, in 05, 11 and 12 (each prints a month with it, which field-contract@v1 drops: Q6 of `[DOC r28]`; references hold the year numbers with their markers) and null on 07, whose title page prints one (a reference defect, owner, 2026-11-13); the S-04 smoke's misses, each a reference defect (AC-9 of `[DOC r36]`, owner, 2026-11-16): item15, a book, prints no college or department (both references null), and its year is printed without the space ds@v1 puts before each calendar marker; item04's author has the space printed inside the name, its title no colon (the subtitle on its own line: one space, Q3 of `[DOC r28]`); the Hijri marker of 04's and 15's years in the tatweel form printed; S-37's misses and pages checked by eye (AC-9 of `[DOC r39]`, owner, 2026-11-17): 03's author, 05's department and 09's and 10's titles are reference defects (the model right), and so are the abstract pages of 10, 08 and 03, where the model's transcription is better than ds@v1's reference (03's page prints a passage twice, which the model copied as printed, rightly: I-56); 07's college and department (its title page prints neither, its cover both), undecided by the owner, go to S-12's adjudication; 13's title, not reviewed, stays for S-12 (13's year is a model error, not a defect: S-14's year rule); abstract references stored per page as header, abstract text and keywords, in both languages, 18 pages, each checked by the method below rather than read in full by a person (Q9 (a) of `[DOC r42]`; the bilingual items' second pages have no reference yet); the title parts with the printed separator (subtitles on 8 items); `supervisors` as lists (06 and 09 print two); titles, ranks and 05's degree suffix out of the names; college and department in the template's language; `keywords` for 01, 02, 09 and 10; S-05's defects in `[S-05 FINDINGS]` part C5; the baseline's whole-page scoring (§3.3, S-12; Q7 (a) of `[DOC r42]`). 48 photos are kept: item10's abstractEN.jpg is not restored (Q11 (a) of `[DOC r40]`). How ds@v2 is made: the ds@v2 method of `[DOC r41]` (owner, 2026-11-17, in place of `[DOC r40]`'s; S-12's spec): two blind transcriptions from the photos, each by a separate Claude Code session with no access to the other's output, one on Claude Fable (a transcription tool only, no candidate: D-30, D-31 and Q15 (b) of `[DOC r33]` unchanged) and one on Claude Opus; code compares them and, for the metadata, ds@v1's reference as a third source: a value all available sources agree on is accepted, one any source disagrees on goes to the owner on a comparison page (the photo's path, each source side by side, the differences highlighted) that records each decision; a random sample of 3 abstract pages, drawn with a recorded seed after the drafts exist, is checked by the owner in full whatever the sources say; S-37's outputs are not a source (they come from the candidate models under test); drafts and decisions live only in the gitignored eval/local/ds-v2/ (R-10); ds@v1 (eval/item*/) is never edited or deleted, and S-12 writes ds@v2 beside it only after the owner's adjudication. E1 of `[DOC r40]` is answered: ds@v1 is a source for the metadata only, never for a page (K-74). Whatever the sources say, the owner decides 07's college and department, 13's title and 14's year (null in ds@v1, which the survey of `[DOC r27]` does not list as a defect: `[DOC r32]`). The remaining risk, recorded as the owner asked: a value both models and ds@v1 get wrong the same way passes unseen, and so, on a page, in the title's parts and separator or in the keywords, where ds@v1 is no source, does a value both models get wrong the same way; the random sample estimates how often that happens; Opus is also an S-15 candidate, so such a value favours it (I-58) | S-12: the drafting sessions done (2026-11-21, `[DOC r46]`) and the owner's adjudication done (2026-12-22, `[DOC r49]`: 60 of 60 units decided, the 3 sample pages read with no error; the counts: CLAUDE_V3_BUILT §3.1); round 4 writes ds@v2 and closes this row, once the owner has answered decision 3 of `[DOC r49]`: item03's supervisors was decided without a tatweel both drafts read, which field-contract@v1 keeps, so `write` refuses it (Q2 (a) to Q15 (a) of `[DOC r42]`; D-05 as amended in `[DOC r44]`; I-04 answered 2026-11-07) | S-12 |
+
+Answer (S-12 rounds 1 to 4, `[DOC r42]` to `[DOC r50]`): ds@v2 was written on 2026-12-22 by the ds@v2 method of
+`[DOC r41]`, into eval/ds-v2/ (15 references) and eval/manifest.json, once the owner had answered decision 3 of `[DOC r49]`
+with (a), field-contract@v2 (`[DOC r50]`). Every point of the row was checked against the files, as yes or no (R-10): 01's
+college, 03's author, 05's department and 09's and 10's titles are no longer ds@v1's; every year is text or null, on 07
+too, without the months of 05, 11 and 12; 15 has no college or department; 04's title has no colon, and its author,
+title and year changed; the Hijri markers of 04 and 15 keep their tatweel; 07's college and department are set; 18
+pages, each with its language, header, text and keywords; `supervisors` a list, two names on 06 and 09; no title, rank
+or degree suffix in a name; keywords on 01, 02, 09 and 10; subtitles on 9 items (13 too). ds@v1 is unchanged (git). One
+point of the row was wrong, 13's year: `[CORRECTION r50]`. What stays open: the errors both drafts may share (I-58,
+I-60). A later correction is ds@v2.1 (§3.1).
+
+## [CORRECTION r50] 2026-12-22 — item13's year: S-37's outputs are right; ds@v1's reference held the title's range
+
+Was (AC-9 of `[DOC r39]`, the owner, 2026-11-17; repeated in I-05 and S-14's outline): item13's year is "a real model
+error, the one model error of S-37": the title page prints the edition year with its Hijri pair, the title holds a date
+range ending one year earlier, and "every setup took the year from the range inside the title".
+Is: every setup gave the printed edition year. Source (differences and counts only, no value, R-10):
+- S-37's stored run, raw/results.jsonl: all 30 metadata outputs of item13 give the same two years. The Hijri one equals
+  the end of the title's Hijri range; the Gregorian one is a year after the end of its Gregorian range: the edition year
+  with its Hijri pair, as AC-9 itself describes it.
+- ds@v1's year field for item13 holds four years, the same four as the title's range; its title holds none.
+- ds@v2: both blind drafts read those same two years, and the owner chose them on the page on 2026-12-20 (`drafts`).
+- Scored: the year is right in 30 of 30 runs on ds@v2 and in 0 of 30 on ds@v1, the outputs unchanged.
+So the miss in S-37's report was a defect of ds@v1. What follows: the year rule that AC-9 gave S-14 has no stored failure
+behind it (Q1 of `[DOC r50]`); AC-9's other findings and decisions stand; no setup was dropped after S-37, so D-31 is
+not affected.
+
+## [DOC r50] 2026-12-22 — S-12 build, round 4 of 4: field-contract@v2; ds@v2 written; the V2 baseline and S-37 on ds@v2; I-05 closed, I-60; In review
+
+- Kickoff (CLAUDE.md §5 items 0 and 2): branch v3-step-12-eval-harness at 69791ea (the r49 commit), equal to its origin
+  branch and to Draft PR #32's head; `git fetch`: `origin/v3` still d13da69, so no merged step to record and nothing to
+  archive; docs at r49 and clean. CI on 69791ea: backend-linux and backend-windows green, read with `gh`, which can now
+  read the repository.
+- Owner decision (the prompt, 2026-12-22), decision 3 of `[DOC r49]` answered (a): field-contract@v2. Code removes tatweel
+  from title, author, supervisors, college and department, for the tool's output and the ds@v2 references alike; the
+  tatweel after a Hijri marker is kept, in the year and inside a title; the abstract and the keywords are untouched. It
+  supersedes the "never touched" clause of the tashkeel rule of 2026-11-14 (`[DOC r31]`) for those five fields only; the
+  one-time change to libtool/ is approved.
+- Owner instruction (the same prompt): a new open item, due before S-15: the owner reads 2 more randomly drawn Arabic
+  abstract pages in full, because the first sample held only one Arabic page: I-60.
+- Built, the tests first:
+  - libtool/extraction/tatweel.py (31 lines), `strip_tatweel`: every U+0640 goes, one standing alone between spaces with
+    the space after it; a Hijri marker's stays where `keep_hijri_marker` is set: a heh (U+0647 or U+06BE) that is a word
+    of its own or follows a number.
+  - compose.py: the title's parts and separator (the marker kept), author, supervisors, college and department composed
+    without tatweel, after tashkeel; the year as before (year.py keeps its marker); the parts, the language, the flags,
+    the abstract and the keywords as returned.
+  - evals/ds_v2/compare.py: the five fields "as read", tatweel included, so comparison.json rebuilds byte for byte (SHA-256
+    f47e091d…) and the owner's 60 decisions keep their basis (decision 2 (b) of `[DOC r48]` stands).
+  - evals/ds_v2/write.py: references composed as the tool composes; a decision is refused only if it drops a Hijri
+    marker's tatweel that both drafts read; the units the rule changed printed and put in the manifest
+    (`tatweel_left_out`). evals/dataset.py: `FIELD_CONTRACT` is field-contract@v2, and another version is refused.
+  - A reference's title parts keep what is printed, like the tool's; only the composed `title` follows the rule.
+- What the rule changes in the stored data: ds@v2, two units (below); ds@v1, nothing (no tatweel in the five fields); S-04's
+  stored run, nothing (the same); S-37's, item13's title alone, 17 outputs composed differently.
+- Found and fixed (R-28): `write` looked for two languages in a value before the tatweel rule, now after it. Deliberate
+  breaks of the new code, on copies: 53, of which 52 change behaviour and are all caught, 5 only by cases they led to (a
+  separator of a lone tatweel; a tatweel only the owner's value holds; a heh initial in a name; a year other than the
+  drafts'; more tatweel than the drafts'); the first pass of breaks was void, one case failing on unbroken code, and was
+  repeated after a check that the unbroken copy passes.
+- Tests: 65 new, synthetic: test_extraction_tatweel.py 40, test_extraction_compose.py 14, test_ds_v2_write.py 9,
+  test_ds_v2_compare.py 1, test_extraction_service.py 1. Failing before the code: the first file at collection, 11 on
+  composing and the service, 8 on `write` and the loader.
+- Results: ruff "All checks passed!"; format clean (139 files); mypy "Success: no issues found in 136 source files";
+  pytest 1,554 passed (1,489 at r49); `uv lock --check` "Resolved 32 packages", no change; modules ≤ 400 lines (write.py
+  365); doc lint PASS. No API call, no key read.
+- Run on the real data, in the prompt's order (counts and ids only):
+  1. `write --dry-run`: `check` PASS, 15 items composed, none refused, nothing written. The rule changed
+     item03/supervisors and item13/title, the two units the owner expected, and no other.
+  2. `write`: 15 references and eval/manifest.json (SHA-256 856e3b6d…), 1,039 lines, 112,812 bytes, read back through the
+     manifest. Checked apart from the code that wrote them: all 63 hashes match (48 photos, 15 references), no tashkeel in a
+     field, one tatweel left in the five (item13/title's marker). `git diff --stat v2-final -- eval/item*` empty;
+     eval/local/ ignored; decisions.jsonl (8349f158…), comparison.json, sample.json and i59.json unchanged.
+  3. `evals.baseline` and `evals.rescore` twice (S-37's run on ds@v2 and on ds@v1): three new folders in eval/runs/, with
+     ids, fixed labels and numbers only (no Arabic letter, plain or escaped, and no three-word piece of a reference, a
+     draft, a decision or a stored output of V2, S-04 or S-37); the stored runs byte-equal after.
+- The decisions, by source: unchanged from `[DOC r49]` (64 lines, 60 current). The forced units: item07's college and
+  department and item14's year (none printed) for the Opus draft, item13's title for the Fable draft.
+- Results on ds@v2 (AC-15 [eval]; the numbers in full: CLAUDE_V3_BUILT §3.3 and §3.4):
+  - V2: B_abs 96.2% (17 pages), B_abs_ar 92.3% (8), B_meta 48/72 lenient (12 items). S-37's setups with the cover: 268 to
+    270 of 270 lenient, pages 99.8% to 99.9% pooled; every pair of setups a tie.
+  - On what V2, Sonnet and Opus all read (12 items' metadata, 13 pages): abstract 96.3%, 99.8% and 99.9%; fields right of
+    72, 48, 71.8 and 72.0; characters to fix per item 89.1, 3.9 and 2.0.
+  - Fields wrong, lenient: V2, 24: 01, 02, 04, 05, 06, 08, 09, 10 and 11 supervisors; 02, 04 and 10 title; 10, 13 and 15
+    author; 04, 05, 09, 11 and 15 year; 05 and 11 college and department (empty). Sonnet: 13 title, in 2 of 9 runs (both
+    effort low with the cover; the title's range missing). Opus: none. On the title page alone both miss 07's college and
+    department in every run: only its cover prints them. Under the strict metric alone: V2's years of 01, 02, 06, 08, 10
+    and 13 and 13's title; for both models 10's year (one stroke after its Hijri marker, three in the reference).
+  - What they do not support: a model choice (S-37 is indicative: prompts v0, 3 runs a setup, ties; D-31), nor an exact
+    distance from V2, as two Claude models drafted the references (I-58).
+- Findings:
+  - item13's year is right in every run: `[CORRECTION r50]`.
+  - I-58, measured: Sonnet's and Opus's page edits (391 and 201 over 9 runs) lie mostly on two pages whose disputed spans
+    the owner settled for the Opus draft: at three places of item01's page Sonnet and the Fable draft read a dash, Opus a
+    full stop (160 of Sonnet's edits, none of Opus's); in 15 decimals of item10's page all 18 runs and the Fable draft
+    write a comma, the reference the Arabic decimal separator (135 edits each). Without them 96 and 66 edits are left. V2
+    reads neither way at any of them, so S-15's adjudication (§3.1) and I-58's addition to it, which both need V2 to
+    agree with a candidate, would check none.
+  - B_abs covers 17 pages, a setup reads 14 (the template language's): the S-15 spec fixes the pages (I-06).
+  - A dash that a model returns as a lone tatweel would go from a title's separator or range too. Models do write a dash
+    so (item01's page, item10's date), but no title of ds@v2 or of a stored run holds one.
+- I-60's draw: sample.py's rule and recorded seed (f420ea7a…) over the 7 Arabic pages not yet read:
+  item08/abstract1.jpg and item03/abstract1.jpg, the 2nd and 3rd of the 8 in the seed's order; the 1st, item04's, was in
+  the first sample, so the 3 are a random sample of the 8. Nothing was built for it: the page already opens any page's
+  full read.
+- Open for the owner:
+  - Q1 S-14's year rule (AC-9 of `[DOC r39]`): (a) dropped from S-14, item13 on ds@v2 staying as the check (recommended: 30
+    of 30 stored outputs are already right, and a rule in the prompt costs a measured change that can disturb others);
+    (b) kept as a precaution and measured in S-14.
+  - Q2 the 20 word spans of item01/abstract1.jpg (5) and item10/abstract1.jpg (15): (a) the owner looks at them again on
+    the photos, with I-60's pages and before S-14's first run, a correction going into ds@v2.1 (recommended: S-14 tunes
+    the prompts against these references, and they carry most of both models' remaining edits); (b) left to S-15's
+    adjudication, its rule widened to spans where a draft and a candidate agree against the reference; (c) left as they are.
+- R-12 (reported, never a stop): code 197 counted lines (tatweel.py 31 new; changed 166), tests 244 (new 93;
+  changed 151), docs 330 (CLAUDE.md 2, CLAUDE_V3.md 123, CLAUDE_V3_BUILT.md 65, this file 140): 771 in all,
+  against round 4's estimate of about 300, 2.6 times it: the contract's change was not in the estimate, and the docs
+  alone pass it. Apart, as planned: ds@v2's 16 generated files (1,039 lines) and the run folders. S-12 in all: 10,784.
+- Current-truth updates (item 10): CLAUDE_V3_BUILT §3.1 (ds@v2 as written), §3.3 (the baseline's numbers), §3.4 (S-37 on
+  ds@v2, V2 beside it), §3.5, §4.2, §4.3 and §4.4 (the tatweel rule), §4.14; CLAUDE_V3 §2 (field-contract@v2), §3.1.
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §2 (Version, Tashkeel (a), Tatweel, new); §3.1 to §3.3 and §4.8 (the
+  contract's name); §6 (S-12, S-15's Depends, P1's exit, the outlines of S-13, S-14 and S-23); §7 the owner queue, I-05
+  (its row moved to `[I-05 CLOSED]`), I-06, I-22, I-58, I-60 (new); §9 S-12 (Goal; Decided: ds@v2, Scoring, Tatweel
+  (new); AC-10; Stop conditions; Touches, corrected in place, item 7; the STATUS and its Later evidence (r50)).
+  CLAUDE_V3_BUILT: header; §3.1; §3.3; §3.4; §3.5; §4.2; §4.3; §4.4; §4.14. This file: `[I-05 CLOSED]`,
+  `[CORRECTION r50]`, this entry. State changes: field-contract@v1 → field-contract@v2; I-05 open → closed; I-60 opened;
+  S-12 In progress → In review.
+- Checked and left unchanged: the prompts and schemas; year.py; the comparison page's modules, prepare.py, guard.py,
+  drafts.py, transcripts.py, sample.py; the metrics' versions (field_lenient@v1 already ignored tatweel); I-13, I-39, I-56.
+- Dismissed: S-37's stored titles keep their tatweel in raw/ — `rescore` composes each record anew, as built in round 3.
+- Documentation domains: none read this round.
+- Size at the end: CLAUDE_V3.md 159,288 bytes and 1,315 lines, over its 125 KB budget and 135 KB limit inside the step
+  (158,156 bytes at r49); CLAUDE_V3_BUILT.md 41,663 bytes and 402 lines, over its 40 KB budget (37,462 at r49); the next
+  kickoff compacts both (item 12). CLAUDE.md 19,914 bytes and 116 lines; CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this
+  file 4,310 lines.

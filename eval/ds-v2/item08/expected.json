@@ -1,0 +1,62 @@
+{
+ "dataset": "ds@v2",
+ "field_contract": "field-contract@v2",
+ "item": "item08",
+ "title_main": "Development of Electrocatalyst for Energy Generation",
+ "title_separator": null,
+ "title_subtitle": null,
+ "title_parallel": null,
+ "title": "Development of Electrocatalyst for Energy Generation",
+ "author": "GHADEER HAMED ALI ALSHAMRANI",
+ "supervisors": [
+  "Varagunapandiyan Natarajan"
+ ],
+ "year": "1446 AH / 2025 AD",
+ "college": "College of Engineering",
+ "department": "Department of Chemical Engineering",
+ "language": "english",
+ "abstract": "Glycerol is a cheap, non-toxic, and renewable by-product of the rapid expansion of biodiesel and soap producers around the world. Glycerol undergoes chemical processes and produces valuable chemicals of interest to the pharmaceutical, cosmetics, polymer, and food industries. Nowadays glycerol is getting more attention from researchers since it has the potential to produce hydrogen through an electrochemical process without polluting the environment. At the anode glycerol oxidation occurs and produce protons and electrons. The protons permeate through the electrolyte, electron pass through the outer circuit and reached the cathode. At cathode, the proton and electron combine to form hydrogen. The thesis focuses on the synthesis and development of active and stable anode electrocatalyst Palladium-based electrocatalyst were developed with the combination of different metals such as Ni, Cu, Sn and Pb using the carbon support. The synthesized electrocatalyst were characterized by both physical and electrochemical methods. The physical characterization of the catalysts was performed using Scanning Electron Microscopy (SEM) to investigate the surface morphology, and X-ray Diffraction (XRD) to determine the crystallite size which ranged between 33.8 nm and 7.40nm .Electrochemical characterization such as cyclic voltammetry (CV), chronoamperometry (CA) and frequency response analysis (FRA) were carried out to study the electrode kinetics, and stability. among all tested catalysts, the Pd-Sn/C electrocatalyst exhibited the highest peak current density of 285 mA/cm² It also showed improved stability over time in CA measurements, FRA results revealed a ohmic resistance 0.1 ohm confirming its enhanced electron transfer capability.",
+ "keywords": null,
+ "abstract_pages": [
+  {
+   "photo": "abstract1.jpg",
+   "index": 0,
+   "lang": "arabic",
+   "header": "King Khalid University 2024-2025 Abstract ( in Arabic )",
+   "text": "الجلسرين هو منتج ثانوي رخيص وغير سام ومتجدد ناتج عن التوسع السريع في إنتاج الوقود الحيوي (البيوديزل) والصابون في جميع أنحاء العالم. يخضع الجلسرين لعمليات كيميائية لإنتاج مواد كيميائية ذات قيمة تستخدم في صناعات الأدوية، ومستحضرات التجميل، والبوليمرات، والأغذية. في الوقت الحاضر، يزداد اهتمام الباحثين بالجليسرين نظرا لإمكاناته في إنتاج الهيدروجين من خلال عملية كهروكيميائية صديقة للبيئة. في هذه العملية، تحدث أكسدة الجلسرين عند المصعد (الأنود)، مما يؤدي إلى إنتاج البروتونات والإلكترونات. تمر البروتونات عبر الإلكتروليت، بينما تنتقل الإلكترونات عبر الدائرة الخارجية إلى المهبط (الكاثود)، حيث تتحد الإلكترونات مع البروتونات لتكوين الهيدروجين. تركز هذه الرسالة على تحضير وتطوير محفزات كهربائية نشطة وثابتة للمصعد. تم تطوير محفزات كهربائية أساسها البلاديوم Pd من خلال دمجها مع معادن مختلفة مثل النيكل(Ni) ، النحاس(Cu) ، القصدير(Sn) ، والرصاص (Pb) باستخدام دعم كربوني. تم توصيف هذه المحفزات المصنعة باستخدام تقنيات فيزيائية وكهروكيميائية. تم إجراء التوصيف الفيزيائي باستخدام المجهر الإلكتروني الماسح (SEM) لدراسة الشكل السطحي، وتحليل حيود الأشعة السينية (XRD) لتحديد حجم البلورات، الذي تراوح بين٣٣.٨ نانومتر و 7.٤٠ نانومتر. كما تم إجراء التوصيف الكهروكيميائي باستخدام الفولتمترية الدورية (CV)، والكرونوأمبيرومترية(CA) ، وتحليل الاستجابة الترددية (FRA) لدراسة الحركية الكهروكيميائية والثبات. من بين جميع المحفزات التي تم اختبارها، أظهر محفز Pd-Sn/C أعلى كثافة تيار قمية بلغت 285 مللي أمبير/سم²، كما أظهر ثباتا محسنا مع مرور الوقت في اختبارات CA. وكشفت نتائج FRA عن مقاومة أومية منخفضة بلغت 0.1 أوم، مما يؤكد قدرته المحسنة على نقل الإلكترونات .",
+   "keywords": null
+  },
+  {
+   "photo": "abstractEN.jpg",
+   "index": 1,
+   "lang": "english",
+   "header": "King Khalid University 2024-2025 Abstract",
+   "text": "Glycerol is a cheap, non-toxic, and renewable by-product of the rapid expansion of biodiesel and soap producers around the world. Glycerol undergoes chemical processes and produces valuable chemicals of interest to the pharmaceutical, cosmetics, polymer, and food industries. Nowadays glycerol is getting more attention from researchers since it has the potential to produce hydrogen through an electrochemical process without polluting the environment. At the anode glycerol oxidation occurs and produce protons and electrons. The protons permeate through the electrolyte, electron pass through the outer circuit and reached the cathode. At cathode, the proton and electron combine to form hydrogen. The thesis focuses on the synthesis and development of active and stable anode electrocatalyst Palladium-based electrocatalyst were developed with the combination of different metals such as Ni, Cu, Sn and Pb using the carbon support. The synthesized electrocatalyst were characterized by both physical and electrochemical methods. The physical characterization of the catalysts was performed using Scanning Electron Microscopy (SEM) to investigate the surface morphology, and X-ray Diffraction (XRD) to determine the crystallite size which ranged between 33.8 nm and 7.40nm .Electrochemical characterization such as cyclic voltammetry (CV), chronoamperometry (CA) and frequency response analysis (FRA) were carried out to study the electrode kinetics, and stability. among all tested catalysts, the Pd-Sn/C electrocatalyst exhibited the highest peak current density of 285 mA/cm² It also showed improved stability over time in CA measurements, FRA results revealed a ohmic resistance 0.1 ohm confirming its enhanced electron transfer capability.",
+   "keywords": null
+  }
+ ],
+ "provenance": {
+  "title": "agreed",
+  "author": "agreed",
+  "supervisors": "agreed",
+  "year": "agreed",
+  "college": "agreed",
+  "department": {
+   "choice": "opus",
+   "time": "2026-12-21T10:17:50Z"
+  },
+  "language": "agreed",
+  "abstract1.jpg/header": "agreed",
+  "abstract1.jpg/keywords": "agreed",
+  "abstract1.jpg/text/1": {
+   "choice": "opus",
+   "time": "2026-12-21T10:18:41Z"
+  },
+  "abstractEN.jpg/header": "agreed",
+  "abstractEN.jpg/keywords": "agreed",
+  "abstractEN.jpg/page": {
+   "choice": "confirmed",
+   "time": "2026-12-21T10:18:46Z"
+  }
+ }
+}

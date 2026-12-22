@@ -16,6 +16,8 @@ never by the model (R-18), and pure: a value is joined or chosen, never edited (
 - Tashkeel (the tashkeel rule of CLAUDE_V3_HISTORY_2026Q4.md [DOC r31]): title, author, supervisors, year, college and
   department are composed from copies of the parts without it (tashkeel.py), so the record carries none; the parts,
   the language, the flags, the abstract and the keywords see the text as the model returned it.
+- Tatweel (field-contract@v2, CLAUDE_V3_HISTORY_2026Q4.md [DOC r50]): gone from the same copies of title, author,
+  supervisors, college and department (tatweel.py), but for a Hijri marker's in a title; year.py keeps the year's.
 """
 
 import re
@@ -26,6 +28,7 @@ from libtool.extraction.flags import Flag, FlagName, holds_two_languages, metada
 from libtool.extraction.language import Language, deciding_script, derive_language
 from libtool.extraction.settings import ExtractionSettings
 from libtool.extraction.tashkeel import strip_tashkeel
+from libtool.extraction.tatweel import strip_tatweel
 from libtool.extraction.validators import CleanMetadata, CleanPage
 from libtool.extraction.year import compose_year
 
@@ -77,7 +80,7 @@ def choose_form(forms: Sequence[str], language: Language | None, *, deciding_sha
 
 
 def compose_metadata(clean: CleanMetadata, *, extraction: ExtractionSettings) -> MetadataResult:
-    """The record's metadata fields, without tashkeel, the language and every metadata flag."""
+    """The record's metadata fields, without tashkeel and tatweel, the language and every metadata flag."""
     share = extraction.language_deciding_share
     colleges, departments = clean["college_forms"], clean["department_forms"]
     decided = derive_language(
@@ -90,18 +93,18 @@ def compose_metadata(clean: CleanMetadata, *, extraction: ExtractionSettings) ->
         for field, values in (("author", [clean["author"]]), ("supervisors", clean["supervisors"])):
             if _other_script(values, decided.language, share):
                 flags.append(Flag(FlagName.OTHER_LANGUAGE, field))
-    separator = clean["title_separator"]
+    separator, date = clean["title_separator"], clean["date_printed"]
     return MetadataResult(
         title=compose_title(
-            _plain(clean["title_main"]),
-            None if separator is None else strip_tashkeel(separator) or None,  # verbatim: its spaces are printed text
-            _plain(clean["title_subtitle"]),
+            _catalogued(clean["title_main"], title=True),
+            None if separator is None else _stripped(separator, title=True) or None,  # its spaces are printed text
+            _catalogued(clean["title_subtitle"], title=True),
         ),
-        author=_plain(clean["author"]),
-        supervisors=tuple(name for name in map(_plain, clean["supervisors"]) if name is not None),
-        year=compose_year(_plain(clean["date_printed"])),
-        college=_plain(choose_form(colleges, decided.language, deciding_share=share)),
-        department=_plain(choose_form(departments, decided.language, deciding_share=share)),
+        author=_catalogued(clean["author"]),
+        supervisors=tuple(name for name in map(_catalogued, clean["supervisors"]) if name is not None),
+        year=compose_year(None if date is None else strip_tashkeel(date)),
+        college=_catalogued(choose_form(colleges, decided.language, deciding_share=share)),
+        department=_catalogued(choose_form(departments, decided.language, deciding_share=share)),
         language=decided.language,
         language_step=decided.step,
         flags=tuple(flags),
@@ -144,9 +147,14 @@ def _one_line(text: str) -> str:
     return _LINE_BREAK.sub(" ", text)
 
 
-def _plain(value: str | None) -> str | None:
-    """A part of a catalogued field without tashkeel, trimmed again; a part of tashkeel alone becomes None."""
-    return None if value is None else strip_tashkeel(value).strip() or None
+def _stripped(text: str, *, title: bool) -> str:
+    return strip_tatweel(strip_tashkeel(text), keep_hijri_marker=title)
+
+
+def _catalogued(value: str | None, *, title: bool = False) -> str | None:
+    """A part of a catalogued text field as a cataloguer types it, without tashkeel and tatweel, trimmed again; a part
+    of nothing else becomes None."""
+    return None if value is None else _stripped(value, title=title).strip() or None
 
 
 def _other_script(values: Iterable[str | None], language: Language, share: float) -> bool:

@@ -19,6 +19,7 @@ from evals.stats import (
     marks,
     paired,
     per_run,
+    setup_burdens,
     setup_margins,
     stability,
     thinking,
@@ -128,6 +129,15 @@ def test_each_items_burden_is_the_mean_of_its_counted_repeats() -> None:
         _score(A, WITH_COVER, "item03", 2, None, verdict="abort"),
     ]
     assert item_burdens(scores) == {(A, WITH_COVER): {"item01": 20.0, "item02": 7.0}}
+
+
+def test_a_setups_burden_on_ds_v2_is_the_mean_over_its_items_with_and_without_l1() -> None:
+    scores = [
+        _score(A, WITH_COVER, item, r, b, burden_plain=p, fields=_fields(right))
+        for item, r, b, p, right in (("item01", 1, 10, 12, 7), ("item01", 2, 20, 24, 6), ("item02", 1, 5, 6, 7))
+    ]
+    (found,) = setup_burdens([*scores, _score(B, WITH_COVER, "item01", 1, 9)])  # ds@v1's has no burden without L1
+    assert (found.setup, found.items, found.burden, found.plain, found.language) == (A, 2, 10.0, 12.0, (2, 3))
 
 
 def test_a_setup_is_marked_only_when_beaten_on_every_measure_and_beyond_the_margin() -> None:

@@ -7,9 +7,10 @@ and the photos' facts: numbers, setup names, item numbers, kinds and codes, neve
 
 from collections.abc import Mapping, Sequence
 
+from evals.references import DS_V1
 from evals.report import TIMEOUT_MARGIN_S, ExecutionScore, Summary, TimeoutProposal
-from evals.scoring import pooled_accuracy
-from evals.stats import Margin, Stats
+from evals.scoring import METRICS, pooled_accuracy
+from evals.stats import Margin, Stats, setup_burdens
 
 
 def render(
@@ -24,13 +25,16 @@ def render(
     """The report as Markdown lines: numbers, setup names, item numbers, kinds and codes only; with `stats` (S-37's
     full run) the runs, stability, margins, ties, cover comparison, thinking and reference defects too."""
     spent = _number(run.get("spent_micro_usd")) / 1e6
+    dataset = str(run.get("dataset") or DS_V1)
+    burden = "ds@v1 edit burden" if dataset == DS_V1 else METRICS["edit_burden"]
     lines = [
         f"# {run.get('step') or 'S-04'} {run.get('plan_kind') or 'smoke'} report: {run.get('run_id')}",
         "",
-        f"Indicative only (ds@v1 with its defects flagged; D-31: no gate, no model choice). Seed {run.get('seed')}; "
-        f"spent ${spent:.4f}; stopped: {run.get('stopped') or 'no'}.",
+        f"Indicative only ({dataset}{' with its defects flagged' if dataset == DS_V1 else ''}; D-31: no gate, no model "
+        f"choice). Seed {run.get('seed')}; spent ${spent:.4f}; stopped: {run.get('stopped') or 'no'}.",
+        *([f"Rescored without a call from the stored run {run['source_run']}."] if run.get("source_run") else []),
         "",
-        "## Metadata (field_strict@v1, field_lenient@v1 on the scored fields; lenient per field)",
+        f"## Metadata ({METRICS['field_strict']}, {METRICS['field_lenient']} on the scored fields; lenient per field)",
         "",
         "| Setup | Variant | Runs | Field-runs | Strict | Lenient | Critical | Edits | "
         + " | ".join(name for name, _, _ in _first_fields(summaries))
@@ -40,12 +44,13 @@ def render(
     for s in (s for s in summaries if s.component == "metadata"):
         per_field = " | ".join(f"{lenient}/{runs}" for _, lenient, runs in s.per_field)
         lines.append(
-            f"| {s.setup} | {s.variant} | {s.runs} | {s.field_runs} | {_share(s.strict, s.field_runs)} | "
-            f"{_share(s.lenient, s.field_runs)} | {s.critical} | {s.edits} | {per_field} |"
+            f"| {s.setup} | {s.variant} | {s.runs} | {s.field_runs} | {share(s.strict, s.field_runs)} | "
+            f"{share(s.lenient, s.field_runs)} | {s.critical} | {s.edits} | {per_field} |"
         )
     lines += [
         "",
-        "## Abstract (abstract_acc@v1 pooled, longest_deletion_run@v1, word_recall@v1; §3.4's catastrophic page-runs)",
+        f"## Abstract ({METRICS['abstract_acc']} pooled, {METRICS['longest_deletion_run']}, {METRICS['word_recall']}; "
+        "§3.4's catastrophic page-runs)",
         "",
         "| Setup | Runs | Page-runs | Pooled | Lowest | Longest deletion | Word recall | Catastrophic | Edits per "
         "Arabic page | Keywords invented |",
@@ -53,15 +58,17 @@ def render(
     ]
     for s in (s for s in summaries if s.component == "abstract"):
         tags = ", ".join(f"{tag} {count}" for tag, count in s.catastrophic) or "none"
-        page_runs = sum(1 for score in scores if score.setup == s.setup and score.pages)
+        page_runs = sum(len(score.pages) for score in scores if score.setup == s.setup)
         lines.append(
-            f"| {s.setup} | {s.runs} | {page_runs} | {_percent(s.pooled)} | {_percent(s.lowest)} | {s.deletion_run} | "
-            f"{_percent(s.recall)} | {s.catastrophic_runs} ({tags}) | {_fixed(s.arabic_edits, 0)} | "
+            f"| {s.setup} | {s.runs} | {page_runs} | {percent(s.pooled)} | {percent(s.lowest)} | {s.deletion_run} | "
+            f"{percent(s.recall)} | {s.catastrophic_runs} ({tags}) | {_fixed(s.arabic_edits, 0)} | "
             f"{s.keywords_invented} |"
         )
+    lines += _burdens(scores, burden) if dataset != DS_V1 else []
     lines += _outcomes(summaries, scores)
     if stats is not None:
-        lines += _statistics(stats, summaries)
+        lines += _statistics(stats, summaries, burden)
+        lines += _defects(stats) if dataset == DS_V1 else []
     rule = (
         "beaten strictly on every S-04 measure and beyond the noise margin by another setup of its component, for "
         "metadata within its variant (Q4 (a) of [DOC r37])"
@@ -82,6 +89,22 @@ def render(
         for p in proposals
     ] or ["| — | — | — | — | — | too few ok attempts |"]
     return lines + _crops(photos, scores)
+
+
+def _burdens(scores: Sequence[ExecutionScore], burden: str) -> list[str]:
+    """edit_burden per setup on ds@v2 (§3.2, the primary metric); a configuration's is its two setups' sum (S-15)."""
+    return [
+        "",
+        f"## Edit burden ({burden}, characters per item: the mean of its runs, then over the items; a metadata setup's "
+        "six fields, an abstract setup's abstract and keywords; the derived language apart)",
+        "",
+        "| Setup | Variant | Items | Burden | Without L1 | Language |",
+        "|---|---|---|---|---|---|",
+        *(
+            f"| {s.setup} | {s.variant} | {s.items} | {s.burden:.1f} | {s.plain:.1f} | {share(*s.language)} |"
+            for s in setup_burdens(scores)
+        ),
+    ]
 
 
 def _outcomes(summaries: Sequence[Summary], scores: Sequence[ExecutionScore]) -> list[str]:
@@ -109,8 +132,8 @@ def _outcomes(summaries: Sequence[Summary], scores: Sequence[ExecutionScore]) ->
     return lines
 
 
-def _statistics(stats: Stats, summaries: Sequence[Summary]) -> list[str]:
-    """S-37's sections (the S-37 spec's Statistics, Marking, Thinking, References and Report items)."""
+def _statistics(stats: Stats, summaries: Sequence[Summary], burden: str) -> list[str]:
+    """S-37's sections (the S-37 spec's Statistics, Marking, Thinking and Report items)."""
     repeats = [repeat for repeat, _ in stats.per_run]
     by_run = {(repeat, s.setup, s.variant): s for repeat, found in stats.per_run for s in found}
     lines = [
@@ -123,7 +146,7 @@ def _statistics(stats: Stats, summaries: Sequence[Summary]) -> list[str]:
     for s in summaries:
         cells = [by_run.get((repeat, s.setup, s.variant)) for repeat in repeats]
         shown = [
-            "—" if c is None else _share(c.lenient, c.field_runs) if c.component == "metadata" else _percent(c.pooled)
+            "—" if c is None else share(c.lenient, c.field_runs) if c.component == "metadata" else percent(c.pooled)
             for c in cells
         ]
         lines.append(f"| {s.setup} | {s.variant} | " + " | ".join(shown) + " |")
@@ -133,14 +156,14 @@ def _statistics(stats: Stats, summaries: Sequence[Summary]) -> list[str]:
         agreement.setdefault((found.setup, found.variant), []).append(f"{found.field} {found.agreeing}/{found.items}")
     lines += [f"- {setup} ({variant}): {', '.join(cells)}" for (setup, variant), cells in agreement.items()]
     lines += [
-        f"- {spread.setup}: {spread.items} items, abstract_acc@v1 range widest {_percent(spread.widest)}, "
-        f"mean {_percent(spread.mean)}"
+        f"- {spread.setup}: {spread.items} items, {METRICS['abstract_acc']} range widest {percent(spread.widest)}, "
+        f"mean {percent(spread.mean)}"
         for spread in stats.spread
     ]
     lines += [
         "",
         "## Noise margins and ties (§3.4: max(2 x SE of the paired per-item differences, 5% of the lower burden); the "
-        "ds@v1 edit burden per item, the mean of its runs)",
+        f"{burden} per item, the mean of its runs)",
         "",
         *_margin_table(stats.margins, "Group"),
         "",
@@ -170,7 +193,12 @@ def _statistics(stats: Stats, summaries: Sequence[Summary]) -> list[str]:
         f"{t.reported} | {t.thinking_tokens:,} | {t.with_blocks} ({t.blocks_known}) |"
         for t in stats.thinking
     ]
-    lines += [
+    return lines
+
+
+def _defects(stats: Stats) -> list[str]:
+    """ds@v1's reference defects (the S-37 spec's References item); ds@v2 has none."""
+    lines = [
         "",
         "## Reference defects (reported only, never pooled; each field-run counted; AC-9 of [DOC r36], I-05)",
         "",
@@ -224,8 +252,8 @@ def _crops(photos: Sequence[Mapping[str, object]], scores: Sequence[ExecutionSco
         size = "x".join(str(edge) for edge in _list(photo.get("sent_px")))
         lines.append(
             f"| {item} | {photo.get('role')} | {sides} | {photo.get('kept_share')} | {size} | "
-            f"{photo.get('visual_tokens')} | {_share(sum(f.lenient for f in fields), len(fields))} | "
-            f"{_percent(pooled_accuracy(pages))} |"
+            f"{photo.get('visual_tokens')} | {share(sum(f.lenient for f in fields), len(fields))} | "
+            f"{percent(pooled_accuracy(pages))} |"
         )
     return lines
 
@@ -234,11 +262,11 @@ def _first_fields(summaries: Sequence[Summary]) -> tuple[tuple[str, int, int], .
     return next((s.per_field for s in summaries if s.component == "metadata" and s.per_field), ())
 
 
-def _share(count: int, total: int) -> str:
+def share(count: int, total: int) -> str:
     return f"{count}/{total} ({100 * count / total:.0f}%)" if total else "—"
 
 
-def _percent(value: float | None) -> str:
+def percent(value: float | None) -> str:
     return "—" if value is None else f"{100 * value:.1f}%"
 
 

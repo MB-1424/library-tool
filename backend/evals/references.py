@@ -3,10 +3,12 @@ evals/references.py — ds@v1 as S-04 reads it (CLAUDE_V3 §3.1; the S-04 spec; 
 CLAUDE_V3_HISTORY_2026Q4.md [DOC r33]): an item's photos by role with the abstract pages a librarian would upload (the
 template language's only), its references, the fields S-04 reports only, and the reference side: read-only rules,
 scoring only (R-17), that bring a ds@v1 reference to field-contract@v1 where a rule can, each counted per item.
+field-contract@v2's tatweel rule needs none here: ds@v1 holds no tatweel in the five fields it covers ([DOC r50]).
 
-eval/ is never written (I-05): every file is opened for reading, as UTF-8 (R-27). ds@v2 (S-12) replaces all of this
-with references repaired by a person; until then a rule's count tells the report where it changed a reference.
-Nothing here prints or logs a value (R-10).
+eval/ is never written (I-05): every file is opened for reading, as UTF-8 (R-27). A rule's count tells the report where
+it changed a reference. `Reference` is also ds@v2's shape (S-12): repaired by a person, so no rule applies, with every
+photographed page's own reference; evals/dataset.py reads it through the manifest. Nothing here prints or logs a value
+(R-10).
 """
 
 import hashlib
@@ -15,12 +17,14 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
+from evals.scoring import METADATA_BURDEN
 from libtool.extraction.flags import KEYWORDS_LABELS, is_label_word, match_word
+from libtool.extraction.language import Language
 from libtool.extraction.tashkeel import strip_tashkeel
 from libtool.extraction.year import compose_year
 
-DATASET = "ds@v1"
-# The record fields S-04 compares with ds@v1 (field-contract@v1's names; ds@v1 calls `supervisors` "supervisor").
+DS_V1, DS_V2 = "ds@v1", "ds@v2"
+# The record fields S-04 compares with ds@v1 (the field contract's names; ds@v1 calls `supervisors` "supervisor").
 METADATA_FIELDS = ("title", "author", "supervisors", "year", "college", "department", "language")
 # ds@v1's defects that no rule repairs, each with its kind (never a value, R-10): these fields are reported only, each
 # field-run counted as a reference defect, never pooled (Q8 (a); §3.1; AC-9 of [DOC r36], owner, 2026-11-16, which found
@@ -65,9 +69,25 @@ class ItemPhotos:
 
 
 @dataclass(frozen=True)
+class PageReference:
+    """One photographed abstract page of ds@v2 (§3.1): its photo by name and SHA-256, its place among the item's pages,
+    its language, and what it prints."""
+
+    photo: str
+    sha256: str
+    index: int
+    lang: str | None
+    header: str | None
+    text: str | None
+    keywords: str | None
+
+
+@dataclass(frozen=True)
 class Reference:
-    """One item's ds@v1 reference after the reference side: `fields` holds METADATA_FIELDS, `abstract` the
-    template-language page or pages as one line; `rules` counts each rule's changes; `sha256` is expected.json's."""
+    """One item's reference: `fields` holds METADATA_FIELDS (the supervisors joined by a newline, as §3.2 scores a list)
+    and `sha256` is expected.json's. On ds@v1, after the reference side: `abstract` is the template-language page or
+    pages whole, as one line, `rules` counts each rule's changes, and there are no `pages`. On ds@v2: `abstract` and
+    `keywords` are field-contract@v2's fields, and `pages` holds every photographed page."""
 
     item: str
     sha256: str
@@ -75,6 +95,24 @@ class Reference:
     fields: Mapping[str, str | None]
     abstract: str | None
     rules: Mapping[str, int]
+    dataset: str = DS_V1
+    keywords: str | None = None
+    pages: tuple[PageReference, ...] = ()
+
+    def scores(self, field: str) -> bool:
+        """Whether the field is pooled: on ds@v1 by `scored`; on ds@v2 the six fields a librarian types, the language,
+        which code derives, reported apart (the S-12 spec's pre-registration)."""
+        return scored(self.item, field) if self.dataset == DS_V1 else field in METADATA_BURDEN
+
+    @property
+    def template(self) -> Language | None:
+        """The language as the extraction takes it, passed in as a reviewer's choice would be."""
+        return "arabic" if self.language == "arabic" else "english" if self.language == "english" else None
+
+    @property
+    def prints_keywords(self) -> bool:
+        """Whether the template-language pages print keywords, so that an output on another item is invented."""
+        return keywords_expected(self.item) if self.dataset == DS_V1 else self.keywords is not None
 
 
 def item_photos(item_dir: Path, language: str | None) -> ItemPhotos:

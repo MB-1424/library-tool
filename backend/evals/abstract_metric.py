@@ -6,7 +6,8 @@
 # (R-17). Changed in S-04 round 1 (the tashkeel rule (c) of CLAUDE_V3_HISTORY_2026Q4.md [DOC r31]: tashkeel is never an
 # accuracy criterion, owner, 2026-11-14): Layer 1 drops shadda like every other combining mark, the docstrings and
 # comments say so, and V2's _SHADDA constant is gone; the alef fold and the kept waw and yeh hamza are unchanged
-# (decision 3 (a) of [DOC r32]).
+# (decision 3 (a) of [DOC r32]). Changed in S-12 round 3 (decision 1 of [DOC r49], owner, 2026-12-22): the operand drops
+# the spaces beside a punctuation mark (drop_punctuation_spacing), which makes the metric abstract_acc@v2.
 """
 evals/abstract_metric.py — the abstract-scoring metric (V2 Step 21 follow-up).
 
@@ -78,6 +79,16 @@ _HAMZA_MARKS = ("ٓ", "ٔ", "ٕ")
 _LAYER2_TABLE = str.maketrans({"ى": "ي", "ة": "ه"})
 
 
+# The marks whose spacing is never scored (decision 1 of [DOC r49]): the full stop, the commas, semicolons, colon and
+# question marks of both scripts, the exclamation mark, quotes and brackets. A dash or a slash is not one of them.
+PUNCTUATION_MARKS = (
+    ".\u060c,\u061b;:\u061f?!"
+    "\"'\u00ab\u00bb\u2018\u2019\u201a\u201b\u201c\u201d\u201e\u201f\u2039\u203a"
+    "()[]{}\ufd3e\ufd3f"
+)
+_SPACED_MARK = re.compile(rf"\s*([{re.escape(PUNCTUATION_MARKS)}])\s*")
+
+
 def strip_combining_marks(text: str) -> str:
     """Layer 1: Unicode-normalise and drop combining marks, with one exception.
 
@@ -139,6 +150,12 @@ def collapse_ws(text: str | None) -> str:
     return re.sub(r"\s+", " ", text or "").strip()
 
 
+def drop_punctuation_spacing(text: str) -> str:
+    """`text` without the whitespace directly before or after a mark of PUNCTUATION_MARKS (decision 1 of [DOC r49]):
+    print sets it loosely, so it is never scored; a space between two words stays."""
+    return _SPACED_MARK.sub(r"\1", text)
+
+
 def normalize_basic(value: object) -> str:
     """Normalise any field value to a trimmed string ('' for None) + Layer 1.
 
@@ -157,13 +174,13 @@ def normalize_basic(value: object) -> str:
 
 
 def normalize_for_scoring(value: object) -> str:
-    """The 3-layer abstract-scoring operand: Layer 1 → collapse whitespace → Layer 2.
+    """The 3-layer abstract-scoring operand: Layer 1 → collapse whitespace → drop punctuation spacing → Layer 2.
 
     Applied identically to `expected` and `actual` before CER, so the metric measures
     recognition quality rather than rendering trivia. Reuses `normalize_basic`
     (Layer 1) and `collapse_ws` — it does not re-implement (fork) either.
     """
-    return fold_arabic_letters(collapse_ws(normalize_basic(value)))
+    return fold_arabic_letters(drop_punctuation_spacing(collapse_ws(normalize_basic(value))))
 
 
 def abstract_cer_accuracy(expected: object, actual: object) -> float | None:

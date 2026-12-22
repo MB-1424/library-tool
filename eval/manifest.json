@@ -1,0 +1,187 @@
+{
+ "kind": "eval dataset manifest",
+ "dataset": "ds@v2",
+ "field_contract": "field-contract@v2",
+ "photos": {
+  "item01/inner.jpg": "7731d6b5b9ea607e69ac001a1e5eaf5408c4cfab0704524cf05cb68362c98f1c",
+  "item01/cover.jpg": "04c06417f2739c68648954c66feec343f2c519cb4d280bf910018a19bd202a22",
+  "item01/abstract1.jpg": "8d0f555f02c75cdd66e012240b56b377c2cfb71318b9f0dfe2f5d1e852c06b74",
+  "item01/abstractEN.jpg": "16d3724318329775e983d7ed2d501dc06106a0246de0bcf7f44e8626a733cf00",
+  "item02/inner.jpg": "91462fbc04852f86c6c6f6bb889fde09b09b83d513266281e58edebe350d74e0",
+  "item02/cover.jpg": "9d8c29fd7d9cb6503bd896721d111ae695d5586543a67a04c5040fadc6687902",
+  "item02/abstract1.jpg": "bcb6dc6c0d42f71c8155f1d9fd19104b045b8ed4037e464707704c7e5d656c69",
+  "item03/inner.jpg": "4b3a2c2af5e3f9ba0cdb653a0e44cb6eb428c83bb919ef3669da6cf8a5d75edd",
+  "item03/cover.jpg": "28cb8fcfcb1ef848f26367a5dfc2d2074996faec5c85ff5f6fed36dda7b454e0",
+  "item03/abstract1.jpg": "7a42a86aa27c3eedcaf8654a731e003f639ad2401d44c367ef814e6d6bd0b738",
+  "item04/inner.jpg": "37513c16e9648a0bc6200ac6dd3eb6d07aff5a400ff1ffab3502933228ca2a7b",
+  "item04/cover.jpg": "bdcef915c85b11a009aa649429d6dfe5e526859f1224f75420ccb060ae109a02",
+  "item04/abstract1.jpg": "d858eceef3455aaf620b986eec77de335f9ca6fa6fc888b77bf16500a74cc8e1",
+  "item05/inner.jpg": "3d7b5841f7cb49f2f66ab283f27d32d76d81b984214d20dca7543830c5b7141b",
+  "item05/cover.jpg": "0a66f53ebeeb277bc01081b3f5e0d69bcce9d75dbbbce4d62dd33ca6a1ec2014",
+  "item05/abstract1.jpg": "5ae2f185703160ca3e56b620665522211cdb89e8d9170d6cf73dfba6c9f27ed8",
+  "item05/abstract2.jpg": "55e831e77f211905ea58440038bb30c85721c7af8d54ed62e0c163212a195334",
+  "item06/inner.jpg": "083cb02e4ce522fce88c992c3bc69da843b233e9778c4ae14ca69e6aebb64e02",
+  "item06/cover.jpg": "bcdd83ba077ab9f491df78573d8085433bef9fd8a52ed128f1981c096488c32a",
+  "item06/abstract1.jpg": "c22821afb70885f51013addbad4c077b9058e3b75af06ec3d447e2b8a08bd895",
+  "item06/abstractEN.jpg": "1e1f6be721961a5329df9eb166a57aebc50c73f7ca0e26fea374b9410d8fc479",
+  "item07/inner.jpg": "f1a40b886778ec6a3fd231dd8e01f23cf269100677a486558219c132d8581513",
+  "item07/cover.jpg": "a879979d166adc2aebfd12f8da72630a9a1d9adf5b8a5436d18b122c3b844eee",
+  "item07/abstract1.jpg": "cb0a64938cb59ce22c84697747dada0643055a4384ff84ff3a0c8b9bfba70f55",
+  "item08/inner.jpg": "bcec59c556e8292da3f758e9306a04dedf31876369c9e52704d508091e54a371",
+  "item08/cover.jpg": "3bef2c9ede2cd888487fd2121545387bfdf72cfe40c8cbe80b2ea611c0f3a7ff",
+  "item08/abstract1.jpg": "6bc72c960533ff2b0f0adca9b967cf9e473c19dc3d50d2751b4491b6be01d7b3",
+  "item08/abstractEN.jpg": "898d56201cda392b1421d161005c61c16fde842a4d708fd64db42c5fefe33462",
+  "item09/inner.jpg": "db08f8c9ec7988806c241ca95e1cf69d94b7aca45dce785c70dc10974cca61df",
+  "item09/cover.jpg": "c8354dc62dd8b4158a426395be21b04a119e549cdb5e23d93162ce1ccd5b7f36",
+  "item09/abstract1.jpg": "5326b7fade483d29f9c3ceca2bf850cd2b59ecd0411fa4513e3eb76b383dd414",
+  "item09/abstractEN.jpg": "d1b7606d2a724bc4bcf6d8f4610abb35ed2ed4b89e6ed8e492a6f39b7f79bbc2",
+  "item10/inner.jpg": "869f9ba7de249a98cd50ff57a7a2bd38584d52e14b9198f205791be7c995dcf8",
+  "item10/cover.jpg": "bd45dda24e137c5735a1f813be11c106f28a627b3f7428c6eb65fb0e78a98509",
+  "item10/abstract1.jpg": "c7e9c9e18240f4b869de42ef463cd4a256b59c23810d05719d89eb525daa3179",
+  "item11/inner.jpg": "6769550f6687c2cf9ea0a46724d30bc6f11aed0d082e385feb39e14fd14e7e24",
+  "item11/cover.jpg": "b53a2fe3df07a39deee2e524e32da11626ebd7181b1536bd6b5237cec1e920da",
+  "item11/abstract1.jpg": "fc8dcd6656c260796968f91866ece50770e35cd9062ade8284eee5ae586612c0",
+  "item12/inner.jpg": "81511445ba0606c893a5c028ee2b762afa1f377e6a02226602cad19861e5f129",
+  "item12/cover.jpg": "5d64b10436587f9868750cd2958c2cd72f32d69cfa3f8db21f8f954d9276b917",
+  "item12/abstract1.jpg": "354de06c8de62f4ff0a3b0e91299b146f9c6e0f9ccd201910321328313fca088",
+  "item12/abstract2.jpg": "3c0f730a253dd5685929f97b434706b1e227bbfd9897f97bd5c6417f4a27a405",
+  "item13/inner.jpg": "d7d6536298a41ddf5bebd581726e179290abed2f00672ad0bb608b51c83b7f6f",
+  "item13/cover.jpg": "2a14e8311c6ca8a7955f550f52798f15bfe3f1873d5b51eff19e3937bb88ab1d",
+  "item14/inner.jpg": "e10ac18f692af9636d65b08f54a6c8ec48b5d205fda9aee50bb61d3a57931ce6",
+  "item14/cover.jpg": "4e376dbb6615c0c5ee00eec18d8c693399ad8437c138f364b89f581fd30b70e8",
+  "item15/inner.jpg": "da76f19e444aae6c27e82cbd39672a68aa486338e39cafb9d2b072d53939af92",
+  "item15/cover.jpg": "0c049828fac21307a0c04e5f2f2785545cd4294f4d3216cbcd9ffe184ceb84db"
+ },
+ "references": {
+  "ds-v2/item01/expected.json": "bd567b943785a2c8fe27e6676a372b826994efa822082b10a8c77c9fc364bf82",
+  "ds-v2/item02/expected.json": "0f72d67a0da4b7a33a12c9e90340351d33d61bf589e0d36f52e9c5f5a56ca9d0",
+  "ds-v2/item03/expected.json": "d0575a48b6690fe145c82acf2269e6d900f2fc7a4810101bf3ba7e437a5253d9",
+  "ds-v2/item04/expected.json": "c82f32b1fd4dfbc7daa95d2b780d8e25cfa736e4bbe4f3ca3a963ba576a4ac25",
+  "ds-v2/item05/expected.json": "48440b5ad0660a9034e728a8835906b2e1d1aff4f956dec5343c50a1759bcac2",
+  "ds-v2/item06/expected.json": "1071438ea81e8c11e82248df0e2f93577d89e178e1bb42da175c1189dee7620a",
+  "ds-v2/item07/expected.json": "3e1c2ebb5d2b857cdd20f0c84e8d2c2a2f284e5d0ceb214ffc8cf856f1786940",
+  "ds-v2/item08/expected.json": "ce2a6a8488e8084dad504dc24c25e389564660b356a6bf2dfae8a5a997e8144d",
+  "ds-v2/item09/expected.json": "250919fa3e2fb69192bb18e684f51348b7e327a5a81e9515561e25058a26e1fa",
+  "ds-v2/item10/expected.json": "28219557b9eca959a10a181d87ee5b199f8bccf3ae08fba57660a80005bd1912",
+  "ds-v2/item11/expected.json": "704dadafb7e191ffdebfe6a6261169e3b338af9e9fb48f0c39b08f59a07ec996",
+  "ds-v2/item12/expected.json": "bb2a46a01ed2eeacd889293b09b8685eb0f8724fbfb75b6525a69559342ed8de",
+  "ds-v2/item13/expected.json": "1826248c9e5cf32413aa1e7a1cdfd0d3e0f1a5b28cb86704777c809ee8f897e9",
+  "ds-v2/item14/expected.json": "72ef24cdd8cc1e6aaec03fdd9fb30b4d82dec1326a18a0c95635721535506d20",
+  "ds-v2/item15/expected.json": "1632c0ec3d6f56e27f7b242ee2ada77836f58382a6ec57cf0fa4c49a33f5344b"
+ },
+ "made_from": {
+  "instruction_sha256": "b9ae99cbb208594f02fbc7bc0145f3af5c239c1647182b04392ceafb0f18ec06",
+  "drafts": {
+   "fable": {
+    "models": [
+     "Claude Fable 5.2 (claude-fable-5-2)"
+    ],
+    "files": {
+     "item01.json": "c0ae294d18fb1313bd7c13d0c3a6d436c0ebe0ef39d340bed145f3f54e09e1fd",
+     "item02.json": "b153d3a4853064b17735931ff20b1dadfcf13a89438f6e4e14235fa7213e4a8e",
+     "item03.json": "3fade9eafe0fb7f9f6fb667951c36c821156c8662fcd999003466c429af5a7cb",
+     "item04.json": "7a09ce9d1c4ff03932f5b1c9b031547e2a77002edda54a52c910945f290a3d85",
+     "item05.json": "ce5a806907c436cb93e83f91d9277601d16ae96c2cd80ea01225b16ab0cf2182",
+     "item06.json": "88c1d9805e93a5000784c9222ca8e8e9392c116ed754c09ad46b98ed655ee3aa",
+     "item07.json": "3f48282bff11e066aee1744c2e650ee0a82d402d32a08f2a83c9e5bb6e28f20f",
+     "item08.json": "8beabb7e78ecd6a69fed00e8d4e414f34633faa05dc50e5090b1fe1cb266762f",
+     "item09.json": "a72b54af3229aea8058b9ad8d511c1d76ba1b2a0faf0ac6e270f77054ec7c61b",
+     "item10.json": "d33ddea23819c913dac23ab41e210cee8bff5db284bb40dccaec8a021871bc8d",
+     "item11.json": "f67a985173f16310e8853306744e8fdad865221f036597cca9367e8de76c5303",
+     "item12.json": "dea0e0e89d439dafa22311090a15b344ad146b4839ff84ddd13a509b1264c62f",
+     "item13.json": "e5aedd4e80deced5ff6f6dc89d83a00bd4d3fb71a8429898031d39f6291e096b",
+     "item14.json": "1b2c69f73caa5c0f3387e37c2bfd44e72fed51d00ba1b2cbb7baddf78cc42d7a",
+     "item15.json": "bbc9cf5210841fc72667c5fe16ee4b2359bafc2310fbe017361d8a11054d1dee"
+    },
+    "sha256": "1b25534dd175b2e1f408eaa2f37ff0c80761351d494acabc8ba1bc23b478fd4e"
+   },
+   "opus": {
+    "models": [
+     "Opus 5.5 (claude-opus-5-5)"
+    ],
+    "files": {
+     "item01.json": "431bbb6e188b035f0197380fc0db219264128b961671b3ed1dd140f6734ad5ce",
+     "item02.json": "327b48cdc76c32587463442539ac2ef56b48d15ab85c385f1be49a2a40991688",
+     "item03.json": "1e3094f191b6b37194afdeca5671ca4a57de2a2771061d6511e89a5f51584138",
+     "item04.json": "36e7566f9a22f5ebbb1585d2106a40fba83b26f8b741e6812514fa56421d8f52",
+     "item05.json": "d23762ad89ab524a677b612378ac35d033fc86cbbf612197ed9ad438eea31948",
+     "item06.json": "5d7a64f0b4dbd1224462d417cd501c9aae7e859ecccb800192434389a8eabbee",
+     "item07.json": "22afa7af103231862eb49d802acf3bffd63d8ef43bc5434a56cccb977ca22d7b",
+     "item08.json": "e7f11bf59c3921f23c7eb30cf963596d4564c7d415df15db6b53a89986b1699f",
+     "item09.json": "8d624101b9ccf5eac57bcb6215d523ffca27fb630dd6270a0608357d8ffc7c0e",
+     "item10.json": "8e8baa251948158db5e07e83de62606c7d56f24253cfc2ee635d1558234ed666",
+     "item11.json": "205ccd03112744b1a6953c4022cfe1277a7c7557a6e3e6848cc281dd541c1535",
+     "item12.json": "e549615397d92bdb5297e934399c4b5197cd19a811821b282f5971b3633371f5",
+     "item13.json": "4b7288f5adf95af585e32ea9c25fb262743adefebd5a31c16ed915901cffe32f",
+     "item14.json": "2e48928cec44f5b568fd5e5ecbcf386c90cc69cb8b4997758043c82926e85458",
+     "item15.json": "4414f3b0e3f4bce72418d2c595be1a61d4c62bf1be76a732f4482a1a2460dbb3"
+    },
+    "sha256": "ddfbc046c5877a855b9fbada39d0ddc037995dbcc32874dc4f9306d11cbcf6eb"
+   }
+  },
+  "ds_v1_references": {
+   "item01": "7b8fe6b463b8cf5f35de0e949fd62d9aef90bc44b807f40c945cf9045b071a7d",
+   "item02": "74df34968dc78ebed1c862e86e75912d97ab6221477866218bb9dfd93aa72f48",
+   "item03": "cd9eed9dfe4d45e2051467132ee0ac25cc3d6d3e79675747ace695d34bd6dc8c",
+   "item04": "770fb38294e41fbc20bd08d7fbc4871c3bc0bfb902777d0b413e215f99792c56",
+   "item05": "dc48081a302b27a50fe9e1a06676e35319d5d3551e0335c3ea8bfad7813b45a3",
+   "item06": "61d31ae0606a640f00ec42b49bb580d7c5fe3f77549d6f357653aa06754aff3b",
+   "item07": "60b5201277795ffc1517c529697fbf6a847d1c2b5a7ff745c39fe2d4893712fc",
+   "item08": "1f406d416efaec7e44fc453314f1b56511e278ef04a89a3c75e4c239e631769a",
+   "item09": "a17261a09e8e834204e884598f547c087feb87084b3c5e94b28efb2ff32625e0",
+   "item10": "f1cc0c962efd0e7fda5202ea7b7f7968846346c221b328f4513a372ccd0491f3",
+   "item11": "cb2b40a0fe84ac5c14d66f3ac5cc476f5443400eedac06d101cc49d43642b1ea",
+   "item12": "f9d3266ae3036c7187245335ecc0bf51f887040ee562c36dc42c4fec6a39f346",
+   "item13": "9c601242f58a3b9d10109f5358a32a1fbe9134416e7b5366722aadfa70137dc1",
+   "item14": "04fc288366d25ac0e1f92f9ee1c8adb274c72b2d2102193c4fb9b15d22855151",
+   "item15": "04178f4769e0171c4d3dec3f04ca79d411ff6f90eeab0b6f64852a36ba7f73f7"
+  },
+  "comparison_sha256": "f47e091d8b9d29d10f191db3d2cbbffec2ad84d63efc9b3b669d5f80a3cfa419",
+  "decisions_sha256": "8349f158bd5386bce6924b93a2c9eee7922033a4025add03611b33a95557b89a"
+ },
+ "decisions": {
+  "decided_by": "the owner",
+  "first": "2026-12-20T05:36:46Z",
+  "last": "2026-12-22T06:53:00Z",
+  "lines": 64,
+  "current": 60,
+  "by_choice": {
+   "fable": 7,
+   "opus": 28,
+   "drafts": 21,
+   "ds-v1": 1,
+   "typed": 0,
+   "null": 0,
+   "agreed": 0,
+   "confirmed": 3,
+   "corrected": 0
+  },
+  "in_bulk": {
+   "title-separator": 2,
+   "year-marker": 5
+  },
+  "corrected_outside_the_sample": 0
+ },
+ "tatweel_left_out": [
+  "item03/supervisors",
+  "item13/title"
+ ],
+ "sample": {
+  "seed": "f420ea7ab623fb82c880fe3f40af2b33cb61b7c3c14b8c42d64f046e1c975faa",
+  "pages": [
+   "item08/abstractEN.jpg",
+   "item04/abstract1.jpg",
+   "item07/abstract1.jpg"
+  ],
+  "read_in_full": 3,
+  "shared_errors": 0,
+  "characters": 4524,
+  "words": 641,
+  "at_most_at_95": {
+   "pages": 10,
+   "of_pages": 18,
+   "character_rate": 0.000662,
+   "word_rate": 0.004663
+  }
+ }
+}

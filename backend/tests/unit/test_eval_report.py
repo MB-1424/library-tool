@@ -4,9 +4,10 @@ cost and tokens, failed items named), the timeout proposal from (duration, outpu
 another setup of their component beats on every measure, and no extracted or reference value in what it prints."""
 
 import dataclasses
+from pathlib import Path
 from typing import Any
 
-from evals.references import Reference
+from evals.references import DS_V1, DS_V2, Reference
 from evals.render import render
 from evals.report import CallStat, ExecutionScore, beaten, score_execution, summarize, timeout_proposals
 from evals.runner import METADATA_SETUPS, PAGES, WITH_COVER, Execution, ItemRun
@@ -17,7 +18,9 @@ from libtool.extraction.service import CallRecord, ItemResult, MetadataOutcome
 from libtool.extraction.validators import validate_metadata
 from libtool.provider.adapter import Attempt
 from libtool.provider.types import Classification, Code, Outcome, Usage
+from libtool.settings import load_settings
 
+EXTRACTION = load_settings(Path(__file__).resolve().parents[2] / "settings.toml", None, {}).extraction
 SONNET, OPUS = "claude-sonnet-5-5", "claude-opus-5-5"
 SENTINELS = ("Sentinel Title", "Sentinel Author", "Reference Title", "Reference Author", "req_sentinel")
 NAMES = ("title", "author", "supervisors", "year", "college", "department", "language")
@@ -151,7 +154,7 @@ def _execution() -> tuple[Execution, Reference]:
 
 def test_an_execution_is_scored_on_its_reference() -> None:
     execution, reference = _execution()
-    score = score_execution(execution, reference, deciding_share=0.70)
+    score = score_execution(execution, reference, extraction=EXTRACTION)
     by_name = {field.field: field for field in score.fields}
     assert not by_name["title"].strict and by_name["year"].strict and by_name["language"].lenient
     assert by_name["college"].strict  # both null
@@ -160,7 +163,7 @@ def test_an_execution_is_scored_on_its_reference() -> None:
 
 def test_the_report_names_failed_items_and_prints_no_value() -> None:
     execution, reference = _execution()
-    scores = [*SCORES, score_execution(execution, reference, deciding_share=0.70)]
+    scores = [*SCORES, score_execution(execution, reference, extraction=EXTRACTION)]
     summaries = summarize(scores)
     run = {"run_id": "s04-smoke-synthetic", "seed": 1, "stopped": None, "spent_micro_usd": 300_000}
     text = "\n".join(
@@ -173,11 +176,11 @@ def test_the_report_names_failed_items_and_prints_no_value() -> None:
     assert all(sentinel not in text for sentinel in SENTINELS)
 
 
-def _scored(item: str, outcome: MetadataOutcome, verdict: str = "scored") -> ExecutionScore:
+def _scored(item: str, outcome: MetadataOutcome, verdict: str = "scored", dataset: str = DS_V1) -> ExecutionScore:
     execution, reference = _execution()
     run = dataclasses.replace(execution.item_run, item=item, repeat=2)
     moved = dataclasses.replace(execution, item_run=run, result=ItemResult(outcome, None), verdict=verdict)
-    return score_execution(moved, dataclasses.replace(reference, item=item), deciding_share=0.70)
+    return score_execution(moved, dataclasses.replace(reference, item=item, dataset=dataset), extraction=EXTRACTION)
 
 
 def test_an_executions_burden_and_repeat_and_a_failed_call_typed_by_hand() -> None:
@@ -191,13 +194,15 @@ def test_an_executions_burden_and_repeat_and_a_failed_call_typed_by_hand() -> No
     typed = _scored("item02", refused)
     assert typed.fields == () and typed.burden == len("Reference Title") + len("Reference Author") + 4 + len("english")
     assert _scored("item02", refused, verdict="infrastructure").burden is None
+    unscored = _scored("item02", refused, verdict="infrastructure", dataset=DS_V2)
+    assert (unscored.burden, unscored.burden_plain) == (None, None)
     defect = _scored("item04", execution.result.metadata)  # AC-9: item04's author, title and year reported only
     assert defect.burden == sum(field.edits for field in defect.fields if field.scored) < ok.burden
 
 
 def test_a_calls_numbers_carry_its_effort_and_thinking_counts() -> None:
     execution, reference = _execution()
-    (call,) = score_execution(execution, reference, deciding_share=0.70).calls
+    (call,) = score_execution(execution, reference, extraction=EXTRACTION).calls
     assert (call.effort, call.thinking_tokens, call.thinking_blocks) == ("low", None, None)  # nothing reported
     assert execution.result.metadata is not None
     record = execution.result.metadata.call
@@ -215,13 +220,13 @@ def _stat_of(record: CallRecord) -> CallStat:
     assert execution.result.metadata is not None
     metadata = dataclasses.replace(execution.result.metadata, call=record)
     scored = dataclasses.replace(execution, result=ItemResult(metadata, None))
-    (call,) = score_execution(scored, reference, deciding_share=0.70).calls
+    (call,) = score_execution(scored, reference, extraction=EXTRACTION).calls
     return call
 
 
 def test_the_full_runs_report_adds_its_statistics_and_prints_no_value() -> None:
     execution, reference = _execution()
-    scores = [*SCORES, score_execution(execution, reference, deciding_share=0.70)]
+    scores = [*SCORES, score_execution(execution, reference, extraction=EXTRACTION)]
     summaries = summarize(scores)
     stats = build(scores, [execution], summaries)
     run = {"run_id": "s37-full-synthetic", "step": "S-37", "plan_kind": "full", "seed": 1, "spent_micro_usd": 300_000}
@@ -238,4 +243,5 @@ def test_the_full_runs_report_adds_its_statistics_and_prints_no_value() -> None:
         "## Marked",
     ):
         assert heading in text
+    assert "## Edit burden" not in text  # edit_burden needs ds@v2's fields: a ds@v1 report never shows it
     assert all(sentinel not in text for sentinel in SENTINELS)

@@ -1,6 +1,6 @@
 # CLAUDE_V3_BUILT.md — Library Tool V3 · As built (current truth)
 
-Doc set revision: r40 · 2026-11-17 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
+Doc set revision: r50 · 2026-12-22 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
 
 What the steps built, measured or proved live, under CLAUDE_V3.md's section numbers (D-35); a bare "§N" here means
 CLAUDE_V3 §N, as the moved text was written there. Read at every kickoff after CLAUDE_V3.md, to the END line. Binding (CLAUDE.md §0), below CLAUDE_V3.md in precedence: targets, decisions, steps and
@@ -32,10 +32,75 @@ their "moved verbatim to HISTORY" pointers still lead to the older built text in
   miss of the S-04 smoke is a reference defect too (AC-9 of `[DOC r36]`; I-05 lists them), as are four of S-37's eight
   misses and the references of the abstract pages of 10, 08 and 03 (AC-9 of `[DOC r39]`). The abstract references
   were transcribed with an AI assistant and never fully proofread against the images.
+- ds@v2's drafting kit, built in S-12 round 1 (evals/ds_v2/; CLAUDE_V3 §9 S-12): INSTRUCTION.md v1, `prepare`, the
+  guard and `check`. `prepare` ran once on 2026-11-21 (41 s; `[DOC r42]`): 15 items, 48 photos (15 title pages, 15
+  covers, 18 abstract pages), 84 JPEG copies a session (48 whole pages at 1449 x 2576 px and 4,784 visual tokens, 36
+  halves at 1947 x 1904 px and 4,760), the same bytes in both sessions, 42,749,481 bytes a session, every photo's
+  SHA-256 the same after as before; values only in the gitignored eval/local/ds-v2/ (R-10). The guard runs from its
+  `--settings` file: `claude -p` on synthetic files ran it on Claude Code 2.1.322 and 2.1.330 (a Read allowed, the
+  canary refused), and `/hooks` lists it from 2.1.327 (`[DOC r45]`).
+- ds@v2's drafts and comparison, S-12 round 2 (`[DOC r46]`; counts and ids only, R-10): D-F and D-O ran on 2026-11-21 on
+  Claude Code 2.1.330 (the owner: VS Code's integrated terminal, `/hooks` listing the guard first, `--strict-mcp-config`),
+  15 drafts each. `check` PASS: D-F 149 calls (147 allowed; 2 refused, the canary and a chained shell command), D-O 126
+  (124; the canary and `ls`/`cat`); I-59's check PASS on both: each transcript's calls matched one to one to the guard
+  log's lines, both refusals rejected by the PreToolUse hook and never run, every assistant message on claude-fable-5-2
+  (183) or claude-opus-5-5 (163). `compare` (comparison SHA-256 f47e091d…): 105 metadata units, 75 agreed, 30 to decide
+  (title 6, author 2, supervisors 3, year 10, college 4, department 5, language 0; the drafts differ on 1, ds@v1 on 28,
+  alone on 25; more than one printed form on 07's college and department and 08's department; 4 forced); on the 18 pages
+  2 headers, 1 keywords and 24 word spans on 5 pages (15 on one; each 1 or 2 words): 57 units in all. `sample` (seed
+  f420ea7a…, the two drafts' SHA-256): item08/abstractEN.jpg, item04/abstract1.jpg, item07/abstract1.jpg. The page:
+  `serve` on 127.0.0.1, its status codes checked on the real data (R-10), its design in a browser on synthetic data.
+- The bulk acceptance and I-59's verdict, round 2's follow-up (`[DOC r47]`, `[DOC r48]`; counts and ids only): 25 of the 57 units are
+  metadata units both drafts give the same value and only ds@v1 disputes. Class A, 9, is a difference field-contract@v1
+  alone explains (`classify`: year-marker 7, the years of 01, 02, 03, 04, 09, 10 and 15; title-separator 2, the titles
+  of 04 and 14), accepted in one confirmed click; class B, 16, the owner decides row by row on /review, a tatweel-only
+  difference outside the year's marker among them (03's supervisors, `[DOC r48]`). A unit on a sample page is that
+  page's own, never a metadata unit (`[DOC r48]`). The sample reads abstract pages only and does
+  not guard the metadata, where ds@v1's disagreement is the guard against an error both drafts share. I-59's verdict was
+  recorded on 2026-12-19 (eval/local/ds-v2/i59.json), so `check` reads no transcript. Until r47 the page refused every
+  POST from a browser (its no-referrer policy made Chrome send `Origin: null`); with same-origin, a click and the bulk
+  were saved in Chrome on synthetic data, and the bulk saved 9 decisions on a copy of the real data (10 at r47).
+- ds@v2's adjudication and `write`, S-12 round 3 (`[DOC r49]`; counts and ids only): the owner finished on 2026-12-22.
+  decisions.jsonl holds 64 lines, 60 current: opus 28, drafts 21 (7 in bulk: year-marker 5, title-separator 2), fable 7,
+  ds@v1 1, confirmed 3, typed and "not printed" 0. The 3 sample pages (4,524 characters, 641 words) hold no error both
+  drafts share. At 95% that bounds the pages with a shared error to at most 10 of the 18; were errors independent, the
+  rate to 0.066% of characters and 0.47% of words, but errors cluster, so the true uncertainty is wider; it says nothing
+  of the metadata.
+- ds@v2 itself, written on 2026-12-22 in S-12 round 4 (`[DOC r50]`; counts and ids only): 15 references in
+  eval/ds-v2/itemNN/expected.json under field-contract@v2 and eval/manifest.json (SHA-256 856e3b6d…), read back through
+  it; 18 pages, 8 Arabic and 10 English; keywords on 01, 02, 09 and 10; two supervisors on 06 and 09; no supervisors,
+  college or department on the books (13, 14, 15); no year on 14. None of the 60 decisions was refused; the tatweel rule
+  changed two units, item03/supervisors and item13/title, whose Hijri marker keeps its own. Every ds@v1 defect above is
+  repaired (`[I-05 CLOSED]`), and one more: item13's year in ds@v1 holds the range printed in the title
+  (`[CORRECTION r50]`). ds@v1 is unchanged (git). Open: 2 more Arabic pages to read in full (I-60), and 20 word spans on
+  item01's and item10's pages, settled for the Opus draft, that other readings dispute (I-58).
 
 3.2 Metrics. S-04 round 1 changed
   S-08's ported abstract_metric.py to match (its Layer 1 drops shadda; the two ported tests that pinned it adapted,
   `[DOC r33]`), and the scorers of S-04 and S-12 are evals/scoring.py's (built in S-04 round 1).
+  S-12 round 3 (`[DOC r49]`): `drop_punctuation_spacing` (31 marks: the owner's nine, the quotes and the brackets) in
+  the operands of the fields and of the pages, so every metric but field_lenient@v1 is @v2 (scoring.py's `METRICS`,
+  which each run record and report names). A word of longest_deletion_run@v2 and word_recall@v2 ends at whitespace or
+  after a mark, so dropping a space joins no two words. edit_burden@v2 over the eight fields, metadata and abstract
+  apart, each also without L1. A page's edits and accuracy come from one alignment, taken between the two texts' first
+  and last difference (`distance`, tested equal to libtool's Levenshtein). The rule acts on each side alone: where the
+  reference prints a mark and the output a letter, only the mark's own spaces are dropped, so such an edit costs up to
+  two more (8 of S-37's 216 page-runs on ds@v1, all item01's, 5 edits each; 154 fell, by 284 edits in all).
+
+3.3 Baseline. Built in S-12 round 3 (evals/baseline.py): V2's stored outputs, read and never written or run again; each
+abstract split at its blank lines into its photos' pages in V2's order, an item with another count left out by name; a
+page scored whole against its own photo's reference, a value as V2 stored it on the six typed fields, the language
+apart; B_abs, B_abs_ar and B_meta with their denominators, and what has no output named, in a new
+`s12-v2-baseline-<UTC time>` folder of numbers.
+- The numbers (S-12 round 4, `[DOC r50]`; s12-v2-baseline-20261222T103454Z, ds@v2; V2's one run of July 2026): B_abs
+  96.2% pooled over 17 pages and B_abs_ar 92.3% over the 8 Arabic ones (abstract_acc@v2); B_meta 48/72 (67%)
+  field_lenient@v1 and 41/72 (57%) field_strict@v2 over 12 items: title 9, author 9, supervisors 3, year 7, college 10
+  and department 10 of 12, the language, apart, 11. Left out: 07 (no output), 03 and 12 (metadata all null). One page
+  fails a check of §3.4: item04's, 8 words in a row missing.
+- Of the 24 lenient misses, 13 hold the right words in V2's older form: a rank or label kept in 7 supervisors and 2
+  authors, the printed month kept in 2 years, a space before the calendar markers of 2 years (09, 15). The other 11: 4
+  empty (the college and department of 05 and 11) and 7 misread or incomplete (the titles of 02, 04 and 10, 10's
+  author, the supervisors of 08 and 09, 04's year).
 
 3.4 Decision rule (D-31), measured. Measured in the S-04 smoke
   (`[DOC r35]`; 4 items, one run, about the same at every effort): 7,529 tokens in (12,282 with the cover) and 149 to
@@ -45,6 +110,27 @@ their "moved verbatim to HISTORY" pointers still lead to the older built text in
   12,343 with the cover) and 121 to 772 out per metadata call, 6,151 to 6,231 in and 182 to 1,845 out per page; per
   call $0.0169 (Sonnet) and $0.0342 (Opus) on the title page alone, $0.0265 and $0.0533 with the cover, $0.0215 and
   $0.0430 per page; the run $21.86 (Sonnet $8.56, Opus $13.30) against $23.77 expected.
+- S-37's stored run on ds@v2 (S-12 round 4, `[DOC r50]`; s12-rescore-20261222T103448Z, no call; indicative, D-31): with
+  the cover, lenient 270 of 270 field-runs in four setups and 268 in Sonnet low (item13's title in 2 of its 3 runs);
+  strict 265 to 268, the rest item10's year (one stroke after its Hijri marker in 29 of its 30 outputs, three in the
+  reference); the title page alone 264 in every setup (07's college and department, printed on the cover only); no wrong year, label or invented value. Pages pooled 99.9% at every effort
+  of Opus (the lowest page-run 99.4%), 99.8% to 99.9% for Sonnet (98.5%); item10's page flagged as a loop every time
+  (I-56). edit_burden@v2 per item: abstract 1.6 to 1.8 (Opus) and 2.8 to 3.3 (Sonnet), metadata with the cover 0.1
+  (Sonnet low 1.2), alone 5.0. Every pair of setups is a tie within §3.4's margin. The same run on ds@v1 with the same
+  versions (s12-rescore-20261222T103452Z): 261 to 263 of 285 and 98.7% to 98.8%, so the gain is ds@v2's repairs.
+- V2 beside it, on what both read: the six typed fields of 12 items (all but 03, 07 and 12) and 13 pages (the
+  template language's, all but 07's), whole pages, the cover variant, every effort and run of a model pooled:
+
+  | Measure | V2 (1 run) | Sonnet 5.5 (9 runs) | Opus 5.5 (metadata 6 runs, abstract 9) |
+  |---|---|---|---|
+  | abstract_acc@v2, 13 pages (6 Arabic, 7 English) | 96.3% (93.1%, 99.4%) | 99.8% (99.7%, 100.0%) | 99.9% (99.8%, 100.0%) |
+  | field_lenient@v1, right of 72 (mean run) | 48 | 71.8 | 72.0 |
+  | field_strict@v2, right of 72 (mean run) | 41 | 70.8 | 71.2 |
+  | Characters to fix per item: metadata + pages | 21.5 + 67.6 = 89.1 | 0.6 + 3.3 = 3.9 | 0.1 + 1.8 = 2.0 |
+
+  What it does not support: a choice between Sonnet and Opus (ties; 3 runs a setup, prompts v0; and 41% of Sonnet's page
+  edits are item01's dashes, where the reference follows the Opus draft: I-58), or an exact distance from V2, the
+  references having been drafted by two Claude models.
 
 3.5 Run records. Built in S-04 round 2 (evals/run.py, evals/records.py): run.json (the plan, its seed and id, the prices'
 date, the prompts' and references' SHA-256, each photo's crop and sent bytes' SHA-256, and each execution's outcomes,
@@ -53,7 +139,14 @@ codes, flags and attempts, with ids by prefix and length), scores.json and repor
 round 1: each record names its plan kind and runs and each execution its run (a plan of several runs only, so a
 smoke's plan id stays S-04's), each attempt its thinking counts (Q2 (a) of `[DOC r37]`), each score its ds@v1 edit
 burden; a full run's report adds evals/stats.py's statistics (the run id `s37-full-<UTC time>`). S-37 round 2 wrote
-the first: eval/runs/s37-full-20261117T054335Z/ (`[DOC r38]`).
+the first: eval/runs/s37-full-20261117T054335Z/ (`[DOC r38]`). S-12 round 3 (`[DOC r49]`): a record also names its
+dataset and every metric's version; a plan of named items and setups on ds@v2 (evals/named.py; `<step>-named-<UTC
+time>`) makes no call when a photo or a reference is not the manifest's; a ds@v2 report shows edit_burden@v2 per setup
+and no reference defects. `rescore` (evals/rescore.py) scores a stored run on either dataset without a call into a new
+`<step>-rescore-<UTC time>` folder without raw/; it composes each record again from its stored parts and counts what
+changed, and refuses a run that an abort ended, that is not its record's or whose photos are not the dataset's. It
+reads S-37's run (666 executions, 16 s) and S-04's older record (61). Round 4 wrote the first two on real data and the
+first baseline (`[DOC r50]`; §3.3, §3.4); their folders hold numbers and ids only.
 
 ## §4 Architecture (as built)
 
@@ -71,6 +164,24 @@ settings.toml's 280 s, with tests/unit/test_eval_stats.py and the changed tests 
 Built in S-39: tools/check_docs.py reads this file (items 1, 2, 5, 6 and 7), counts every §9 STATUS (I-55) and holds
 CLAUDE_V3.md's 125 KB and 135 KB again in place of S-04's temporary limits, with tests/unit/test_check_docs_built.py and
 test_check_docs.py's restored-limit and I-55 tests.
+Built in S-12 round 1: evals/ds_v2/{__init__, __main__, prepare, guard, drafts}.py and instruction.v1.md, with
+tests/unit/test_ds_v2_{prepare, guard, drafts}.py; round 1's fix (`[DOC r43]`): `posix_key`, so every relative
+path the kit keys by is POSIX on every OS, and the guard reading a pattern the POSIX and the Windows way alike; r45
+(`[DOC r45]`): tests of the guard's settings against the documented hook schema and of MCP tools refused. Round 2
+(`[DOC r46]`): evals/ds_v2/{compare, sample, decisions, page, views, cards, markup, transcripts}.py and page.css,
+`set_sha256` and `drafts_sha256` (__init__.py), the commands compare, sample and serve and I-59's transcript check in
+`check` (__main__.py), with tests/unit/test_ds_v2_{compare, sample, transcripts}.py, tests/integration/test_ds_v2_page.py
+and tests/ds_v2_synthetic.py (the shared synthetic layouts); test_ds_v2_drafts.py's command test given synthetic
+transcripts. Its follow-up (`[DOC r47]`): evals/ds_v2/{bulk, review}.py, the `drafts` choice and the bulk mark
+(decisions.py), I-59's recorded verdict (transcripts.py), the command classify, the page's /bulk and /review and its
+Referrer-Policy same-origin, with tests/unit/test_ds_v2_bulk.py and tests/integration/test_ds_v2_review.py. Round 3
+(`[DOC r49]`): evals/ds_v2/write.py and evals/{dataset, item_scores, named, rescore, baseline}.py, the @v2 metrics
+(abstract_metric.py, scoring.py), ds@v2 in references.py, runner.py, run.py, report.py, render.py and stats.py, the
+sample's bounds (sample.py), with tests/unit/test_{ds_v2_write, eval_dataset, eval_baseline}.py and
+tests/integration/test_eval_ds_v2_runs.py. Round 4 (`[DOC r50]`), field-contract@v2: libtool/extraction/tatweel.py, used
+by compose.py; compare.py (the five fields as read), write.py (the rule in the references, what it refuses, the units it
+changed) and dataset.py (`FIELD_CONTRACT`), with tests/unit/test_extraction_tatweel.py; eval/ds-v2/ and
+eval/manifest.json.
 - Backend setup, once (S-07): from the repo root `/Library/Frameworks/Python.framework/Versions/3.14/bin/python3.14
   -m venv --without-pip backend/.venv`; put uv 0.13.5 at `backend/.tools/uv` from its macOS wheel after checking the
   wheel's SHA-256 against `backend/uv-bootstrap.txt` (never pip, never the Homebrew uv); then in `backend/`:
@@ -85,14 +196,29 @@ test_check_docs.py's restored-limit and I-55 tests.
   `.venv/bin/python -X warn_default_encoding -m scripts.smoke` (values only in the gitignored eval/local/smoke/)
 - Eval run (S-04, S-37; the Mac only, never CI), in `backend/`: `.venv/bin/python -X warn_default_encoding -m evals.run --seed <n>`
   prints the plan and its cost and calls nothing (S-04's smoke; `--plan full` before `--seed`: S-37's full run); the
-  paid run adds `--confirm <plan id>`, after the §3.4 Console check (rescore: S-12)
+  paid run adds `--confirm <plan id>`, after the §3.4 Console check. Named items and setups on ds@v2 (S-12): `--plan
+  named --step S-14 --items item01,item04 --setups "metadata sonnet low,abstract opus low"`, with `--runs <n>` for more
+  than one run, before `--seed`
+- Rescore and the V2 baseline (S-12; the Mac only, never CI; no call, no key), in `backend/`:
+  `.venv/bin/python -X warn_default_encoding -m evals.rescore --run <run id> --dataset ds@v2` (or ds@v1; the run's
+  gitignored raw/ is needed) and `.venv/bin/python -X warn_default_encoding -m evals.baseline`
+- ds@v2 kit (S-12; the Mac only, never CI), in `backend/`: `.venv/bin/python -X warn_default_encoding -m evals.ds_v2
+  prepare` writes a new eval/local/ds-v2/ (refusing one that exists), `... -m evals.ds_v2 check` checks both drafting
+  sessions' drafts, guard logs and transcripts (I-59, from its verdict recorded on 2026-12-19; counts only); `... compare` and `... sample`, each once `check`
+  passes, write eval/local/ds-v2/comparison.json and sample.json (counts printed); `... serve` serves the comparison
+  page on 127.0.0.1, port 8765 (`--port`), each choice appended to eval/local/ds-v2/decisions.jsonl, its /bulk
+  accepting class A in one confirmed click and /review holding class B; `... classify` prints both (ids only); `... write`
+  writes eval/ds-v2/ and eval/manifest.json, new files only, once every unit is decided (`--dry-run`: the counts and what
+  it would refuse); it ran on 2026-12-22 and refuses now that ds@v2 exists; the sessions
+  themselves: eval/local/ds-v2/SESSIONS.md, on Claude Code 2.1.327 or later, whose `/hooks` lists the guard
+  (`[DOC r45]`)
 
 4.3 Backend modules.
 
 | Module | Built |
 |---|---|
 | settings | S-11: the `[extraction]` table (libtool/extraction/settings.py: each call's model, effort, thinking mode and output cap, §2's share, the flags' thresholds), each model checked against the price table; built in S-07: `load_settings` reads settings.toml, named environment variables and backend/.env and raises CONFIG_INVALID listing every problem; S-38: the `[logging]` table (`level`); S-10: the `[provider]` table (base URL, deadlines, the dated price table), `PROVIDER_BASE_URL`, `PROVIDER_PROXY_URL` and `PROVIDER_CA_FILE`, every name starting `ANTHROPIC_` refused (`refused_names`, which the provider client's factory also applies to the process environment, S-10 round 3), and `require_provider_key` for the provider client's factory |
-| extraction | built in S-08: §2's language rule (`derive_language`) and metadata validation (`validate_metadata`); S-11 round 1: the draft schemas (MetadataV1, AbstractPageV1), the shape of their output (`validate_metadata`, `validate_page`), the flags (`metadata_flags`, `page_flags`, `is_suspect`) and the compositions (`compose_title`, `compose_year`, `choose_form`, `compose_metadata`, `compose_abstract`); round 2: the prompt files and their loader (`load_prompt`) and the service (`ExtractionService.extract` → `ItemResult`); round 3: two_languages_on_page (`holds_two_languages`) and the `language` passed in kept as the fallback (decisions 1 and 2 of `[DOC r30]`); proved live on both models (scripts/smoke.py, `[DOC r30]`); round 4: the catalogued fields composed without tashkeel (`strip_tashkeel`, the tashkeel rule (a) of `[DOC r31]`) |
+| extraction | built in S-08: §2's language rule (`derive_language`) and metadata validation (`validate_metadata`); S-11 round 1: the draft schemas (MetadataV1, AbstractPageV1), the shape of their output (`validate_metadata`, `validate_page`), the flags (`metadata_flags`, `page_flags`, `is_suspect`) and the compositions (`compose_title`, `compose_year`, `choose_form`, `compose_metadata`, `compose_abstract`); round 2: the prompt files and their loader (`load_prompt`) and the service (`ExtractionService.extract` → `ItemResult`); round 3: two_languages_on_page (`holds_two_languages`) and the `language` passed in kept as the fallback (decisions 1 and 2 of `[DOC r30]`); proved live on both models (scripts/smoke.py, `[DOC r30]`); round 4: the catalogued fields composed without tashkeel (`strip_tashkeel`, the tashkeel rule (a) of `[DOC r31]`); S-12 round 4: title, author, supervisors, college and department without tatweel, a Hijri marker's in a title kept (`strip_tatweel`, field-contract@v2, `[DOC r50]`) |
 | provider | built in S-10 round 1: the cost of a call (`cost_micro_usd`); round 2, on plain data, no SDK import: the request contract (`build_arguments`) and the outcome classifier (`read_envelope`, `wants_schema_check`, `classify_response`, `classify_failure`); round 3: the retry policy (`second_attempt_wait`), the client (`build_client`, `ProviderClient.send`, `output_schema`: the one module that imports the SDK, public names only, decision 1 (b) of `[DOC r24]`) and the adapter (`Adapter.call` → `CallResult`, one log line per attempt); round 5: proved live on both models (scripts/live_check.py, `[DOC r26]`) |
 | images | built in S-09: `sniff_format` and `decode_image` (pixel limit, orientation, 8-bit RGB, no metadata), `normalize_image` (Claude's size per slot, JPEG, thumbnail), `decide_crop` (the page crop, each side at a verified page edge), `normalize_image_async` (the decode timeout) |
 | records | built in S-08: duplicates and the CSV export, pure |
@@ -154,7 +280,8 @@ test_check_docs.py's restored-limit and I-55 tests.
   the line breaks with nothing printed, subtitle; a line break inside a part likewise one space; never the parallel
   title; Q3 of `[DOC r28]`); the year composition (§2: the 4-digit year numbers of `date_printed` with their markers,
   joined with " / "; Q6); the template-language choice of college and department; language derivation (§2's binary
-  rule); the abstract and keywords composition; the catalogued fields' tashkeel removed (§2). Flags: label_leak (a label word in a value, an academic title, rank or
+  rule); the abstract and keywords composition; the catalogued fields' tashkeel removed, and
+  tatweel from five of them (§2). Flags: label_leak (a label word in a value, an academic title, rank or
   degree suffix in a name, the abstract's heading or the keywords label in those fields), foreign_script (neither
   Arabic nor Latin), year_no_digits, year_implausible (no 4-digit year, a year outside 1300–1500 Hijri and 1900–2100
   Gregorian†, or two of one calendar), all_null_metadata, language_conflict (the title's script differs from that of
@@ -255,10 +382,18 @@ test_check_docs.py's restored-limit and I-55 tests.
 - Unit: the image matrix (built in S-09, S-38 and S-10: moved verbatim to HISTORY
   `[DOC r32]` (CLAUDE.md §5 item 12)); title composition (built in S-11: moved verbatim to
   HISTORY `[DOC r32]` (CLAUDE.md §5 item 12)); the scorers (built in S-04 round 1: tests/unit/test_eval_{scoring, references}.py) and the report
-  (round 2: test_eval_report.py); S-37's statistics (round 1: test_eval_stats.py).
+  (round 2: test_eval_report.py); S-37's statistics (round 1: test_eval_stats.py); S-12 round 1's drafting kit:
+  test_ds_v2_{prepare, guard, drafts}.py (synthetic photos, hook inputs, drafts and logs); round 2's
+  test_ds_v2_{compare, sample, transcripts}.py (synthetic drafts, references, logs and transcripts); r47's
+  test_ds_v2_bulk.py (the classification and the bulk decisions); round 3's test_ds_v2_write.py, test_eval_dataset.py
+  and test_eval_baseline.py (synthetic decisions, references and V2 outputs); round 4's test_extraction_tatweel.py (the
+  tatweel rule).
 - Integration: Built in S-10 rounds 3 and 4 and S-11 round 2: moved verbatim
   to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12). Built in S-04 round 2: tests/integration/test_eval_runner.py (S-04's runner and run
-  command on fake_api.py's `RoutedAPI`), with S-37's full plan since S-37 round 1.
+  command on fake_api.py's `RoutedAPI`), with S-37's full plan since S-37 round 1. S-12 round 2:
+  tests/integration/test_ds_v2_page.py (the comparison page through its WSGI app on synthetic data); r47's
+  test_ds_v2_review.py (the bulk acceptance and class B's table); round 3's test_eval_ds_v2_runs.py (the named plan,
+  ds@v2's scores and rescore on `RoutedAPI`).
 - Live: Built in S-10 round 5 and S-11
   round 3: moved verbatim to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12).
 - CI: Built in S-07: `.github/workflows/ci.yml` with
