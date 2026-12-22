@@ -232,6 +232,48 @@ def test_the_abstract_and_keywords_keep_their_tashkeel() -> None:
     )
 
 
+@pytest.mark.parametrize(
+    ("key", "printed", "field", "typed"),
+    [
+        ("title_main", "دراس\u0640ة تجريبي\u0640\u0640ة", "title", "دراسة تجريبية (فرعي)"),
+        ("title_subtitle", "(فرع\u0640ي)", "title", "عنوان تجريبي (فرعي)"),
+        ("title_subtitle", "(من 505ه\u0640 إلى 1445ه\u0640)", "title", "عنوان تجريبي (من 505ه\u0640 إلى 1445ه\u0640)"),
+        ("title_separator", " \u0640 ", "title", "عنوان تجريبي (فرعي)"),  # a dash read as a tatweel: one space
+        ("title_separator", "\u0640", "title", "عنوان تجريبي (فرعي)"),
+        ("title_separator", ": \u0640 ", "title", "عنوان تجريبي: (فرعي)"),
+        ("author", "محم\u0640د الاسم", "author", "محمد الاسم"),
+        ("author", "ه\u0640 الاسم", "author", "ه الاسم"),  # a Hijri marker's tatweel stays in a title only
+        ("supervisors", ["المش\u0640رف الأول", "\u0640"], "supervisors", ("المشرف الأول",)),  # nothing left: no name
+        ("college_forms", ["كلي\u0640ة العلوم"], "college", "كلية العلوم"),
+        ("department_forms", ["قس\u0640م الفحص"], "department", "قسم الفحص"),
+        ("date_printed", "1445ه\u0640 / 2024م", "year", "1445ه\u0640 / 2024م"),  # the year keeps its marker as printed
+    ],
+)
+def test_tatweel_leaves_the_five_text_fields_but_not_a_hijri_marker(
+    key: str, printed: str | list[str], field: str, typed: str | tuple[str, ...]
+) -> None:
+    # field-contract@v2 (the owner, 2026-12-22, [DOC r50]): code removes it as it composes the fields (R-18), the marker
+    # keeping its own; the parts keep what the model returned, which the language and the flags read.
+    parts = validate_metadata({"title_main": "عنوان تجريبي", "title_subtitle": "(فرعي)"} | {key: printed})
+    composed = compose_metadata(parts, extraction=EXTRACTION)
+    assert dict(parts)[key] == printed
+    assert getattr(composed, field) == typed
+
+
+def test_tatweel_and_tashkeel_leave_a_title_together() -> None:
+    # A decorated title page prints both on one word: the tatweel sits behind the letter's vowel sign.
+    printed = "عُ\u0640ن\u0640ْوانٌ 1445هَ\u0640"
+    composed = compose_metadata(validate_metadata({"title_main": printed}), extraction=EXTRACTION)
+    assert composed.title == "عنوان 1445ه\u0640"
+
+
+def test_the_abstract_and_keywords_keep_their_tatweel() -> None:
+    text, keywords = ARABIC_PAGE.replace("نص", "ن\u0640ص"), "تع\u0640لم، بيانات"
+    assert compose_abstract(_pages((0, text, keywords)), "arabic", extraction=EXTRACTION) == AbstractResult(
+        text, keywords, (0,), (), ()
+    )
+
+
 def test_keywords_in_the_other_language_are_flagged() -> None:
     result = compose_abstract(_pages((0, ARABIC_PAGE, "learning, data")), "arabic", extraction=EXTRACTION)
     assert result is not None

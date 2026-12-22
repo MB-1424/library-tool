@@ -249,6 +249,17 @@ def test_the_record_fields_lose_tashkeel_while_the_parts_keep_it() -> None:
     assert (result.metadata.parts["title_main"], result.metadata.result.title) == (printed, "عنوان تجريبي")
 
 
+def test_the_record_fields_lose_tatweel_while_the_parts_and_the_pages_keep_it() -> None:
+    # field-contract@v2 ([DOC r50]): code removes it from the five text fields; a page is as printed.
+    printed, page = "عن\u0640وان تجريبي", PAGE_0 | {"text": FIRST + " ن\u0640ص"}
+    metadata = METADATA | {"title_main": printed, "title_subtitle": None}
+    result, _ = run_item(routes([answer(metadata)], [answer(page)]), ONE_PAGE)
+    assert result.metadata is not None and result.metadata.parts is not None and result.metadata.result is not None
+    assert (result.metadata.parts["title_main"], result.metadata.result.title) == (printed, "عنوان تجريبي")
+    assert result.abstract is not None and result.abstract.result is not None
+    assert result.abstract.result.abstract == page["text"]
+
+
 def test_a_failed_page_keeps_the_metadata() -> None:
     server = [error(500, "api_error"), error(500, "api_error")]
     result, fake = run_item(routes(None, [answer(PAGE_0)], server))

@@ -72,7 +72,7 @@ def test_a_manifest_of_another_dataset_or_contract_or_none_is_refused(layout: La
     with pytest.raises(DatasetError, match="manifest"):
         load_dataset(tmp_path, DS_V2, ITEMS)
     raw = json.loads((layout.dataset / "manifest.json").read_text(encoding="utf-8"))
-    for change in ({"dataset": "ds@v3"}, {"field_contract": "field-contract@v0"}, {"kind": "other"}):
+    for change in ({"dataset": "ds@v3"}, {"field_contract": "field-contract@v1"}, {"kind": "other"}):
         (tmp_path / "manifest.json").write_text(json.dumps(raw | change), encoding="utf-8")
         with pytest.raises(DatasetError, match="manifest"):
             load_dataset(tmp_path, DS_V2, ITEMS)

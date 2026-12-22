@@ -11,11 +11,14 @@ college or department differs too (the owner, 2026-11-21: "a field where a draft
 disagreement"). An agreed unit is stored as the rule writes it.
 
 Units: per item the title (its four parts together; against ds@v1 the composed title), author, supervisors, year,
-college, department and language, every composed one by S-11's own compose_metadata (R-18); per abstract page its
-header, its keywords, each differing word span of its text (Q4 (a)) with a few words around it, and the page itself,
-which the owner may read in full (the sample's 3 pages must be). Forced to the owner whatever the sources say (I-05):
-item07's college and department, item13's title, item14's year. The comparison goes to the gitignored
-eval/local/ds-v2/comparison.json (R-10); `summary` gives counts only.
+college, department and language, every composed one by S-11's own functions (R-18); per abstract page its header, its
+keywords, each differing word span of its text (Q4 (a)) with a few words around it, and the page itself, which the owner
+may read in full (the sample's 3 pages must be). Forced to the owner whatever the sources say (I-05): item07's college
+and department, item13's title, item14's year. The comparison goes to the gitignored eval/local/ds-v2/comparison.json
+(R-10); `summary` gives counts only.
+
+A tatweel is compared as it was read: field-contract@v2 ([DOC r50]) drops it from the reference `write` composes, not
+from what the sources gave, so the same drafts still make the comparison that the owner's decisions rest on.
 """
 
 import difflib
@@ -31,7 +34,7 @@ from typing import Any
 
 from evals.ds_v2 import DRAFTS, SESSIONS, index_path, session_dir, set_sha256
 from evals.references import load_reference
-from libtool.extraction.compose import compose_metadata
+from libtool.extraction.compose import choose_form, compose_metadata, compose_title
 from libtool.extraction.settings import ExtractionSettings
 from libtool.extraction.tashkeel import strip_tashkeel
 from libtool.extraction.validators import CleanMetadata, validate_metadata
@@ -100,9 +103,14 @@ def load_draft(local: Path, session: str, item: str) -> Draft:
 
 
 def draft_values(draft: Draft, extraction: ExtractionSettings) -> JSON:
-    """The draft's metadata units as the rule writes them, every composed field from S-11's compose_metadata."""
+    """The draft's metadata units as the rule writes them, every composed field by S-11's own functions, before the
+    field contract drops the tatweel that was read."""
     meta = draft.metadata
     composed = compose_metadata(meta, extraction=extraction)
+
+    def form(forms: Sequence[str]) -> str | None:
+        return agreement_form(choose_form(forms, composed.language, deciding_share=extraction.language_deciding_share))
+
     title = {
         "title_main": agreement_form(meta["title_main"]),
         "title_separator": agreement_form(meta["title_separator"], keep_ends=True),
@@ -111,14 +119,16 @@ def draft_values(draft: Draft, extraction: ExtractionSettings) -> JSON:
     }
     return {
         "title": title,
-        "title_composed": agreement_form(composed.title),
-        "author": agreement_form(composed.author),
-        "supervisors": _entries(composed.supervisors, distinct=False),
+        "title_composed": agreement_form(
+            compose_title(title["title_main"], title["title_separator"], title["title_subtitle"])
+        ),
+        "author": agreement_form(meta["author"]),
+        "supervisors": _entries(meta["supervisors"], distinct=False),
         "year": agreement_form(composed.year),
         "date_printed": agreement_form(meta["date_printed"]),
-        "college": agreement_form(composed.college),
+        "college": form(meta["college_forms"]),
         "college_forms": _entries(meta["college_forms"], distinct=True),
-        "department": agreement_form(composed.department),
+        "department": form(meta["department_forms"]),
         "department_forms": _entries(meta["department_forms"], distinct=True),
         "language": composed.language,
     }

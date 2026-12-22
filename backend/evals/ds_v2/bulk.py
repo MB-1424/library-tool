@@ -32,11 +32,11 @@ from dataclasses import dataclass, replace
 
 from evals.ds_v2.compare import DS_V1, JSON
 from evals.ds_v2.decisions import DRAFTS_CHOICE, Decision, DecisionError, State
+from libtool.extraction.tatweel import TATWEEL
 from libtool.extraction.year import compose_year, printed_years
 
 RULES = ("year-marker", "title-separator", "parallel-title")
 EXCLUDED = frozenset({"item13/title"})  # the owner's whatever the sources say (I-05), as are the forced units
-TATWEEL = "\u0640"
 
 
 @dataclass(frozen=True)

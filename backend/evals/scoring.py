@@ -51,7 +51,7 @@ METRICS = {
     "word_recall": "word_recall@v2",
     "edit_burden": "edit_burden@v2",
 }
-# edit_burden's eight fields (§3.2; field-contract@v1): the metadata call's, then the abstract calls'.
+# edit_burden's eight fields (§3.2; the field contract's): the metadata call's, then the abstract calls'.
 METADATA_BURDEN = ("title", "author", "supervisors", "year", "college", "department")
 ABSTRACT_BURDEN = ("abstract", "keywords")
 

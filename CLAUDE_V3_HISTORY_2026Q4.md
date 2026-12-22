@@ -4168,3 +4168,143 @@ eval/local/ds-v2/i59.json with each guard log's SHA-256 (decision 4 (b) of `[DOC
 - Size at the end: CLAUDE_V3.md 158,156 bytes and 1,284 lines, over its 125 KB budget and 135 KB limit inside the step
   (the lint warns; 155,683 bytes at r48); CLAUDE_V3_BUILT.md 37,462 bytes and 361 lines; CLAUDE.md 19,914 bytes and 116
   lines; CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this file 4,170 lines.
+
+## [I-05 CLOSED] 2026-12-22 — ds@v2 is written: the 15 dev items' references under field-contract@v2
+
+Row at closing:
+| I-05 | question | H | Ground truth to ds@v2 per field-contract@v1 (owner; §3.1): item01 college; `year` stored as a number, not a string, in 05, 11 and 12 (each prints a month with it, which field-contract@v1 drops: Q6 of `[DOC r28]`; references hold the year numbers with their markers) and null on 07, whose title page prints one (a reference defect, owner, 2026-11-13); the S-04 smoke's misses, each a reference defect (AC-9 of `[DOC r36]`, owner, 2026-11-16): item15, a book, prints no college or department (both references null), and its year is printed without the space ds@v1 puts before each calendar marker; item04's author has the space printed inside the name, its title no colon (the subtitle on its own line: one space, Q3 of `[DOC r28]`); the Hijri marker of 04's and 15's years in the tatweel form printed; S-37's misses and pages checked by eye (AC-9 of `[DOC r39]`, owner, 2026-11-17): 03's author, 05's department and 09's and 10's titles are reference defects (the model right), and so are the abstract pages of 10, 08 and 03, where the model's transcription is better than ds@v1's reference (03's page prints a passage twice, which the model copied as printed, rightly: I-56); 07's college and department (its title page prints neither, its cover both), undecided by the owner, go to S-12's adjudication; 13's title, not reviewed, stays for S-12 (13's year is a model error, not a defect: S-14's year rule); abstract references stored per page as header, abstract text and keywords, in both languages, 18 pages, each checked by the method below rather than read in full by a person (Q9 (a) of `[DOC r42]`; the bilingual items' second pages have no reference yet); the title parts with the printed separator (subtitles on 8 items); `supervisors` as lists (06 and 09 print two); titles, ranks and 05's degree suffix out of the names; college and department in the template's language; `keywords` for 01, 02, 09 and 10; S-05's defects in `[S-05 FINDINGS]` part C5; the baseline's whole-page scoring (§3.3, S-12; Q7 (a) of `[DOC r42]`). 48 photos are kept: item10's abstractEN.jpg is not restored (Q11 (a) of `[DOC r40]`). How ds@v2 is made: the ds@v2 method of `[DOC r41]` (owner, 2026-11-17, in place of `[DOC r40]`'s; S-12's spec): two blind transcriptions from the photos, each by a separate Claude Code session with no access to the other's output, one on Claude Fable (a transcription tool only, no candidate: D-30, D-31 and Q15 (b) of `[DOC r33]` unchanged) and one on Claude Opus; code compares them and, for the metadata, ds@v1's reference as a third source: a value all available sources agree on is accepted, one any source disagrees on goes to the owner on a comparison page (the photo's path, each source side by side, the differences highlighted) that records each decision; a random sample of 3 abstract pages, drawn with a recorded seed after the drafts exist, is checked by the owner in full whatever the sources say; S-37's outputs are not a source (they come from the candidate models under test); drafts and decisions live only in the gitignored eval/local/ds-v2/ (R-10); ds@v1 (eval/item*/) is never edited or deleted, and S-12 writes ds@v2 beside it only after the owner's adjudication. E1 of `[DOC r40]` is answered: ds@v1 is a source for the metadata only, never for a page (K-74). Whatever the sources say, the owner decides 07's college and department, 13's title and 14's year (null in ds@v1, which the survey of `[DOC r27]` does not list as a defect: `[DOC r32]`). The remaining risk, recorded as the owner asked: a value both models and ds@v1 get wrong the same way passes unseen, and so, on a page, in the title's parts and separator or in the keywords, where ds@v1 is no source, does a value both models get wrong the same way; the random sample estimates how often that happens; Opus is also an S-15 candidate, so such a value favours it (I-58) | S-12: the drafting sessions done (2026-11-21, `[DOC r46]`) and the owner's adjudication done (2026-12-22, `[DOC r49]`: 60 of 60 units decided, the 3 sample pages read with no error; the counts: CLAUDE_V3_BUILT §3.1); round 4 writes ds@v2 and closes this row, once the owner has answered decision 3 of `[DOC r49]`: item03's supervisors was decided without a tatweel both drafts read, which field-contract@v1 keeps, so `write` refuses it (Q2 (a) to Q15 (a) of `[DOC r42]`; D-05 as amended in `[DOC r44]`; I-04 answered 2026-11-07) | S-12 |
+
+Answer (S-12 rounds 1 to 4, `[DOC r42]` to `[DOC r50]`): ds@v2 was written on 2026-12-22 by the ds@v2 method of
+`[DOC r41]`, into eval/ds-v2/ (15 references) and eval/manifest.json, once the owner had answered decision 3 of `[DOC r49]`
+with (a), field-contract@v2 (`[DOC r50]`). Every point of the row was checked against the files, as yes or no (R-10): 01's
+college, 03's author, 05's department and 09's and 10's titles are no longer ds@v1's; every year is text or null, on 07
+too, without the months of 05, 11 and 12; 15 has no college or department; 04's title has no colon, and its author,
+title and year changed; the Hijri markers of 04 and 15 keep their tatweel; 07's college and department are set; 18
+pages, each with its language, header, text and keywords; `supervisors` a list, two names on 06 and 09; no title, rank
+or degree suffix in a name; keywords on 01, 02, 09 and 10; subtitles on 9 items (13 too). ds@v1 is unchanged (git). One
+point of the row was wrong, 13's year: `[CORRECTION r50]`. What stays open: the errors both drafts may share (I-58,
+I-60). A later correction is ds@v2.1 (§3.1).
+
+## [CORRECTION r50] 2026-12-22 — item13's year: S-37's outputs are right; ds@v1's reference held the title's range
+
+Was (AC-9 of `[DOC r39]`, the owner, 2026-11-17; repeated in I-05 and S-14's outline): item13's year is "a real model
+error, the one model error of S-37": the title page prints the edition year with its Hijri pair, the title holds a date
+range ending one year earlier, and "every setup took the year from the range inside the title".
+Is: every setup gave the printed edition year. Source (differences and counts only, no value, R-10):
+- S-37's stored run, raw/results.jsonl: all 30 metadata outputs of item13 give the same two years. The Hijri one equals
+  the end of the title's Hijri range; the Gregorian one is a year after the end of its Gregorian range: the edition year
+  with its Hijri pair, as AC-9 itself describes it.
+- ds@v1's year field for item13 holds four years, the same four as the title's range; its title holds none.
+- ds@v2: both blind drafts read those same two years, and the owner chose them on the page on 2026-12-20 (`drafts`).
+- Scored: the year is right in 30 of 30 runs on ds@v2 and in 0 of 30 on ds@v1, the outputs unchanged.
+So the miss in S-37's report was a defect of ds@v1. What follows: the year rule that AC-9 gave S-14 has no stored failure
+behind it (Q1 of `[DOC r50]`); AC-9's other findings and decisions stand; no setup was dropped after S-37, so D-31 is
+not affected.
+
+## [DOC r50] 2026-12-22 — S-12 build, round 4 of 4: field-contract@v2; ds@v2 written; the V2 baseline and S-37 on ds@v2; I-05 closed, I-60; In review
+
+- Kickoff (CLAUDE.md §5 items 0 and 2): branch v3-step-12-eval-harness at 69791ea (the r49 commit), equal to its origin
+  branch and to Draft PR #32's head; `git fetch`: `origin/v3` still d13da69, so no merged step to record and nothing to
+  archive; docs at r49 and clean. CI on 69791ea: backend-linux and backend-windows green, read with `gh`, which can now
+  read the repository.
+- Owner decision (the prompt, 2026-12-22), decision 3 of `[DOC r49]` answered (a): field-contract@v2. Code removes tatweel
+  from title, author, supervisors, college and department, for the tool's output and the ds@v2 references alike; the
+  tatweel after a Hijri marker is kept, in the year and inside a title; the abstract and the keywords are untouched. It
+  supersedes the "never touched" clause of the tashkeel rule of 2026-11-14 (`[DOC r31]`) for those five fields only; the
+  one-time change to libtool/ is approved.
+- Owner instruction (the same prompt): a new open item, due before S-15: the owner reads 2 more randomly drawn Arabic
+  abstract pages in full, because the first sample held only one Arabic page: I-60.
+- Built, the tests first:
+  - libtool/extraction/tatweel.py (31 lines), `strip_tatweel`: every U+0640 goes, one standing alone between spaces with
+    the space after it; a Hijri marker's stays where `keep_hijri_marker` is set: a heh (U+0647 or U+06BE) that is a word
+    of its own or follows a number.
+  - compose.py: the title's parts and separator (the marker kept), author, supervisors, college and department composed
+    without tatweel, after tashkeel; the year as before (year.py keeps its marker); the parts, the language, the flags,
+    the abstract and the keywords as returned.
+  - evals/ds_v2/compare.py: the five fields "as read", tatweel included, so comparison.json rebuilds byte for byte (SHA-256
+    f47e091d…) and the owner's 60 decisions keep their basis (decision 2 (b) of `[DOC r48]` stands).
+  - evals/ds_v2/write.py: references composed as the tool composes; a decision is refused only if it drops a Hijri
+    marker's tatweel that both drafts read; the units the rule changed printed and put in the manifest
+    (`tatweel_left_out`). evals/dataset.py: `FIELD_CONTRACT` is field-contract@v2, and another version is refused.
+  - A reference's title parts keep what is printed, like the tool's; only the composed `title` follows the rule.
+- What the rule changes in the stored data: ds@v2, two units (below); ds@v1, nothing (no tatweel in the five fields); S-04's
+  stored run, nothing (the same); S-37's, item13's title alone, 17 outputs composed differently.
+- Found and fixed (R-28): `write` looked for two languages in a value before the tatweel rule, now after it. Deliberate
+  breaks of the new code, on copies: 53, of which 52 change behaviour and are all caught, 5 only by cases they led to (a
+  separator of a lone tatweel; a tatweel only the owner's value holds; a heh initial in a name; a year other than the
+  drafts'; more tatweel than the drafts'); the first pass of breaks was void, one case failing on unbroken code, and was
+  repeated after a check that the unbroken copy passes.
+- Tests: 65 new, synthetic: test_extraction_tatweel.py 40, test_extraction_compose.py 14, test_ds_v2_write.py 9,
+  test_ds_v2_compare.py 1, test_extraction_service.py 1. Failing before the code: the first file at collection, 11 on
+  composing and the service, 8 on `write` and the loader.
+- Results: ruff "All checks passed!"; format clean (139 files); mypy "Success: no issues found in 136 source files";
+  pytest 1,554 passed (1,489 at r49); `uv lock --check` "Resolved 32 packages", no change; modules ≤ 400 lines (write.py
+  365); doc lint PASS. No API call, no key read.
+- Run on the real data, in the prompt's order (counts and ids only):
+  1. `write --dry-run`: `check` PASS, 15 items composed, none refused, nothing written. The rule changed
+     item03/supervisors and item13/title, the two units the owner expected, and no other.
+  2. `write`: 15 references and eval/manifest.json (SHA-256 856e3b6d…), 1,039 lines, 112,812 bytes, read back through the
+     manifest. Checked apart from the code that wrote them: all 63 hashes match (48 photos, 15 references), no tashkeel in a
+     field, one tatweel left in the five (item13/title's marker). `git diff --stat v2-final -- eval/item*` empty;
+     eval/local/ ignored; decisions.jsonl (8349f158…), comparison.json, sample.json and i59.json unchanged.
+  3. `evals.baseline` and `evals.rescore` twice (S-37's run on ds@v2 and on ds@v1): three new folders in eval/runs/, with
+     ids, fixed labels and numbers only (no Arabic letter, plain or escaped, and no three-word piece of a reference, a
+     draft, a decision or a stored output of V2, S-04 or S-37); the stored runs byte-equal after.
+- The decisions, by source: unchanged from `[DOC r49]` (64 lines, 60 current). The forced units: item07's college and
+  department and item14's year (none printed) for the Opus draft, item13's title for the Fable draft.
+- Results on ds@v2 (AC-15 [eval]; the numbers in full: CLAUDE_V3_BUILT §3.3 and §3.4):
+  - V2: B_abs 96.2% (17 pages), B_abs_ar 92.3% (8), B_meta 48/72 lenient (12 items). S-37's setups with the cover: 268 to
+    270 of 270 lenient, pages 99.8% to 99.9% pooled; every pair of setups a tie.
+  - On what V2, Sonnet and Opus all read (12 items' metadata, 13 pages): abstract 96.3%, 99.8% and 99.9%; fields right of
+    72, 48, 71.8 and 72.0; characters to fix per item 89.1, 3.9 and 2.0.
+  - Fields wrong, lenient: V2, 24: 01, 02, 04, 05, 06, 08, 09, 10 and 11 supervisors; 02, 04 and 10 title; 10, 13 and 15
+    author; 04, 05, 09, 11 and 15 year; 05 and 11 college and department (empty). Sonnet: 13 title, in 2 of 9 runs (both
+    effort low with the cover; the title's range missing). Opus: none. On the title page alone both miss 07's college and
+    department in every run: only its cover prints them. Under the strict metric alone: V2's years of 01, 02, 06, 08, 10
+    and 13 and 13's title; for both models 10's year (one stroke after its Hijri marker, three in the reference).
+  - What they do not support: a model choice (S-37 is indicative: prompts v0, 3 runs a setup, ties; D-31), nor an exact
+    distance from V2, as two Claude models drafted the references (I-58).
+- Findings:
+  - item13's year is right in every run: `[CORRECTION r50]`.
+  - I-58, measured: Sonnet's and Opus's page edits (391 and 201 over 9 runs) lie mostly on two pages whose disputed spans
+    the owner settled for the Opus draft: at three places of item01's page Sonnet and the Fable draft read a dash, Opus a
+    full stop (160 of Sonnet's edits, none of Opus's); in 15 decimals of item10's page all 18 runs and the Fable draft
+    write a comma, the reference the Arabic decimal separator (135 edits each). Without them 96 and 66 edits are left. V2
+    reads neither way at any of them, so S-15's adjudication (§3.1) and I-58's addition to it, which both need V2 to
+    agree with a candidate, would check none.
+  - B_abs covers 17 pages, a setup reads 14 (the template language's): the S-15 spec fixes the pages (I-06).
+  - A dash that a model returns as a lone tatweel would go from a title's separator or range too. Models do write a dash
+    so (item01's page, item10's date), but no title of ds@v2 or of a stored run holds one.
+- I-60's draw: sample.py's rule and recorded seed (f420ea7a…) over the 7 Arabic pages not yet read:
+  item08/abstract1.jpg and item03/abstract1.jpg, the 2nd and 3rd of the 8 in the seed's order; the 1st, item04's, was in
+  the first sample, so the 3 are a random sample of the 8. Nothing was built for it: the page already opens any page's
+  full read.
+- Open for the owner:
+  - Q1 S-14's year rule (AC-9 of `[DOC r39]`): (a) dropped from S-14, item13 on ds@v2 staying as the check (recommended: 30
+    of 30 stored outputs are already right, and a rule in the prompt costs a measured change that can disturb others);
+    (b) kept as a precaution and measured in S-14.
+  - Q2 the 20 word spans of item01/abstract1.jpg (5) and item10/abstract1.jpg (15): (a) the owner looks at them again on
+    the photos, with I-60's pages and before S-14's first run, a correction going into ds@v2.1 (recommended: S-14 tunes
+    the prompts against these references, and they carry most of both models' remaining edits); (b) left to S-15's
+    adjudication, its rule widened to spans where a draft and a candidate agree against the reference; (c) left as they are.
+- R-12 (reported, never a stop): code 197 counted lines (tatweel.py 31 new; changed 166), tests 244 (new 93;
+  changed 151), docs 330 (CLAUDE.md 2, CLAUDE_V3.md 123, CLAUDE_V3_BUILT.md 65, this file 140): 771 in all,
+  against round 4's estimate of about 300, 2.6 times it: the contract's change was not in the estimate, and the docs
+  alone pass it. Apart, as planned: ds@v2's 16 generated files (1,039 lines) and the run folders. S-12 in all: 10,784.
+- Current-truth updates (item 10): CLAUDE_V3_BUILT §3.1 (ds@v2 as written), §3.3 (the baseline's numbers), §3.4 (S-37 on
+  ds@v2, V2 beside it), §3.5, §4.2, §4.3 and §4.4 (the tatweel rule), §4.14; CLAUDE_V3 §2 (field-contract@v2), §3.1.
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §2 (Version, Tashkeel (a), Tatweel, new); §3.1 to §3.3 and §4.8 (the
+  contract's name); §6 (S-12, S-15's Depends, P1's exit, the outlines of S-13, S-14 and S-23); §7 the owner queue, I-05
+  (its row moved to `[I-05 CLOSED]`), I-06, I-22, I-58, I-60 (new); §9 S-12 (Goal; Decided: ds@v2, Scoring, Tatweel
+  (new); AC-10; Stop conditions; Touches, corrected in place, item 7; the STATUS and its Later evidence (r50)).
+  CLAUDE_V3_BUILT: header; §3.1; §3.3; §3.4; §3.5; §4.2; §4.3; §4.4; §4.14. This file: `[I-05 CLOSED]`,
+  `[CORRECTION r50]`, this entry. State changes: field-contract@v1 → field-contract@v2; I-05 open → closed; I-60 opened;
+  S-12 In progress → In review.
+- Checked and left unchanged: the prompts and schemas; year.py; the comparison page's modules, prepare.py, guard.py,
+  drafts.py, transcripts.py, sample.py; the metrics' versions (field_lenient@v1 already ignored tatweel); I-13, I-39, I-56.
+- Dismissed: S-37's stored titles keep their tatweel in raw/ — `rescore` composes each record anew, as built in round 3.
+- Documentation domains: none read this round.
+- Size at the end: CLAUDE_V3.md 159,288 bytes and 1,315 lines, over its 125 KB budget and 135 KB limit inside the step
+  (158,156 bytes at r49); CLAUDE_V3_BUILT.md 41,663 bytes and 402 lines, over its 40 KB budget (37,462 at r49); the next
+  kickoff compacts both (item 12). CLAUDE.md 19,914 bytes and 116 lines; CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this
+  file 4,310 lines.

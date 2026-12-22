@@ -24,7 +24,7 @@ from libtool.extraction.settings import ExtractionSettings
 
 
 def record_values(found: MetadataResult) -> dict[str, Value]:
-    """The metadata fields of a result by field-contract@v1's names, the derived language with them."""
+    """The metadata fields of a result by the field contract's names, the derived language with them."""
     return {
         "title": found.title,
         "author": found.author,

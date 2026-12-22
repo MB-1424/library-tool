@@ -2,7 +2,8 @@
 S-11's own functions with its provenance, the manifest's SHA-256 of every file, the counts and the sample's bounds; each
 reason to refuse, named by unit or file and never by value, with nothing written: an open or stale unit, an unread
 sample page, an error both drafts share, a file that changed since the comparison, a ds@v2 already there, a value that
-breaks field-contract@v1, a failed `check`; the dry run writes nothing."""
+breaks field-contract@v2, a failed `check`; the dry run writes nothing. field-contract@v2's tatweel rule: the five text
+fields composed without it whatever the owner chose, its units listed, a Hijri marker's kept."""
 
 import hashlib
 import json
@@ -86,7 +87,8 @@ def test_the_provenance_and_the_manifest_say_where_every_value_came_from(tmp_pat
     assert provenance["author"] == {"choice": "opus", "time": TIME}
     assert provenance["abstract1.jpg/header"] == "agreed" and "abstract1.jpg/text/1" in provenance
     manifest = json.loads((layout.dataset / "manifest.json").read_text(encoding="utf-8"))
-    assert (manifest["dataset"], manifest["field_contract"]) == ("ds@v2", "field-contract@v1")
+    assert (manifest["dataset"], manifest["field_contract"]) == ("ds@v2", "field-contract@v2")
+    assert _read(layout, "item01")["field_contract"] == "field-contract@v2"
     for name, sha256 in (manifest["photos"] | manifest["references"]).items():
         assert hashlib.sha256((layout.dataset / name).read_bytes()).hexdigest() == sha256
     assert set(manifest["photos"]) == {f"{item}/{name}" for item, names in CHAIN.items() for name in names}
@@ -237,7 +239,11 @@ def test_it_refuses_naming_the_unit_or_the_file_and_writes_nothing(
         ("item05/language", "arabic", "item05/language: not the language §2 derives"),
         ("item05/language", "arabic", "item05/abstract: no page in the template's language"),
         ("item05/year", "Spring 2024", "item05/year: §2 composes another value"),
-        ("item05/supervisors", ["Sentinel Advis\u0640er"], None),  # a tatweel the drafts missed: the owner's reading
+        ("item05/supervisors", ["Sentinel Advis\u0640er"], None),  # composed without its tatweel (field-contract@v2)
+        ("item05/author", "Sentinel \u0640 Author \u0640", None),  # one alone goes with a space beside it
+        ("item01/author", "ه\u0640 مصنوع", None),  # an initial written as a marker is: only a title keeps it
+        ("item01/year", "1446ه / 2024م", None),  # another year than the drafts read, no marker's tatweel dropped
+        ("item01/year", "1445ه\u0640\u0640 / 2024م", None),  # more tatweel than they read: the owner's reading
         ("item05/author", "Sentinel  Au\u064ethor", None),  # tashkeel and a second space: stored as the rule writes it
     ],
 )
@@ -250,18 +256,62 @@ def test_a_value_that_breaks_the_field_contract_is_refused(
     assert problem in problems if problem else problems == ()
 
 
-def test_a_tatweel_both_drafts_read_is_not_dropped_by_a_decision(tmp_path: Path) -> None:
-    """field-contract@v1's tashkeel rule (a) never touches tatweel, so the value without it is another value."""
+TATWEEL_READ: dict[str, Any] = {  # both drafts': a stretched word in the title and in a name, a marker in the subtitle
+    "title_main": "Sentinel Ma\u0640in Title",
+    "title_subtitle": "(1445ه\u0640)",
+    "supervisors": ["Sentinel Advis\u0640er"],
+}
+
+
+def _with_tatweel(tmp: Path, choices: dict[str, tuple[str, dict[str, str]]]) -> Layout:
     drafts = chain_drafts()
     for session in drafts:
-        drafts[session]["item05"]["metadata"]["supervisors"] = ["Sentinel Advis\u0640er"]
-    for choice, problems in (
-        ("ds-v1", ("item05/supervisors: without the tatweel both drafts read, which §2 keeps",)),
-        ("opus", ()),
-    ):
-        layout = build(tmp_path / choice, CHAIN, drafts)
-        decide_all(layout, {"item05/supervisors": (choice, {})})
-        assert _compose(layout).problems == problems
+        drafts[session]["item05"]["metadata"] |= TATWEEL_READ
+    layout = build(tmp, CHAIN, drafts)
+    decide_all(layout, choices)
+    return layout
+
+
+@pytest.mark.parametrize("choice", ["opus", "ds-v1"])  # with the tatweel both drafts read, and without it
+def test_the_five_text_fields_are_written_without_tatweel_whichever_value_was_chosen(
+    tmp_path: Path, choice: str
+) -> None:
+    """field-contract@v2 (the owner, 2026-12-22, [DOC r50]): the reference is what the tool composes from the print."""
+    layout = _with_tatweel(tmp_path, {"item05/supervisors": (choice, {})})
+    composed = _compose(layout)
+    assert composed.problems == ()
+    assert "tatweel left out by field-contract@v2: 2 (item05/title, item05/supervisors)" in composed.lines
+    write(composed, layout.dataset)
+    found = _read(layout, "item05")
+    assert found["supervisors"] == ["Sentinel Adviser"]
+    assert found["title"] == "Sentinel Main Title (1445ه\u0640)"  # the marker's stays
+    assert found["title_main"] == TATWEEL_READ["title_main"]  # a part is as printed, like the tool's
+    assert found["provenance"]["supervisors"] == {"choice": choice, "time": TIME}
+    manifest = json.loads((layout.dataset / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["tatweel_left_out"] == ["item05/title", "item05/supervisors"]
+
+
+def test_a_unit_is_listed_only_where_a_source_read_a_tatweel_that_goes(tmp_path: Path) -> None:
+    layout = _decided(tmp_path)
+    assert "tatweel left out by field-contract@v2: 0" in _compose(layout).lines  # item01's marker keeps its own
+    _append(layout, "item05/college", "typed", "Sentinel Colle\u0640ge")  # the owner's value alone holds one
+    assert "tatweel left out by field-contract@v2: 1 (item05/college)" in _compose(layout).lines
+
+
+@pytest.mark.parametrize(
+    ("unit", "typed", "problems"),
+    [
+        ("item01/year", {"value": "1445ه / 2024م"}, ("item01/year: {}",)),
+        ("item05/title", {"title_main": "Sentinel Main Title", "title_subtitle": "(1445ه)"}, ("item05/title: {}",)),
+        ("item05/title", {"title_main": "Sentinel Main Title", "title_subtitle": "(1445ه\u0640)"}, ()),
+    ],
+)
+def test_a_hijri_markers_tatweel_both_drafts_read_is_not_dropped_by_a_decision(
+    tmp_path: Path, unit: str, typed: dict[str, str], problems: tuple[str, ...]
+) -> None:
+    layout = _with_tatweel(tmp_path, {unit: ("typed", typed)})
+    said = "without a Hijri marker's tatweel both drafts read, which §2 keeps"
+    assert _compose(layout).problems == tuple(problem.format(said) for problem in problems)
 
 
 def test_an_item_whose_metadata_reads_nothing_at_all_is_refused(tmp_path: Path) -> None:

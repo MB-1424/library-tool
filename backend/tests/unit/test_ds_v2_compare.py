@@ -91,6 +91,26 @@ def test_tashkeel_and_whitespace_runs_agree_while_tatweel_differs(tmp_path: Path
     assert "drafts" in units["item01/year"]["reasons"]
 
 
+def test_a_tatweel_is_shown_and_differs_as_it_was_read_in_every_metadata_field(tmp_path: Path) -> None:
+    """The comparison is of what the sources read (decision 2 (b) of [DOC r48]); field-contract@v2's rule, which drops
+    the tatweel from the reference, is `write`'s, so the stored comparison stays the one its decisions rest on."""
+    read: dict[str, Any] = {
+        "title_main": "Sentinel Ma\u0640in Title",
+        "author": "Sentinel Aut\u0640hor",
+        "supervisors": ["Sentinel Advis\u0640er"],
+        "college_forms": ["Sentinel Colle\u0640ge"],
+        "department_forms": ["Sentinel Depart\u0640ment"],
+    }
+    units = _units(_with(tmp_path, fable=read, opus=read))
+    alone = _units(_with(tmp_path / "b", fable=read))
+    for field in ("title", "author", "supervisors", "college", "department"):
+        unit = units[f"item01/{field}"]
+        assert unit["reasons"] == ["ds-v1"], field  # both drafts read it, ds@v1 does not
+        assert "\u0640" in json.dumps(unit["shown"]["fable"]["value"], ensure_ascii=False), field
+        assert alone[f"item01/{field}"]["reasons"] == ["drafts", "ds-v1"], field
+    assert "\u0640" in units["item01/title"]["shown"]["opus"]["composed"]
+
+
 def test_null_equals_null_and_a_null_against_a_value_differs(tmp_path: Path) -> None:
     layout = _with(tmp_path, fable={"author": None}, opus={"author": None}, author=None)
     assert _units(layout)["item01/author"]["reasons"] == []

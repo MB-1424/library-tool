@@ -10,8 +10,8 @@ The set: fathatan, dammatan, kasratan, fatha, damma, kasra, shadda and sukun (U+
 ("dagger") alef (U+0670), a vowel sign of Unicode category Mn despite its name, which unvocalized print never shows.
 Outside it, never touched: every letter; the hamza forms, including maddah above and hamza above and below
 (U+0653-U+0655), which decomposed text uses for the alef, waw and yeh hamza forms, and the wavy hamza below (U+065F);
-the vowel signs of other orthographies (U+0656-U+065E); the Quranic annotation signs (U+0610-U+061A, U+06D6-U+06ED);
-tatweel (U+0640).
+the vowel signs of other orthographies (U+0656-U+065E); the Quranic annotation signs (U+0610-U+061A, U+06D6-U+06ED).
+Tatweel (U+0640) is no tashkeel and stays here too: tatweel.py takes it out of every one of these fields but the year.
 """
 
 # The code points removed, in code-point order.

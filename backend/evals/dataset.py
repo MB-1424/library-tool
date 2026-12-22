@@ -31,7 +31,7 @@ from evals.references import (
 MANIFEST_NAME = "manifest.json"
 MANIFEST_KIND = "eval dataset manifest"
 REFERENCES_DIR = "ds-v2"  # beside ds@v1's eval/itemNN/ (Q6 (a) of [DOC r42])
-FIELD_CONTRACT = "field-contract@v1"
+FIELD_CONTRACT = "field-contract@v2"
 
 
 class DatasetError(ValueError):

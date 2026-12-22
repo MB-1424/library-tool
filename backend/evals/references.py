@@ -3,6 +3,7 @@ evals/references.py — ds@v1 as S-04 reads it (CLAUDE_V3 §3.1; the S-04 spec; 
 CLAUDE_V3_HISTORY_2026Q4.md [DOC r33]): an item's photos by role with the abstract pages a librarian would upload (the
 template language's only), its references, the fields S-04 reports only, and the reference side: read-only rules,
 scoring only (R-17), that bring a ds@v1 reference to field-contract@v1 where a rule can, each counted per item.
+field-contract@v2's tatweel rule needs none here: ds@v1 holds no tatweel in the five fields it covers ([DOC r50]).
 
 eval/ is never written (I-05): every file is opened for reading, as UTF-8 (R-27). A rule's count tells the report where
 it changed a reference. `Reference` is also ds@v2's shape (S-12): repaired by a person, so no rule applies, with every
@@ -23,7 +24,7 @@ from libtool.extraction.tashkeel import strip_tashkeel
 from libtool.extraction.year import compose_year
 
 DS_V1, DS_V2 = "ds@v1", "ds@v2"
-# The record fields S-04 compares with ds@v1 (field-contract@v1's names; ds@v1 calls `supervisors` "supervisor").
+# The record fields S-04 compares with ds@v1 (the field contract's names; ds@v1 calls `supervisors` "supervisor").
 METADATA_FIELDS = ("title", "author", "supervisors", "year", "college", "department", "language")
 # ds@v1's defects that no rule repairs, each with its kind (never a value, R-10): these fields are reported only, each
 # field-run counted as a reference defect, never pooled (Q8 (a); §3.1; AC-9 of [DOC r36], owner, 2026-11-16, which found
@@ -86,7 +87,7 @@ class Reference:
     """One item's reference: `fields` holds METADATA_FIELDS (the supervisors joined by a newline, as §3.2 scores a list)
     and `sha256` is expected.json's. On ds@v1, after the reference side: `abstract` is the template-language page or
     pages whole, as one line, `rules` counts each rule's changes, and there are no `pages`. On ds@v2: `abstract` and
-    `keywords` are field-contract@v1's fields, and `pages` holds every photographed page."""
+    `keywords` are field-contract@v2's fields, and `pages` holds every photographed page."""
 
     item: str
     sha256: str
