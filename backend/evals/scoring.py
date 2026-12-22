@@ -1,39 +1,67 @@
 """
-evals/scoring.py — the §3.2 scorers that S-04 needs and S-12's harness shares (CLAUDE_V3 §3.2 and §3.4; the S-04
-spec): field_strict@v1 and field_lenient@v1 per field with its edits and null-truth cases, the critical errors, and per
-abstract page abstract_acc@v1, longest_deletion_run@v1, word_recall@v1 and §3.4's catastrophic page-run checks, with
-the pooled accuracy and S-04's edit burden on ds@v1.
+evals/scoring.py — the §3.2 scorers every eval shares (CLAUDE_V3 §3.2 and §3.4; the S-04 and S-12 specs): field_strict
+and field_lenient per field with its edits and null-truth cases, the critical errors, per abstract page abstract_acc,
+longest_deletion_run, word_recall and §3.4's catastrophic page-run checks, with the pooled accuracy, and edit_burden
+over ds@v2's eight fields.
 
 Pure: no I/O, no model call, no settings read here (the caller passes §2's language share). The normalization is for
 scoring only (R-17), never for a stored value: L1 (evals/abstract_metric.py) drops every combining mark, shadda
 included, so tashkeel never counts on either side (the tashkeel rule (c) of CLAUDE_V3_HISTORY_2026Q4.md [DOC r31]),
 while the alef-seated hamza and madda fold to a bare alef and the hamza on waw and yeh stays (decision 3 (a) of
-[DOC r32]). Nothing here prints or logs a value (R-10).
+[DOC r32], confirmed as decision 2 of [DOC r49]). A space beside a punctuation mark never counts either (decision 1 of
+[DOC r49], owner, 2026-12-22), which made every metric but field_lenient @v2: that one reads each mark as a space, so
+none of its values changed and it stays @v1. S-04's and S-37's stored reports are @v1 and are never compared with these
+(§3.2). Nothing here prints or logs a value (R-10).
 """
 
+import functools
+import re
 import unicodedata
 from collections import Counter
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 
-from evals.abstract_metric import abstract_cer_accuracy, collapse_ws, normalize_basic, normalize_for_scoring
+from evals.abstract_metric import (
+    PUNCTUATION_MARKS,
+    collapse_ws,
+    drop_punctuation_spacing,
+    normalize_basic,
+    normalize_for_scoring,
+)
 from libtool.domain.edit_distance import levenshtein
 from libtool.extraction.flags import Flag, FlagName
 from libtool.extraction.language import deciding_script
+from libtool.extraction.tashkeel import strip_tashkeel
 from libtool.extraction.year import printed_years
 
 # §3.4's catastrophic page-run checks (owner, 2026-10-23): below this accuracy, or a deletion run of this many reference
 # words or more (about one line); an output shorter than this share of its reference, yet not empty, reads as
-# summarised. Part of the metric definitions, versioned with them (@v1), never runtime tunables.
+# summarised. Part of the metric definitions, versioned with them, never runtime tunables.
 BELOW_ACCURACY = 0.5
 DELETION_RUN_WORDS = 8
 SUMMARY_SHARE = 0.5
+
+# Each metric's name with its version, as reports and run records give it (§3.2): numbers of two versions are never
+# compared.
+METRICS = {
+    "field_strict": "field_strict@v2",
+    "field_lenient": "field_lenient@v1",
+    "abstract_acc": "abstract_acc@v2",
+    "longest_deletion_run": "longest_deletion_run@v2",
+    "word_recall": "word_recall@v2",
+    "edit_burden": "edit_burden@v2",
+}
+# edit_burden's eight fields (§3.2; field-contract@v1): the metadata call's, then the abstract calls'.
+METADATA_BURDEN = ("title", "author", "supervisors", "year", "college", "department")
+ABSTRACT_BURDEN = ("abstract", "keywords")
 
 Value = str | Sequence[str] | None
 
 # Every dash form read as a hyphen-minus by field_lenient@v1 (the minus sign is a symbol, not punctuation).
 _DASHES = str.maketrans(dict.fromkeys("\u2010\u2011\u2012\u2013\u2014\u2015\u2212\ufe58\ufe63\uff0d", "-"))
 _TATWEEL = "\u0640"
+_MARKS = re.escape(PUNCTUATION_MARKS)
+_WORD = re.compile(rf"[^\s{_MARKS}]*[{_MARKS}]+|[^\s{_MARKS}]+")
 # The flags' fields that carry a record field's value, for the label-or-rank critical error.
 _LABEL_FIELDS = {
     "author": "author",
@@ -45,19 +73,46 @@ _LABEL_FIELDS = {
 }
 
 
-def strict_operand(value: Value) -> str:
-    """field_strict@v1's operand: a list's entries joined by a newline in printed order (§3.2), then L1 (NFD, every
-    combining mark dropped but the hamza on waw and yeh, NFC) with whitespace collapsed; None or an empty list is ""."""
+def _alike(a: str, b: str) -> int:
+    """How many characters two texts begin with alike."""
+    return next((at for at, (one, other) in enumerate(zip(a, b, strict=False)) if one != other), min(len(a), len(b)))
+
+
+@functools.lru_cache(maxsize=16_384)
+def distance(a: str, b: str) -> int:
+    """libtool's Levenshtein distance, sooner: what both texts begin and end with never changes it, and a run's repeats
+    often read a page alike, so a pair is aligned once and only between its first and last difference."""
+    start = _alike(a, b)
+    a, b = a[start:], b[start:]
+    end = _alike(a[::-1], b[::-1])
+    return levenshtein(a[: len(a) - end], b[: len(b) - end])
+
+
+def _joined(value: Value) -> str:
+    """A list's entries joined by a newline in printed order (§3.2); None or an empty list is ""."""
     if value is None:
         return ""
-    text = value if isinstance(value, str) else "\n".join(value)
-    return collapse_ws(normalize_basic(text))
+    return value if isinstance(value, str) else "\n".join(value)
+
+
+def strict_operand(value: Value) -> str:
+    """field_strict@v2's operand: L1 (NFD, every combining mark dropped but the hamza on waw and yeh, NFC) with
+    whitespace collapsed and punctuation spacing dropped."""
+    return drop_punctuation_spacing(collapse_ws(normalize_basic(_joined(value))))
+
+
+def plain_operand(value: Value) -> str:
+    """edit_burden's operand without L1 (§3.2's diagnostic): every letter as printed, the alef's hamza included; what is
+    never scored is still ignored: §2's tashkeel set, the encoding (NFC), whitespace runs and punctuation spacing."""
+    text = strip_tashkeel(unicodedata.normalize("NFC", _joined(value)))
+    return drop_punctuation_spacing(collapse_ws(unicodedata.normalize("NFC", text)))
 
 
 def lenient_operand(value: Value) -> str:
     """field_lenient@v1's operand: the strict operand with §3.2's field folds (K-78): tatweel dropped, every dash form a
     hyphen, every decimal digit its ASCII digit, punctuation (a dash, a slash, a colon, brackets, quotes, the Arabic
-    comma) read as a space, letter case folded, whitespace collapsed again."""
+    comma) read as a space, letter case folded, whitespace collapsed again. Reading a mark as a space already ignored
+    the spaces beside it, so decision 1 of [DOC r49] changes no value here."""
     text = strict_operand(value).replace(_TATWEEL, "").translate(_DASHES)
     chars = []
     for char in text:
@@ -94,7 +149,7 @@ def score_field(field: str, reference: Value, actual: Value, *, scored: bool) ->
         scored=scored,
         strict=expected == output,
         lenient=lenient_operand(reference) == lenient_operand(actual),
-        edits=levenshtein(expected, output),
+        edits=distance(expected, output),
         reference_chars=len(expected),
         invented=not expected and bool(output),
         missed=bool(expected) and not output,
@@ -126,9 +181,9 @@ def page_operand(header: str | None, text: str | None, keywords: str | None) -> 
 
 @dataclass(frozen=True)
 class PageScore:
-    """One abstract page-run (or the two pages of 05 or 12 joined, which ds@v1 cannot split): abstract_acc@v1 (None
-    when both sides are empty), the edits and reference characters behind the pooled accuracy, longest_deletion_run@v1
-    in words, word_recall@v1 (None without reference words), and §3.4's catastrophic checks that fired."""
+    """One abstract page-run (or the two pages of 05 or 12 joined, which ds@v1 cannot split): abstract_acc@v2 (None
+    when both sides are empty), the edits and reference characters behind the pooled accuracy, longest_deletion_run@v2
+    in words, word_recall@v2 (None without reference words), and §3.4's catastrophic checks that fired."""
 
     accuracy: float | None
     edits: int
@@ -144,8 +199,10 @@ def score_page(reference: str | None, output: str | None, *, looped: bool, decid
     translated. The checks: empty, below_half and deletion_run (counted per run, §3.4), translated, summarised and
     looped (zero tolerance)."""
     expected, actual = normalize_for_scoring(reference), normalize_for_scoring(output)
-    expected_words, actual_words = expected.split(), actual.split()
-    accuracy = abstract_cer_accuracy(reference, output)
+    expected_words, actual_words = word_tokens(expected), word_tokens(actual)
+    edits = distance(expected, actual)
+    # abstract_metric.abstract_cer_accuracy on the same operands, from the edits already counted (tested equal to it).
+    accuracy = max(0.0, 1.0 - edits / len(expected)) if expected else 0.0 if actual else None
     run = longest_deletion_run(expected_words, actual_words)
     checks = []
     if expected and not actual:
@@ -163,7 +220,7 @@ def score_page(reference: str | None, output: str | None, *, looped: bool, decid
         checks.append("looped")
     return PageScore(
         accuracy=accuracy,
-        edits=levenshtein(expected, actual),
+        edits=edits,
         reference_chars=len(expected),
         deletion_run=run,
         word_recall=word_recall(expected_words, actual_words),
@@ -171,8 +228,14 @@ def score_page(reference: str | None, output: str | None, *, looped: bool, decid
     )
 
 
+def word_tokens(operand: str) -> list[str]:
+    """An operand's words for the word metrics: one ends at whitespace or after a run of punctuation marks, whose own
+    spaces the operand dropped, so "alpha, beta" and "alpha ,beta" are the same two words and dropping joins none."""
+    return _WORD.findall(operand)
+
+
 def longest_deletion_run(reference: Sequence[str], output: Sequence[str]) -> int:
-    """longest_deletion_run@v1: the longest run of consecutive reference words that a word-level Levenshtein alignment
+    """longest_deletion_run@v2: the longest run of consecutive reference words that a word-level Levenshtein alignment
     deletes (a substitution is no deletion); it finds a dropped line. The alignment is traced back preferring a match
     or substitution, then a deletion, then an insertion, so equal-cost alignments resolve the same way every time."""
     rows, columns = len(reference), len(output)
@@ -208,7 +271,7 @@ def longest_deletion_run(reference: Sequence[str], output: Sequence[str]) -> int
 
 
 def word_recall(reference: Sequence[str], output: Sequence[str]) -> float | None:
-    """word_recall@v1 (diagnostic): the share of the reference's word tokens found in the output, as multisets; one
+    """word_recall@v2 (diagnostic): the share of the reference's word tokens found in the output, as multisets; one
     wrong character makes a word missing, so it is never gated on an absolute number (§3.2)."""
     if not reference:
         return None
@@ -225,8 +288,36 @@ def pooled_accuracy(pages: Iterable[PageScore]) -> float | None:
     return max(0.0, 1.0 - sum(page.edits for page in scores) / characters)
 
 
-def edit_burden(fields: Iterable[FieldScore], pages: Iterable[PageScore]) -> tuple[int, int]:
-    """S-04's edit burden on ds@v1, metadata and abstract apart: the edits of the scored fields and of the pages as
-    abstract_acc@v1 counts them (whole pages, L1 and L2). It is not edit_burden@v1, which needs ds@v2's eight fields,
-    and is never compared with it (the S-04 spec)."""
-    return sum(field.edits for field in fields if field.scored), sum(page.edits for page in pages)
+@dataclass(frozen=True)
+class EditBurden:
+    """edit_burden@v2 of one item (§3.2, the primary metric): the characters a librarian must change in the metadata
+    fields and in the abstract with its keywords, and both again without L1 (`plain`, a diagnostic)."""
+
+    metadata: int
+    abstract: int
+    metadata_plain: int
+    abstract_plain: int
+
+    @property
+    def total(self) -> int:
+        return self.metadata + self.abstract
+
+    @property
+    def total_plain(self) -> int:
+        return self.metadata_plain + self.abstract_plain
+
+
+def edit_burden(reference: Mapping[str, Value], output: Mapping[str, Value]) -> EditBurden:
+    """edit_burden@v2 of `output` against `reference` over the eight fields, each field its own Levenshtein distance; a
+    field the output lacks is typed in full. An item-run of one component passes that component's fields alone, on both
+    sides, so the other part is 0 and S-15 adds the parts of a configuration."""
+
+    def edits(names: Sequence[str], operand: Callable[[Value], str]) -> int:
+        return sum(distance(operand(reference.get(name)), operand(output.get(name))) for name in names)
+
+    return EditBurden(
+        metadata=edits(METADATA_BURDEN, strict_operand),
+        abstract=edits(ABSTRACT_BURDEN, strict_operand),
+        metadata_plain=edits(METADATA_BURDEN, plain_operand),
+        abstract_plain=edits(ABSTRACT_BURDEN, plain_operand),
+    )

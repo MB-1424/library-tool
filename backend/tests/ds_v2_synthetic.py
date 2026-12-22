@@ -1,12 +1,15 @@
-"""Synthetic ds@v2 layouts for S-12 round 2's tests: drafts, index.json, ds@v1 references, JPEG copies, guard logs and
-Claude Code transcripts, every value made up, in a temporary folder (R-10); no test reads eval/ or ~/.claude. pytest
-puts tests/ on sys.path for conftest.py, so unit and integration tests import this module by name."""
+"""Synthetic ds@v2 layouts for S-12's tests: photos, drafts, index.json, ds@v1 references, JPEG copies, guard logs and
+Claude Code transcripts, every value made up, in a temporary folder (R-10); no test reads eval/ or ~/.claude. CHAIN is
+round 3's dataset: a two-language Arabic thesis, one of two English pages, a forced item whose English template follows
+an Arabic page, and a book, whose decided comparison (`decide_all`) `write` turns into ds@v2 (`written`). pytest puts
+tests/ on sys.path for conftest.py, so unit and integration tests import this module by name."""
 
 import copy
 import hashlib
 import io
 import json
 import os
+import random
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -14,9 +17,13 @@ from typing import Any
 
 from PIL import Image
 
-from evals.ds_v2 import INSTRUCTION, INSTRUCTION_NAME, SESSIONS, index_path, log_path, session_dir
+from evals.ds_v2 import INSTRUCTION, INSTRUCTION_NAME, SESSIONS, compare, index_path, log_path, session_dir
+from evals.ds_v2.decisions import DECISIONS_NAME, State, append_decision, read_decisions
 from evals.ds_v2.guard import Verdict, decide
+from evals.ds_v2.sample import take_sample
 from evals.ds_v2.transcripts import REFUSAL, transcript_dir
+from evals.ds_v2.write import compose, write
+from libtool.settings import load_settings
 
 ROLES = {"inner.jpg": "title_page", "cover.jpg": "cover"}
 MODELS = {"fable": "Claude Fable 5.2", "opus": "Claude Opus 5.5"}
@@ -25,6 +32,15 @@ VERSION = "2.1.330"
 ACCEPT = {"decision": "accept", "reasonType": "mode", "source": "config"}
 REJECT = {"decision": "reject", "reasonCode": "hook:PreToolUse", "reasonType": "hook", "source": "hook"}
 TEXT = "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon"
+ARABIC_TEXT = "نص اصطناعي أول عن شيء لا وجود له في أي رسالة، كتب للاختبار وحده. جملة ثانية: كلمات قليلة أخرى"
+EXTRACTION = load_settings(Path(__file__).resolve().parents[1] / "settings.toml", None, {}).extraction
+TIME = "2026-12-20T12:00:00Z"
+CHAIN = {
+    "item01": ["inner.jpg", "cover.jpg", "abstract1.jpg", "abstractEN.jpg"],
+    "item05": ["inner.jpg", "cover.jpg", "abstract1.jpg", "abstract2.jpg"],
+    "item07": ["inner.jpg", "cover.jpg", "abstract1.jpg", "abstractEN.jpg"],
+    "item13": ["inner.jpg", "cover.jpg"],
+}
 
 
 @dataclass(frozen=True)
@@ -96,7 +112,7 @@ def build(
     for item, names in photos.items():
         (dataset / item).mkdir(parents=True)
         (dataset / item / "expected.json").write_text(json.dumps((references or {}).get(item, reference())), "utf-8")
-        items[item] = {"photos": [_photo(local, item, name, shade) for shade, name in enumerate(names)]}
+        items[item] = {"photos": [_photo(local, dataset, item, name, shade) for shade, name in enumerate(names)]}
     for session in SESSIONS:
         (session_dir(local, session) / "drafts").mkdir(parents=True, exist_ok=True)
         (session_dir(local, session) / INSTRUCTION_NAME).write_bytes(instruction)
@@ -107,6 +123,81 @@ def build(
     index = {"instruction": {"file": INSTRUCTION_NAME, "sha256": _sha(instruction)}, "items": items}
     index_path(local).write_text(json.dumps(index), encoding="utf-8")
     return Layout(repo, local, dataset, projects)
+
+
+def chain_drafts() -> dict[str, dict[str, dict[str, Any]]]:
+    """CHAIN's two drafts: they differ on item01's author (a hamza) and one word of its Arabic page, and on item05's
+    second header; the rest agrees."""
+    arabic = {
+        "title_main": "عنوان اصطناعي",
+        "title_separator": " : ",
+        "title_subtitle": "فرع اصطناعي",
+        "supervisors": ["زيد اصطناعي", "عمرو اصطناعي"],
+        "date_printed": "1445هـ - 2024م",
+        "college_forms": ["كلية اصطناعية"],
+        "department_forms": ["قسم اصطناعي"],
+    }
+    book: dict[str, Any] = {"supervisors": [], "college_forms": [], "department_forms": []}
+    drafts: dict[str, dict[str, dict[str, Any]]] = {}
+    for session in SESSIONS:
+        first = session == "fable"
+        found = {
+            "item01": draft(
+                session, "item01", CHAIN["item01"], author="أحمد مصنوع" if first else "احمد مصنوع", **arabic
+            ),
+            "item05": draft(session, "item05", CHAIN["item05"]),
+            "item07": draft(session, "item07", CHAIN["item07"]),
+            "item13": draft(session, "item13", CHAIN["item13"], **book),
+        }
+        text = ARABIC_TEXT if first else ARABIC_TEXT.replace("قليلة", "قليله")
+        found["item01"]["pages"] = [
+            page("abstract1.jpg", header="المستخلص", text=text, keywords="كلمة؛ أخرى"),
+            page("abstractEN.jpg", header="Abstract", keywords="one; two"),
+        ]
+        found["item07"]["pages"] = [page("abstract1.jpg", header="المستخلص", text=ARABIC_TEXT), page("abstractEN.jpg")]
+        found["item05"]["pages"] = [
+            page("abstract1.jpg"),
+            page("abstract2.jpg", header="Page two" if first else "Page Two", text="phi chi psi omega", keywords="six"),
+        ]
+        drafts[session] = found
+    return drafts
+
+
+def decide_all(layout: Layout, choices: Mapping[str, tuple[str, dict[str, str]]] | None = None) -> None:
+    """The comparison and the sample written, and every open unit decided: by its own entry of `choices` (a choice and
+    its form fields), else as D-O gives it; each sample page confirmed once its units are decided."""
+    compare.write_comparison(layout.local, compare.build(layout.local, layout.dataset, EXTRACTION))
+    sample = take_sample(layout.local)
+    while open_units := state_of(layout, sample.pages).open_units():
+        state = state_of(layout, sample.pages)
+        unit = min(open_units, key=lambda found: found["kind"] == "page")
+        choice, fields = (choices or {}).get(unit["id"], ("opus", {}))
+        if unit["kind"] == "page":
+            choice, fields = "confirmed", {"basis": state.basis(unit["page"]) or ""}
+        append_decision(layout.local / DECISIONS_NAME, state.decide(unit["id"], choice, fields, TIME))
+
+
+def state_of(layout: Layout, sample: Sequence[str]) -> State:
+    comparison, sha256 = compare.load_comparison(layout.local)
+    return State(comparison, sha256, read_decisions(layout.local / DECISIONS_NAME)[0], sample)
+
+
+def written(tmp: Path) -> Layout:
+    """CHAIN's ds@v2, made as the kit makes it: compared, decided and written, manifest and all."""
+    layout = build(tmp, CHAIN, chain_drafts())
+    decide_all(layout)
+    composed = compose(layout.local, layout.dataset, EXTRACTION)
+    assert composed.problems == ()
+    write(composed, layout.dataset)
+    return layout
+
+
+def photo_bytes(name: str, size: tuple[int, int] = (135, 195)) -> bytes:
+    """A JPEG of noise the name alone determines, large enough for S-09's normalization."""
+    noise = random.Random(name).randbytes(size[0] * size[1])  # noqa: S311 - synthetic pixels, nothing secret
+    buffer = io.BytesIO()
+    Image.frombytes("L", size, noise).convert("RGB").save(buffer, format="JPEG", quality=85)
+    return buffer.getvalue()
 
 
 def jpeg(shade: int, size: tuple[int, int] = (24, 32)) -> bytes:
@@ -185,7 +276,9 @@ def edited(value: dict[str, Any], **changes: Any) -> dict[str, Any]:
     return copy.deepcopy(value) | changes
 
 
-def _photo(local: Path, item: str, name: str, shade: int) -> dict[str, Any]:
+def _photo(local: Path, dataset: Path, item: str, name: str, shade: int) -> dict[str, Any]:
+    source = photo_bytes(f"{item}/{name}")
+    (dataset / item / name).write_bytes(source)
     names = [name]
     if name.startswith("abstract"):
         stem = name.removesuffix(".jpg")
@@ -201,7 +294,7 @@ def _photo(local: Path, item: str, name: str, shade: int) -> dict[str, Any]:
             {"name": copy_name, "sha256": _sha(data), "width": 24, "height": 32, "tokens": 1, "size": len(data)}
         )
     role = ROLES.get(name, "abstract_page")
-    return {"name": name, "role": role, "sha256": _sha(f"{item}/{name}".encode()), "copies": copies}
+    return {"name": name, "role": role, "sha256": _sha(source), "copies": copies}
 
 
 def _sha(data: bytes) -> str:

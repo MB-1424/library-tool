@@ -1,11 +1,13 @@
 """
-evals/run.py — the run command of S-04's smoke and S-37's full run (the S-04 spec, Q1 to Q14 of
-CLAUDE_V3_HISTORY_2026Q4.md [DOC r33]; the S-37 spec, Q1 to Q10 of [DOC r37]), in backend/:
+evals/run.py — the run command of S-04's smoke, S-37's full run and a named plan (the S-04 spec, Q1 to Q14 of
+CLAUDE_V3_HISTORY_2026Q4.md [DOC r33]; the S-37 spec, Q1 to Q10 of [DOC r37]; the S-12 spec), in backend/:
 
-  .venv/bin/python -X warn_default_encoding -m evals.run [--plan full] --seed <n>                      a dry run
-  .venv/bin/python -X warn_default_encoding -m evals.run [--plan full] --seed <n> --confirm <plan id>  the paid run
+  .venv/bin/python -X warn_default_encoding -m evals.run [<plan>] --seed <n>                      a dry run
+  .venv/bin/python -X warn_default_encoding -m evals.run [<plan>] --seed <n> --confirm <plan id>  the paid run
 
-Without --plan the plan is S-04's smoke; --plan full is S-37's (every setup of both grids, all 15 items, 3 runs). A dry
+Without a plan it is S-04's smoke; --plan full is S-37's (every setup of both grids, all 15 items, 3 runs), both on
+ds@v1; --plan named --step S-14 --items item01,item04 --setups "metadata sonnet low,abstract sonnet low" [--runs <n>]
+runs those on ds@v2, read through its manifest: a photo or reference that differs is named and nothing is called. A dry
 run prints the plan, its expected cost, its ceiling and its id, and makes no call; it never loads backend/.env. A paid
 run (the owner's Mac, after the §3.4 Console check, never CI; R-19) runs only when --confirm names the id that the same
 plan and seed's dry run printed, takes the key from the app's settings (R-11) and stops at its cap ($10, $40). It
@@ -26,19 +28,19 @@ from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime
 from importlib import metadata as package_metadata
 from pathlib import Path
+from typing import Any
 
 import httpx2
 
+from evals.dataset import DatasetError
+from evals.named import PlanError, named_plan
 from evals.records import execution_facts, photo_facts
-from evals.references import DATASET
+from evals.references import Reference
 from evals.render import render
 from evals.report import beaten, score_execution, summarize, timeout_proposals
 from evals.runner import (
-    ABSTRACT_SETUPS,
-    ARM,
     FULL,
     MAX_TOKENS,
-    METADATA_SETUPS,
     PAGES,
     SMOKE,
     SMOKE_ITEMS,
@@ -53,8 +55,10 @@ from evals.runner import (
     plan_id,
     prepare,
 )
+from evals.scoring import METRICS
 from evals.stats import build
 from libtool.extraction.prompts import load_prompt
+from libtool.extraction.settings import ExtractionSettings
 from libtool.observability.logs import configure_logging, reset_logging
 from libtool.provider.adapter import Adapter
 from libtool.provider.client import build_client
@@ -132,29 +136,31 @@ async def run_plan(
     emit: Callable[[str], None] = print,
 ) -> int:
     """The dry run, or with the plan's own id in `confirm` the paid run: 0 done, 1 stopped by the cap or an abort, 2
-    refused (a plan id that does not match, a missing key), 3 stopped by the key search. `items` and `cap_micro_usd`
-    default to the plan's own (a test passes fewer items)."""
+    refused (a plan id that does not match, a missing key, a dataset that is not its manifest's), 3 stopped by the key
+    search. `items` and `cap_micro_usd` default to the plan's own (a test passes fewer items)."""
     key = settings.provider_api_key.get_secret_value() if settings.provider_api_key is not None else ""
     guard = Guard(key, emit)
     cap = kind.cap_micro_usd if cap_micro_usd is None else cap_micro_usd
     try:
-        prepared = await prepare(dataset, kind.items if items is None else items, settings.images)
+        prepared = await prepare(dataset, kind.items if items is None else items, settings.images, kind.dataset)
         order = ordered(kind.build(prepared), seed)
         costs = plan_costs(order, prepared, settings.provider.prices)
         identity = plan_id(order, seed, prepared, settings.provider.prices)
         for line in plan_lines(kind, prepared, order, seed, identity, costs, settings.provider.prices, cap):
             guard.line(line)
         if confirm is None:
-            flag = "" if kind is SMOKE else f" --plan {kind.name}"
             guard.line(
                 "dry run: no call made. After the §3.4 Console check, the paid run is: .venv/bin/python -X "
-                f"warn_default_encoding -m evals.run{flag} --seed {seed} --confirm {identity}"
+                f"warn_default_encoding -m evals.run{kind.arguments} --seed {seed} --confirm {identity}"
             )
             return 0
         if confirm != identity:
             guard.line(f"--confirm {confirm} does not match this plan's id {identity}: no call made")
             return 2
         return await _paid(settings, kind, prepared, order, seed, identity, costs, runs, cap, transport, environ, guard)
+    except (DatasetError, PlanError) as error:  # before the first call: files, items and setups by name, never a value
+        guard.line(f"{kind.dataset}: {error}: no call made")
+        return 2
     except KeyInOutput:
         emit("key check: FAILED; the run stopped, and nothing more is printed or written")
         return 3
@@ -173,12 +179,9 @@ def plan_lines(
     """The plan as the owner reads it before paying: numbers, items, setups and photos, never a value."""
     pages = [run for run in order if run.variant == PAGES]
     page_calls = sum(prepared[run.item].calls(run.variant) for run in pages)
-    arm = f" and the arm ({ARM.name})" if kind is SMOKE else ", no arm"
     lines = [
-        f"{kind.step} {kind.name} plan {identity} · {DATASET} · seed {seed} · items {', '.join(prepared)}",
-        f"setups: metadata {len(METADATA_SETUPS)}, each on the title page and cover and on the title page alone; "
-        f"abstract {len(ABSTRACT_SETUPS)}{arm}; {kind.runs} run{'s' if kind.runs > 1 else ''}; "
-        f"max_tokens {MAX_TOKENS:,}",
+        f"{kind.step} {kind.name} plan {identity} · {kind.dataset} · seed {seed} · items {', '.join(prepared)}",
+        f"setups: {kind.setups}; {kind.runs} run{'s' if kind.runs > 1 else ''}; max_tokens {MAX_TOKENS:,}",
         f"item-runs {len(order)}, calls {len(order) - len(pages) + page_calls}: metadata {len(order) - len(pages)}, "
         f"abstract pages {page_calls}, one item-run at a time in the seed's order",
     ]
@@ -247,19 +250,14 @@ async def _paid(
         await client.close()
         reset_logging()
     aborted = (outcome.stopped or "").startswith("abort")
-    photos = [dataclasses.asdict(photo) for photo in photo_facts(prepared)]
-    share = settings.extraction.language_deciding_share
-    scores = [
-        score_execution(execution, prepared[execution.item_run.item].reference, deciding_share=share)
-        for execution in ([] if aborted else outcome.executions)
-    ]
     several = kind.runs > 1
     record_facts = {
         "run_id": run_id,
         "step": kind.step,
         "plan_kind": kind.name,
         "runs": kind.runs,
-        "dataset": DATASET,
+        "dataset": kind.dataset,
+        "metrics": METRICS,
         "started_utc": started.isoformat(),
         "finished_utc": datetime.now(UTC).isoformat(),
         "seed": seed,
@@ -278,19 +276,13 @@ async def _paid(
         "sdk": {"anthropic": package_metadata.version("anthropic")},
         "prompts": {name: load_prompt(name).sha256 for name in ("metadata", "abstract_page")},
         "references": {item: ready.reference.sha256 for item, ready in prepared.items()},
-        "photos": photos,
+        "photos": [dataclasses.asdict(photo) for photo in photo_facts(prepared)],
         "plan": [[run.item, run.setup.name, run.variant, *([run.repeat] if several else [])] for run in order],
         "executions": [execution_facts(execution) for execution in outcome.executions],
     }
-    summaries = summarize(scores)
-    proposals = timeout_proposals(scores, max_tokens=MAX_TOKENS)
-    # A plan of several runs gets S-37's statistics and Q4 (a)'s marks; one run keeps S-04's report as it was.
-    stats = build(scores, [] if aborted else outcome.executions, summaries) if several else None
-    marks = stats.marks if stats is not None else beaten(summaries)
-    report = render(record_facts, summaries, marks, proposals, photos, scores, stats)
-    guard.write(folder / "run.json", json.dumps(record_facts, ensure_ascii=False, indent=1) + "\n")
-    guard.write(folder / "scores.json", json.dumps([dataclasses.asdict(score) for score in scores], indent=1) + "\n")
-    guard.write(folder / "report.md", "\n".join(report) + "\n")
+    references = {item: ready.reference for item, ready in prepared.items()}
+    executions = [] if aborted else outcome.executions
+    report = write_records(folder, record_facts, executions, references, settings.extraction, guard, several=several)
     guard.write(folder / "raw" / "log.jsonl", log.getvalue())
     for line in report:
         guard.line(line)
@@ -301,16 +293,55 @@ async def _paid(
     return 1 if outcome.stopped else 0
 
 
+def write_records(
+    folder: Path,
+    facts: Mapping[str, Any],
+    executions: Sequence[Execution],
+    references: Mapping[str, Reference],
+    extraction: ExtractionSettings,
+    guard: Guard,
+    *,
+    several: bool,
+) -> list[str]:
+    """Scores the executions and writes run.json, scores.json and report.md, for a run and for a rescore alike
+    (evals/rescore.py); returns the report. A plan of several runs gets S-37's statistics and Q4 (a)'s marks; one run
+    keeps S-04's report."""
+    scores = [score_execution(e, references[e.item_run.item], extraction=extraction) for e in executions]
+    summaries = summarize(scores)
+    stats = build(scores, executions, summaries) if several else None
+    marks = stats.marks if stats is not None else beaten(summaries)
+    proposals = timeout_proposals(scores, max_tokens=MAX_TOKENS)
+    report = render(facts, summaries, marks, proposals, facts["photos"], scores, stats)
+    guard.write(folder / "run.json", json.dumps(facts, ensure_ascii=False, indent=1) + "\n")
+    guard.write(folder / "scores.json", json.dumps([dataclasses.asdict(score) for score in scores], indent=1) + "\n")
+    guard.write(folder / "report.md", "\n".join(report) + "\n")
+    return report
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        prog="python -m evals.run", description="S-04's smoke or S-37's full run: a dry run, or a paid run."
+        prog="python -m evals.run", description="S-04's smoke, S-37's full run or a named plan: dry, or paid."
     )
-    parser.add_argument("--plan", choices=("smoke", "full"), default="smoke", help="S-04's smoke, or S-37's full run")
+    parser.add_argument("--plan", choices=("smoke", "full", "named"), default="smoke", help="the smoke by default")
+    parser.add_argument("--step", help="a named plan's step, such as S-14")
+    parser.add_argument("--items", type=_names, help="a named plan's items, separated by commas")
+    parser.add_argument("--setups", type=_names, help="a named plan's setups by name, separated by commas")
+    parser.add_argument("--runs", type=int, help="a named plan's runs of each item on each setup (1)")
     parser.add_argument(
         "--seed", type=int, required=True, help="the order's seed (§3.4); a paid run repeats its dry run's"
     )
     parser.add_argument("--confirm", help="the plan id the same seed's dry run printed; without it nothing is called")
     args = parser.parse_args(argv)
+    kind = FULL if args.plan == "full" else SMOKE
+    if args.plan == "named":
+        try:
+            kind = named_plan(
+                args.step or "", args.items or (), args.setups or (), 1 if args.runs is None else args.runs
+            )
+        except PlanError as error:
+            parser.error(str(error))
+    elif any(value is not None for value in (args.step, args.items, args.setups, args.runs)):
+        parser.error("--step, --items, --setups and --runs belong to --plan named")
     env_file = BACKEND / ".env" if args.confirm else None  # a dry run never loads backend/.env (R-11)
     try:
         settings = load_settings(BACKEND / "settings.toml", env_file, os.environ)
@@ -318,10 +349,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         print("CONFIG_INVALID:", "; ".join(error.problems))
         return 2
     dataset = REPO / "eval"
-    kind = FULL if args.plan == "full" else SMOKE
     return asyncio.run(
         run_plan(settings, kind, dataset=dataset, runs=dataset / "runs", seed=args.seed, confirm=args.confirm)
     )
+
+
+def _names(text: str) -> tuple[str, ...]:
+    return tuple(name.strip() for name in text.split(",") if name.strip())
 
 
 if __name__ == "__main__":

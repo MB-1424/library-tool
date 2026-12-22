@@ -9,10 +9,11 @@ evals/ds_v2/__main__.py — the ds@v2 kit's commands (CLAUDE_V3 §9 S-12), in ba
   .venv/bin/python -X warn_default_encoding -m evals.ds_v2 serve     the comparison page on http://127.0.0.1:8765/
   .venv/bin/python -X warn_default_encoding -m evals.ds_v2 classify  the units the bulk acceptance takes (class A, by
                                                                      rule) and those the owner decides (class B)
+  .venv/bin/python -X warn_default_encoding -m evals.ds_v2 write     ds@v2 from the decisions, once `check` passes and
+                                                                     nothing is open (round 3); --dry-run: counts only
 
-Round 3 adds write. Every line printed is a count, an id, a path or a file name, never a value (R-10). Settings come
-from the committed settings.toml alone: backend/.env is never read (R-11), since nothing here needs the key or calls a
-provider (R-19).
+Every line printed is a count, an id, a path or a file name, never a value (R-10). Settings come from the committed
+settings.toml alone: backend/.env is never read (R-11), since nothing here needs the key or calls a provider (R-19).
 """
 
 import argparse
@@ -20,6 +21,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+from evals.dataset import MANIFEST_NAME, load_dataset, sha256_of
 from evals.ds_v2 import bulk
 from evals.ds_v2.compare import build, load_comparison, summary, write_comparison
 from evals.ds_v2.decisions import DECISIONS_NAME, State, read_decisions
@@ -29,6 +31,8 @@ from evals.ds_v2.prepare import PrepareError, prepare
 from evals.ds_v2.prepare import summary as prepare_summary
 from evals.ds_v2.sample import SAMPLE_NAME, SampleError, load_sample, take_sample
 from evals.ds_v2.transcripts import check_transcripts, default_projects
+from evals.ds_v2.write import compose, write
+from evals.references import DS_V2
 from libtool.settings import load_settings
 
 BACKEND = Path(__file__).resolve().parents[2]
@@ -40,6 +44,7 @@ COMMANDS = {
     "sample": "draw the 3 pages the owner reads in full",
     "serve": "serve the comparison page on 127.0.0.1",
     "classify": "count the units the bulk acceptance takes and those the owner decides (ids only)",
+    "write": "write eval/ds-v2/ and eval/manifest.json from the decisions, new files only",
 }
 
 
@@ -54,6 +59,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         sub.add_argument("--projects", type=Path, default=default_projects(), help=argparse.SUPPRESS)
         if name == "serve":
             sub.add_argument("--port", type=int, default=DEFAULT_PORT, help="the port on 127.0.0.1 (8765)")
+        if name == "write":
+            sub.add_argument("--dry-run", action="store_true", help="the counts and the problems; write nothing")
     args = parser.parse_args(argv)
     if args.command == "prepare":
         images = load_settings(BACKEND / "settings.toml", None, {}).images
@@ -84,7 +91,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 1
         print(f"sample: seed {sample.seed[:16]}… (the two drafts' SHA-256); pages {', '.join(sample.pages)}")
         return 0
-    return _compare(args)
+    return _write(args) if args.command == "write" else _compare(args)
 
 
 def _check(args: argparse.Namespace) -> bool:
@@ -99,9 +106,39 @@ def _check(args: argparse.Namespace) -> bool:
     return not problems
 
 
+def _write(args: argparse.Namespace) -> int:
+    """ds@v2 composed and checked whole, then written and read back through its manifest; a dry run writes nothing."""
+    if not _compared(args.local):
+        print("write: refused: run compare and sample first")
+        return 1
+    composed = compose(args.local, args.dataset, load_settings(BACKEND / "settings.toml", None, {}).extraction)
+    for line in composed.lines:
+        print(f"write: {line}")
+    for problem in composed.problems:
+        print(f"problem: {problem}")
+    if composed.problems:
+        print(f"write: refused, {len(composed.problems)} problem(s); nothing written")
+        return 1
+    if args.dry_run:
+        print(f"write: dry run, no problem: {len(composed.files)} files would be written; nothing written")
+        return 0
+    write(composed, args.dataset)
+    items = sorted(Path(name).parts[1] for name in composed.files if name != MANIFEST_NAME)
+    load_dataset(args.dataset, DS_V2, items)  # as the eval reads it: every file against the manifest
+    print(
+        f"write: {len(items)} references in eval/ds-v2/ and eval/{MANIFEST_NAME}, SHA-256 "
+        f"{sha256_of(args.dataset / MANIFEST_NAME)[:16]}…, read back through it"
+    )
+    return 0
+
+
+def _compared(local: Path) -> bool:
+    return (local / "comparison.json").is_file() and (local / SAMPLE_NAME).is_file()
+
+
 def _classify(local: Path) -> int:
     """bulk.py's classes on the comparison and the decisions as they stand; it reads, never writes."""
-    if not (local / "comparison.json").is_file() or not (local / SAMPLE_NAME).is_file():
+    if not _compared(local):
         print("classify: refused: run compare and sample first")
         return 1
     comparison, sha256 = load_comparison(local)

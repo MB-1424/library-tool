@@ -4014,3 +4014,157 @@ Later evidence (r41, 2026-11-21): CI green on backend-linux and backend-windows 
 - Size at the end: CLAUDE_V3.md 155,683 bytes and 1,261 lines, over its 125 KB budget and 135 KB limit inside the step
   (the lint warns; 154,356 at r47); CLAUDE_V3_BUILT.md 33,057 bytes and 319 lines; CLAUDE.md 19,914 bytes and 116
   lines; CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this file 4,016 lines.
+
+## [I-59 CLOSED] 2026-12-22 — No refused call of the two drafting sessions ran; the verdict is recorded, so no transcript is needed
+
+Row at closing:
+| I-59 | risk | M | A drafting session's guard log holds the guard's verdicts, not what ran: without managed settings or a Team or Enterprise login, a mod can approve a call that a PreToolUse hook blocked (code.claude.com's permissions page, `[DOC r45]`), so a refused call could run while its log line says "refused" (decision 2 (a) of `[DOC r46]`, owner, 2026-11-21) | S-12 round 2: `check` compares each session's transcript with its guard log, every call by its guard verdict and Claude Code's permission decision; PASS on D-F and D-O (`[DOC r46]`); the verdict recorded on 2026-12-19 in eval/local/ds-v2/i59.json, which `check` reads in place of the transcripts while both guard logs are unchanged, so no transcript is needed (decision 4 (b) of `[DOC r47]`); closed at round 3's kickoff (decision 2 (a) of `[DOC r47]`) | — |
+
+Answer (built and run in S-12's round 2, `[DOC r46]` and `[DOC r47]`; closed at round 3's kickoff, decision 2 (a) of
+`[DOC r47]`): no refused call ran. Each session's transcript was compared with its guard log, every call by the guard's
+verdict and by Claude Code's own permission decision: D-F's 149 calls and D-O's 126 each matched one to one, and the 2
+refusals of each were rejected by the PreToolUse hook. The verdict was recorded on 2026-12-19 at 11:11:26 UTC in
+eval/local/ds-v2/i59.json with each guard log's SHA-256 (decision 4 (b) of `[DOC r47]`), so `check`, which round 4's
+`write` runs first, needs no transcript, which Claude Code deletes after 30 days; `check` passed from the record on
+2026-12-22. No other drafting session is planned; a new one would need the same comparison.
+
+## [DOC r49] 2026-12-22 — S-12 build, round 3 of 4: owner decisions 1–4; the @v2 metrics, `write`, ds@v2's loader, the named plan, rescore, the V2 baseline; I-59 closed
+
+- Kickoff (CLAUDE.md §5 items 0 and 2): branch v3-step-12-eval-harness at 0a02697 (the r48 commit), equal to its origin
+  branch and to Draft PR #32's head (`git ls-remote`: refs/pull/32/head); `git fetch`: `origin/v3` still d13da69, so no
+  merged step to record and nothing to archive; S-12 stays In progress, now round 3 of 4; docs at r48 and clean. I-59
+  closed (`[I-59 CLOSED]`). No new step begins, so item 12 only reports sizes (below).
+- The owner's report (the prompt, 2026-12-22): the adjudication is finished, the page showing 60 of 60 decided and
+  decisions.jsonl holding 64 lines, 60 current; the 3 sample pages were read in full with no error; CI is green on
+  0a02697. The code reads the same counts (below).
+- The rounds (asked by the owner; the spec's Rounds table). Round 3, this one, builds and tests on synthetic data:
+  `write`, ds@v2 through the manifest, edit_burden and the page scores, rescore, the V2 baseline, the plan of named
+  items and setups (AC-10 to AC-13, AC-16). Round 4 runs them on the real data: ds@v2 and eval/manifest.json written
+  (AC-14), the V2 baseline and S-37's run scored on ds@v2 [eval] (AC-15), AC-9's [static] part, I-05 closed, STATUS In
+  review.
+- Owner decisions (the prompt, 2026-12-22), each cited "decision k of `[DOC r49]`":
+  1. Punctuation spacing is not scored: a space directly before or after a punctuation mark (. ، , ؛ ; : ؟ ? !, quotes
+     and brackets) is ignored on both sides of the comparison; spaces between words still count. A new metric version,
+     applied before any baseline is computed; its numbers are never compared with older ones. Applied: §3.2, §3.3,
+     §3.4's G-A, I-06, the S-12 spec (Scoring, Harness, AC-11, AC-15, the pre-registration). AC-15 now sets S-37's run
+     on ds@v2 beside the same run rescored on ds@v1 with the same versions, never beside its stored @v1 numbers.
+  2. The hamza on an alef stays folded in scoring (L1, as already defined); stored values keep what is printed. Recorded
+     in §3.2; no code change.
+  3. Tatweel removed by code from the metadata text fields (title, author, supervisors, college, department), where
+     tashkeel is removed, for the tool's output and the ds@v2 references alike; the year's Hijri marker keeps its own
+     rule; the abstract and keywords untouched; "if this conflicts with a rule or an accepted decision, stop on this
+     item only, and ask me". It conflicts, so nothing is built for it (R-06):
+     - The accepted text: §2's tashkeel rule (a), part of field-contract@v1 (owner, 2026-11-14, `[DOC r31]`): "letters,
+       the hamza forms (U+0653–U+0655 and U+065F included) and tatweel are never touched"; decision 1 (a) of `[DOC r32]`
+       kept that set as built, and libtool/extraction/tashkeel.py and its tests pin it. §2 also asks of a change "a new
+       version, a ground-truth update and re-scoring of stored runs", and the S-12 spec bars "a change to libtool/
+       beyond a bug fix". R-17 is no obstacle once §2 says so: stored values are as §2's compositions give them.
+     - What it touches (counts and ids only): in the five fields of the decided references, item13/title alone holds
+       tatweel, 2 of them, one typographic in the main title and one after a Hijri marker's heh in the subtitle;
+       item03/supervisors was decided without the one both drafts read. Of S-37's 450 stored metadata outputs 29 hold
+       one, all in item13/title (12 only the marker's); none of item03/supervisors' 30 does.
+     - Option (a), recommended: accept it as field-contract@v2, replacing that clause for the five fields only, and lift
+       the libtool/ bar for this one change, built at the start of round 4 before `write`. ds@v2 is not written yet, so
+       no reference is made twice; code composes the values, so no model runs again, and rescore composes stored runs by
+       the new rule. Within it, a tatweel right after a Hijri marker inside a title: kept (recommended, the writing
+       convention of decision 2 (b) of `[DOC r48]`) or removed too.
+     - Option (b): field-contract@v1 stays, and the owner decides item03/supervisors again as both drafts read it.
+     Until the answer `write` refuses item03/supervisors, so round 4 cannot write ds@v2 before it.
+  4. A question added to the library's and Midad's list: does Midad's search match «إدارة» with «ادارة», and if not,
+     what is the library's data-entry rule for hamza? Applied: S-06's checklist item 6 and the owner queue.
+- Built (round 3; the S-12 STATUS):
+  - The scoring rule (decision 1): evals/abstract_metric.py's PUNCTUATION_MARKS (31: the owner's nine, 14 quotes, 8
+    brackets) and `drop_punctuation_spacing`, in the operands of the fields and of the pages. evals/scoring.py's METRICS
+    names each version: field_strict, abstract_acc, longest_deletion_run, word_recall and edit_burden @v2,
+    field_lenient@v1 (it already read a mark as a space). A word ends at whitespace or after a mark, so a dropped space
+    joins no two words. A dash and a slash are not on the owner's list, so a space beside one still counts.
+  - edit_burden@v2 (scoring.py): the eight fields, metadata and abstract apart, each also without L1.
+  - evals/dataset.py (129 lines): ds@v1 as before, ds@v2 only through eval/manifest.json; every file of the manifest is
+    checked before any call or score, and a mismatch names the file.
+  - evals/item_scores.py (79): a page against its own photo's reference on ds@v2, an item's pages joined on ds@v1.
+  - evals/named.py (61): the plan of named items and setups (AC-12), `--plan named` of evals/run.py, on ds@v2 only.
+  - evals/rescore.py (192): a stored run scored on either dataset without a call into a new folder; each record composed
+    again from its stored parts, the changed ones counted; refused: a photo that is not the dataset's, results that are
+    not the record's, a run an abort ended.
+  - evals/baseline.py (216): V2's stored outputs on ds@v2: B_abs, B_abs_ar, B_meta, what has no output named.
+  - evals/ds_v2/write.py (326) and the command `write` (`--dry-run`: the counts and what it would refuse, no file):
+    S-11's own compositions, each unit's provenance kind, new files only, the manifest last; refused: an open,
+    unreadable or stale decision, a shared error on a sample page, a changed photo, draft or reference, a ds@v2 already
+    there and a value that breaks field-contract@v1 (one §2 composes differently, a label, title or rank, two languages
+    in one value, a language §2 does not derive, no metadata or no page in the template's language, a tatweel both
+    drafts read that the decision drops).
+  - Changed for these: references.py (ds@v2's references by page), runner.py, run.py, report.py, render.py and stats.py
+    (the dataset and the metrics' versions in each record, the burden's table on ds@v2, S-04's reference defects on
+    ds@v1 only), sample.py (the bounds a clean sample gives).
+- Found and fixed (R-28, each test failing first): decisions.py read the file with `splitlines`, which also cuts at
+  U+2028, a character JSON leaves in a value, so such a decision would have read as two unreadable lines (none of the 64
+  does); rescore refused S-04's older record, which lacks the fields S-37 added (now accepted, only those fields and
+  only when absent); a malformed stored result raised pydantic's own error, whose text quotes the stored values (now a
+  refusal naming the result's number, R-10). Rescoring S-37's run took 251 s and now takes 16: `distance` aligns only
+  what lies between two texts' first and last difference, each pair once (tested equal to libtool's Levenshtein), and a
+  page's accuracy comes from the edits already counted.
+- Tests (synthetic only): test_ds_v2_write.py 33 (AC-10), test_eval_dataset.py 11 (AC-11), test_eval_scoring.py 38 more
+  and test_eval_stats.py 1 more (AC-11), test_eval_baseline.py 4 (AC-13), test_eval_ds_v2_runs.py 29 (AC-11 and AC-12,
+  through the runner on `RoutedAPI`); test_eval_report.py gained assertions, no case. Failing first: the scoring rule
+  (33 failed, 38 passed before the code), the loader's file (at collection) and the three fixes above. The others were
+  written with or after their code, so 123 deliberate rule breaks were run on copies of the code: 26 got through the
+  first passes; 25 led to new or wider tests and one showed a redundant condition, removed; all 123 are caught now.
+- Results: ruff "All checks passed!"; format clean (137 files); mypy "Success: no issues found in 134 source files";
+  pytest 1,489 passed (1,373 at r48; 116 new); `uv lock --check` "Resolved 32 packages", no change; modules ≤ 400 lines
+  (runner.py 375 the longest changed); doc lint PASS. No API call, no key read.
+- The decisions by source (`write --dry-run`; counts and ids only, R-10): 64 lines, 60 current, 0 unreadable, 0 stale;
+  item01/year, item02/year, item01/college and item02/department were decided twice, the last counting.
+  - opus 28 (21 word spans, 6 metadata units, 1 header); drafts 21 (all metadata); fable 7 (3 word spans, 2 metadata
+    units, 1 header, 1 keywords); ds@v1 1 (item03/supervisors); typed 0; "not printed" 0; confirmed 3 (the sample).
+  - In bulk 7 of the drafts' 21: year-marker 5 (the years of 03, 04, 09, 10 and 15), title-separator 2 (the titles of 04
+    and 14); class A's other 2, the years of 01 and 02, were decided singly.
+  - Null values chosen through a source, not through "not printed": item14/year (opus), item15/college and
+    item15/department (drafts).
+- The sample: item08/abstractEN.jpg, item04/abstract1.jpg and item07/abstract1.jpg read in full, 4,524 characters and
+  641 words, no error both drafts share; no agreed value corrected outside it. What 3 clean pages of 18 support: at 95%,
+  at most 10 of the 18 pages hold a shared error (3 clean pages would come up 6.9% of the time with 10 such pages, 4.3%
+  with 11). Were errors independent, the rate would be at most 0.066% of characters and 0.47% of words; they cluster by
+  page, so the true uncertainty is wider. What they cannot support: a low error rate per page; anything on the metadata
+  (the sample reads abstract pages only); much on Arabic pages (1 of the 3; 8 of the 18) or on the 5 pages where the
+  drafts differed in words (none of the 3).
+- field-contract@v1: of the 60 decisions one breaks it, item03/supervisors (decision 3). None puts two values in a
+  single-value field: item08/department, where both drafts read two printed forms, was decided as one. No value holds a
+  label, a title or rank, a line break or tashkeel. The dry run composes the 15 items and 18 pages (8 Arabic, 10
+  English), keywords on 4 (01, 02, 09, 10), nulls on the three books only (13, 14, 15), and one harmless flag,
+  item10/abstract1.jpg's abstract_repetition (I-56).
+- Run on the real data (counts and ids only): `check` PASS from I-59's record; `write --dry-run` exit 1, "refused, 1
+  problem(s); nothing written"; decisions.jsonl (SHA-256 8349f158…), comparison.json (f47e091d…) and sample.json
+  (7e509120…) unchanged; no eval/ds-v2/, no eval/manifest.json, no new folder in eval/runs/.
+- A trial of the chain on a copy in the session's scratchpad, item03/supervisors decided there as both drafts read it,
+  deleted after (structure and equality only; no accuracy was read or recorded, so round 4's numbers stay unseen):
+  - `write`: no problem, 16 files, 1,035 lines, 112,749 bytes, read back through the manifest; each item's uploads and
+    template language as on ds@v1.
+  - rescore, S-37's run on ds@v1: 666 executions, none composed differently, every verdict, code, critical error, call,
+    cost and lenient result equal to the stored ones, no strict result gained or lost, the catastrophic counts equal;
+    page edits fell on 154 of 216 page-runs (284 in all) and rose on 8, all item01's (5 each): where the reference
+    prints a mark and the output a letter, only the mark's own spaces are dropped. On ds@v2: 252 page-runs. S-04's run
+    on ds@v1: 61 executions, the same equalities. The stored runs byte-equal after.
+  - The baseline: 17 pages with a V2 output, 8 Arabic; 12 items with V2 metadata (03 and 12 all null, 07 no output).
+- R-12 (reported, never a stop): code 1,629 counted lines (new 1,003: the six new modules; changed 626), tests 1,252
+  (new 967; changed 285), docs 373 (CLAUDE.md 2, CLAUDE_V3.md 161, CLAUDE_V3_BUILT.md 56, this file 154): 3,254 in all,
+  against round 3's estimate of about 1,430, 2.3 times it (the tests and docs alone pass it); S-12 so far 10,013.
+- Current-truth updates (item 10): CLAUDE_V3_BUILT §3.1 (the adjudication, the sample's bounds, `write`), §3.2 (the
+  scorers' versions), §3.3 (new: the baseline), §3.5 (the records, the named plan, rescore), §4.2 (the files and the
+  commands), §4.14 (the tests); CLAUDE_V3 §3.2 (the scoring rules), §3.3 and §3.4 (the metrics' versions).
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §3.2; §3.3; §3.4 (G-A); §7 the owner queue, I-05 and I-06 (their
+  next actions), I-59 (its row moved to `[I-59 CLOSED]`); §9 S-06 (checklist item 6) and S-12 (Goal; Decided: ds@v2,
+  Scoring (new), Harness, Hands on; AC-10, AC-11, AC-15, corrected in place, item 7; Touches; Pre-registration; Rounds 3
+  and 4; the STATUS and its Later evidence (r49)). CLAUDE_V3_BUILT.md: header; §3.1; §3.2; §3.3; §3.5; §4.2; §4.14. This
+  file: `[I-59 CLOSED]`, this entry. State changes: I-59 open → closed (decision 2 (a) of `[DOC r47]`); S-12 stays In
+  progress, round 2 of 4 → round 3 of 4; I-05 stays open until round 4.
+- Checked and left unchanged: §2 and libtool/ (decision 3 waits), the prompts; compare.py, prepare.py, guard.py,
+  drafts.py, transcripts.py, bulk.py, the page's modules and instruction.v1.md; eval/item*/ and the stored eval/runs/
+  files (no change in git); .gitignore (eval/local/ ignored); I-22's 98.7%, S-37's own measurement with abstract_acc@v1.
+- Proposed, not applied: decision 3's option (a), field-contract@v2.
+- Dismissed: the 8 page-runs whose edits rose — the rule acts on each side alone, as decision 1 says, and a mark read as
+  a letter is an error either way; pytest's exit 1 with every test passed in some parallel runs — sessions run at the
+  same time race to clean pytest's shared temporary folder; a single run, and CI, have one.
+- Documentation domains: none read this round.
+- Size at the end: CLAUDE_V3.md 158,156 bytes and 1,284 lines, over its 125 KB budget and 135 KB limit inside the step
+  (the lint warns; 155,683 bytes at r48); CLAUDE_V3_BUILT.md 37,462 bytes and 361 lines; CLAUDE.md 19,914 bytes and 116
+  lines; CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this file 4,170 lines.

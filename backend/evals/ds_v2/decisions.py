@@ -75,7 +75,9 @@ def read_decisions(path: Path) -> tuple[list[Decision], int]:
         return [], 0
     found: list[Decision] = []
     unreadable = 0
-    for text in path.read_text(encoding="utf-8").splitlines():
+    with path.open(encoding="utf-8") as handle:
+        lines = list(handle)  # not splitlines, which also cuts at U+2028, a character JSON leaves in a value
+    for text in lines:
         try:
             raw = json.loads(text)
             bulk = raw.get("bulk")

@@ -3,8 +3,9 @@ evals/ds_v2 — the kit that makes ds@v2 (CLAUDE_V3 §9 S-12; the ds@v2 method o
 and Q1 (a) to Q15 (a) of [DOC r42]): two blind Claude Code drafting sessions, D-F on Fable and D-O on Opus, each in its
 own folder under the gitignored eval/local/ds-v2/ (R-10) behind a PreToolUse guard, then a comparison the owner
 adjudicates. Round 1 built `prepare` (the folders, the photos' JPEG copies, the instruction, the guard's settings and
-the canary), the guard and `check`; round 2 builds the comparison, the sample, the page and its decisions, and I-59's
-check of each session's transcript against its guard log; `write` comes in round 3.
+the canary), the guard and `check`; round 2 the comparison, the sample, the page and its decisions, and I-59's check of
+each session's transcript against its guard log; round 3 `write`, which makes eval/ds-v2/ and eval/manifest.json of the
+owner's decisions.
 
 The layout, shared by every module (the guard keeps its own copy of what it needs: it runs as a standard-library
 script, `python -I guard.py`, outside this package):

@@ -7,10 +7,14 @@ No one picks the seed: it is the SHA-256 of the two sessions' draft sets (evals.
 `check`, and recorded. The draw ranks every page by the SHA-256 of the seed and its id and takes the 3 lowest, so the
 same drafts always give the same 3 distinct pages, with no dependence on a random generator's version. sample.json
 holds page ids only, no value; once written it is never redrawn, and drafts that changed since are refused.
+
+What a clean sample supports is bounded here at 95% (`bad_pages_at_most`, `rate_at_most`): of the 18 pages, and of
+their characters if errors fell independently, which they do not, so the true uncertainty is wider.
 """
 
 import hashlib
 import json
+import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -20,6 +24,7 @@ from evals.ds_v2 import SESSIONS, drafts_sha256, index_path
 SAMPLE_NAME = "sample.json"
 KIND = "ds@v2 sample"
 SIZE = 3
+CHANCE = 0.05  # a clean sample this unlikely or less rules a number of bad pages out: the 95% bound
 RULE = (
     "the 3 pages with the lowest SHA-256 of '<seed>\\n<page id>'; the seed the SHA-256 of 'fable <sha>\\nopus <sha>\\n'"
 )
@@ -47,6 +52,17 @@ def draw(seed: str, pages: Sequence[str], size: int = SIZE) -> tuple[str, ...]:
         raise SampleError(f"{len(set(pages))} pages, fewer than the sample's {size}")
     rank = {page: hashlib.sha256(f"{seed}\n{page}".encode()).hexdigest() for page in set(pages)}
     return tuple(sorted(rank, key=lambda page: rank[page])[:size])
+
+
+def bad_pages_at_most(pages: int, read: int) -> int:
+    """The most of `pages` that can hold an error both drafts share while `read` of them, drawn at random, are clean."""
+    ways = math.comb(pages, read)
+    return max(bad for bad in range(pages - read + 1) if math.comb(pages - bad, read) / ways > CHANCE)
+
+
+def rate_at_most(clean: int) -> float:
+    """The highest error rate per character (or word) that still leaves `clean` of them without one; 1 when none is."""
+    return float(1 - CHANCE ** (1 / clean)) if clean else 1.0
 
 
 def page_ids(local: Path) -> list[str]:

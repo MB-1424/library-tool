@@ -1,6 +1,6 @@
 # CLAUDE_V3_BUILT.md — Library Tool V3 · As built (current truth)
 
-Doc set revision: r48 · 2026-12-19 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
+Doc set revision: r49 · 2026-12-22 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
 
 What the steps built, measured or proved live, under CLAUDE_V3.md's section numbers (D-35); a bare "§N" here means
 CLAUDE_V3 §N, as the moved text was written there. Read at every kickoff after CLAUDE_V3.md, to the END line. Binding (CLAUDE.md §0), below CLAUDE_V3.md in precedence: targets, decisions, steps and
@@ -60,10 +60,33 @@ their "moved verbatim to HISTORY" pointers still lead to the older built text in
   recorded on 2026-12-19 (eval/local/ds-v2/i59.json), so `check` reads no transcript. Until r47 the page refused every
   POST from a browser (its no-referrer policy made Chrome send `Origin: null`); with same-origin, a click and the bulk
   were saved in Chrome on synthetic data, and the bulk saved 9 decisions on a copy of the real data (10 at r47).
+- ds@v2's adjudication and `write`, S-12 round 3 (`[DOC r49]`; counts and ids only): the owner finished on 2026-12-22.
+  decisions.jsonl holds 64 lines, 60 current: opus 28, drafts 21 (7 in bulk: year-marker 5, title-separator 2), fable 7,
+  ds@v1 1, confirmed 3, typed and "not printed" 0. The 3 sample pages (4,524 characters, 641 words) hold no error both
+  drafts share. At 95% that bounds the pages with a shared error to at most 10 of the 18; were errors independent, the
+  rate to 0.066% of characters and 0.47% of words, but errors cluster, so the true uncertainty is wider; it says nothing
+  of the metadata. `write` is built and has not run: its dry run composes the 15 items (18 pages, 8 Arabic and 10
+  English; keywords on 4) and refuses one value, item03's supervisors, decided without a tatweel both drafts read, which
+  §2's tashkeel rule (a) keeps (decision 3 of `[DOC r49]`, open). The other 59 decisions break nothing in
+  field-contract@v1.
 
 3.2 Metrics. S-04 round 1 changed
   S-08's ported abstract_metric.py to match (its Layer 1 drops shadda; the two ported tests that pinned it adapted,
   `[DOC r33]`), and the scorers of S-04 and S-12 are evals/scoring.py's (built in S-04 round 1).
+  S-12 round 3 (`[DOC r49]`): `drop_punctuation_spacing` (31 marks: the owner's nine, the quotes and the brackets) in
+  the operands of the fields and of the pages, so every metric but field_lenient@v1 is @v2 (scoring.py's `METRICS`,
+  which each run record and report names). A word of longest_deletion_run@v2 and word_recall@v2 ends at whitespace or
+  after a mark, so dropping a space joins no two words. edit_burden@v2 over the eight fields, metadata and abstract
+  apart, each also without L1. A page's edits and accuracy come from one alignment, taken between the two texts' first
+  and last difference (`distance`, tested equal to libtool's Levenshtein). The rule acts on each side alone: where the
+  reference prints a mark and the output a letter, only the mark's own spaces are dropped, so such an edit costs up to
+  two more (8 of S-37's 216 page-runs on ds@v1, all item01's, 5 edits each; 154 fell, by 284 edits in all).
+
+3.3 Baseline. Built in S-12 round 3 (evals/baseline.py): V2's stored outputs, read and never written or run again; each
+abstract split at its blank lines into its photos' pages in V2's order, an item with another count left out by name; a
+page scored whole against its own photo's reference, a value as V2 stored it on the six typed fields, the language
+apart; B_abs, B_abs_ar and B_meta with their denominators, and what has no output named, in a new
+`s12-v2-baseline-<UTC time>` folder of numbers. No number exists yet: ds@v2 is written in round 4.
 
 3.4 Decision rule (D-31), measured. Measured in the S-04 smoke
   (`[DOC r35]`; 4 items, one run, about the same at every effort): 7,529 tokens in (12,282 with the cover) and 149 to
@@ -81,7 +104,13 @@ codes, flags and attempts, with ids by prefix and length), scores.json and repor
 round 1: each record names its plan kind and runs and each execution its run (a plan of several runs only, so a
 smoke's plan id stays S-04's), each attempt its thinking counts (Q2 (a) of `[DOC r37]`), each score its ds@v1 edit
 burden; a full run's report adds evals/stats.py's statistics (the run id `s37-full-<UTC time>`). S-37 round 2 wrote
-the first: eval/runs/s37-full-20261117T054335Z/ (`[DOC r38]`).
+the first: eval/runs/s37-full-20261117T054335Z/ (`[DOC r38]`). S-12 round 3 (`[DOC r49]`): a record also names its
+dataset and every metric's version; a plan of named items and setups on ds@v2 (evals/named.py; `<step>-named-<UTC
+time>`) makes no call when a photo or a reference is not the manifest's; a ds@v2 report shows edit_burden@v2 per setup
+and no reference defects. `rescore` (evals/rescore.py) scores a stored run on either dataset without a call into a new
+`<step>-rescore-<UTC time>` folder without raw/; it composes each record again from its stored parts and counts what
+changed, and refuses a run that an abort ended, that is not its record's or whose photos are not the dataset's. It
+reads S-37's run (666 executions, 16 s) and S-04's older record (61).
 
 ## §4 Architecture (as built)
 
@@ -109,7 +138,11 @@ path the kit keys by is POSIX on every OS, and the guard reading a pattern the P
 and tests/ds_v2_synthetic.py (the shared synthetic layouts); test_ds_v2_drafts.py's command test given synthetic
 transcripts. Its follow-up (`[DOC r47]`): evals/ds_v2/{bulk, review}.py, the `drafts` choice and the bulk mark
 (decisions.py), I-59's recorded verdict (transcripts.py), the command classify, the page's /bulk and /review and its
-Referrer-Policy same-origin, with tests/unit/test_ds_v2_bulk.py and tests/integration/test_ds_v2_review.py.
+Referrer-Policy same-origin, with tests/unit/test_ds_v2_bulk.py and tests/integration/test_ds_v2_review.py. Round 3
+(`[DOC r49]`): evals/ds_v2/write.py and evals/{dataset, item_scores, named, rescore, baseline}.py, the @v2 metrics
+(abstract_metric.py, scoring.py), ds@v2 in references.py, runner.py, run.py, report.py, render.py and stats.py, the
+sample's bounds (sample.py), with tests/unit/test_{ds_v2_write, eval_dataset, eval_baseline}.py and
+tests/integration/test_eval_ds_v2_runs.py.
 - Backend setup, once (S-07): from the repo root `/Library/Frameworks/Python.framework/Versions/3.14/bin/python3.14
   -m venv --without-pip backend/.venv`; put uv 0.13.5 at `backend/.tools/uv` from its macOS wheel after checking the
   wheel's SHA-256 against `backend/uv-bootstrap.txt` (never pip, never the Homebrew uv); then in `backend/`:
@@ -124,13 +157,20 @@ Referrer-Policy same-origin, with tests/unit/test_ds_v2_bulk.py and tests/integr
   `.venv/bin/python -X warn_default_encoding -m scripts.smoke` (values only in the gitignored eval/local/smoke/)
 - Eval run (S-04, S-37; the Mac only, never CI), in `backend/`: `.venv/bin/python -X warn_default_encoding -m evals.run --seed <n>`
   prints the plan and its cost and calls nothing (S-04's smoke; `--plan full` before `--seed`: S-37's full run); the
-  paid run adds `--confirm <plan id>`, after the §3.4 Console check (rescore: S-12)
+  paid run adds `--confirm <plan id>`, after the §3.4 Console check. Named items and setups on ds@v2 (S-12): `--plan
+  named --step S-14 --items item01,item04 --setups "metadata sonnet low,abstract opus low"`, with `--runs <n>` for more
+  than one run, before `--seed`
+- Rescore and the V2 baseline (S-12; the Mac only, never CI; no call, no key), in `backend/`:
+  `.venv/bin/python -X warn_default_encoding -m evals.rescore --run <run id> --dataset ds@v2` (or ds@v1; the run's
+  gitignored raw/ is needed) and `.venv/bin/python -X warn_default_encoding -m evals.baseline`
 - ds@v2 kit (S-12; the Mac only, never CI), in `backend/`: `.venv/bin/python -X warn_default_encoding -m evals.ds_v2
   prepare` writes a new eval/local/ds-v2/ (refusing one that exists), `... -m evals.ds_v2 check` checks both drafting
   sessions' drafts, guard logs and transcripts (I-59, from its verdict recorded on 2026-12-19; counts only); `... compare` and `... sample`, each once `check`
   passes, write eval/local/ds-v2/comparison.json and sample.json (counts printed); `... serve` serves the comparison
   page on 127.0.0.1, port 8765 (`--port`), each choice appended to eval/local/ds-v2/decisions.jsonl, its /bulk
-  accepting class A in one confirmed click and /review holding class B; `... classify` prints both (ids only); the sessions
+  accepting class A in one confirmed click and /review holding class B; `... classify` prints both (ids only); `... write`
+  writes eval/ds-v2/ and eval/manifest.json, new files only, once every unit is decided (`--dry-run`: the counts and what
+  it would refuse); the sessions
   themselves: eval/local/ds-v2/SESSIONS.md, on Claude Code 2.1.327 or later, whose `/hooks` lists the guard
   (`[DOC r45]`)
 
@@ -305,12 +345,14 @@ Referrer-Policy same-origin, with tests/unit/test_ds_v2_bulk.py and tests/integr
   (round 2: test_eval_report.py); S-37's statistics (round 1: test_eval_stats.py); S-12 round 1's drafting kit:
   test_ds_v2_{prepare, guard, drafts}.py (synthetic photos, hook inputs, drafts and logs); round 2's
   test_ds_v2_{compare, sample, transcripts}.py (synthetic drafts, references, logs and transcripts); r47's
-  test_ds_v2_bulk.py (the classification and the bulk decisions).
+  test_ds_v2_bulk.py (the classification and the bulk decisions); round 3's test_ds_v2_write.py, test_eval_dataset.py
+  and test_eval_baseline.py (synthetic decisions, references and V2 outputs).
 - Integration: Built in S-10 rounds 3 and 4 and S-11 round 2: moved verbatim
   to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12). Built in S-04 round 2: tests/integration/test_eval_runner.py (S-04's runner and run
   command on fake_api.py's `RoutedAPI`), with S-37's full plan since S-37 round 1. S-12 round 2:
   tests/integration/test_ds_v2_page.py (the comparison page through its WSGI app on synthetic data); r47's
-  test_ds_v2_review.py (the bulk acceptance and class B's table).
+  test_ds_v2_review.py (the bulk acceptance and class B's table); round 3's test_eval_ds_v2_runs.py (the named plan,
+  ds@v2's scores and rescore on `RoutedAPI`).
 - Live: Built in S-10 round 5 and S-11
   round 3: moved verbatim to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12).
 - CI: Built in S-07: `.github/workflows/ci.yml` with
