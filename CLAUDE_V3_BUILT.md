@@ -1,6 +1,6 @@
 # CLAUDE_V3_BUILT.md — Library Tool V3 · As built (current truth)
 
-Doc set revision: r50 · 2026-12-22 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
+Doc set revision: r51 · 2026-12-22 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
 
 What the steps built, measured or proved live, under CLAUDE_V3.md's section numbers (D-35); a bare "§N" here means
 CLAUDE_V3 §N, as the moved text was written there. Read at every kickoff after CLAUDE_V3.md, to the END line. Binding (CLAUDE.md §0), below CLAUDE_V3.md in precedence: targets, decisions, steps and
@@ -32,7 +32,7 @@ their "moved verbatim to HISTORY" pointers still lead to the older built text in
   miss of the S-04 smoke is a reference defect too (AC-9 of `[DOC r36]`; I-05 lists them), as are four of S-37's eight
   misses and the references of the abstract pages of 10, 08 and 03 (AC-9 of `[DOC r39]`). The abstract references
   were transcribed with an AI assistant and never fully proofread against the images.
-- ds@v2's drafting kit, built in S-12 round 1 (evals/ds_v2/; CLAUDE_V3 §9 S-12): INSTRUCTION.md v1, `prepare`, the
+- ds@v2's drafting kit, built in S-12 round 1 (evals/ds_v2/; `[S-12 RECORD]`): INSTRUCTION.md v1, `prepare`, the
   guard and `check`. `prepare` ran once on 2026-11-21 (41 s; `[DOC r42]`): 15 items, 48 photos (15 title pages, 15
   covers, 18 abstract pages), 84 JPEG copies a session (48 whole pages at 1449 x 2576 px and 4,784 visual tokens, 36
   halves at 1947 x 1904 px and 4,760), the same bytes in both sessions, 42,749,481 bytes a session, every photo's
@@ -72,8 +72,9 @@ their "moved verbatim to HISTORY" pointers still lead to the older built text in
   college or department on the books (13, 14, 15); no year on 14. None of the 60 decisions was refused; the tatweel rule
   changed two units, item03/supervisors and item13/title, whose Hijri marker keeps its own. Every ds@v1 defect above is
   repaired (`[I-05 CLOSED]`), and one more: item13's year in ds@v1 holds the range printed in the title
-  (`[CORRECTION r50]`). ds@v1 is unchanged (git). Open: 2 more Arabic pages to read in full (I-60), and 20 word spans on
-  item01's and item10's pages, settled for the Opus draft, that other readings dispute (I-58).
+  (`[CORRECTION r50]`). ds@v1 is unchanged (git). Open: 2 more Arabic pages to read in full (I-60), and item01's 5 word
+  spans, which the owner reads again; item10's 15 differ by a decimal mark only, which S-14 stops scoring (decisions 2
+  and 3 of `[DOC r51]`; I-58).
 
 3.2 Metrics. S-04 round 1 changed
   S-08's ported abstract_metric.py to match (its Layer 1 drops shadda; the two ported tests that pinned it adapted,
@@ -153,35 +154,7 @@ first baseline (`[DOC r50]`; §3.3, §3.4); their folders hold numbers and ids o
 4.2 Repo layout.
 Built in S-07 to S-10, file by file: moved verbatim to HISTORY `[DOC r27]` (CLAUDE.md §5 item 12).
 Built in S-11, file by file: moved verbatim to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12).
-Built in S-04 round 1: evals/{scoring, references}.py, the shadda change in evals/abstract_metric.py, flags.py's
-public names and tools/check_docs.py's temporary limits (Q11 of `[DOC r33]`), with tests/unit/test_eval_{scoring,
-references}.py, test_abstract_metric.py's two adapted tests and test_check_docs.py's limit tests. Round 2:
-evals/{runner, records, report, render, run}.py, .gitignore's `eval/runs/*/raw/` and CLAUDE.md §7's command, with
-tests/integration/test_eval_runner.py and tests/unit/test_eval_report.py. Built in S-37 round 1: evals/stats.py, the
-full plan and `--plan full` (runner.py, run.py), the reference-defect table (references.py), the report's S-37
-sections (report.py, render.py), the thinking count (provider/{types, classify, adapter}.py, records.py) and
-settings.toml's 280 s, with tests/unit/test_eval_stats.py and the changed tests of S-04 and S-10.
-Built in S-39: tools/check_docs.py reads this file (items 1, 2, 5, 6 and 7), counts every §9 STATUS (I-55) and holds
-CLAUDE_V3.md's 125 KB and 135 KB again in place of S-04's temporary limits, with tests/unit/test_check_docs_built.py and
-test_check_docs.py's restored-limit and I-55 tests.
-Built in S-12 round 1: evals/ds_v2/{__init__, __main__, prepare, guard, drafts}.py and instruction.v1.md, with
-tests/unit/test_ds_v2_{prepare, guard, drafts}.py; round 1's fix (`[DOC r43]`): `posix_key`, so every relative
-path the kit keys by is POSIX on every OS, and the guard reading a pattern the POSIX and the Windows way alike; r45
-(`[DOC r45]`): tests of the guard's settings against the documented hook schema and of MCP tools refused. Round 2
-(`[DOC r46]`): evals/ds_v2/{compare, sample, decisions, page, views, cards, markup, transcripts}.py and page.css,
-`set_sha256` and `drafts_sha256` (__init__.py), the commands compare, sample and serve and I-59's transcript check in
-`check` (__main__.py), with tests/unit/test_ds_v2_{compare, sample, transcripts}.py, tests/integration/test_ds_v2_page.py
-and tests/ds_v2_synthetic.py (the shared synthetic layouts); test_ds_v2_drafts.py's command test given synthetic
-transcripts. Its follow-up (`[DOC r47]`): evals/ds_v2/{bulk, review}.py, the `drafts` choice and the bulk mark
-(decisions.py), I-59's recorded verdict (transcripts.py), the command classify, the page's /bulk and /review and its
-Referrer-Policy same-origin, with tests/unit/test_ds_v2_bulk.py and tests/integration/test_ds_v2_review.py. Round 3
-(`[DOC r49]`): evals/ds_v2/write.py and evals/{dataset, item_scores, named, rescore, baseline}.py, the @v2 metrics
-(abstract_metric.py, scoring.py), ds@v2 in references.py, runner.py, run.py, report.py, render.py and stats.py, the
-sample's bounds (sample.py), with tests/unit/test_{ds_v2_write, eval_dataset, eval_baseline}.py and
-tests/integration/test_eval_ds_v2_runs.py. Round 4 (`[DOC r50]`), field-contract@v2: libtool/extraction/tatweel.py, used
-by compose.py; compare.py (the five fields as read), write.py (the rule in the references, what it refuses, the units it
-changed) and dataset.py (`FIELD_CONTRACT`), with tests/unit/test_extraction_tatweel.py; eval/ds-v2/ and
-eval/manifest.json.
+Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DOC r51]` (CLAUDE.md §5 item 12).
 - Backend setup, once (S-07): from the repo root `/Library/Frameworks/Python.framework/Versions/3.14/bin/python3.14
   -m venv --without-pip backend/.venv`; put uv 0.13.5 at `backend/.tools/uv` from its macOS wheel after checking the
   wheel's SHA-256 against `backend/uv-bootstrap.txt` (never pip, never the Homebrew uv); then in `backend/`:
