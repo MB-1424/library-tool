@@ -24,6 +24,7 @@ from libtool.extraction.tashkeel import strip_tashkeel
 from libtool.extraction.year import compose_year
 
 DS_V1, DS_V2 = "ds@v1", "ds@v2"
+DS_V2_1 = "ds@v2.1"  # ds@v2 with corrected values, written only when there is one (S-14's AC-8)
 # The record fields S-04 compares with ds@v1 (the field contract's names; ds@v1 calls `supervisors` "supervisor").
 METADATA_FIELDS = ("title", "author", "supervisors", "year", "college", "department", "language")
 # ds@v1's defects that no rule repairs, each with its kind (never a value, R-10): these fields are reported only, each

@@ -3,7 +3,7 @@ evals/stats.py — S-37's statistics (CLAUDE_V3 §3.2 and §3.4; the S-37 spec's
 References items, with Q2 (a), Q4 (a) and Q8 (a) of CLAUDE_V3_HISTORY_2026Q4.md [DOC r37]) over the runs of a plan:
 
 - each item's edit burden, the mean of its counted repeats (evals/report.py's `burden`: S-04's on ds@v1,
-  edit_burden@v2 on ds@v2, there also without L1 and beside the derived language, which no pool counts);
+  edit_burden on ds@v2, there also without L1 and beside the derived language, which no pool counts);
 - for each pair of setups of a component (for metadata, within one variant) and for each metadata setup's two variants
   (the cover comparison), the paired per-item differences of that burden and §3.4's noise margin, max(2 x their
   standard error, 5% of the lower burden);
@@ -92,7 +92,7 @@ def item_burdens(scores: Sequence[ExecutionScore], *, plain: bool = False) -> di
 
 @dataclass(frozen=True)
 class SetupBurden:
-    """One setup and variant on ds@v2: its items, the mean over them of edit_burden@v2 with and without L1, and the
+    """One setup and variant on ds@v2: its items, the mean over them of edit_burden with and without L1, and the
     field-runs whose derived language is right, of those scored (a metadata setup's only)."""
 
     setup: str

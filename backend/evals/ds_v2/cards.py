@@ -3,7 +3,9 @@ evals/ds_v2/cards.py — the comparison page's unit cards (CLAUDE_V3 §9 S-12, "
 unit the photo it comes from (the photo's path and its copy) beside each source's value, the differences marked, and
 the owner's choices, each one click: a source's value, a typed value, or "not printed". An agreed unit is a closed
 <details> the owner can open, and correct should both drafts share an error; a page's full read, which the sample's
-3 pages need, opens once its units are decided. No script: every choice is a form posting to /decide with the token.
+3 pages need, opens once its units are decided. A unit `reopen` opened again is an open card with every choice it
+offers, a full read's confirmation too, and shows no earlier decision. No script: every choice is a form posting to
+/decide with the token.
 """
 
 import difflib
@@ -26,7 +28,8 @@ def unit_card(state: State, unit: JSON, token: str) -> str:
         return _agreed(state, unit, token)
     still = state.is_open(unit)
     reasons = "".join(chip(_reason(reason), "red") for reason in unit["reasons"])
-    head = tag("h3", f"{COPY[unit['field']]} {_state_chip(still)}") + tag("p", reasons, class_="chips")
+    head = tag("h3", f"{COPY[unit['field']]} {state_chip(still)}") + tag("p", reasons, class_="chips")
+    head += _reopened(state, unit)
     values = _context(unit) + _rows(unit, token, choose=True) + char_detail(unit) + _typed_form(unit, token)
     values += _null_button(unit, token) + _decision(state, unit)
     body = tag("div", tag("div", values, class_="values") + _photos(state, unit), class_="unit")
@@ -39,6 +42,14 @@ def read_chip(state: State, page_id: str) -> str:
     if decision is not None and not state.is_open(unit):
         return chip(choice_label(decision), "blue")
     return chip(COPY["open"], "red")
+
+
+def _reopened(state: State, unit: JSON) -> str:
+    """The mark of a unit opened again and, while it waits, what that means for its earlier decision."""
+    if unit["id"] not in state.reopened:
+        return ""
+    note = tag("p", COPY["reopened_note"], class_="meta") if state.is_open(unit) else ""
+    return tag("p", chip(COPY["reopened"], "gold"), class_="chips") + note
 
 
 def _agreed(state: State, unit: JSON, token: str) -> str:
@@ -230,38 +241,31 @@ def choice_label(decision: Decision) -> str:
 
 
 def _full_read(state: State, unit: JSON, token: str) -> str:
+    """The page whole, as `write` takes it: its units together, or the owner's correction, what that changed marked and
+    the form starting from it. A confirmation then takes the units' text back, and its button says so."""
     page_id, required = unit["page"], state.needs(unit)
     parts, still = state.page_parts(page_id)
-    text = []
-    for segment in state.pages[page_id]["segments"]:
-        if "equal" in segment:
-            text.append(esc(segment["equal"]))
-            continue
-        known, value = state.value(state.units[segment["span"]])
-        if not known:
-            text.append(tag("mark", "؟", class_="wait"))
-        elif value:
-            text.append(tag("mark", esc(value), class_="ok"))
+    decision, basis = state.current.get(unit["id"]), state.basis(page_id)
+    stale = decision is not None and decision.value.get("basis") != basis
+    corrected = decision.value if decision is not None and decision.choice == "corrected" and not stale else None
+    saved = corrected or parts
     shown = "".join(
         tag("p", COPY[label], class_="meta") + tag("div", content, class_=f"value {css}", dir="auto")
         for label, content, css in (
-            ("header", marked(parts["header"], parts["header"]), ""),
-            ("full_text", " ".join(text), "long"),
-            ("keywords", marked(parts["keywords"], parts["keywords"]), ""),
+            ("header", marked(saved["header"], parts["header"]), ""),
+            ("full_text", marked(saved["text"], parts["text"]) if corrected else _units_text(state, page_id), "long"),
+            ("keywords", marked(saved["keywords"], parts["keywords"]), ""),
         )
     )
-    decision = state.current.get(unit["id"])
-    note = _decision(state, unit)
-    if decision is not None and decision.value.get("basis") != state.basis(page_id):
-        note = tag("p", COPY["stale_read"], class_="chip red")
+    note = tag("p", COPY["stale_read"], class_="chip red") if stale else _decision(state, unit)
     actions = tag("p", COPY["sample_wait"].format(n=still), class_="chip red") if still else ""
-    if not still:
-        basis = state.basis(page_id) or ""
+    if basis is not None:
         if required:
-            actions += _button(token, unit["id"], "confirmed", COPY["confirm"], "blue", basis)
+            label, css = ("withdraw", "plain") if corrected else ("confirm", "blue")
+            actions += _button(token, unit["id"], "confirmed", COPY[label], css, basis)
         areas = "".join(
             tag(
-                "label", COPY[label] + tag("textarea", html.escape(parts[part] or ""), name=part, rows=rows, dir="auto")
+                "label", COPY[label] + tag("textarea", html.escape(saved[part] or ""), name=part, rows=rows, dir="auto")
             )
             for part, label, rows in (
                 ("header", "header", "2"),
@@ -276,8 +280,24 @@ def _full_read(state: State, unit: JSON, token: str) -> str:
     head = COPY["page"] + (" " + read_chip(state, page_id) if required else "")
     if required:
         mood = "open" if state.is_open(unit) else "done"
-        return tag("section", tag("h3", head) + inner, class_=f"card {mood}", id=anchor(unit["id"]))
+        title = tag("h3", head) + _reopened(state, unit)
+        return tag("section", title + inner, class_=f"card {mood}", id=anchor(unit["id"]))
     return tag("details", tag("summary", head) + inner, class_="card agreed", id=anchor(unit["id"]))
+
+
+def _units_text(state: State, page_id: str) -> str:
+    """The agreed words with each decided span marked, and a question mark where one still waits."""
+    text = []
+    for segment in state.pages[page_id]["segments"]:
+        if "equal" in segment:
+            text.append(esc(segment["equal"]))
+            continue
+        known, value = state.value(state.units[segment["span"]])
+        if not known:
+            text.append(tag("mark", "؟", class_="wait"))
+        elif value:
+            text.append(tag("mark", esc(value), class_="ok"))
+    return " ".join(text)
 
 
 def _photos(state: State, unit: JSON) -> str:
@@ -327,7 +347,7 @@ def _post(css: str) -> dict[str, str]:
     return {"method": "post", "action": "/decide", "class_": css}
 
 
-def _state_chip(still: bool) -> str:
+def state_chip(still: bool) -> str:
     return chip(COPY["open"], "red") if still else chip(COPY["decided"], "blue")
 
 

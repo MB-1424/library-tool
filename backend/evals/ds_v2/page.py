@@ -246,7 +246,8 @@ def serve(local: Path, port: int, out: TextIO) -> int:
             server.serve_forever()
         except KeyboardInterrupt:
             state, files = app.state()
-            out.write(f"\nstopped; {files['count']} decisions saved, {len(state.open_units())} units open\n")
+            decided, still = len(state.current), len(state.open_units())
+            out.write(f"\nstopped; {files['count']} lines in the file, {decided} units decided, {still} units open\n")
     return 0
 
 

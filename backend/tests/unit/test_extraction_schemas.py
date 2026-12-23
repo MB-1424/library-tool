@@ -1,8 +1,9 @@
 """MetadataV1 and AbstractPageV1 (S-11 AC-2): the keys, and the schema the client sends (`output_schema`, the SDK's
 `transform_schema`) within the structured-outputs limits (Anthropic's page, read 2026-11-13: every property required,
-no extra keys, no numeric or length constraint, `minItems` only 0 or 1, at most 16 union-typed parameters); and
-`page_status` compared case-insensitively (Q4 (a) of [DOC r28]; I-51)."""
+no extra keys, no numeric or length constraint, `minItems` only 0 or 1, at most 16 union-typed parameters);
+`page_status` compared case-insensitively (Q4 (a) of [DOC r28]; I-51); and both schemas as S-14 froze them (AC-13)."""
 
+import hashlib
 import json
 from collections.abc import Iterator
 
@@ -17,6 +18,12 @@ from libtool.provider.client import output_schema
 UNSUPPORTED = {"minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "multipleOf", "minLength", "maxLength"}
 UNSUPPORTED |= {"maxItems", "uniqueItems", "pattern", "format"}
 PAGE = {"page_status": "transcribed", "header": None, "text": "Synthetic text.", "keywords": None}
+# v1 as S-14 froze it: the SHA-256 of each schema as sent, the one every call of S-37's run and of S-14's A/B recorded.
+# An SDK that sends another schema for the same model fails here too: a new version, measured again (R-21).
+FROZEN: dict[type[pydantic.BaseModel], str] = {
+    MetadataV1: "4f41161b84da420dc827f74efb7ecf35fcc5a37da62385edddd22296312119db",
+    AbstractPageV1: "5451451f0a0f4ef2ce8d7bbd2cba92aac8f8681166f9d76f10aba0e5728368e6",
+}
 
 
 def _nodes(node: object) -> Iterator[dict[str, object]]:
@@ -55,6 +62,12 @@ def test_the_schema_sent_stays_within_the_limits(model: type[pydantic.BaseModel]
             assert node.get("additionalProperties") is False
     # No field asks for reasoning, which can draw a reasoning_extraction refusal (F15 of [S-36 FINDINGS]).
     assert not any("reason" in str(prop.get("description", "")).casefold() for prop in properties.values())
+
+
+@pytest.mark.parametrize("model", FROZEN)
+def test_the_schema_sent_is_the_frozen_v1(model: type[pydantic.BaseModel]) -> None:
+    canonical = json.dumps(output_schema(model), sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    assert hashlib.sha256(canonical.encode("utf-8")).hexdigest() == FROZEN[model]
 
 
 def test_page_status_is_an_enum_of_three() -> None:

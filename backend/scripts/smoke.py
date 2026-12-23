@@ -1,6 +1,6 @@
 """The S-11 live smoke (AC-8; R-28, R-19; CLAUDE_V3.md 4.14 and §9 S-11): item04 through the extraction service on
 claude-sonnet-5-5 and claude-opus-5-5, each with one metadata call (the title page, then the cover) and one abstract
-call (abstract1.jpg as page 0) at effort low, adaptive thinking and max_tokens 16,000 with the v0 prompts: 4 calls, at
+call (abstract1.jpg as page 0) at effort low, adaptive thinking and max_tokens 16,000, the current prompts: 4 calls, at
 most 8 attempts. Run by hand on the owner's Mac after the owner's Console check (§3.4), never by pytest or CI; sending
 these three photos to Anthropic is approved (D-05; decision 3 of CLAUDE_V3_HISTORY_2026Q4.md [DOC r30]).
 

@@ -3,7 +3,9 @@ evals/ds_v2/decisions.py — the owner's decisions on the comparison page (CLAUD
 eval/local/ds-v2/decisions.jsonl (gitignored, R-10), one JSON line per decision (unit, choice, value, time, the
 comparison's SHA-256; a bulk decision also its rule, bulk.py), appended and never rewritten; a unit's last decision on
 the current comparison counts, and one on another comparison is stale and never counts. It is the input round 3's
-`write` reads, so the owner can stop at any point and go on later. Also what the decisions make of the comparison:
+`write` reads, so the owner can stop at any point and go on later. A line whose choice is `reopened` (S-14's `reopen`,
+never a form's) opens its unit again: what was decided on it before stays in the file and no longer counts, and the
+unit waits for the owner even if it never had to. Also what the decisions make of the comparison:
 each unit's value, each page's header, text and keywords (the agreed words with each decided span), and the basis, the
 SHA-256 that a full read of a page confirms or corrects, so a later change to one of its spans shows the read as stale.
 
@@ -29,9 +31,12 @@ PAGE_PARTS = ("header", "text", "keywords")
 MAX_TYPED = 20_000  # characters in one typed value
 DRAFTS_CHOICE = "drafts"  # the value D-F and D-O both give, on a unit where only ds@v1 differs (bulk.py, review.py)
 
+REOPENED = "reopened"  # the choice of a line that opens its unit again (`reopen`)
+
 
 class DecisionError(ValueError):
-    """A choice the unit does not offer, a missing typed value, or a full read of a page that is not ready."""
+    """A choice the unit does not offer, a missing typed value, a full read of a page that is not ready, or a unit that
+    cannot be opened again."""
 
 
 @dataclass(frozen=True)
@@ -104,13 +109,22 @@ class State:
         self.pages: dict[str, JSON] = {page["id"]: page for page in comparison["pages"]}
         self.sample = tuple(sample)
         self.current: dict[str, Decision] = {}
+        self.reopened: set[str] = set()
         for decision in decisions:
-            if decision.comparison == sha256 and decision.unit in self.units:
+            if decision.comparison != sha256 or decision.unit not in self.units:
+                continue
+            if decision.choice == REOPENED:
+                self.reopened.add(decision.unit)
+                self.current.pop(decision.unit, None)
+            else:
                 self.current[decision.unit] = decision  # the last one counts
         self.stale = sum(1 for decision in decisions if decision.comparison != sha256)
 
     def needs(self, unit: JSON) -> bool:
-        """Whether the unit waits for the owner: a disagreement, a forced unit, or the full read of a sample page."""
+        """Whether the unit waits for the owner: a disagreement, a forced unit, the full read of a sample page, or any
+        unit opened again."""
+        if unit["id"] in self.reopened:
+            return True
         if unit["kind"] == "page":
             return unit["page"] in self.sample
         return bool(unit["reasons"])
@@ -125,11 +139,12 @@ class State:
         return bool(unit["kind"] == "page" and decision.value.get("basis") != self.basis(unit["page"]))
 
     def value(self, unit: JSON) -> tuple[bool, Any]:
-        """(known, value): the decided value, else the agreed one; not known while a disagreement is undecided."""
+        """(known, value): the decided value, else the agreed one; not known while a disagreement, or a unit opened
+        again, is undecided."""
         decision = self.current.get(unit["id"])
         if decision is not None:
             return True, decision.value
-        if unit["agree"]:
+        if unit["agree"] and unit["id"] not in self.reopened:
             return True, unit["value"]
         return False, None
 
@@ -177,6 +192,18 @@ class State:
             raise DecisionError("no such unit")
         value = self._page_value(unit, choice, fields) if unit["kind"] == "page" else _value(unit, choice, fields)
         return Decision(unit_id, choice, value, time, self.sha256)
+
+    def reopen(self, unit_ids: Sequence[str], time: str) -> list[Decision]:
+        """The lines that open these units again, for the end of the file; raises DecisionError, naming the unit, for
+        any that is no unit, named twice or open already."""
+        for number, unit_id in enumerate(unit_ids):
+            if unit_id not in self.units:
+                raise DecisionError(f"{unit_id}: no such unit")
+            if unit_id in unit_ids[:number]:
+                raise DecisionError(f"{unit_id}: named twice")
+            if self.is_open(self.units[unit_id]):
+                raise DecisionError(f"{unit_id}: open already")
+        return [Decision(unit_id, REOPENED, None, time, self.sha256) for unit_id in unit_ids]
 
     def _page_value(self, unit: JSON, choice: str, fields: Mapping[str, str]) -> JSON:
         basis = self.basis(unit["page"])

@@ -15,6 +15,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
+import httpx2
 import pytest
 from fake_api import KEY, RoutedAPI, Scripted, Sleeps, error, ok, provider_settings, seeded_rng
 from PIL import Image
@@ -254,6 +255,19 @@ def test_the_cap_stops_before_an_item_run_that_could_pass_it(tmp_path: Path) -> 
     assert len(fake.requests) == 1  # the second run's worst case would pass the cap beside the first run's cost
     nothing, idle = _execute(tmp_path / "again", [METADATA_RUN], _answers(), cap=worst - 1)
     assert (nothing.stopped, idle.requests) == ("cap", [])
+
+
+def test_an_attempt_that_reports_no_cost_counts_at_its_worst_against_the_cap(tmp_path: Path) -> None:
+    """A request that timed out may still be billed, and the API's pages do not say; nothing says so either way, so the
+    cap takes the worst: before S-14 round 2 such an attempt counted as nothing."""
+    prepared = asyncio.run(prepare(_dataset(tmp_path / "sizes"), SMOKE_ITEMS, SETTINGS.images))
+    ceiling = item_run_costs(PAGE_RUN, prepared, SETTINGS.provider.prices).ceiling
+    lost = _answers(pages=[httpx2.ReadTimeout("synthetic"), *[ok(json.dumps(PAGE)) for _ in range(3)]])
+    outcome, fake = _execute(tmp_path, [PAGE_RUN, PAGE_RUN], lost, cap=2 * ceiling + ceiling // 2)
+    assert (outcome.stopped, len(fake.requests)) == ("cap", 2)  # one attempt lost, one answered; no second item-run
+    unreached = _answers(pages=[httpx2.ConnectTimeout("synthetic"), *[ok(json.dumps(PAGE)) for _ in range(3)]])
+    outcome, fake = _execute(tmp_path / "again", [PAGE_RUN, PAGE_RUN], unreached, cap=2 * ceiling + ceiling // 2)
+    assert (outcome.stopped, len(fake.requests)) == (None, 3)  # never sent, so never billed
 
 
 def test_a_billing_400_aborts_and_nothing_is_scored(tmp_path: Path) -> None:

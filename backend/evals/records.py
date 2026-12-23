@@ -2,19 +2,52 @@
 evals/records.py — what the committed run record keeps (CLAUDE_V3 §3.5; the S-04 and S-37 specs' Data item): each
 execution (with its run, for S-37's repeats) and each photo as numbers, codes, flag names, prompt and schema names with
 their SHA-256, request and workspace ids by prefix and length, and each attempt's thinking counts (Q2 (a) of [DOC r37]),
-never an extracted or reference value or a thinking text (R-10); the values go to raw/ alone (evals/run.py).
+never an extracted or reference value or a thinking text (R-10); the values go to raw/ alone (evals/run.py). `Guard`
+stands in front of all of it, printed or written: nothing that holds the key leaves a run (R-11).
 """
 
 import dataclasses
 import hashlib
-from collections.abc import Mapping, Sequence
+import os
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
+from pathlib import Path
+from typing import IO
 
 from evals.runner import Execution, PreparedItem
 from libtool.extraction.flags import Flag
 from libtool.extraction.service import CallRecord
 from libtool.provider.adapter import Attempt
-from scripts.live_check import masked
+from scripts.live_check import holds_no_key, masked
+
+
+class KeyInOutput(Exception):
+    """A line or file about to leave the run holds the key or something shaped like one."""
+
+
+class Guard:
+    """The key search in front of every printed line and written file (R-11)."""
+
+    def __init__(self, key: str, emit: Callable[[str], None]) -> None:
+        self._key, self._emit = key, emit
+
+    def check(self, text: str) -> str:
+        if not holds_no_key(text, self._key):
+            raise KeyInOutput
+        return text
+
+    def line(self, text: str) -> None:
+        self._emit(self.check(text))
+
+    def write(self, path: Path, text: str) -> None:
+        with path.open("x", encoding="utf-8") as file:  # a run's file is never overwritten (§3.5)
+            self.append(file, text)
+
+    def append(self, file: IO[str], text: str) -> None:
+        """On the disk before the run goes on: what a crash leaves is what `evals/stored.py` goes on from."""
+        file.write(self.check(text))
+        file.flush()
+        os.fsync(file.fileno())
 
 
 def execution_facts(execution: Execution) -> dict[str, object]:
@@ -28,6 +61,8 @@ def execution_facts(execution: Execution) -> dict[str, object]:
         "repeated": execution.repeated,
         "verdict": execution.verdict,
         "seconds": round(execution.seconds, 3),
+        "charged_micro_usd": execution.charged_micro_usd,
+        "carried_from": execution.carried_from,
     }
     if result.metadata is not None:
         metadata = result.metadata

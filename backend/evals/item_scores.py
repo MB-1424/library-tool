@@ -2,7 +2,7 @@
 evals/item_scores.py — what an item-run's output is scored as, on either dataset (CLAUDE_V3 §3.2 and §3.3; the S-12
 spec's Harness item: AC-11), for evals/report.py: a metadata result's fields by name; the abstract pages, on ds@v2 each
 against its own photo's reference, on ds@v1, which holds the two pages of 05 and 12 as one text, joined as one page-run;
-and edit_burden@v2, which needs ds@v2's eight fields. A page scores whole: header, text and keywords (Q7 (a) of
+and edit_burden, which needs ds@v2's eight fields. A page scores whole: header, text and keywords (Q7 (a) of
 [DOC r42]). Pure; nothing here prints or logs a value (R-10).
 """
 
@@ -54,7 +54,7 @@ def page_scores(abstract: AbstractOutcome, reference: Reference, *, deciding_sha
 
 
 def burden_of(result: ItemResult, reference: Reference, extraction: ExtractionSettings) -> EditBurden:
-    """edit_burden@v2 of the components the item-run asked for: the record as a librarian would find it, the abstract
+    """edit_burden of the components the item-run asked for: the record as a librarian would find it, the abstract
     and keywords composed by S-11's own rule from the pages that kept a text (a suspect page's too: its flag counts as a
     failure, not in the burden), whatever failed typed in full."""
     expected: dict[str, Value] = {}

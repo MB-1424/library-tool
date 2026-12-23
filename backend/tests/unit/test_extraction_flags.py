@@ -1,7 +1,10 @@
 """The mechanical flags (S-11 AC-3; CLAUDE_V3 §4.4): each fires on its synthetic case and stays off on the clean one,
 and none changes a value (R-17). Synthetic names, titles and texts only (R-10). Thresholds come from the committed
-[extraction.flags] table."""
+[extraction.flags] table. S-14 round 1 adds the loop rule of I-56 (copies back to back) and I-54's keywords flag."""
 
+import random
+import time
+from collections import Counter
 from pathlib import Path
 
 import pytest
@@ -13,6 +16,7 @@ from libtool.settings import load_settings
 RULES = load_settings(Path(__file__).resolve().parents[2] / "settings.toml", None, {}).extraction.flags
 # A page of distinct synthetic words: about 1,000 characters, no repeated run of words, no label.
 CLEAN_TEXT = " ".join(f"word{i}" for i in range(120))
+PHRASE = "one two three four five six seven eight"
 
 
 def _named(flags: list[Flag]) -> set[tuple[str, str]]:
@@ -130,11 +134,7 @@ def test_a_clean_page_has_no_flag() -> None:
         ({"page_status": "no_text", "text": None}, "abstract_empty", True),
         ({"page_status": "no_text"}, "abstract_empty", True),  # no_text wins over any text
         ({"text": "   "}, "abstract_empty", True),
-        (
-            {"text": CLEAN_TEXT + " " + " ".join(["one two three four five six seven eight"] * 3)},
-            "abstract_repetition",
-            True,
-        ),
+        ({"text": CLEAN_TEXT + f" {PHRASE}" * 3}, "abstract_repetition", True),
         ({"text": "Too short."}, "abstract_length_abnormal", False),
         ({"text": " ".join(f"w{i}" for i in range(2_000))}, "abstract_length_abnormal", False),
         ({"text": "المستخلص " + CLEAN_TEXT}, "label_leak", False),
@@ -148,6 +148,71 @@ def test_each_page_flag_fires(values: dict[str, object], name: str, suspect: boo
     assert (name, "abstract") in _named(flags)
     assert all(flag.page == 3 for flag in flags)
     assert is_suspect(flags) is suspect
+
+
+# --- I-56: a loop is copies of one passage back to back (S-14's AC-2; decision 2 (a) of [DOC r52]) ------------------
+
+
+def _looped(text: str, **rules: int) -> bool:
+    flags = page_flags(0, _page(text=text), rules=RULES.model_copy(update=rules))
+    assert is_suspect(flags) is (Flag(FlagName.ABSTRACT_REPETITION, "abstract", 0) in flags)
+    return is_suspect(flags)
+
+
+LOOPS = {
+    "a run printed 6 times, other words between": (" ".join(f"{PHRASE} other{n}" for n in range(6)), False),  # item10's
+    "two copies": (f"{CLEAN_TEXT} {PHRASE} {PHRASE}", False),
+    "three copies": (CLEAN_TEXT + f" {PHRASE}" * 3, True),
+    "three copies, then more text": (CLEAN_TEXT + f" {PHRASE}" * 3 + " and the page goes on", True),
+    "cut in a fourth copy": (f"{PHRASE} " * 3 + "one two three " + CLEAN_TEXT, True),
+    "copies that differ in punctuation": (CLEAN_TEXT + " One two, three four: five six seven eight." * 3, True),
+    "one word 23 times": (CLEAN_TEXT + " again" * 23, False),
+    "one word 24 times": (CLEAN_TEXT + " again" * 24, True),
+    "seven words 3 times, 21 in all": (CLEAN_TEXT + " a b c d e f g" * 3, False),
+    "seven words 4 times": (CLEAN_TEXT + " a b c d e f g" * 4, True),
+    "twelve words 3 times": (CLEAN_TEXT + " a b c d e f g h i j k l" * 3, True),
+    "the whole page twice": (f"{CLEAN_TEXT} {CLEAN_TEXT}", False),
+    "the whole page 3 times": (f"{CLEAN_TEXT} {CLEAN_TEXT} {CLEAN_TEXT}", True),
+}
+
+
+@pytest.mark.parametrize(("text", "suspect"), LOOPS.values(), ids=LOOPS)
+def test_a_loop_is_three_copies_back_to_back_and_24_words_in_all(text: str, suspect: bool) -> None:
+    assert _looped(text) is suspect
+
+
+def _plainly_looped(words: list[str], size: int, times: int) -> bool:
+    """The rule as §4.4 states it, tried on every passage at every place."""
+    return any(
+        words[start : start + length] * copies == words[start : start + length * copies]
+        for length in range(1, len(words) // times + 1)
+        for copies in range(times, len(words) // length + 1)
+        if length * copies >= size * times
+        for start in range(len(words) - length * copies + 1)
+    )
+
+
+def test_the_loop_rule_is_its_plain_definition_on_random_texts() -> None:
+    draw = random.Random(56)  # noqa: S311 - synthetic words, nothing secret
+    seen: Counter[bool] = Counter()
+    for _ in range(3_000):
+        size, times = draw.randrange(2, 6), draw.randrange(2, 5)
+        words = draw.choices("abc", k=draw.randrange(1, 30))
+        if draw.random() < 0.5:  # a planted run of copies, some one word or one copy short
+            passage = draw.choices("abc", k=draw.randrange(1, 9))
+            words = (words[:10] + passage * draw.randrange(2, 7))[: draw.randrange(20, 70)] + words[10:]
+        expected = _plainly_looped(words, size, times)
+        assert _looped(" ".join(words), repeat_words=size, repeat_times=times) is expected, (words, size, times)
+        seen[expected] += 1
+    assert min(seen[True], seen[False]) > 500
+
+
+def test_a_long_page_without_a_loop_is_read_in_under_a_second() -> None:
+    draw = random.Random(8_000)  # noqa: S311 - synthetic words, nothing secret
+    text = " ".join(draw.choices("abc", k=8_000))  # three words over and over: a match at every third place
+    started = time.perf_counter()
+    assert not _looped(text)
+    assert time.perf_counter() - started < 1.0  # it runs on the event loop (R-32)
 
 
 def _two_scripts(arabic: int, english: int) -> str:
@@ -164,6 +229,26 @@ def test_a_page_in_two_languages_is_flagged_by_its_script_counts(arabic: int, en
     # and Latin letters; a signal for the reviewer, never a suspect page, since its text must be shown.
     flags = page_flags(2, _page(text=_two_scripts(arabic, english)), rules=RULES)
     assert (Flag(FlagName.TWO_LANGUAGES_ON_PAGE, "abstract", 2) in flags) is fires
+    assert not is_suspect(flags)
+
+
+@pytest.mark.parametrize(
+    ("keywords", "fires"),
+    [
+        (_two_scripts(4, 4), True),
+        (_two_scripts(9, 1), True),
+        (_two_scripts(1, 9), True),
+        (_two_scripts(19, 1), False),
+        ("تعلم آلي، بيانات تجريبية", False),
+        ("learning; data", False),
+        (None, False),
+    ],
+    ids=["half", "a tenth Latin", "a tenth Arabic", "a twentieth", "Arabic", "English", "none"],
+)
+def test_keywords_in_two_languages_are_flagged_on_the_keywords(keywords: str | None, fires: bool) -> None:
+    # I-54: the text's own share, on the keywords, as their own flag; a signal for the reviewer, never a suspect page.
+    flags = page_flags(1, _page(keywords=keywords), rules=RULES)
+    assert flags == ([Flag(FlagName.TWO_LANGUAGES_ON_PAGE, "keywords", 1)] if fires else [])
     assert not is_suspect(flags)
 
 
