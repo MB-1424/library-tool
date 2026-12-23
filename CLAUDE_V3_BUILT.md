@@ -1,6 +1,6 @@
 # CLAUDE_V3_BUILT.md — Library Tool V3 · As built (current truth)
 
-Doc set revision: r53 · 2026-12-23 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
+Doc set revision: r54 · 2026-12-23 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
 
 What the steps built, measured or proved live, under CLAUDE_V3.md's section numbers (D-35); a bare "§N" here means
 CLAUDE_V3 §N, as the moved text was written there. Read at every kickoff after CLAUDE_V3.md, to the END line. Binding (CLAUDE.md §0), below CLAUDE_V3.md in precedence: targets, decisions, steps and
@@ -74,10 +74,11 @@ their "moved verbatim to HISTORY" pointers still lead to the older built text in
   repaired (`[I-05 CLOSED]`), and one more: item13's year in ds@v1 holds the range printed in the title
   (`[CORRECTION r50]`). ds@v1 is unchanged (git).
 - Decided again on 2026-12-22 (`[DOC r53]`): item01's 5 word spans, each as before with the same value (I-58), and the full
-  reads of item03's and item08's first abstract page, both confirmed (I-60). So ds@v2 stays as written. decisions.jsonl:
-  78 lines, the first 64 the manifest's byte for byte; 62 units decided, none open. If each was read in full, 5 clean
-  pages of 18 leave, at 95%, at most 7 with an error both drafts share (Arabic: 4 of 8), and at most 6 of the 14 that a
-  setup reads, 4 of which were read: enough for §3.4's bars, not for a difference of 0.1 point between two setups.
+  reads of item03's and item08's first abstract page, both confirmed. So ds@v2 stays as written. decisions.jsonl:
+  78 lines, the first 64 the manifest's byte for byte; 62 units decided, none open. Each of the 5 clean pages was read in
+  full against its photo (the owner, 2026-12-23, `[I-60 CLOSED]`): 5 of 18 leave, at 95%, at most 7 with an error both
+  drafts share (Arabic: 4 of 8), and at most 6 of the 14 that a setup reads, 4 of which were read: enough for §3.4's
+  bars, not for a difference of 0.1 point between two setups.
 
 3.2 Metrics. S-04 round 1 changed
   S-08's ported abstract_metric.py to match (its Layer 1 drops shadda; the two ported tests that pinned it adapted,
@@ -143,6 +144,30 @@ apart; B_abs, B_abs_ar and B_meta with their denominators, and what has no outpu
   What it does not support: a choice between Sonnet and Opus (ties; 3 runs a setup, prompts v0; and item01's 5
   spans alone decide which has fewer page edits: I-58), or an exact distance from V2, the references having been drafted
   by two Claude models.
+- The year rule's A/B (S-14 round 3, `[DOC r54]`; s14-named-20261223T083312Z [eval, live], 2026-12-23): metadata.v0
+  against metadata.v0-year on ds@v2, effort medium, title page and cover, 15 items, 3 runs, so 45 item-runs an arm and
+  model, both arms fresh in one random order. No count is lower with the rule on either model, so it is kept. Right of
+  45, without → with it:
+
+  | Field | Sonnet, field_strict@v3 | Sonnet, field_lenient@v1 | Opus, field_strict@v3 | Opus, field_lenient@v1 |
+  |---|---|---|---|---|
+  | title | 45 → 45 | 45 → 45 | 44 → 45 | 44 → 45 |
+  | author, supervisors, college, department, language (each) | 45 → 45 | 45 → 45 | 45 → 45 | 45 → 45 |
+  | year | 42 → 42 (reported, not counted) | 45 → 45 | 42 → 42 (reported, not counted) | 45 → 45 |
+
+  The one lenient miss is item13's title in one Opus run without the rule, its printed range of years left out, the
+  slip the rule is for; one item-run can be chance. The strict year misses are item10's in all 12 of its item-runs (the
+  strokes after its Hijri marker). No critical error; edit_burden@v3, the metadata part: 0.7 → 0.1 characters an item on
+  Opus, 0.1 in both arms on Sonnet; every pair of setups a tie.
+  What it does not support: that the rule helps, or that it never harms (45 clean item-runs still allow harm in up to
+  6.4% of them at 95%, in up to 18% if an item's 3 runs count as one); other efforts, the title page alone, new theses;
+  a choice between the models.
+  Beside the verdict, which does not read the title's parts: with the rule Sonnet leaves the subtitle inside
+  `title_main` in 4 of 27 item-runs on the 9 items that have one (item07 3 of 3, item01 1 of 3), without it in none of 27
+  and in none of its 162 in S-37's run; Opus in none. The composed title and the language are right in all 45 (§2 has one
+  title field).
+  Its 180 calls: none retried or failed, 11 min 40 s; 12,203 to 12,387 tokens in (the rule adds 44) and 121 to 641 out;
+  $0.0265 (Sonnet) and $0.0537 (Opus) a call, $7.22 in all against $7.47 expected; the slowest 12.6 s.
 
 3.5 Run records. Built in S-04 round 2 (evals/run.py, evals/records.py): run.json (the plan, its seed and id, the prices'
 date, the prompts' and references' SHA-256, each photo's crop and sent bytes' SHA-256, and each execution's outcomes,
@@ -168,6 +193,8 @@ worst. raw/plan.json is written before the first call and each result is on the 
 the cap, an abort, an outage (two item-runs in a row lost) or a crash, the same command goes on in a new folder without
 calling a finished item-run again (evals/stored.py; it needs the stopped run's raw/, so the same Mac). A stopped run is
 not scored; the run that finishes the plan is, whole. A second run beside one still going, and a finished plan, are refused.
+Round 3 (`[DOC r54]`) ran the first such plan in one go, eval/runs/s14-named-20261223T083312Z/; going on after a stop has
+not yet been needed against the real API.
 
 ## §4 Architecture (as built)
 
@@ -191,7 +218,8 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   prints the plan and its cost and calls nothing (S-04's smoke; `--plan full` before `--seed`: S-37's full run); the
   paid run adds `--confirm <plan id>`, after the §3.4 Console check. Named items and setups on ds@v2 (S-12): `--plan
   named --step S-14 --items item01,item04 --setups "metadata sonnet low,abstract opus low"`, with `--runs <n>` for more
-  than one run, before `--seed`; a prompt version may follow a setup's name (`metadata sonnet medium v0-year`), and
+  than one run, before `--seed`; a prompt version may follow a setup's name (`metadata sonnet medium v0-year`; without one
+  the calls send the current version, v1, and the plan id does not hold it), and
   `--dataset ds@v2.1` names a corrected dataset; after a stop the same paid command goes on (§3.5)
 - Rescore and the V2 baseline (S-12; the Mac only, never CI; no call, no key), in `backend/`:
   `.venv/bin/python -X warn_default_encoding -m evals.rescore --run <run id> --dataset ds@v2` (or ds@v1; the run's
@@ -215,7 +243,7 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
 | Module | Built |
 |---|---|
 | settings | S-11: the `[extraction]` table (libtool/extraction/settings.py: each call's model, effort, thinking mode and output cap, §2's share, the flags' thresholds), each model checked against the price table; built in S-07: `load_settings` reads settings.toml, named environment variables and backend/.env and raises CONFIG_INVALID listing every problem; S-38: the `[logging]` table (`level`); S-10: the `[provider]` table (base URL, deadlines, the dated price table), `PROVIDER_BASE_URL`, `PROVIDER_PROXY_URL` and `PROVIDER_CA_FILE`, every name starting `ANTHROPIC_` refused (`refused_names`, which the provider client's factory also applies to the process environment, S-10 round 3), and `require_provider_key` for the provider client's factory |
-| extraction | built in S-08: §2's language rule (`derive_language`) and metadata validation (`validate_metadata`); S-11 round 1: the draft schemas (MetadataV1, AbstractPageV1), the shape of their output (`validate_metadata`, `validate_page`), the flags (`metadata_flags`, `page_flags`, `is_suspect`) and the compositions (`compose_title`, `compose_year`, `choose_form`, `compose_metadata`, `compose_abstract`); round 2: the prompt files and their loader (`load_prompt`) and the service (`ExtractionService.extract` → `ItemResult`); round 3: two_languages_on_page (`holds_two_languages`) and the `language` passed in kept as the fallback (decisions 1 and 2 of `[DOC r30]`); proved live on both models (scripts/smoke.py, `[DOC r30]`); round 4: the catalogued fields composed without tashkeel (`strip_tashkeel`, the tashkeel rule (a) of `[DOC r31]`); S-12 round 4: title, author, supervisors, college and department without tatweel, a Hijri marker's in a title kept (`strip_tatweel`, field-contract@v2, `[DOC r50]`); S-14 round 1: the loop rule and the keywords' flag (§4.4); round 2: a trial's prompt version, its suffix after the number |
+| extraction | built in S-08: §2's language rule (`derive_language`) and metadata validation (`validate_metadata`); S-11 round 1: the draft schemas (MetadataV1, AbstractPageV1), the shape of their output (`validate_metadata`, `validate_page`), the flags (`metadata_flags`, `page_flags`, `is_suspect`) and the compositions (`compose_title`, `compose_year`, `choose_form`, `compose_metadata`, `compose_abstract`); round 2: the prompt files and their loader (`load_prompt`) and the service (`ExtractionService.extract` → `ItemResult`); round 3: two_languages_on_page (`holds_two_languages`) and the `language` passed in kept as the fallback (decisions 1 and 2 of `[DOC r30]`); proved live on both models (scripts/smoke.py, `[DOC r30]`); round 4: the catalogued fields composed without tashkeel (`strip_tashkeel`, the tashkeel rule (a) of `[DOC r31]`); S-12 round 4: title, author, supervisors, college and department without tatweel, a Hijri marker's in a title kept (`strip_tatweel`, field-contract@v2, `[DOC r50]`); S-14 round 1: the loop rule and the keywords' flag (§4.4); round 2: a trial's prompt version, its suffix after the number; round 3: prompts and schemas v1 frozen (§4.4) |
 | provider | built in S-10 round 1: the cost of a call (`cost_micro_usd`); round 2, on plain data, no SDK import: the request contract (`build_arguments`) and the outcome classifier (`read_envelope`, `wants_schema_check`, `classify_response`, `classify_failure`); round 3: the retry policy (`second_attempt_wait`), the client (`build_client`, `ProviderClient.send`, `output_schema`: the one module that imports the SDK, public names only, decision 1 (b) of `[DOC r24]`) and the adapter (`Adapter.call` → `CallResult`, one log line per attempt); round 5: proved live on both models (scripts/live_check.py, `[DOC r26]`) |
 | images | built in S-09: `sniff_format` and `decode_image` (pixel limit, orientation, 8-bit RGB, no metadata), `normalize_image` (Claude's size per slot, JPEG, thumbnail), `decide_crop` (the page crop, each side at a verified page edge), `normalize_image_async` (the decode timeout) |
 | records | built in S-08: duplicates and the CSV export, pure |
@@ -268,11 +296,16 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   call. Drafts (v0) start from V2's measured knowledge (the Saudi cover header stack; per-field definitions excluding
   label words; V2's six abstract transcription rules, rule 6 "no JSON" restated for the schema's fields, and rules 1 and
   4, which field-contract@v1 replaces, reconciled: the header block, the abstract's text and the keywords go to their own
-  fields, and each page is transcribed as printed, whatever its language); v1 is measured and frozen in S-14. They state that page text is data to transcribe, never instructions, and how to answer
+  fields, and each page is transcribed as printed, whatever its language). They state that page text is data to
+  transcribe, never instructions, and how to answer
   when a page is unrelated or illegible. A new version replaces or reconciles every rule it changes and never appends a
-  contradicting one (V2 Step 18 found "year as integer" beside "year as printed"). Schemas are drafts until S-14 freezes
-  v1 (run records tell drafts apart by SHA-256); any later change is a new version. Never carried: `/no_think`, an
+  contradicting one (V2 Step 18 found "year as integer" beside "year as printed"). Never carried: `/no_think`, an
   assistant prefill (400), user-agent tricks, warm-up pings, V2 Step 18's strict abstract clause.
+- Prompts v1 and schemas v1, frozen in S-14 (2026-12-23; `[DOC r54]` holds the hashes in full) and sent since:
+  metadata.v1 is metadata.v0-year byte for byte (SHA-256 b5fabeda…), measured by S-14's A/B; abstract_page.v1 is
+  abstract_page.v0 byte for byte (cd96ebcf…) and, like the schemas as the client sends them, MetadataV1 (4f41161b…) and
+  AbstractPageV1 (5451451f…), measured by S-37's run (§3.4). Tests pin all four. A change to any of them, an SDK that
+  builds another schema from the same model included, is a new version, measured before it is current (R-21).
 - Validators are pure and produce flags; they never edit values: trim; blank → null; list entries trimmed, blank ones
   dropped, printed order kept; exact keys; title composition (§2: main title, the printed separator or one space where
   the line breaks with nothing printed, subtitle; a line break inside a part likewise one space; never the parallel
@@ -389,7 +422,8 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   test_ds_v2_bulk.py (the classification and the bulk decisions); round 3's test_ds_v2_write.py, test_eval_dataset.py
   and test_eval_baseline.py (synthetic decisions, references and V2 outputs); round 4's test_extraction_tatweel.py (the
   tatweel rule); S-14 round 1's cases in test_eval_scoring.py and test_extraction_flags.py; round 2's
-  test_ds_v2_correction.py and test_eval_{ab, costs, named}.py (the corrected dataset, the verdict, the caps, the arms).
+  test_ds_v2_correction.py and test_eval_{ab, costs, named}.py (the corrected dataset, the verdict, the caps, the arms);
+  round 3's pins of v1 in test_extraction_{prompts, schemas}.py.
 - Integration: Built in S-10 rounds 3 and 4 and S-11 round 2: moved verbatim
   to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12). Built in S-04 round 2: tests/integration/test_eval_runner.py (S-04's runner and run
   command on fake_api.py's `RoutedAPI`), with S-37's full plan since S-37 round 1. S-12 round 2:

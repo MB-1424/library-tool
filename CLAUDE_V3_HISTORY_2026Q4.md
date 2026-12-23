@@ -5185,3 +5185,150 @@ looped line with a changing number, as the question said; a loop that runs to th
 - Size at the end: CLAUDE_V3.md 143,435 bytes and 1,171 lines, over its 125 KB budget and 135 KB limit inside the step
   (the lint warns; 142,051 bytes at r52); CLAUDE_V3_BUILT.md 42,116 bytes and 406 lines, over its 40 KB budget (39,977
   at r52); CLAUDE.md 19,914 bytes and 116 lines; CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this file 5,187 lines.
+
+## [I-60 CLOSED] 2026-12-23 — Five abstract pages read in full without an error both drafts share; at 95% at most 7 of the 18 can still hold one
+
+Row at closing:
+| I-60 | risk | M | S-12's sample of 3 abstract pages held one Arabic page, item04's, though 8 of the 18 pages are Arabic: at 95% one clean page leaves up to 7 of the 8 with an error both drafts share. So the owner reads 2 more in full (owner, 2026-12-22, `[DOC r50]`), drawn by the sample's own rule and seed from the Arabic pages not yet read: item08/abstract1.jpg and item03/abstract1.jpg, about 3,650 characters; with item04's, 3 clean pages of 8 would leave at most 4 | both confirmed on the page without an error on 2026-12-22 (`[DOC r53]`). 5 clean pages of 18 leave, at 95%, at most 7 with an error both drafts share (Arabic: 4 of 8), and at most 6 of the 14 pages S-15 scores, 4 of which were read; provided each was read in full against its photo, which the file, a record of clicks, cannot show. Left: the owner's one answer, Q12 of `[DOC r53]`: (a) closes this row; (b) opens the pages again | S-15 |
+
+Answer (the owner, 2026-12-23; Q12 (a) of `[DOC r53]`): all five clean pages were read in full against their photos
+[manual]: item04/abstract1.jpg, item07/abstract1.jpg and item08/abstractEN.jpg of S-12's sample, item03/abstract1.jpg and
+item08/abstract1.jpg read for this row. So the bound stands: at 95%, at most 7 of the 18 pages (Arabic: 4 of 8), and at
+most 6 of the 14 that S-15 scores, can still hold an error both drafts share. That is enough for §3.4's bars and not for
+telling apart two setups 0.1 point apart (`[DOC r53]`), and it says nothing of the metadata. ds@v2 did not change. Which
+places the owner checks after S-15's runs is Q10 of `[DOC r53]` (I-06).
+
+## [DOC r54] 2026-12-23 — S-14 build round 3 of 3: the one paid run, the year rule kept; prompts v1 and schemas v1 frozen; I-60 closed; In review
+
+- Kickoff (CLAUDE.md §5 items 0 and 2): branch v3-step-14-prompts-v1 at 1eddd89 (round 2's commit), equal to its origin
+  branch; `git fetch`: `origin/v3` still 684adc8, so no merged step to record and nothing to archive; docs at r53 and
+  clean. PR #33 is open into `v3` as a Draft, its two CI jobs green on 1eddd89 (read with `gh`) before any paid call.
+- Owner decisions (the prompt, 2026-12-23), in substance, each cited "decision k of `[DOC r54]`":
+  1. Q12 (a) of `[DOC r53]`: the owner read all five clean pages in full against their photos; I-60 closes.
+  2. Q13 (a) of `[DOC r53]`: after a crash or an outage the session may go on with the same command, within the run's $10
+     and the step's $20; after the cap or an abort it stops and reports.
+  3. One paid run is approved and no other: plan 3d519e0c9f17 with round 2's command; another plan id would have stopped
+     the round before any call.
+  4. The verdict is decision 1 (a) of `[DOC r52]` as written, never read anew after the numbers.
+  5. Prompts v1 and schemas v1 are frozen, their hashes recorded, and S-14 goes to In review.
+- The §3.4 Console check (the owner, 2026-12-23): the new key expires on 2027-03-31 and is scoped to library-tool-dev;
+  live_check passed twice with it; the $100 of credit is available and expires 2027-01-03 06:29 UTC; the organization has
+  spent $0.01 of its $90 monthly limit. So the credit and, by calculation from its $80 limit (S-03), the workspace's
+  headroom were each above the $14.94 asked for, the key had 98 days left and the credit 10. The shell held no
+  `ANTHROPIC_` name; backend/.env was loaded by the app and never read by Claude Code (R-11).
+- Before the run: the dry run printed the same plan, 3d519e0c9f17, 180 calls, $7.47 expected, $0.00 of the step's $20
+  spent; the prices were read again, unchanged. The Pre-registration in the S-14 spec stands as r53 left it.
+- The run (AC-12) [eval, live]: s14-named-20261223T083312Z, 08:33:12 to 08:44:52 UTC (11 min 40 s), exit code 0, started
+  once and never stopped, so Q13 was not needed. 180 item-runs, 180 calls, 180 attempts: no second attempt, no repeat, no
+  failure; each HTTP 200 and `end_turn` from the model asked for, standard tier, inference geo global, no cache tokens;
+  anthropic 2.3.0.
+
+  | Arm (45 calls each) | Spent | Per call | Tokens in | Tokens out | Thinking tokens | p50, p95 |
+  |---|---|---|---|---|---|---|
+  | Sonnet, v0 | $1.1909 | $0.0265 | 552,126 | 8,662 | 0 | 3.4 s, 7.1 s |
+  | Sonnet, v0-year | $1.1950 | $0.0266 | 554,106 | 8,674 | 0 | 3.4 s, 4.4 s |
+  | Opus, v0 | $2.4254 | $0.0539 | 552,126 | 10,846 | 2,170 | 4.4 s, 6.7 s |
+  | Opus, v0-year | $2.4052 | $0.0534 | 554,106 | 9,438 | 643 | 3.1 s, 5.6 s |
+
+  In all $7.2164 against $7.47 expected ($7.21 by S-37's costs). The slowest call took 12.6 s.
+- The verdict, by decision 1 (a) of `[DOC r52]`: the rule is kept, no count being lower with it on either model. Right of
+  45 item-runs per field and model, null truths included, without → with the rule; ds@v2:
+
+  | Field | Sonnet, field_strict@v3 | Sonnet, field_lenient@v1 | Opus, field_strict@v3 | Opus, field_lenient@v1 |
+  |---|---|---|---|---|
+  | title | 45 → 45 | 45 → 45 | 44 → 45 | 44 → 45 |
+  | author | 45 → 45 | 45 → 45 | 45 → 45 | 45 → 45 |
+  | supervisors | 45 → 45 | 45 → 45 | 45 → 45 | 45 → 45 |
+  | year | 42 → 42 (reported, not counted) | 45 → 45 | 42 → 42 (reported, not counted) | 45 → 45 |
+  | college | 45 → 45 | 45 → 45 | 45 → 45 | 45 → 45 |
+  | department | 45 → 45 | 45 → 45 | 45 → 45 | 45 → 45 |
+  | language | 45 → 45 | 45 → 45 | 45 → 45 | 45 → 45 |
+
+  The strict year misses are item10's in every arm, all 3 runs. Reported, not gated: edit_burden@v3, the metadata part,
+  0.7 → 0.1 characters an item on Opus and 0.1 → 0.1 on Sonnet; critical errors 0 in every arm; every pair of setups a
+  tie. Counted again from raw/results.jsonl by a script that shares no code with evals/ab.py: the same counts, cost and
+  order of calls.
+- What it proves: on these 15 items, at effort medium with the cover, the rule lowered no field of either model, which is
+  all the test was built to find.
+- What it does not prove:
+  - That the rule helps. The one field-run it gained, item13's title in one of Opus's 3 runs (its printed range of years
+    left out without the rule, the slip the rule is for), is one of 45 and can be chance.
+  - That it never harms. 45 clean item-runs still allow harm in up to 6.4% of them at 95%, in up to 18.1% if an item's 3
+    runs count as one.
+  - Anything about other efforts, the title page alone, new theses, or which model is better.
+- Seen beside the verdict, which does not read the title's parts (ids and counts only): with the rule Sonnet leaves the
+  subtitle inside `title_main`, with `title_subtitle` null, in 4 of the 27 item-runs on the 9 items whose reference has a
+  subtitle (item07 in 3 of 3, item01 in 1 of 3). Without it: 0 of 27 here, and 0 of Sonnet's 162 in S-37's run (v0, every
+  effort, with and without the cover). Opus: 0 of 27 in both arms. The composed title and the language are right in all
+  45, because code joins the parts and §2 has one title field. Q1 below.
+- The freeze (AC-13): `CURRENT` names v1 for both prompts, so the service, S-11's live smoke and every later plan that
+  names no other version send them. SHA-256, of the files' bytes and of the schemas as the adapter records them:
+
+  | Frozen | Same bytes as | SHA-256 | Measured by |
+  |---|---|---|---|
+  | metadata.v1 | metadata.v0-year | b5fabedaa5ee5854736b32fdaf2ad15b6f1d040fe062e73f2a55023a806bf5ef | this run, 90 calls |
+  | abstract_page.v1 | abstract_page.v0 | cd96ebcf54d8ce66b08b23e2f36e19abe314068b77848e58648a63c6cb841cf9 | S-37's run, 252 calls |
+  | MetadataV1 | (unchanged) | 4f41161b84da420dc827f74efb7ecf35fcc5a37da62385edddd22296312119db | both runs |
+  | AbstractPageV1 | (unchanged) | 5451451f0a0f4ef2ce8d7bbd2cba92aac8f8681166f9d76f10aba0e5728368e6 | S-37's run |
+
+  metadata.v0 (930425155f8b0b336d8cb54aec7316e4d135126904e6e49ddf80fde76c3d82b2) and the two measured files stay beside
+  them, so every stored run's record still names its text. From here a change to any of the four, an SDK that builds
+  another schema from the same model included, is a new version, measured before it is current (R-21).
+- Tests: 4 new cases, 1,723 in all (1,526 unit, 197 integration; 1,719 at r53). The two prompt pins, the current version
+  and the integration test that names the version sent failed before the freeze; the two schema pins hold on the
+  unchanged schemas. Five deliberate breaks on a scratch copy were each caught: one byte more in metadata.v1, the same
+  byte in the measured file too, v1 a copy of v0, `CURRENT` back at v0, one word of a schema's description. Copies with
+  CRLF line ends pass.
+- After the freeze, no call: S-37's run scored again in a scratch folder gives scores.json byte for byte as at r52, and
+  this run the same counts and verdict (only its times differ, by rounding). A dry run of S-15's shape (all 11 setups
+  named with v1, 3 runs, 15 items; seed 1, to test the command only) needs no code change: 441 item-runs, 477 calls,
+  $18.18 expected by the command ($16.49 by S-37's costs), under the $40 cap.
+- Written files (R-10): the run's report.md, run.json and scores.json hold no Arabic letter, plain or escaped, no key, no
+  full request or workspace id and none of its values (checked by three-word pieces); raw/ is ignored by git. Every one
+  of the 487 files that eval/ held before the run still has its SHA-256.
+- Two questions for the owner. Neither changes the verdict or blocks S-14's merge:
+  - Q1 Sonnet's subtitle inside `title_main` under the rule (above): what follows? (a) v1 stays as frozen, and S-15
+    reports this count for all its setups beside its numbers, deciding nothing by it (recommended: §2 has one title field,
+    so no value the librarian sees changes, and S-15's runs show it on 81 more of Sonnet's item-runs on these items
+    without an extra call). (b) A metric for the title's parts before S-15: more code, and a new bar after numbers were
+    seen. (c) New wording: metadata.v2 and a second paid A/B, which this round's approval does not cover.
+  - Q2 A Windows checkout with git's usual setting gives the prompt files CRLF line ends, and the loader would then send
+    another text than the frozen one (on a CRLF copy: 1c39e064… and 03b74d3c… in place of b5fabeda… and cd96ebcf…). Every
+    paid run so far was on the Mac, and CI sends nothing. (a) A new I-row: a `.gitattributes` that keeps these files at LF,
+    in the next build step, S-18, before the tool runs on Windows (recommended). (b) The same in a follow-up round of
+    S-14, before its merge. (c) At packaging, S-32.
+- What S-15 needs from the owner, in order: this round's commit, both CI jobs green, PR #33 merged; the branch
+  v3-step-15-model-decision from `origin/v3`; Q1 to Q11 of `[DOC r53]` (I-06) and Q1 and Q2 above, before its spec round;
+  before its paid run, the §3.4 Console check, with at least $36.36 of credit and of headroom (twice the dry run's
+  $18.18), the run ending before 2027-01-03 06:29 UTC; after its runs, the check of disputed places against the photos
+  (Q10) and the decision itself. The key that expires on 2026-12-31 can be disabled and deleted now. The holdout (S-13,
+  I-35) is not needed for S-15.
+- Corrected in place in the S-14 spec (not Done; CLAUDE.md §5 item 7): Stop conditions (Q13's answer); Touches (round 3 as
+  built); its STATUS. In the S-15 outline: setups named with v1, the dry run's cost.
+- Current-truth updates (item 10): CLAUDE_V3_BUILT §3.1 (the five pages read), §3.4 (the A/B), §3.5 (its run), §4.2 (what a
+  setup without a version sends), §4.3 and §4.4 (v1), §4.14 (the pins); CLAUDE_V3 §3.4 (v1 frozen).
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §3.4; §6 (S-14's state, S-15's Depends without I-60, the sentence on
+  P1's owner work, S-15's outline); §7 the owner queue, I-39, I-57, I-58, I-60 (moved here); §9 S-14 (above).
+  CLAUDE_V3_BUILT: header; the sections above. This file: `[I-60 CLOSED]`, this entry.
+- State changes: S-14 In progress → In review; I-60 open → closed (decision 1 of `[DOC r54]`).
+- External facts verified (pages read 2026-12-23 through a fetch tool):
+  https://platform.claude.com/docs/en/about-claude/pricing (Sonnet 5.5 $2, $2.50, $0.10 and $10, Opus 5.5 $4, $5, $0.20
+  and $20 per million tokens, as in settings.toml; no change announced for either; no surcharge at inference geo global);
+  https://platform.claude.com/docs/en/release-notes/overview (the newest entry is of December 22, 2026; nothing on the 5.5
+  models, structured outputs, effort, thinking or the credit; an entry of December 18 moves the API's TLS certificates to
+  P-384 keys and says TLS 1.3 will be required later, for S-06's network test, I-27);
+  https://platform.claude.com/docs/en/about-claude/model-deprecations (both models active, retired not sooner than
+  September 28, 2027 for Sonnet 5.5 and September 22, 2027 for Opus 5.5).
+- Checked and left unchanged: the Pre-registration; the v0 prompts and metadata.v0-year; schemas.py; the settings' values;
+  ds@v2 and decisions.jsonl; every stored run; I-06's questions; D-31.
+- Dismissed:
+  - dismissed: the run's timeout proposals, 450 s (Opus) and 780 s (Sonnet), as a reason to change the 280 s — I-57's known
+    effect of one slow short answer; S-15 sets the timeout again from its own runs.
+- Documentation domains: platform.claude.com
+- R-12 (reported, never a stop): code 18 counted lines, tests 50, docs 274 (CLAUDE.md 2, CLAUDE_V3.md 69,
+  CLAUDE_V3_BUILT.md 56, this file 147): 342 in all, against round 3's estimate of about 315, about 700 at S-12's
+  pace. Apart: the two frozen prompt files, byte copies (85 lines), and the run folder.
+- Size at the end: CLAUDE_V3.md 143,347 bytes and 1,174 lines, over its 125 KB budget and 135 KB limit inside the step (the
+  lint warns; 143,435 bytes at r53); CLAUDE_V3_BUILT.md 45,052 bytes and 440 lines, over its 40 KB budget (42,116 at
+  r53); CLAUDE.md 19,914 bytes and 116 lines; this file 5,334 lines. S-15's kickoff archives S-14 and compacts both
+  (CLAUDE.md §5 items 9 and 12).

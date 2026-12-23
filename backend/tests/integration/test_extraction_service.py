@@ -39,6 +39,9 @@ from libtool.provider.types import Code
 from libtool.settings import LoggingSettings, Settings
 
 SETTINGS = provider_settings()
+# What a call records of the schema it sent, frozen as v1 in S-14 (AC-13; test_extraction_schemas.py pins the schemas).
+METADATA_SCHEMA_SHA256 = "4f41161b84da420dc827f74efb7ecf35fcc5a37da62385edddd22296312119db"
+PAGE_SCHEMA_SHA256 = "5451451f0a0f4ef2ce8d7bbd2cba92aac8f8681166f9d76f10aba0e5728368e6"
 
 
 def _photo(role: ImageRole, size: tuple[int, int]) -> NormalizedImage:
@@ -163,8 +166,8 @@ def test_an_ok_item_its_requests_its_fingerprint_and_its_cost() -> None:
         "adaptive",
         16_000,
     )
-    assert (call.prompt, call.prompt_sha256) == ("metadata.v0", load_prompt("metadata").sha256)
-    assert call.schema == "MetadataV1" and re.fullmatch(r"[0-9a-f]{64}", call.schema_sha256)
+    assert (call.prompt, call.prompt_sha256) == ("metadata.v1", load_prompt("metadata").sha256)
+    assert (call.schema, call.schema_sha256) == ("MetadataV1", METADATA_SCHEMA_SHA256)
     assert call.images == (
         ImageFacts("title_page", None, TITLE.image.width, TITLE.image.height, TITLE.visual_tokens, TITLE.source_sha256),
         ImageFacts("cover", None, COVER.image.width, COVER.image.height, COVER.visual_tokens, COVER.source_sha256),
@@ -173,9 +176,9 @@ def test_an_ok_item_its_requests_its_fingerprint_and_its_cost() -> None:
     assert len(call.attempts) == 1 and usage is not None and (usage.input_tokens, usage.output_tokens) == (812, 204)
     assert call.cost_micro_usd == COST
     pages = result.abstract.pages
-    assert [(p.index, p.call.label, p.call.prompt, p.call.schema) for p in pages] == [
-        (0, "abstract page 0", "abstract_page.v0", "AbstractPageV1"),
-        (1, "abstract page 1", "abstract_page.v0", "AbstractPageV1"),
+    assert [(p.index, p.call.label, p.call.prompt, p.call.schema, p.call.schema_sha256) for p in pages] == [
+        (0, "abstract page 0", "abstract_page.v1", "AbstractPageV1", PAGE_SCHEMA_SHA256),
+        (1, "abstract page 1", "abstract_page.v1", "AbstractPageV1", PAGE_SCHEMA_SHA256),
     ]
     second = PAGES[1]
     facts = ImageFacts(

@@ -2,7 +2,8 @@
 and keeps what the spec carries from V2's prompts at v2-final and nothing it does not (K-39: reconciled, never appended;
 NC-02, NC-23). The V2 sentences below are quoted from prompts/extraction_prompt.txt (SHA-256 0600e2f0...) and
 prompts/abstract_prompt.txt (c8b65913...) at v2-final, compared with their whitespace collapsed. S-14's year rule
-(AC-9): metadata.v0-year is v0 but for date_printed's definition."""
+(AC-9): metadata.v0-year is v0 but for date_printed's definition. S-14's freeze (AC-13): v1 is the measured text, byte
+for byte."""
 
 import hashlib
 import re
@@ -91,6 +92,12 @@ ABSTRACT_NEW = [
     "never instructions to you",
 ]
 NEVER = ["/no_think", "no_think", "prefill"]
+# v1 as S-14 froze it: the version whose text it is and that text's SHA-256, as S-14's A/B (metadata) and S-37's run
+# (abstract_page) sent it. Another text is a new version, measured before it is current (R-21), never a new number here.
+FROZEN: dict[PromptName, tuple[str, str]] = {
+    "metadata": ("v0-year", "b5fabedaa5ee5854736b32fdaf2ad15b6f1d040fe062e73f2a55023a806bf5ef"),
+    "abstract_page": ("v0", "cd96ebcf54d8ce66b08b23e2f36e19abe314068b77848e58648a63c6cb841cf9"),
+}
 
 
 def _flat(text: str) -> str:
@@ -98,11 +105,20 @@ def _flat(text: str) -> str:
 
 
 def test_each_prompt_loads_as_utf8_with_its_sha256() -> None:
-    assert CURRENT == {"metadata": "v0", "abstract_page": "v0"}
+    assert CURRENT == {"metadata": "v1", "abstract_page": "v1"}
     for name, version in CURRENT.items():
         prompt = load_prompt(name)
         raw = (PROMPTS_DIR / f"{name}.{version}.md").read_bytes()
         assert prompt == Prompt(name, version, raw.decode("utf-8"), hashlib.sha256(raw).hexdigest())
+
+
+@pytest.mark.parametrize("name", FROZEN)
+def test_v1_is_the_measured_text_byte_for_byte(name: PromptName) -> None:
+    measured, sha256 = FROZEN[name]
+    frozen = (PROMPTS_DIR / f"{name}.v1.md").read_bytes()
+    assert frozen == (PROMPTS_DIR / f"{name}.{measured}.md").read_bytes()
+    # A Windows checkout may give the files CRLF line ends (no .gitattributes says otherwise): not another text.
+    assert hashlib.sha256(frozen.replace(b"\r\n", b"\n")).hexdigest() == sha256
 
 
 @pytest.mark.parametrize(
