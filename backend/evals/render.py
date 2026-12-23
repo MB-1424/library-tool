@@ -1,12 +1,13 @@
 """
 evals/render.py — the report as Markdown lines (the S-04 spec's Report, Timeout and Crops items; the S-37 spec's Report
-item), from the summaries, marks, timeout proposals and scores of evals/report.py, S-37's statistics (evals/stats.py)
-and the photos' facts: numbers, setup names, item numbers, kinds and codes, never an extracted or reference value
-(R-10). Indicative only: no gate and no model choice (D-31).
+item), from the summaries, marks, timeout proposals and scores of evals/report.py, S-37's statistics (evals/stats.py),
+the verdict on a prompt's rule (evals/ab.py) and the photos' facts: numbers, setup names, item numbers, kinds and codes,
+never an extracted or reference value (R-10). Indicative only: no gate and no model choice (D-31).
 """
 
 from collections.abc import Mapping, Sequence
 
+from evals.ab import LENIENT_ONLY, MOST_LOST, Trial
 from evals.references import DS_V1
 from evals.report import TIMEOUT_MARGIN_S, ExecutionScore, Summary, TimeoutProposal
 from evals.scoring import METRICS, pooled_accuracy
@@ -21,9 +22,11 @@ def render(
     photos: Sequence[Mapping[str, object]],
     scores: Sequence[ExecutionScore],
     stats: Stats | None = None,
+    trial: Trial | None = None,
 ) -> list[str]:
-    """The report as Markdown lines: numbers, setup names, item numbers, kinds and codes only; with `stats` (S-37's
-    full run) the runs, stability, margins, ties, cover comparison, thinking and reference defects too."""
+    """The report as Markdown lines: numbers, setup names, item numbers, kinds and codes only; with `stats` (a plan of
+    several runs) the runs, stability, margins, ties, cover comparison, thinking and reference defects too, and with a
+    `trial` its verdict first."""
     spent = _number(run.get("spent_micro_usd")) / 1e6
     dataset = str(run.get("dataset") or DS_V1)
     burden = "ds@v1 edit burden" if dataset == DS_V1 else METRICS["edit_burden"]
@@ -33,6 +36,8 @@ def render(
         f"Indicative only ({dataset}{' with its defects flagged' if dataset == DS_V1 else ''}; D-31: no gate, no model "
         f"choice). Seed {run.get('seed')}; spent ${spent:.4f}; stopped: {run.get('stopped') or 'no'}.",
         *([f"Rescored without a call from the stored run {run['source_run']}."] if run.get("source_run") else []),
+        *_parts(run),
+        *(_trial(trial) if trial is not None else []),
         "",
         f"## Metadata ({METRICS['field_strict']}, {METRICS['field_lenient']} on the scored fields; lenient per field)",
         "",
@@ -89,6 +94,52 @@ def render(
         for p in proposals
     ] or ["| — | — | — | — | — | too few ok attempts |"]
     return lines + _crops(photos, scores)
+
+
+def _parts(run: Mapping[str, object]) -> list[str]:
+    """What a run that went on from a stopped one, or stopped itself, says of the rest of its plan."""
+    lines = []
+    if run.get("continues"):
+        lines.append(
+            f"Goes on from {run['continues']}, which had stopped: {run.get('carried')} of the executions are earlier "
+            f"runs', ${_number(run.get('carried_micro_usd')) / 1e6:.4f} in all, and none was called again."
+        )
+    if run.get("stopped"):
+        lines.append("Nothing is scored: the plan is not finished, and the run that finishes it is scored whole.")
+    return lines
+
+
+def _trial(trial: Trial) -> list[str]:
+    """The verdict on a prompt's rule, the counts it rests on, and what each version misses."""
+    without, with_rule = trial.without, trial.with_rule
+    lower = [f"{count.field} of {count.setup} ({', '.join(count.lower)})" for count in trial.counts if count.lower]
+    verdict = {
+        True: f"the rule is kept: no count is lower with metadata.{with_rule}",
+        False: f"the rule is dropped: lower with metadata.{with_rule}: {'; '.join(lower)}",
+        None: f"none: infrastructure took more than {MOST_LOST} item-runs of a version on one setup; the owner decides",
+    }[trial.kept]
+    lines = [
+        "",
+        f"## The rule that metadata.{with_rule} adds to metadata.{without} (S-14; decision 1 (a) of [DOC r52])",
+        "",
+        f"Verdict, by the rule fixed before the run: {verdict}.",
+        "",
+        f"| Setup | Field | Item-runs | Strict {without} | {with_rule} | Lenient {without} | {with_rule} |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for count in trial.counts:
+        aside = " (strict reported, not counted)" if count.field in LENIENT_ONLY else ""
+        lines.append(
+            f"| {count.setup} | {count.field}{aside} | {count.runs} | {count.strict[0]} | {count.strict[1]} | "
+            f"{count.lenient[0]} | {count.lenient[1]} |"
+        )
+    lines += ["", "Not right (item-runs, strict and lenient):", ""]
+    lines += [
+        f"- {miss.setup} {miss.version}: {miss.item} {miss.field} {miss.strict} and {miss.lenient}"
+        for miss in trial.missed
+    ] or ["- none"]
+    lost = ", ".join(trial.lost) or "none"
+    return [*lines, "", f"Lost to infrastructure, so out of both versions: {lost}."]
 
 
 def _burdens(scores: Sequence[ExecutionScore], burden: str) -> list[str]:

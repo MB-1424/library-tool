@@ -320,7 +320,7 @@ def _store(stored: Path, entries: list[dict[str, Any]]) -> None:
 def _aborted(layout: Layout, stored: Path, entries: list[dict[str, Any]]) -> str:
     run = json.loads((stored / "run.json").read_text(encoding="utf-8"))
     (stored / "run.json").write_text(json.dumps(run | {"stopped": "abort: synthetic"}), encoding="utf-8")
-    return "an abort ended it"
+    return r"it stopped before its plan's end \(abort: synthetic\), so nothing of it is scored"
 
 
 def _other_photo(layout: Layout, stored: Path, entries: list[dict[str, Any]]) -> str:

@@ -7,7 +7,8 @@ The drafts v0 start from V2's prompts/extraction_prompt.txt (SHA-256 0600e2f015f
 prompts/abstract_prompt.txt (c8b65913c380aeec...) at v2-final, as `[S-05 FINDINGS]` part B lists what carries,
 reconciled with field-contract@v1 and Q1 to Q14 of CLAUDE_V3_HISTORY_2026Q4.md [DOC r28], never appended (K-39); S-14
 measures them and freezes v1. A new version is a new file beside the old one, so a run record's version and SHA-256
-always name the text that was sent.
+always name the text that was sent. A trial of one rule carries its name after the version it changes: v0-year is v0
+with S-14's year rule (decision 1 of [DOC r51]), sent only by a plan that names it.
 """
 
 import re
@@ -20,7 +21,7 @@ PROMPTS_DIR = Path(__file__).with_name("prompts")
 PromptName = Literal["metadata", "abstract_page"]
 # The versions the service sends; S-14 moves them as it freezes v1.
 CURRENT: dict[PromptName, str] = {"metadata": "v0", "abstract_page": "v0"}
-_VERSION = re.compile(r"v[0-9]+")
+_VERSION = re.compile(r"v[0-9]+(-[a-z]+)?")
 
 
 @dataclass(frozen=True)
@@ -37,6 +38,6 @@ def load_prompt(name: PromptName, version: str | None = None) -> Prompt:
     """The prompt `name` at `version` (the current one by default); a malformed or missing version raises."""
     chosen = CURRENT[name] if version is None else version
     if not _VERSION.fullmatch(chosen):
-        raise ValueError("a prompt version is v followed by digits, such as v0")
+        raise ValueError("a prompt version is v and digits, such as v0, with a trial's name after it, such as v0-year")
     raw = (PROMPTS_DIR / f"{name}.{chosen}.md").read_bytes()
     return Prompt(name, chosen, raw.decode("utf-8"), sha256(raw).hexdigest())

@@ -5,11 +5,14 @@ item-runs in a seeded random order, with its expected cost and ceiling, run thro
 S-10 adapter alone (R-22, R-24) under §3.4's accounting and its run cap ($10 for the smoke, $40 for the full run). The
 full plan is every setup of both grids on all 15 items, 3 runs, the repeats interleaved in the one order.
 
-A setup is a model with its effort and thinking for one component (D-31, amended by Q4 (a)): a metadata item-run
-sends the title page with the cover, or the title page alone (the metadata comparison, Q6 (a)); an abstract item-run
-sends the item's template-language pages (Q7 (a)) with ds@v1's language passed in, as a reviewer's choice would. A
-billing, quota or configuration 4xx aborts the run; an infrastructure outcome repeats the item-run once (§3.4). No
-item-run starts whose worst case (every allowed attempt at its cap) could take the spend past the cap.
+A setup is a model with its effort and thinking for one component (D-31, amended by Q4 (a)), and in S-14's A/B with
+the prompt version it sends: a metadata item-run sends the title page with the cover, or the title page alone (the
+metadata comparison, Q6 (a)); an abstract item-run sends the item's template-language pages (Q7 (a)) with ds@v1's
+language passed in, as a reviewer's choice would. A billing, quota or configuration 4xx aborts the run; an
+infrastructure outcome repeats the item-run once (§3.4), and two item-runs in a row lost to one stop the run, since what
+fails them would lose every item-run after them. No item-run starts whose worst case (every allowed attempt at its cap)
+could take what the run can have cost (evals/costs.py) past the cap. A run that stopped is continued from its finished
+item-runs (evals/stored.py), which are never called again.
 
 Nothing here prints, logs or writes a value: `execution_facts` and `photo_facts` hold numbers, codes, flag names and
 ids by prefix and length; the values stay in each ItemResult, which evals/run.py writes to raw/ alone (R-10).
@@ -24,30 +27,24 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from evals.costs import FULL_RUN_CAP_MICRO_USD, RUN_CAP_MICRO_USD, Costs, call_costs, charged, total
 from evals.dataset import load_dataset
 from evals.references import DS_V1, Reference
+from libtool.extraction.prompts import Prompt, PromptName, load_prompt
 from libtool.extraction.service import CallRecord, Component, ExtractionService, ItemImages, ItemResult
 from libtool.extraction.settings import ComponentSettings, ExtractionSettings
 from libtool.images.normalize import ImageRole, NormalizedImage, normalize_image_async
 from libtool.provider.adapter import Adapter
-from libtool.provider.pricing import cost_micro_usd
 from libtool.provider.types import Code, Effort, Thinking
 from libtool.settings import ImageSettings, PriceTable, Settings
 
 SONNET, OPUS = "claude-sonnet-5-5", "claude-opus-5-5"
 MAX_TOKENS = 16_000  # both call types during evaluation (decision 20 of [DOC r4]; §4.5)
-RUN_CAP_MICRO_USD = 10_000_000  # $10 (Q10 (a) of [DOC r33])
-FULL_RUN_CAP_MICRO_USD = 40_000_000  # $40 (Q5 (a) of [DOC r37])
 RUNS = 3  # S-37's full run (§3.4; the S-37 spec's Plan)
 SMOKE_ITEMS = ("item04", "item06", "item11", "item15")  # Q2 (a) and Q3 (a): item15 is the book
 ALL_ITEMS = tuple(f"item{number:02d}" for number in range(1, 16))  # the dev set, ds@v1 (§3.1)
 WITH_COVER, TITLE_PAGE_ALONE, PAGES = "title page and cover", "title page alone", "abstract pages"
-# For the estimate only, never a result: the S-11 smoke's input beside its images (`[DOC r30]`: a metadata call 12,287
-# tokens with 9,512 of images, a page call 6,226 with 4,779), and the output per call, thinking included, as the S-04
-# smoke measured it at every effort (`[DOC r35]`, `[DOC r36]`: 149 to 298 tokens a metadata call, 481 to 1,243 a page),
-# rounded up from its highest.
-METADATA_TEXT_TOKENS, PAGE_TEXT_TOKENS = 2_775, 1_447
-EXPECTED_OUTPUT_TOKENS = {"metadata": 300, "abstract": 1_250}
+PROMPT_FILES: Mapping[Component, PromptName] = {"metadata": "metadata", "abstract": "abstract_page"}
 # §3.4's accounting by the call's last code: these abort the run; these are infrastructure, the item-run repeated once;
 # a 429 is infrastructure with a retry-after and aborts without one; every other code is the model's.
 ABORT = frozenset(
@@ -60,17 +57,24 @@ INFRASTRUCTURE = frozenset(
 
 @dataclass(frozen=True)
 class Setup:
-    """One component's model, effort and thinking mode (D-31)."""
+    """One component's model, effort and thinking mode (D-31), and the prompt version it sends when its plan names one
+    (an arm of S-14's A/B); otherwise the current one."""
 
     component: Component
     model: str
     effort: Effort
     thinking: Thinking = "adaptive"
+    version: str | None = None
 
     @property
     def name(self) -> str:
         arm = " between_tools" if self.thinking == "between_tools" else ""
-        return f"{self.component} {self.model.split('-')[1]} {self.effort}{arm}"
+        version = f" {self.version}" if self.version else ""
+        return f"{self.component} {self.model.split('-')[1]} {self.effort}{arm}{version}"
+
+    @property
+    def prompt(self) -> Prompt:
+        return load_prompt(PROMPT_FILES[self.component], self.version)
 
 
 _METADATA_GRID: tuple[tuple[str, Effort], ...] = (
@@ -205,47 +209,28 @@ def ordered(plan: Sequence[ItemRun], seed: int) -> list[ItemRun]:
     return shuffled
 
 
-@dataclass(frozen=True)
-class Costs:
-    """In micro-USD: the expected cost, and the ceiling with every call at its `max_tokens`, one attempt each."""
-
-    expected: int
-    ceiling: int
+def item_run_calls(run: ItemRun, prepared: Mapping[str, PreparedItem], prices: PriceTable) -> list[Costs]:
+    """Each call's costs, in the order `calls_of` gives the calls of its result."""
+    ready, setup, prompt = prepared[run.item], run.setup, run.setup.prompt
+    calls = [[page] for page in ready.pages] if run.variant == PAGES else [ready.sent(run.variant)]
+    tokens = [sum(image.visual_tokens for image in images) for images in calls]
+    return [call_costs(prices, setup.component, setup.model, prompt, count, MAX_TOKENS) for count in tokens]
 
 
 def item_run_costs(run: ItemRun, prepared: Mapping[str, PreparedItem], prices: PriceTable) -> Costs:
-    ready = prepared[run.item]
-    if run.variant == PAGES:
-        inputs = [page.visual_tokens + PAGE_TEXT_TOKENS for page in ready.pages]
-    else:
-        inputs = [sum(image.visual_tokens for image in ready.sent(run.variant)) + METADATA_TEXT_TOKENS]
-    setup = run.setup
-    expected = EXPECTED_OUTPUT_TOKENS[setup.component]
-
-    def cost(input_tokens: int, output_tokens: int) -> int:
-        return cost_micro_usd(
-            prices,
-            setup.model,
-            input_tokens=input_tokens,
-            output_tokens=output_tokens,
-            cache_creation_input_tokens=0,
-            cache_read_input_tokens=0,
-            inference_geo="global",
-        )
-
-    return Costs(sum(cost(tokens, expected) for tokens in inputs), sum(cost(tokens, MAX_TOKENS) for tokens in inputs))
+    return total(item_run_calls(run, prepared, prices))
 
 
 def plan_costs(order: Sequence[ItemRun], prepared: Mapping[str, PreparedItem], prices: PriceTable) -> Costs:
-    costs = [item_run_costs(run, prepared, prices) for run in order]
-    return Costs(sum(cost.expected for cost in costs), sum(cost.ceiling for cost in costs))
+    return total([item_run_costs(run, prepared, prices) for run in order])
 
 
 def plan_id(order: Sequence[ItemRun], seed: int, prepared: Mapping[str, PreparedItem], prices: PriceTable) -> str:
     """A short digest of what a confirmed run would do: the seed, the order, the references and the image bytes. A
-    plan of one run keeps S-04's form, so the smoke's id stays as it was; one of several names each item-run's run."""
+    plan of one run keeps S-04's form, so the smoke's id stays as it was; one of several names each item-run's run; one
+    whose setups name a prompt version holds each setup's model and prompt too, by version and SHA-256."""
     several = any(run.repeat != 1 for run in order)
-    canonical = {
+    canonical: dict[str, object] = {
         "seed": seed,
         "max_tokens": MAX_TOKENS,
         "prices": prices.verified.isoformat(),
@@ -253,6 +238,9 @@ def plan_id(order: Sequence[ItemRun], seed: int, prepared: Mapping[str, Prepared
         "references": {item: ready.reference.sha256 for item, ready in prepared.items()},
         "images": {item: [_sha256(i.image.jpeg) for i in ready.all_images()] for item, ready in prepared.items()},
     }
+    if any(run.setup.version for run in order):
+        setups = {run.setup.name: run.setup for run in order}
+        canonical["arms"] = {name: [s.model, s.prompt.version, s.prompt.sha256] for name, s in setups.items()}
     return hashlib.sha256(json.dumps(canonical, sort_keys=True).encode("utf-8")).hexdigest()[:12]
 
 
@@ -267,20 +255,31 @@ def extraction_for(base: ExtractionSettings, setup: Setup) -> ExtractionSettings
 @dataclass(frozen=True)
 class Execution:
     """One execution of an item-run: its result, §3.4's verdict (scored, infrastructure or abort), whether it was the
-    repeat after an infrastructure outcome, and its wall clock."""
+    repeat after an infrastructure outcome, its wall clock, the most it can have cost, and the run that made its calls
+    when a later run carries it on."""
 
     item_run: ItemRun
     result: ItemResult
     verdict: str
     repeated: bool
     seconds: float
+    charged_micro_usd: int = 0
+    carried_from: str | None = None
+
+    @property
+    def last(self) -> bool:
+        """Whether its item-run is finished: scored, or lost to infrastructure after its one repeat."""
+        return self.verdict == "scored" or (self.verdict == "infrastructure" and self.repeated)
 
 
 @dataclass
 class RunOutcome:
+    """The executions, those carried from an earlier run first; the two sums are this run's own."""
+
     executions: list[Execution] = field(default_factory=list)
-    stopped: str | None = None  # "cap", or "abort <code>"
-    spent_micro_usd: int = 0
+    stopped: str | None = None  # "cap", "abort <code>" or "infrastructure"
+    spent_micro_usd: int = 0  # as the API reported it
+    charged_micro_usd: int = 0  # the most it can be: what the cap counts
 
 
 def calls_of(result: ItemResult) -> list[CallRecord]:
@@ -307,19 +306,26 @@ async def execute(
     cap_micro_usd: int,
     emit: Callable[[str], None],
     record: Callable[[Execution], None] | None = None,
+    done: Sequence[Execution] = (),
 ) -> RunOutcome:
     """The item-runs in order, one at a time (the service runs an item-run's calls together); `record` keeps each
-    execution as it ends (evals/run.py's raw file), and `emit` prints a line without a value."""
-    outcome = RunOutcome()
+    execution as it ends (evals/run.py's raw file), and `emit` prints a line without a value. `done` holds the first
+    executions of this order, made by an earlier run: their item-runs are not called again, and one that still waits for
+    its repeat gets that alone."""
+    outcome = RunOutcome(list(done))
     services: dict[Setup, ExtractionService] = {}
     several = any(run.repeat != 1 for run in order)
-    for number, run in enumerate(order, 1):
+    finished, lost_in_a_row = sum(execution.last for execution in done), 0
+    waiting = bool(done) and not done[-1].last
+    for number, run in enumerate(order[finished:], finished + 1):
         ready = prepared[run.item]
-        worst = 2 * item_run_costs(run, prepared, settings.provider.prices).ceiling
+        ceilings = [cost.ceiling for cost in item_run_calls(run, prepared, settings.provider.prices)]
         if run.setup not in services:
-            services[run.setup] = ExtractionService(adapter, extraction_for(settings.extraction, run.setup))
-        for repeated in (False, True):
-            if outcome.spent_micro_usd + worst > cap_micro_usd:
+            prompt = {f"{run.setup.component}_prompt": run.setup.prompt}  # the service's own keyword for it
+            services[run.setup] = ExtractionService(adapter, extraction_for(settings.extraction, run.setup), **prompt)
+        for repeated in (True,) if waiting else (False, True):
+            waiting = False
+            if outcome.charged_micro_usd + 2 * sum(ceilings) > cap_micro_usd:
                 outcome.stopped = "cap"
                 return outcome
             started = time.monotonic()
@@ -328,9 +334,11 @@ async def execute(
                 ready.images(run.variant), components=(run.setup.component,), language=language
             )
             seconds = time.monotonic() - started
+            most = charged(calls_of(result), ceilings)
             outcome.spent_micro_usd += result.cost_micro_usd
+            outcome.charged_micro_usd += most
             kind, code = verdict(result)
-            execution = Execution(run, result, kind, repeated, seconds)
+            execution = Execution(run, result, kind, repeated, seconds, most)
             outcome.executions.append(execution)
             if record is not None:
                 record(execution)
@@ -339,14 +347,24 @@ async def execute(
             emit(
                 f"{number}/{len(order)} {run.item} {run.setup.name} ({run.variant}){which}{again}: {kind}"
                 f"{f' {code}' if code else ''}, {_component_outcome(result)}, {seconds:.1f} s, "
-                f"${result.cost_micro_usd / 1e6:.4f}, spent ${outcome.spent_micro_usd / 1e6:.4f}"
+                f"${result.cost_micro_usd / 1e6:.4f}, spent {spent_line(outcome)}"
             )
             if kind == "abort":
                 outcome.stopped = f"abort {code}"
                 return outcome
             if kind != "infrastructure":
                 break
+        lost_in_a_row = lost_in_a_row + 1 if kind == "infrastructure" else 0
+        if lost_in_a_row == 2 and number < len(order):
+            outcome.stopped = "infrastructure"
+            return outcome
     return outcome
+
+
+def spent_line(outcome: RunOutcome) -> str:
+    """The run's own spend as printed, with the most it can be where an attempt reported no cost."""
+    most = f" (at most ${outcome.charged_micro_usd / 1e6:.4f})"
+    return f"${outcome.spent_micro_usd / 1e6:.4f}{most if outcome.charged_micro_usd > outcome.spent_micro_usd else ''}"
 
 
 def _sha256(data: bytes) -> str:

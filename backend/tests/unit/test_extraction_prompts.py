@@ -1,7 +1,8 @@
 """The prompt files (S-11 AC-5; CLAUDE_V3 §4.4): each loads as UTF-8 with its SHA-256, names every field of its schema,
 and keeps what the spec carries from V2's prompts at v2-final and nothing it does not (K-39: reconciled, never appended;
 NC-02, NC-23). The V2 sentences below are quoted from prompts/extraction_prompt.txt (SHA-256 0600e2f0...) and
-prompts/abstract_prompt.txt (c8b65913...) at v2-final, compared with their whitespace collapsed."""
+prompts/abstract_prompt.txt (c8b65913...) at v2-final, compared with their whitespace collapsed. S-14's year rule
+(AC-9): metadata.v0-year is v0 but for date_printed's definition."""
 
 import hashlib
 import re
@@ -104,10 +105,31 @@ def test_each_prompt_loads_as_utf8_with_its_sha256() -> None:
         assert prompt == Prompt(name, version, raw.decode("utf-8"), hashlib.sha256(raw).hexdigest())
 
 
-@pytest.mark.parametrize("version", ["v99", "../metadata.v0", "v0.md", "V0", ""])
+@pytest.mark.parametrize(
+    "version", ["v99", "../metadata.v0", "v0.md", "V0", "", "v0-", "v0-YEAR", "v0-year-again", "v0-month"]
+)
 def test_a_missing_or_malformed_version_is_refused(version: str) -> None:
     with pytest.raises((FileNotFoundError, ValueError)):
         load_prompt("metadata", version)
+
+
+def _parts(version: str) -> list[str]:
+    """The metadata prompt cut before each field's definition and after the last one."""
+    text = "\n".join(load_prompt("metadata", version).text.splitlines())
+    return re.split(r"\n(?=- [a-z_]+: |\nSTRICT RULES)", text)
+
+
+def test_the_year_rule_rewrites_the_definition_of_date_printed_and_nothing_else() -> None:
+    old, new = _parts("v0"), _parts("v0-year")
+    (changed,) = [n for n, (before, after) in enumerate(zip(old, new, strict=True)) if before != after]
+    definition = _flat(old[changed])
+    assert definition.startswith("- date_printed: the date EXACTLY as printed on the page, copied character")
+    ruled = definition.replace(
+        "the date EXACTLY as printed on the page,",
+        "the date of THIS work, its publication, edition or defence date, EXACTLY as printed on the page,",
+    )
+    ruled += " A date or a range of years inside the title is part of the title, NEVER this field."
+    assert _flat(new[changed]) == ruled  # reconciled in its own definition, never appended (K-39)
 
 
 @pytest.mark.parametrize(("name", "model"), [("metadata", MetadataV1), ("abstract_page", AbstractPageV1)])

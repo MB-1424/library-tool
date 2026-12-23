@@ -9,12 +9,14 @@ every text is stored as the agreement rule writes it (compare.agreement_form). S
 ([DOC r50]) leaves the references what it leaves the tool's output: none in title, author, supervisors, college and
 department but a Hijri marker's in a title, whichever value the owner chose, the units it touched listed by id; the
 title's parts, the year, the pages and the keywords as printed. `compose` builds and checks all of it before a file is
-opened; `write` opens each file new, the manifest last, so a failure on the way leaves no dataset.
+opened; `write` opens each file new, the manifest last, so a failure on the way leaves no dataset. ds@v2.1 is composed
+the same way from the same file's later decisions, into eval/ds-v2.1/ and only if a value changed (correction.py;
+S-14's AC-8).
 
 `compose` refuses, naming units and files only (R-10): an unreadable decision, one that names no unit, a unit whose last
 decision is on another comparison, a unit still open; a sample page with an error both drafts share, since the owner
 chooses what follows (Q5 (a)); a page corrected before one of its units changed; a photo, draft or ds@v1 reference that
-is not the one compared; a ds@v2 already there (a correction is ds@v2.1, never an overwrite); and a value that breaks
+is not the one compared; a dataset already there (a correction is ds@v2.1, never an overwrite); and a value that breaks
 field-contract@v2 (`_metadata`, `_pages`).
 """
 
@@ -26,12 +28,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from evals.dataset import FIELD_CONTRACT, MANIFEST_KIND, MANIFEST_NAME, REFERENCES_DIR, reference_path, sha256_of
+from evals.dataset import FIELD_CONTRACT, MANIFEST_KIND, MANIFESTS, REFERENCES, reference_path, sha256_of
 from evals.ds_v2 import DRAFTS, SESSIONS, drafts_sha256, index_path, session_dir
 from evals.ds_v2.compare import DS_V1, JSON, TITLE_PARTS, agreement_form, load_comparison
+from evals.ds_v2.correction import corrects
 from evals.ds_v2.decisions import DECISIONS_NAME, Decision, State, drafts_value, read_decisions
 from evals.ds_v2.sample import SAMPLE_NAME, Sample, bad_pages_at_most, load_sample, rate_at_most
-from evals.references import DS_V2
+from evals.references import DS_V2, DS_V2_1
 from evals.scoring import page_operand
 from libtool.extraction.compose import compose_abstract, compose_metadata, compose_title
 from libtool.extraction.flags import Flag, FlagName, holds_two_languages, page_flags
@@ -48,21 +51,21 @@ CHOICES = ("fable", "opus", "drafts", DS_V1, "typed", "null", "agreed", "confirm
 
 @dataclass(frozen=True)
 class Composed:
-    """ds@v2 as it would be written: each file's bytes by its path below eval/, the manifest last (none with a problem),
-    the problems, and the counts."""
+    """The dataset as it would be written: each file's bytes by its path below eval/, the manifest last (none with a
+    problem, nor for a ds@v2.1 that would change nothing), the problems, and the counts."""
 
     files: Mapping[str, bytes]
     problems: tuple[str, ...]
     lines: tuple[str, ...]
 
 
-def compose(local: Path, dataset: Path, extraction: ExtractionSettings) -> Composed:
+def compose(local: Path, dataset: Path, extraction: ExtractionSettings, version: str = DS_V2) -> Composed:
     comparison, sha256 = load_comparison(local)
     decisions, unreadable = read_decisions(local / DECISIONS_NAME)
     sample, index = load_sample(local), json.loads(index_path(local).read_text(encoding="utf-8"))
     state = State(comparison, sha256, decisions, sample.pages)
     problems = [f"{DECISIONS_NAME}: {unreadable} lines cannot be read"] if unreadable else []
-    problems += _changed_inputs(local, dataset, comparison, sample, index)
+    problems += _changed_inputs(local, dataset, comparison, sample, index, version)
     problems += _undecided(state, decisions)
     corrected = _corrected(state)
     shared = [unit for unit in corrected if state.units[unit].get("page") in sample.pages]
@@ -78,21 +81,30 @@ def compose(local: Path, dataset: Path, extraction: ExtractionSettings) -> Compo
         fields, found, left_out = _metadata(state, item, extraction)
         stretched += left_out
         pages, more = _pages(state, item, fields["language"], extraction)
-        references[item] = {"dataset": DS_V2, "field_contract": FIELD_CONTRACT, "item": item} | fields | pages
+        references[item] = {"dataset": version, "field_contract": FIELD_CONTRACT, "item": item} | fields | pages
         references[item]["provenance"] = _provenance(state, item)
         problems += [text for text, breaks in (*found, *more) if breaks]
         flags += [text for text, breaks in (*found, *more) if not breaks]
     counts = _counts(state, decisions, corrected=len(corrected) - len(shared))
     result = _sample_result(state, sample, references, len(shared))
     lines = _lines(counts, result, references, flags, stretched)
-    if problems:
+    corrected_from: JSON = {}
+    if version == DS_V2_1 and not problems:
+        corrected_from, problems = corrects(local, dataset, state, decisions, references)
+        units, items = (corrected_from.get(key, []) for key in ("units", "items"))
+        lines += (
+            f"against {DS_V2}: units decided otherwise {len(units)}{f' ({", ".join(units)})' if units else ''}; items "
+            f"whose reference changes {len(items)}{f' ({", ".join(items)})' if items else ''}",
+        )
+    if problems or (version == DS_V2_1 and not corrected_from["items"]):
         return Composed({}, tuple(problems), lines)
-    files = {reference_path(item): _bytes(reference) for item, reference in references.items()}
+    files = {reference_path(item, version): _bytes(reference) for item, reference in references.items()}
     photos = {f"{i}/{p['name']}": p["sha256"] for i, entry in sorted(index["items"].items()) for p in entry["photos"]}
     manifest = {
         "kind": MANIFEST_KIND,
-        "dataset": DS_V2,
+        "dataset": version,
         "field_contract": FIELD_CONTRACT,
+        **({"corrects": corrected_from} if corrected_from else {}),
         "photos": photos,
         "references": {path: hashlib.sha256(data).hexdigest() for path, data in files.items()},
         "made_from": {
@@ -106,7 +118,7 @@ def compose(local: Path, dataset: Path, extraction: ExtractionSettings) -> Compo
         "tatweel_left_out": stretched,
         "sample": result,
     }
-    return Composed(files | {MANIFEST_NAME: _bytes(manifest)}, (), lines)
+    return Composed(files | {MANIFESTS[version]: _bytes(manifest)}, (), lines)
 
 
 def write(composed: Composed, dataset: Path) -> None:
@@ -118,7 +130,9 @@ def write(composed: Composed, dataset: Path) -> None:
             handle.write(data)
 
 
-def _changed_inputs(local: Path, dataset: Path, comparison: JSON, sample: Sample, index: JSON) -> list[str]:
+def _changed_inputs(
+    local: Path, dataset: Path, comparison: JSON, sample: Sample, index: JSON, version: str
+) -> list[str]:
     drafts = {session: drafts_sha256(local, session) for session in SESSIONS}
     problems = [
         f"{session}/{DRAFTS}: not the drafts compared: run compare again"
@@ -134,7 +148,7 @@ def _changed_inputs(local: Path, dataset: Path, comparison: JSON, sample: Sample
             problems.append(f"{name}: missing")
         elif sha256_of(dataset / name) != sha256:
             problems.append(f"{name}: not the file the drafts were compared on")
-    there = [name for name in (REFERENCES_DIR, MANIFEST_NAME) if (dataset / name).exists()]
+    there = [name for name in (REFERENCES[version], MANIFESTS[version]) if (dataset / name).exists()]
     return problems + [f"{name}: already there: a correction is ds@v2.1, never an overwrite" for name in there]
 
 

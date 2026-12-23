@@ -1,6 +1,6 @@
 """
 evals/baseline.py — V2 on ds@v2's ruler (CLAUDE_V3 §3.3; the S-12 spec's Harness item and pre-registration: AC-13), in
-backend/:
+backend/ (with `--dataset ds@v2.1` on that version's):
 
   .venv/bin/python -X warn_default_encoding -m evals.baseline --step S-14
 
@@ -31,9 +31,10 @@ from pathlib import Path
 from typing import Any
 
 from evals.dataset import DatasetError, load_dataset
-from evals.references import DS_V2, METADATA_FIELDS, Reference
+from evals.records import Guard
+from evals.references import DS_V2, DS_V2_1, METADATA_FIELDS, Reference
 from evals.render import percent, share
-from evals.run import BACKEND, REPO, Guard
+from evals.run import BACKEND, REPO
 from evals.runner import ALL_ITEMS
 from evals.scoring import (
     METADATA_BURDEN,
@@ -124,14 +125,14 @@ def score_v2(outputs: Mapping[str, Any], references: Mapping[str, Reference], *,
     return Baseline(tuple(pages), tuple(fields), tuple(left_out))
 
 
-def report(found: Baseline, run_id: str, step: str) -> list[str]:
+def report(found: Baseline, run_id: str, step: str, dataset: str = DS_V2) -> list[str]:
     everything, arabic = found.abstract(), found.abstract("arabic")
     pooled = found.metadata()
     items = len({field.item for field in found.fields})
     lines = [
         f"# {step} V2 baseline: {run_id}",
         "",
-        f"V2's committed outputs (July 2026, one run) on {DS_V2}, no call made; {METRICS['abstract_acc']} on whole "
+        f"V2's committed outputs (July 2026, one run) on {dataset}, no call made; {METRICS['abstract_acc']} on whole "
         f"pages, {METRICS['field_lenient']} and {METRICS['field_strict']} on the values as stored. S-15 sets the bars.",
         "",
         f"- B_abs: {percent(pooled_accuracy(everything))} pooled over {len(everything)} pages",
@@ -168,11 +169,12 @@ def baseline(
     extraction: ExtractionSettings,
     *,
     step: str = "S-12",
+    dataset: str = DS_V2,
     items: Sequence[str] = ALL_ITEMS,
     emit: Callable[[str], None] = print,
 ) -> Path:
     """The new folder; raises DatasetError before it exists."""
-    loaded = load_dataset(root, DS_V2, items)
+    loaded = load_dataset(root, dataset, items)
     stored = {item: (root / item / "actual" / "ocr.json").read_bytes() for item in items}
     outputs = {item: json.loads(data.decode("utf-8")) for item, data in stored.items()}
     found = score_v2(outputs, loaded.references, deciding_share=extraction.language_deciding_share)
@@ -182,7 +184,7 @@ def baseline(
         "run_id": run_id,
         "step": step,
         "plan_kind": "v2-baseline",
-        "dataset": DS_V2,
+        "dataset": dataset,
         "metrics": {name: METRICS[name] for name in METRICS if name != "edit_burden"},
         "started_utc": started.isoformat(),
         "outputs_sha256": {item: hashlib.sha256(data).hexdigest() for item, data in stored.items()},
@@ -193,7 +195,7 @@ def baseline(
     guard = Guard("", emit)  # no key is loaded here; the search for anything shaped like one stays (R-11)
     folder = runs / run_id
     folder.mkdir()
-    lines = report(found, run_id, step)
+    lines = report(found, run_id, step, dataset)
     guard.write(folder / "run.json", json.dumps(facts, ensure_ascii=False, indent=1) + "\n")
     guard.write(folder / "scores.json", json.dumps(dataclasses.asdict(found), indent=1) + "\n")
     guard.write(folder / "report.md", "\n".join(lines) + "\n")
@@ -205,12 +207,13 @@ def baseline(
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m evals.baseline", description="Score V2's outputs on ds@v2.")
     parser.add_argument("--step", default="S-12", help="the step the new run's id names")
+    parser.add_argument("--dataset", choices=(DS_V2, DS_V2_1), default=DS_V2)
     args = parser.parse_args(argv)
     if not re.fullmatch(r"S-\d{2}", args.step):
         parser.error("--step is a step such as S-14")
     extraction = load_settings(BACKEND / "settings.toml", None, {}).extraction  # the committed file alone (R-11)
     try:
-        baseline(REPO / "eval", REPO / "eval" / "runs", extraction, step=args.step)
+        baseline(REPO / "eval", REPO / "eval" / "runs", extraction, step=args.step, dataset=args.dataset)
     except DatasetError as error:
         print(f"baseline: refused: {error}; nothing written")
         return 1

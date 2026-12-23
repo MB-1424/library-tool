@@ -1,6 +1,6 @@
 # CLAUDE_V3_BUILT.md — Library Tool V3 · As built (current truth)
 
-Doc set revision: r52 · 2026-12-22 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
+Doc set revision: r53 · 2026-12-23 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
 
 What the steps built, measured or proved live, under CLAUDE_V3.md's section numbers (D-35); a bare "§N" here means
 CLAUDE_V3 §N, as the moved text was written there. Read at every kickoff after CLAUDE_V3.md, to the END line. Binding (CLAUDE.md §0), below CLAUDE_V3.md in precedence: targets, decisions, steps and
@@ -73,9 +73,11 @@ their "moved verbatim to HISTORY" pointers still lead to the older built text in
   changed two units, item03/supervisors and item13/title, whose Hijri marker keeps its own. Every ds@v1 defect above is
   repaired (`[I-05 CLOSED]`), and one more: item13's year in ds@v1 holds the range printed in the title
   (`[CORRECTION r50]`). ds@v1 is unchanged (git).
-- Open again since S-14 round 1 (`[DOC r52]`), for the owner on the comparison page: item01's 5 word spans (I-58) and the
-  full reads of item03's and item08's first abstract page (I-60). decisions.jsonl: 71 lines, the first 64 the manifest's
-  byte for byte, 55 decisions current.
+- Decided again on 2026-12-22 (`[DOC r53]`): item01's 5 word spans, each as before with the same value (I-58), and the full
+  reads of item03's and item08's first abstract page, both confirmed (I-60). So ds@v2 stays as written. decisions.jsonl:
+  78 lines, the first 64 the manifest's byte for byte; 62 units decided, none open. If each was read in full, 5 clean
+  pages of 18 leave, at 95%, at most 7 with an error both drafts share (Arabic: 4 of 8), and at most 6 of the 14 that a
+  setup reads, 4 of which were read: enough for §3.4's bars, not for a difference of 0.1 point between two setups.
 
 3.2 Metrics. S-04 round 1 changed
   S-08's ported abstract_metric.py to match (its Layer 1 drops shadda; the two ported tests that pinned it adapted,
@@ -121,8 +123,9 @@ apart; B_abs, B_abs_ar and B_meta with their denominators, and what has no outpu
   reference); the title page alone 264 in every setup (07's college and department, printed on the cover only); no wrong
   year, label or invented value. Pages pooled 99.97% to 99.98% for Opus (the lowest page-run 99.6%), 99.85% to 99.92% for
   Sonnet (98.5%), none looped. edit_burden@v3 per item: abstract 0.25 to 0.44 (Opus) and 1.47 to 2.03 (Sonnet), metadata
-  with the cover 0.1 (Sonnet low 1.2), alone 5.0. Every pair of setups is a tie within §3.4's margin. The page numbers
-  include item01's 5 spans, open again (I-58).
+  with the cover 0.1 (Sonnet low 1.2), alone 5.0. Every pair of setups is a tie within §3.4's margin.
+  item01's page, its 5 spans decided twice alike, holds 161 of Sonnet's 252 page edits and none of Opus's 56; by the
+  other draft's reading the totals would be 181 and 209 (I-58).
 - What S-14's rules changed on those outputs (s12-rescore-20261222T103448Z holds them at @v2): page edits 391 → 252
   (Sonnet) and 201 → 56 (Opus) over 9 runs a model, 25 of 252 page-runs lower, none higher; the loop flag 18 → 0, all
   item10's; no field. On ds@v1, at @v2, they had 261 to 263 of 285 and 98.7% to 98.8% (s12-rescore-20261222T103452Z): the
@@ -138,7 +141,8 @@ apart; B_abs, B_abs_ar and B_meta with their denominators, and what has no outpu
   | Characters to fix per item: metadata + pages | 21.5 + 67.4 = 88.9 | 0.6 + 2.0 = 2.6 | 0.1 + 0.5 = 0.6 |
 
   What it does not support: a choice between Sonnet and Opus (ties; 3 runs a setup, prompts v0; and item01's 5
-  spans are open again: I-58), or an exact distance from V2, the references having been drafted by two Claude models.
+  spans alone decide which has fewer page edits: I-58), or an exact distance from V2, the references having been drafted
+  by two Claude models.
 
 3.5 Run records. Built in S-04 round 2 (evals/run.py, evals/records.py): run.json (the plan, its seed and id, the prices'
 date, the prompts' and references' SHA-256, each photo's crop and sent bytes' SHA-256, and each execution's outcomes,
@@ -153,9 +157,17 @@ time>`) makes no call when a photo or a reference is not the manifest's; a ds@v2
 and no reference defects. `rescore` (evals/rescore.py) scores a stored run on either dataset without a call into a new
 `<step>-rescore-<UTC time>` folder without raw/; it composes each record again from its stored parts, since S-14 round 1
 with each stored page's flags and outcome set again and the abstract composed from them, counts what changed, and
-refuses a run that an abort ended, that is not its record's or whose photos are not the dataset's. It
+refuses a run that stopped before its plan's end, that is not its record's or whose photos are not the dataset's. It
 reads S-37's run (666 executions, 16 s) and S-04's older record (61). Round 4 wrote the first two on real data and the
 first baseline (`[DOC r50]`; §3.3, §3.4); their folders hold numbers and ids only.
+S-14 round 2 (`[DOC r53]`): a setup may name a prompt version (`metadata sonnet medium v0-year`): its calls send it, and
+its name, the record and the plan id carry it with its SHA-256; a report on two versions of the metadata prompt opens with
+the verdict on the rule between them (evals/ab.py). The caps (evals/costs.py): $10 a run, $40 for S-37's and S-15's, and
+$20 and $40 for all of S-14's and of S-15's paid runs together; an attempt that reported no cost counts at its call's
+worst. raw/plan.json is written before the first call and each result is on the disk before the next, so after a stop, by
+the cap, an abort, an outage (two item-runs in a row lost) or a crash, the same command goes on in a new folder without
+calling a finished item-run again (evals/stored.py; it needs the stopped run's raw/, so the same Mac). A stopped run is
+not scored; the run that finishes the plan is, whole. A second run beside one still going, and a finished plan, are refused.
 
 ## §4 Architecture (as built)
 
@@ -179,11 +191,12 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   prints the plan and its cost and calls nothing (S-04's smoke; `--plan full` before `--seed`: S-37's full run); the
   paid run adds `--confirm <plan id>`, after the §3.4 Console check. Named items and setups on ds@v2 (S-12): `--plan
   named --step S-14 --items item01,item04 --setups "metadata sonnet low,abstract opus low"`, with `--runs <n>` for more
-  than one run, before `--seed`
+  than one run, before `--seed`; a prompt version may follow a setup's name (`metadata sonnet medium v0-year`), and
+  `--dataset ds@v2.1` names a corrected dataset; after a stop the same paid command goes on (§3.5)
 - Rescore and the V2 baseline (S-12; the Mac only, never CI; no call, no key), in `backend/`:
   `.venv/bin/python -X warn_default_encoding -m evals.rescore --run <run id> --dataset ds@v2` (or ds@v1; the run's
   gitignored raw/ is needed) and `.venv/bin/python -X warn_default_encoding -m evals.baseline`; `--step S-14` on either
-  names the new run's id
+  names the new run's id, and either takes `--dataset ds@v2.1`
 - ds@v2 kit (S-12; the Mac only, never CI), in `backend/`: `.venv/bin/python -X warn_default_encoding -m evals.ds_v2
   prepare` writes a new eval/local/ds-v2/ (refusing one that exists), `... -m evals.ds_v2 check` checks both drafting
   sessions' drafts, guard logs and transcripts (I-59, from its verdict recorded on 2026-12-19; counts only); `... compare` and `... sample`, each once `check`
@@ -192,7 +205,8 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   accepting class A in one confirmed click and /review holding class B; `... reopen <unit> ...` opens units, or a page's
   full read (`<page>/page`), again by one added line each (S-14); `... classify` prints both (ids only); `... write`
   writes eval/ds-v2/ and eval/manifest.json, new files only, once every unit is decided (`--dry-run`: the counts and what
-  it would refuse); it ran on 2026-12-22 and refuses now that ds@v2 exists; the sessions
+  it would refuse); it ran on 2026-12-22 and refuses now that ds@v2 exists;
+  `... write --version ds@v2.1` writes a corrected dataset, only when a later decision changed a value (S-14); the sessions
   themselves: eval/local/ds-v2/SESSIONS.md, on Claude Code 2.1.327 or later, whose `/hooks` lists the guard
   (`[DOC r45]`)
 
@@ -201,7 +215,7 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
 | Module | Built |
 |---|---|
 | settings | S-11: the `[extraction]` table (libtool/extraction/settings.py: each call's model, effort, thinking mode and output cap, §2's share, the flags' thresholds), each model checked against the price table; built in S-07: `load_settings` reads settings.toml, named environment variables and backend/.env and raises CONFIG_INVALID listing every problem; S-38: the `[logging]` table (`level`); S-10: the `[provider]` table (base URL, deadlines, the dated price table), `PROVIDER_BASE_URL`, `PROVIDER_PROXY_URL` and `PROVIDER_CA_FILE`, every name starting `ANTHROPIC_` refused (`refused_names`, which the provider client's factory also applies to the process environment, S-10 round 3), and `require_provider_key` for the provider client's factory |
-| extraction | built in S-08: §2's language rule (`derive_language`) and metadata validation (`validate_metadata`); S-11 round 1: the draft schemas (MetadataV1, AbstractPageV1), the shape of their output (`validate_metadata`, `validate_page`), the flags (`metadata_flags`, `page_flags`, `is_suspect`) and the compositions (`compose_title`, `compose_year`, `choose_form`, `compose_metadata`, `compose_abstract`); round 2: the prompt files and their loader (`load_prompt`) and the service (`ExtractionService.extract` → `ItemResult`); round 3: two_languages_on_page (`holds_two_languages`) and the `language` passed in kept as the fallback (decisions 1 and 2 of `[DOC r30]`); proved live on both models (scripts/smoke.py, `[DOC r30]`); round 4: the catalogued fields composed without tashkeel (`strip_tashkeel`, the tashkeel rule (a) of `[DOC r31]`); S-12 round 4: title, author, supervisors, college and department without tatweel, a Hijri marker's in a title kept (`strip_tatweel`, field-contract@v2, `[DOC r50]`); S-14 round 1: the loop rule and the keywords' flag (§4.4) |
+| extraction | built in S-08: §2's language rule (`derive_language`) and metadata validation (`validate_metadata`); S-11 round 1: the draft schemas (MetadataV1, AbstractPageV1), the shape of their output (`validate_metadata`, `validate_page`), the flags (`metadata_flags`, `page_flags`, `is_suspect`) and the compositions (`compose_title`, `compose_year`, `choose_form`, `compose_metadata`, `compose_abstract`); round 2: the prompt files and their loader (`load_prompt`) and the service (`ExtractionService.extract` → `ItemResult`); round 3: two_languages_on_page (`holds_two_languages`) and the `language` passed in kept as the fallback (decisions 1 and 2 of `[DOC r30]`); proved live on both models (scripts/smoke.py, `[DOC r30]`); round 4: the catalogued fields composed without tashkeel (`strip_tashkeel`, the tashkeel rule (a) of `[DOC r31]`); S-12 round 4: title, author, supervisors, college and department without tatweel, a Hijri marker's in a title kept (`strip_tatweel`, field-contract@v2, `[DOC r50]`); S-14 round 1: the loop rule and the keywords' flag (§4.4); round 2: a trial's prompt version, its suffix after the number |
 | provider | built in S-10 round 1: the cost of a call (`cost_micro_usd`); round 2, on plain data, no SDK import: the request contract (`build_arguments`) and the outcome classifier (`read_envelope`, `wants_schema_check`, `classify_response`, `classify_failure`); round 3: the retry policy (`second_attempt_wait`), the client (`build_client`, `ProviderClient.send`, `output_schema`: the one module that imports the SDK, public names only, decision 1 (b) of `[DOC r24]`) and the adapter (`Adapter.call` → `CallResult`, one log line per attempt); round 5: proved live on both models (scripts/live_check.py, `[DOC r26]`) |
 | images | built in S-09: `sniff_format` and `decode_image` (pixel limit, orientation, 8-bit RGB, no metadata), `normalize_image` (Claude's size per slot, JPEG, thumbnail), `decide_crop` (the page crop, each side at a verified page edge), `normalize_image_async` (the decode timeout) |
 | records | built in S-08: duplicates and the CSV export, pure |
@@ -249,7 +263,8 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
     required (the output keeps the schema's order) and the union-typed ones stay within 16; no numeric or length
     constraints and no array `minItems` above 1 (the structured-outputs page, read 2026-11-13, `[DOC r27]`); no field
     that asks for reasoning (it can draw a reasoning_extraction refusal).
-- Prompts are files (`backend/libtool/extraction/prompts/<name>.v<N>.md`), versioned, with SHA-256 recorded on every
+- Prompts are files (`backend/libtool/extraction/prompts/<name>.v<N>.md`; a trial's with a suffix, metadata.v0-year for
+  S-14's A/B, never the current one), versioned, with SHA-256 recorded on every
   call. Drafts (v0) start from V2's measured knowledge (the Saudi cover header stack; per-field definitions excluding
   label words; V2's six abstract transcription rules, rule 6 "no JSON" restated for the schema's fields, and rules 1 and
   4, which field-contract@v1 replaces, reconciled: the header block, the abstract's text and the keywords go to their own
@@ -373,14 +388,16 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   test_ds_v2_{compare, sample, transcripts}.py (synthetic drafts, references, logs and transcripts); r47's
   test_ds_v2_bulk.py (the classification and the bulk decisions); round 3's test_ds_v2_write.py, test_eval_dataset.py
   and test_eval_baseline.py (synthetic decisions, references and V2 outputs); round 4's test_extraction_tatweel.py (the
-  tatweel rule); S-14 round 1's cases in test_eval_scoring.py and test_extraction_flags.py.
+  tatweel rule); S-14 round 1's cases in test_eval_scoring.py and test_extraction_flags.py; round 2's
+  test_ds_v2_correction.py and test_eval_{ab, costs, named}.py (the corrected dataset, the verdict, the caps, the arms).
 - Integration: Built in S-10 rounds 3 and 4 and S-11 round 2: moved verbatim
   to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12). Built in S-04 round 2: tests/integration/test_eval_runner.py (S-04's runner and run
   command on fake_api.py's `RoutedAPI`), with S-37's full plan since S-37 round 1. S-12 round 2:
   tests/integration/test_ds_v2_page.py (the comparison page through its WSGI app on synthetic data); r47's
   test_ds_v2_review.py (the bulk acceptance and class B's table); round 3's test_eval_ds_v2_runs.py (the named plan,
   ds@v2's scores and rescore on `RoutedAPI`); S-14 round 1's test_ds_v2_reopen.py (`reopen`,
-  its units on the page, `write` after them).
+  its units on the page, `write` after them); round 2's test_eval_ab_runs.py (the A/B, stopped in each way and gone on
+  from).
 - Live: Built in S-10 round 5 and S-11
   round 3: moved verbatim to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12).
 - CI: Built in S-07: `.github/workflows/ci.yml` with
