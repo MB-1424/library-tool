@@ -5912,3 +5912,143 @@ decided. From here on a rule of S-15 changes only by the owner's decision and a 
   (the lint warns; 149,247 bytes at r55); CLAUDE_V3_BUILT.md 41,606 bytes and 405 lines, over its 40 KB budget
   (38,666 at r55); CLAUDE.md 19,914 bytes and 116 lines; CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this file 5,914
   lines.
+
+## [DOC r57] 2026-12-24 — S-15 build round 2 of 4: owner decisions 1–6; the blind sitting, its search, its page, ds@v2.1 from its answers and the signal that starts the scoring; "cannot tell" at item01's 5 spans
+
+- Kickoff (CLAUDE.md §5 items 0 and 2): branch v3-step-15-model-decision at cea5382 (the r56 commit), equal to its origin
+  branch; `git fetch`: `origin/v3` still bafc050, so no merged step to record and nothing to archive; PR #34 open, a Draft,
+  both CI jobs green on cea5382 (read with `gh`); docs at r56 and clean.
+- Owner decisions (the prompt of 2026-12-24, and the answers of the same day to three questions asked before any text was
+  changed), in substance, each cited "decision k of `[DOC r57]`":
+  1. Q1 of `[DOC r56]`: (a), the tie-break's third step, the lower burden "by any difference", stands as a named exception
+     to the 10% rule (decision 4 of `[DOC r55]`).
+  2. Q2 of `[DOC r56]`: (a), item01's 5 spans are shown once more in the blind sitting. For these 5 alone "cannot tell" does
+     not keep the current reference: the scoring accepts either reading there, so that neither model is charged.
+  3. What decision 2 asks of other texts: the exception is named in AC-8, in §3.1 and in the pre-registration. It holds for
+     both models and for V2 alike. ds@v2.1 itself still changes only when the owner picks another reading.
+  4. The dash: exact characters in the scoring, as on every other page, so a lone stretch stroke is no hyphen and stays
+     charged. On the page the stroke and the hyphen are shown as one dash, so that the owner never chooses between two
+     readings that look alike; when the dash is picked the reference stores a real hyphen. The deviation row says so.
+  5. One count of the search on S-37's stored run, which AC-6 asks for, is allowed: numbers alone, no answer's text shown.
+     No other output of a real run is opened in this round.
+  6. Of the three readings the owner took up from `[DOC r56]` two stand: a tie that no step breaks comes to the owner, and a
+     cleared event keeps its characters in the burden. The third is explained below ("An all-null answer").
+- Conflicts, this time reported before any text was changed (the prompt, point 3). The texts said: AC-8, that "cannot tell"
+  changes nothing; §3.1 and the pre-registration, that S-15 is scored on ds@v2.1; §3.2's exact comparison, that a stretch
+  stroke is not a hyphen, though most of Sonnet's runs write the dash of three of these places as one, so that a model would
+  still be charged; AC-6, that S-37's run is counted, against the prompt's "no file under raw/ of a real run is opened".
+  Decisions 3 to 5 are the answers. The owner was also told that "neither" keeps the reference on these 5 spans as
+  everywhere, and asked for no change.
+- The decisions in the texts, was → is:
+  - Definition 16: item01's 5 spans "decided twice", not shown → shown once more, in both drafts' readings, whatever the runs
+    read there; new: the one dash; at these 5 spans "cannot tell" accepts every reading shown, for each setup and for V2.
+  - AC-6: "item01's 5 spans never" → always, "cannot tell" accepting either reading there and nowhere else. AC-8: "change
+    nothing" → change no value, these spans named as the one exception, in the scoring alone.
+  - §3.1's adjudication and the pre-registration's dataset line name the same exception.
+  - The deviation table: row 27 is new (what changed, the reason, the effect to expect); row 26 names the owner's decision 1.
+- An all-null answer (the prompt's point 5). §3.4 says: "Accounting: model-attributable outcomes (schema_invalid, empty,
+  truncated at `max_tokens`, refused, suspect, a 400 that rejects an image) count toward G-R." `empty` there is the outcome of a
+  call that brought back no text at all (OUTPUT_EMPTY, libtool/provider/classify.py): retried, and a failure that counts if
+  it stays so, as an abstract page without text is (suspect). `[DOC r56]`'s "an answer whose fields are all null" is another case:
+  a complete, valid metadata answer that says of each field that it is not printed. The call is ok, with the result warning
+  RESULT_ALL_NULL (§4.12), and it is none of the outcomes named; every other measure counts it, field by field. r19 has the
+  same list word for word and the same warning, and its §3.3 tells the two apart ("metadata came back empty on item07 and all
+  null on items 03 and 12"). So nothing differs from r19 and no deviation row is due; the round 1 report's words "all-empty
+  answer" were unclear, not the rule.
+- Built, without a call (AC-6 to AC-8 and AC-13; CLAUDE_V3_BUILT §3.1, §3.4, §3.5 and §4.2 say where):
+  - The search (evals/words.py; evals/sitting/{places, events, search}.py; evals/ds_v2/spans.py): the places and the events
+    of definition 16 in a step's stored runs, the same cards each time for the same runs.
+  - The page (evals/sitting/{cards, page, views}.py on evals/local_page.py, which the ds@v2 kit's page now shares): Arabic,
+    right to left, one card a page beside its photo, on this Mac alone. All that it gets of a place or an event is a card
+    with a fixed set of 14 facts; which reading is ds@v2's, and which run gave which, never reaches it.
+  - The save log (evals/sitting/answers.py): a line an answer, on the disk before the page moves on.
+  - ds@v2.1 (evals/sitting/corrected.py, on the checks of ds@v2's own `write`, now in evals/ds_v2/contract.py), and the signal
+    (evals/sitting/settle.py): the scoring starts only when every card has an answer and eval/ds-v2.1/ is what the answers make.
+  - The commands `evals.sitting find`, `serve`, `write` and `count`; the paid run's last line now names the page's command.
+- How the code reads definition 16 where its text leaves room (each is the owner's to change before the run):
+  - "More than half of the runs": a call the model failed stays among the runs and reads nothing; a lost one is no run.
+  - A place is words read otherwise at one spot of the whole page. Words that only moved between the header, the text and the
+    keywords are none, as in G-A's whole-page comparison.
+  - The stroke and the hyphen are one dash in that vote too, which can only add places. No other two characters are merged:
+    the page names each mark that differs. A place whose readings look alike once so shown is not asked; it stays charged and
+    is counted (none on S-37's run).
+  - Each of the 5 spans is judged as a whole. When most of a model's runs read words beside a span otherwise too, both stand
+    on one card, and "cannot tell" accepts every reading shown there, a third one too.
+  - A wrong year or an invented value stands as a reading on its field's card, one card a field; once the reference holds it,
+    it is no event any more. For a second measurement the looped pages alone are shown.
+  - Where either reading is accepted, each output, and V2's, is scored against the accepted one nearest to it. Everything else is
+    scored on the one dataset, and all of it on ds@v2 as it stands beside.
+  - A page event judged not to be one is none on ds@v2.1 and on ds@v2 alike. A corrected page that newly shows such an event,
+    which stood before nobody, stops the scoring.
+  - A chosen title is divided into its parts by code, where they come nearest to the reference's own. A chosen reading that
+    the field contract does not hold (a label inside a name) is refused by its field's name; that card can be answered again.
+  - The sitting's commands read the runs' outputs too, in memory, since the places are found in them; what they print, save
+    and show is what AC-7 lets through.
+  - Until the scoring any answer can be changed; from then on the page takes none.
+- Checked (on synthetic photos, references and outputs unless a real one is named):
+  - [integration] The blindness (AC-7; test_sitting.py): a made-up run with every kind of place and event goes through find,
+    the page and the scoring. Every page before, between and after the answers, every address, header and refusal, each line
+    of the terminal and of the save log, and every card in the sealed cards' file, are searched in English and Arabic for the
+    models, the parts of a setup's name, the drafts, ds@v2 and the word "reference". A line of the terminal must have one of 3 forms
+    that hold counts and a card's code alone, the page's start and stop lines are compared word for word, and a line of the
+    save log holds exactly a card's code, an answer, a time and the cards' SHA-256.
+  - [unit] Two swaps (test_sitting_blind.py): when ds@v2 and a model change places, or the two models, the cards stay the same
+    byte for byte, so nothing on them can tell whose a reading is. The readings' order comes from the plan's seed, the place
+    and the texts alone.
+  - [unit, integration] The rest: 26 cases for the places and events, 16 for the words, 14 for the save log and ds@v2.1, 8 for
+    the page's texts, 9 for the commands, 9 for the scoring after real answers.
+  - 167 deliberate breaks of the new code, one at a time in throwaway copies of backend/: a test catches each. 12 of
+    them put a name where none may stand: a model beside a field, a place or an event; the dataset, or the word "reference",
+    on the page; the drafts' folder in a photo's header; the setups or ds@v2's reading in the terminal; the readings in the
+    save log; ds@v2's reading in the cards' file; the events in the models' order; a reading in the first model's form.
+    34 had slipped through the first tests and got their own.
+  - [integration, no call] The one count (decision 5): s37-full-20261117T054335Z, 441 item-runs: 13 cards, 1 field and 12
+    places in words on 5 pages, 5 of them item01's spans; no page event; no place left out as looking alike. So 7 places
+    beside the spans, and item10's year: the numbers of `[DOC r53]`.
+  - [integration, no call] Without any raw/ folder, on the real references, the kit's two drafts and V2's committed outputs, in
+    memory and as counts alone: 65 pairs of pages, each turned into the other by the word code and read back; the two drafts
+    as if they were the two models' runs, through the whole search and into a ds@v2.1 that was not written; V2's 90 field
+    values as chosen readings: 41 are ds@v2's own, 28 composed exactly as chosen, 21 refused by the field contract.
+  - [manual] Claude Code: a script clicked a whole made-up sitting of 11 cards through in a headless Chromium (each click one
+    saved line, then the next open card, at the end the overview), and pictures of the final page were looked at. No person
+    has looked at it yet.
+  - [static] The real repository: the dry run still prints plan 98d6d73fe329, 441 item-runs, 477 calls and $18.18, "dry run: no
+    call made"; `find`, `serve`, `write` and the scoring refuse, since no S-15 run exists. No file under eval/ was changed.
+    The dry run reads raw/plan.json of earlier runs, a plan and no output, as it did before.
+  - V2's bars (definition 9) stay as they are if all 5 spans accept either reading: 94.3352%, Arabic 91.1437%.
+- Found and corrected in this round's own code before its end: on real texts 15 of the 65 page pairs did not read back. A
+  changed word that lost the mark it had ended with was joined to the next word where the two touch ("alpha (beta" without
+  its bracket became "alphabeta"), which could have put a wrong word into ds@v2.1; and extra words at the edge of a part could
+  land in the other part. Nine failing tests were written first; afterwards none of the 65 fails. The one count was made
+  after that, with the final code.
+- Not run again: S-37's masked run through the decision (AC-5, round 1), since it opens S-37's outputs (decision 5); its
+  synthetic counterpart covers what changed in evals/decision/.
+- Owner questions raised in the report: none new.
+- Corrected in place in the S-15 spec (not Done; CLAUDE.md §5 item 7): Decided; the definitions' heading and 16; the
+  pre-registration's dataset line; the deviation table (row 26's source, the new row 27); Open for proposal; AC-6 and AC-8;
+  Touches; the rounds' table (round 2's count); its STATUS (round 1's evidence shortened, round 2's added).
+- Current-truth updates (item 10): CLAUDE_V3_BUILT §3.1 (how ds@v2.1 is made), §3.4 (the sitting), §3.5 (its two files), §4.2
+  (commands), §4.14 (tests); CLAUDE_V3 §3.1 (the adjudication's exception).
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §3.1; §7 the owner queue and I-58; §9 S-15 (above). CLAUDE_V3_BUILT:
+  header; the sections above. This file: this entry. State changes: none (S-15 stays In progress).
+- Checked and left unchanged: §3.4 with its gates, bars, margin and split rule; definitions 1 to 15, 17 and 18; AC-7; the
+  run's command, seed and plan id; D-30, D-31; ds@v2 and its manifest, the prompts, the schemas, the settings, every stored
+  run; I-57, I-61.
+- Dismissed:
+  - dismissed: at item01's 5 spans the owner cannot be fully blind, since the records already say that the full stop is the
+    Opus draft's reading and the dash the Fable draft's and Sonnet's — nothing undoes that; the page itself says neither,
+    and this round's report asks the owner to judge by the photo alone.
+  - dismissed: `evals.ds_v2 write --version ds@v2.1` (S-14) can still write that dataset from the kit's decisions — no unit is
+    open there, and the scoring refuses an eval/ds-v2.1/ that the sitting's answers do not make.
+  - dismissed: if most of a model's runs looped on one page, that page would give many cards — S-37's run had no loop, and
+    `find` prints the number of cards before the owner sits down.
+- Documentation domains: none read this round.
+- R-12 (reported, never a stop): code 2,861 counted lines (new files 2,263, changed 598), tests
+  1,798 (new files 1,672, changed 126), docs 285 (CLAUDE.md 2, CLAUDE_V3.md 100, CLAUDE_V3_BUILT.md
+  43, this file 140): 4,944 in all, against the estimate of about 1,300, or about 2,500 at round 1's pace. 159 of
+  the deleted lines stand again word for word in the modules that the ds@v2 kit now shares, so about 320 counted lines are
+  moves. The rest of the difference is the page, the words' alignment and the proof that nothing names a source.
+- Size at the end: CLAUDE_V3.md 155,672 bytes and 1,263 lines, over its 125 KB budget and 135 KB limit inside the
+  step (the lint warns; 153,127 bytes at r56); CLAUDE_V3_BUILT.md 45,056 bytes and 436 lines, over its 40 KB
+  budget (41,606 at r56); CLAUDE.md 19,914 bytes and 116 lines; CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this file
+  6,054 lines.

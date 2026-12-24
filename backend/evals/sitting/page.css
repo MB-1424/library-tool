@@ -1,0 +1,83 @@
+/* evals/sitting/page.css: the blind page (the S-15 spec, AC-7): a light cream background, white cards with 16 px
+   corners, red for what is open, blue for what is answered, gold for marked words; secondary text dark and bold. Every
+   reading looks alike: no class here tells one from another but the owner's own answer. The browser is sent this file
+   as it is, so its comments name no source either. Logical properties only (R-20). */
+:root {
+  --bg: #faf6ee;
+  --card: #ffffff;
+  --ink: #1c1c1c;
+  --ink-2: #333333;
+  --line: #e6dac2;
+  --blue: #1d4e89;
+  --blue-soft: #e7eff9;
+  --red: #b03030;
+  --gold: #8a6400;
+  --gold-soft: #fff4d6;
+  --mark: #ffd866;
+  --radius: 16px;
+}
+* { box-sizing: border-box; }
+html, body { background: var(--bg); }
+body {
+  margin: 0;
+  color: var(--ink);
+  font-family: -apple-system, "SF Arabic", "Geeza Pro", "Noto Naskh Arabic", Tahoma, sans-serif;
+  font-size: 18px;
+  line-height: 1.8;
+}
+p { margin-block: 6px; margin-inline: 0; }
+.wrap { max-inline-size: 1480px; margin-inline: auto; padding-inline: 20px; padding-block: 12px 48px; }
+.top { position: sticky; inset-block-start: 0; z-index: 2; background: var(--bg); border-block-end: 2px solid var(--line); }
+.top .wrap { padding-block: 8px; display: flex; flex-wrap: wrap; gap: 6px 24px; align-items: center; }
+h1 { color: var(--blue); font-size: 22px; margin: 0; }
+h2 { color: var(--red); font-size: 22px; margin-block: 8px; margin-inline: 0; }
+h3 { color: var(--blue); font-size: 20px; margin: 0; }
+a { color: var(--blue); font-weight: 700; }
+nav { display: flex; flex-wrap: wrap; gap: 18px; }
+.progress { font-weight: 700; margin: 0; }
+.card {
+  display: block; background: var(--card); border-radius: var(--radius); border: 1px solid var(--line);
+  box-shadow: 0 2px 12px rgb(0 0 0 / 6%); padding-block: 14px; padding-inline: 20px; margin-block: 14px; color: var(--ink);
+}
+.card.tile { text-decoration: none; font-weight: 600; margin: 0; }
+.card.open { border-inline-start: 8px solid var(--red); }
+.card.done { border-inline-start: 8px solid var(--blue); }
+.card.open .state { color: var(--red); }
+.card.done .state { color: var(--blue); }
+.state, .finished { font-weight: 700; }
+.finished { color: var(--blue); font-size: 21px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+.unit { display: grid; grid-template-columns: minmax(340px, 5fr) minmax(0, 7fr); gap: 24px; align-items: start; }
+@media (max-width: 900px) { .unit { grid-template-columns: minmax(0, 1fr); } }
+.ask { font-size: 21px; font-weight: 700; }
+.label { color: var(--ink-2); font-size: 16px; font-weight: 700; }
+.around { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding-block: 8px; padding-inline: 14px; font-size: 20px; font-weight: 600; }
+.place { border: 2px dashed var(--red); border-radius: 8px; color: var(--red); font-weight: 700; padding-inline: 10px; }
+.choice {
+  background: var(--card); border: 2px solid var(--line); border-radius: var(--radius); padding-block: 10px; padding-inline: 18px;
+  margin-block: 12px;
+}
+.choice.chosen { border-color: var(--blue); background: var(--blue-soft); }
+.value { font-size: 28px; font-weight: 600; line-height: 1.9; overflow-wrap: anywhere; }
+.value.passage {
+  background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 22px; padding-block: 8px; padding-inline: 14px;
+}
+.none { color: var(--ink-2); font-size: 22px; font-weight: 700; }
+.marks { color: var(--gold); font-size: 16px; font-weight: 700; }
+.note { color: var(--ink-2); font-size: 16px; font-weight: 600; }
+.current { color: var(--blue); font-weight: 700; }
+mark { background: var(--mark); color: var(--ink); border-radius: 4px; box-decoration-break: clone; }
+.code {
+  font-family: ui-monospace, Menlo, monospace; font-size: 15px; background: var(--gold-soft); color: var(--gold); border-radius: 4px;
+  padding-inline: 4px;
+}
+form { margin: 0; }
+button {
+  font: inherit; font-weight: 700; font-size: 17px; border-radius: 12px; padding-block: 6px; padding-inline: 20px; cursor: pointer;
+  border: 2px solid transparent; color: #ffffff; background: var(--blue); margin-block: 4px;
+}
+button:hover { filter: brightness(1.08); }
+button:focus-visible, a:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+.photos figure { margin-block: 0 16px; margin-inline: 0; }
+.photos img { display: block; inline-size: 100%; block-size: auto; border-radius: 12px; border: 1px solid var(--line); background: #ffffff; }
+.photos figcaption { font-size: 16px; font-weight: 600; color: var(--ink-2); margin-block-start: 4px; }

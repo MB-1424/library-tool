@@ -5,17 +5,19 @@ finalist gets wrong twice, either draft's reading, each item left out, and the l
 import dataclasses
 from collections.abc import Callable
 from fractions import Fraction
+from pathlib import Path
 
 import pytest
 from decision_synthetic import BARS, ITEMS, M_X, M_Y, PAGES, World
-from ds_v2_synthetic import ARABIC_TEXT, CHAIN, Layout, written
+from ds_v2_synthetic import ARABIC_TEXT, CHAIN, TEXT, Layout, chain_drafts, written
 
 from evals.dataset import load_dataset
-from evals.decision.extras import either_readings, subtitles
+from evals.decision.extras import either_readings, either_way, subtitles
 from evals.decision.gates import Bars
 from evals.decision.parts import Side
 from evals.decision.report import LIMITS, decision_report
 from evals.decision.verdict import Verdict, conclude
+from evals.ds_v2.spans import draft_spans
 from evals.references import DS_V2
 from evals.scoring import strict_operand
 
@@ -153,12 +155,27 @@ def layout(tmp_path_factory: pytest.TempPathFactory) -> Layout:
 
 def test_an_abstract_is_read_with_either_drafts_reading_of_each_span_they_differed_on(layout: Layout) -> None:
     references = load_dataset(layout.dataset, DS_V2, tuple(CHAIN)).references
-    mixes, counts = either_readings(layout.local, references)
-    assert counts == {"item01/abstract1.jpg": 1}  # one word; the header of item05's second page is no span
+    spans = draft_spans(layout.local, references)
+    # One word; the header of item05's second page is no span.
+    assert {page: list(own) for page, own in spans.items()} == {"item01/abstract1.jpg": ["item01/abstract1.jpg/text/1"]}
     decided, other = ARABIC_TEXT.replace("قليلة", "قليله"), ARABIC_TEXT
-    assert mixes == {"item01": (strict_operand(decided), strict_operand(other))}
-    corrected = dataclasses.replace(references["item01"], abstract="a corrected text")  # ds@v2.1 may have one
-    assert either_readings(layout.local, {**references, "item01": corrected}) == ({}, {})
+    ways = either_way({page: tuple(own.values()) for page, own in spans.items()}, references, references, {})
+    assert either_readings(ways) == {"item01": (strict_operand(decided), strict_operand(other))}
+    first = references["item01"].pages[0]
+    elsewhere = dataclasses.replace(first, text="a text that nobody decided")
+    item = dataclasses.replace(references["item01"], pages=(elsewhere, *references["item01"].pages[1:]))
+    assert draft_spans(layout.local, {**references, "item01": item}) == {}
+
+
+def test_a_span_is_one_that_a_setup_reads_and_the_scorers_tell_apart(tmp_path: Path) -> None:
+    drafts = chain_drafts()
+    drafts["fable"]["item07"]["pages"][0]["text"] = ARABIC_TEXT.replace("جملة", "جمله")  # the thesis is English
+    for session, mark in (("opus", ","), ("fable", "\u066b")):  # both the decimal mark of a printed number
+        drafts[session]["item05"]["pages"][0]["text"] = f"{TEXT} 3{mark}5"
+    made = written(tmp_path, drafts)
+    references = load_dataset(made.dataset, DS_V2, tuple(CHAIN)).references
+    assert references["item05"].pages[0].text == f"{TEXT} 3,5"
+    assert {page: len(own) for page, own in draft_spans(made.local, references).items()} == {"item01/abstract1.jpg": 1}
 
 
 def test_the_printed_subtitles_come_from_the_references(layout: Layout) -> None:

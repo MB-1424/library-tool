@@ -25,10 +25,15 @@ LIMITS = (
 
 
 def decision_report(
-    verdicts: Sequence[Verdict], truths: Mapping[str, Iterable[str]], run_ids: Sequence[str]
+    verdicts: Sequence[Verdict],
+    truths: Mapping[str, Iterable[str]],
+    run_ids: Sequence[str],
+    sitting: Sequence[str] = (),
 ) -> list[str]:
-    """`verdicts` begins with the dataset that decides; `truths` holds each dataset's items with a printed subtitle."""
+    """`verdicts` begins with the dataset that decides; `truths` holds each dataset's items with a printed subtitle;
+    `sitting` is what the owner's answers were (evals/sitting/settle.py)."""
     lines = ["# S-15 decision", "", f"Stored runs: {', '.join(run_ids)}. No call was made."]
+    lines += ["", "## The owner's blind sitting", "", *(f"- {line}" for line in sitting)] if sitting else []
     for place, verdict in enumerate(verdicts):
         role = "decides" if place == 0 else "reported beside it"
         lines += ["", f"## On {verdict.dataset} ({role})", "", *_picks(verdict), "", *_table(verdict), ""]

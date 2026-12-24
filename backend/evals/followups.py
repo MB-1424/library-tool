@@ -126,7 +126,10 @@ def next_line(runs: Path, step: str, seed: int) -> str:
     except StoredError as error:
         return f"before the sitting: {error}"
     if due is None:
-        return "nothing more is to be run: the owner's blind sitting comes next"
+        return (
+            "nothing more is to be run: the owner's blind sitting comes next; its page: .venv/bin/python -X "
+            f"warn_default_encoding -m evals.sitting serve --step {step}"
+        )
     return (
         f"to be run once more before the sitting: {len(due[1])} setup{'s' if len(due[1]) > 1 else ''} (definition "
         f"{5 if due[0] == AGAIN else 4}); its dry run: .venv/bin/python -X warn_default_encoding -m evals.run --plan "

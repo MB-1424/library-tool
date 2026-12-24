@@ -93,6 +93,13 @@ def block_of(repeat: int) -> tuple[int, int]:
     return block, run + 1
 
 
+def feeds(execution: Execution, replaced: bool) -> bool:
+    """Whether it is one of the runs behind every measure but the second measurement's two gates (definition 4): its
+    setup's first three, or those that `replaced` them; a lost item-run is none."""
+    block, _ = block_of(execution.item_run.repeat)
+    return execution.last and execution.verdict == "scored" and block == (AGAIN if replaced else FIRST)
+
+
 def measured(
     executions: Iterable[Execution],
     crashed: Iterable[tuple[str, int]] = (),

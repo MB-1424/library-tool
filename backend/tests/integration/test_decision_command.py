@@ -15,18 +15,19 @@ from ds_v2_synthetic import ARABIC_TEXT, EXTRACTION
 from fake_api import ok
 
 from evals.dataset import load_dataset
-from evals.decision.__main__ import DecisionError, Sitting, main, masked, score
+from evals.decision.__main__ import DecisionError, main, masked, score
 from evals.decision.parts import measured
-from evals.decision.readings import Event, Truth, readings
+from evals.decision.readings import Event, Sitting, Truth, readings
 from evals.followups import follow_up
 from evals.named import named_plan
 from evals.references import DS_V2
 from evals.rescore import rescore
 from evals.scoring import METADATA_BURDEN, strict_operand
-from evals.stored import read_executions
+from evals.stored import RESULTS_NAME, read_executions
 
 METADATA_X, METADATA_Y, ABSTRACT_X, ABSTRACT_Y = SETUPS  # Sonnet's are x, Opus's y
 X, Y = f"{METADATA_X} + {ABSTRACT_X}", f"{METADATA_Y} + {ABSTRACT_Y}"
+UNCHANGED = Sitting(DS_V2)  # a sitting whose answers change nothing
 # Sonnet: one letter too many in one author, each run: 1 character in 1 of 4 items. Opus: the last word of a page
 # dropped in one run, 6 characters: 2 in 1 of 4 items.
 SMALL: Planted = {
@@ -52,7 +53,7 @@ def _run(blind: World, runs: Path, planted: Planted) -> Path:
     return folder
 
 
-def _score(blind: World, runs: Path, sitting: Sitting | None = Sitting(DS_V2)) -> tuple[list[str], dict[str, Any]]:  # noqa: B008
+def _score(blind: World, runs: Path, sitting: Sitting = UNCHANGED) -> tuple[list[str], dict[str, Any]]:
     lines: list[str] = []
     folder = score(runs, blind.layout.dataset, "S-15", EXTRACTION, sitting, emit=lines.append)
     (verdict,) = json.loads((folder / "scores.json").read_text(encoding="utf-8"))
@@ -76,22 +77,21 @@ def _gates(verdict: dict[str, Any], pairing: str) -> dict[str, bool]:
 def test_nothing_is_opened_before_the_sitting_is_over(
     blind: World, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    runs = tmp_path / "runs"
+    runs = tmp_path / "eval" / "runs"
     folder = _run(blind, runs, SMALL)
-    before = _bytes(runs)
+    before, opened, really = _bytes(runs), list[str](), Path.open
 
-    def opened(*_: object) -> None:
-        pytest.fail("a stored output was opened")
+    def watched(path: Path, *how: Any, **more: Any) -> Any:
+        opened.append(path.name)
+        return really(path, *how, **more)
 
-    for name in ("stored", "read_executions", "record_of", "_truth"):
-        monkeypatch.setattr(f"evals.decision.__main__.{name}", opened)
-    with pytest.raises(DecisionError, match="the owner's blind sitting on S-15's run is not over"):
-        score(runs, blind.layout.dataset, "S-15", EXTRACTION, None)
+    monkeypatch.setattr(Path, "open", watched)
     monkeypatch.setattr("evals.decision.__main__.REPO", tmp_path)
-    assert main(["--step", "S-15"]) == 1  # the command itself has no sitting to give before round 2
-    assert capsys.readouterr().out.startswith(
-        "decision: refused: the owner's blind sitting on S-15's run is not over: "
+    assert main(["--step", "S-15"]) == 1
+    assert capsys.readouterr().out == (
+        "decision: refused: the owner's blind sitting on S-15's run is not over: it has no cards yet; nothing written\n"
     )
+    assert "record.json" in opened and RESULTS_NAME not in opened  # the run's facts alone
     assert _bytes(runs) == before and [path.name for path in runs.iterdir()] == [folder.name]
 
 

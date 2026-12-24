@@ -51,6 +51,10 @@ LOOPS: Planted = {  # two item-runs of one setup that fail
 DOWN: Planted = {  # three item-runs of one setup lost: both attempts of each and of its repeat
     ("opus", item, TITLE): [error(500, "api_error")] * 4 for item in ("item01", "item05", "item13")
 }
+SITTING_NEXT = (
+    "nothing more is to be run: the owner's blind sitting comes next; its page: .venv/bin/python -X "
+    "warn_default_encoding -m evals.sitting serve --step S-15"
+)
 RUN = r"s15-(named|second|again)-2026\w+"
 STOPS = r"stopped: (cap|infrastructure|abort \w+); the same command goes on from what it finished"
 # All that a blind run may print once it has made a call: any other line fails the tests.
@@ -61,7 +65,7 @@ TOTALS = [
     r"spent \$\d+\.\d{4}( \(at most \$\d+\.\d{4}\))? in \d+ min",
     rf"nothing is scored: every output is sealed in eval/runs/{RUN}/raw/ \(gitignored\)",
     rf"run {RUN}: stopped by an unexpected \w+; the same command goes on from it",
-    r"nothing more is to be run: the owner's blind sitting comes next",
+    re.escape(SITTING_NEXT),
     r"to be run once more before the sitting: \d setups? \(definition [45]\); its dry run: \.venv/bin/python -X "
     r"warn_default_encoding -m evals\.run --plan follow-up --step S-15 --seed 20261224",
     r"before the sitting: a setup run once more lost more than 2 item-runs too: the owner decides",
@@ -116,7 +120,7 @@ def test_a_blind_run_ends_with_totals_in_the_terminal_and_sealed_files_alone(bli
     spent = f"${(CALLS // 2 * (SONNET_CALL + OPUS_CALL)) / 1e6:.4f}"
     assert [line.split(",")[0] for line in said.then[:2]] == [f"{n} of 42 item-runs finished" for n in (20, 40)]
     assert said.then[3].endswith(f"0 failed through the model; this run spent {spent} in 0 min")
-    assert said.then[-1] == "nothing more is to be run: the owner's blind sitting comes next"
+    assert said.then[-1] == SITTING_NEXT
     (folder,) = runs.iterdir()
     assert {path.name for path in (folder / "raw").iterdir()} == {
         "plan.json",
@@ -285,7 +289,7 @@ def test_a_setup_that_failed_twice_is_measured_again_unnamed(blind: World, tmp_p
     _hidden(said)
     assert (
         blind.asked(fake) - made == {("sonnet", item, page): 3 for item, page in blind.answers if page != TITLE}
-        and said.then[-1] == "nothing more is to be run: the owner's blind sitting comes next"
+        and said.then[-1] == SITTING_NEXT
     )
     assert follow_up(runs, "S-15") is None
     found = stored(runs, "S-15")
@@ -313,7 +317,7 @@ def test_the_follow_up_command_makes_its_plan_from_the_stored_runs(
     assert any("evals.run --plan follow-up --step S-15 --seed 20261224 --confirm " in line for line in said)
     assert blind.command(runs, fake, kind=follow_up(runs, "S-15")).code == 0
     assert main(arguments) == 0
-    assert capsys.readouterr().out == "nothing more is to be run: the owner's blind sitting comes next\n"
+    assert capsys.readouterr().out == f"{SITTING_NEXT}\n"
 
 
 def test_a_setup_that_lost_three_item_runs_is_run_again_whole_unnamed(blind: World, tmp_path: Path) -> None:

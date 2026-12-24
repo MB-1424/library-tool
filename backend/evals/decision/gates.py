@@ -22,7 +22,7 @@ from evals.decision.parts import (
     item_seconds,
     remeasured,
 )
-from evals.decision.readings import PageRun, Reading
+from evals.decision.readings import PAGE_EVENTS, PageRun, Reading
 from evals.references import Reference
 from evals.scoring import METADATA_BURDEN
 
@@ -31,7 +31,7 @@ BELOW_V2 = Fraction(2, 100)  # G-A: the points a setup may lie below V2 (Q1 (a) 
 LEAST_FIELDS = Fraction(4, 5)  # G-M, whatever V2 had
 MOST_EVENTS = 1  # G-M: item-runs of 45 with a wrong year, and as many with an invented value
 MOST_BROKEN = 3  # G-A: page-runs of three runs that are empty, below half or miss 8 words in a row
-NEVER = frozenset({"translated", "summarised", "looped"})
+NEVER = frozenset(PAGE_EVENTS)
 
 
 @dataclass(frozen=True)

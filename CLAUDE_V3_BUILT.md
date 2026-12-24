@@ -1,6 +1,6 @@
 # CLAUDE_V3_BUILT.md — Library Tool V3 · As built (current truth)
 
-Doc set revision: r56 · 2026-12-24 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
+Doc set revision: r57 · 2026-12-24 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
 
 What the steps built, measured or proved live, under CLAUDE_V3.md's section numbers (D-35); a bare "§N" here means
 CLAUDE_V3 §N, as the moved text was written there. Read at every kickoff after CLAUDE_V3.md, to the END line. Binding (CLAUDE.md §0), below CLAUDE_V3.md in precedence: targets, decisions, steps and
@@ -41,6 +41,12 @@ their "moved verbatim to HISTORY" pointers still lead to the older built text in
   full against its photo (the owner, 2026-12-23, `[I-60 CLOSED]`): 5 of 18 leave, at 95%, at most 7 with an error both
   drafts share (Arabic: 4 of 8), and at most 6 of the 14 that a setup reads, 4 of which were read: enough for §3.4's
   bars, not for a difference of 0.1 point between two setups.
+- ds@v2.1, only if the blind sitting changes a value (S-15 round 2, `[DOC r57]`; evals/sitting/corrected.py; there is none
+  yet): ds@v2's references with only the values that the owner chose otherwise, composed again by S-11's functions under
+  the checks of ds@v2's own `write` (evals/ds_v2/contract.py, one code for both); new files only, the manifest last, with
+  the SHA-256 of ds@v2's manifest and of the sitting's two files. A chosen title is divided by code where its parts come
+  nearest to the reference's own. A chosen reading that the field contract does not hold is refused by its field's name,
+  and its card can be answered again until the scoring.
 
 3.2 Metrics. S-04 round 1 changed
   S-08's ported abstract_metric.py to match (its Layer 1 drops shadda; the two ported tests that pinned it adapted,
@@ -116,6 +122,17 @@ apart; B_abs, B_abs_ar and B_meta with their denominators, and what has no outpu
   9 (94.3352%, Arabic 91.1437%, 173 of 216 fields). S-37's stored run went through all of it with its setups under random
   codes: 441 item-runs, 30 pairings, every total equal to the published one. How it reads the definitions where their text
   leaves room: `[DOC r56]`.
+- The blind sitting (S-15 round 2, `[DOC r57]`; evals/sitting/; no S-15 run exists yet). evals/words.py aligns a run's page
+  with the reference word by word, by the scorers' own comparison. places.py, events.py and search.py find what the S-15
+  spec's definition 16 shows: a field or a stretch of words that most of one model's runs read otherwise, item01's 5 spans
+  in both drafts' readings (evals/ds_v2/spans.py), and every event of a single run. cards.py holds all that the page gets
+  of each; what an answer means (which reading is ds@v2's, which runs an event came in) stays in memory, apart from it.
+  settle.py turns the answers into what the deciding code reads (readings.py, extras.py): an event judged to be none
+  counts in no gate and no step, its characters stay in the burden; at item01's spans that cannot be told each output, and
+  V2's, is scored against the accepted reading nearest to it. The scoring finds the cards again and refuses any others, so
+  the search's code must not change between the sitting and the scoring. S-37's stored run gives 13 cards (counted once,
+  numbers alone): item01's 5 spans, 7 places in words, item10's year, no page event. How it reads the definition where its
+  text leaves room: `[DOC r57]`.
 
 3.5 Run records. Built in S-04 round 2 (evals/run.py, evals/records.py): run.json (the plan, its seed and id, the prices'
 date, the prompts' and references' SHA-256, each photo's crop and sent bytes' SHA-256, and each execution's outcomes,
@@ -152,6 +169,10 @@ what the spec's definitions 4 and 5 still ask for (`s15-second-<UTC time>`, `s15
 never which. The scoring (evals/decision/) refuses before the owner's sitting is over and while such runs are owed; then it
 writes each run's run.json, scores.json and report.md, and the decision into `s15-decision-<UTC time>`. From then on
 `rescore` reads such a run as any other.
+S-15 round 2 (`[DOC r57]`): the sitting keeps two files in raw/ of the step's first finished run: cards.json, sealed as the
+run's own lines are, and answers.jsonl, the save log, one line an answer (the card's code, the answer, the time, the cards'
+SHA-256), on the disk before the page moves on; a card's last line counts. The sitting refuses while a follow-up is owed and
+once the run is scored; the scoring refuses, without opening an output, until every card has an answer.
 
 ## §4 Architecture (as built)
 
@@ -181,8 +202,13 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
 - S-15's follow-ups and decision (S-15; the Mac only, never CI), in `backend/`: after its run, `.venv/bin/python -X
   warn_default_encoding -m evals.run --plan follow-up --step S-15 --seed <n>` says whether runs are still owed and prints
   their plan, paid with `--confirm <plan id>`; then, without a call or a key, `... -m evals.decision --step S-15` scores and
-  chooses (it refuses until round 2 gives it the sitting), and `... -m evals.decision --masked <run id>` takes a run that
-  was scored before through it under random codes, counts only
+  chooses (it refuses until every card of the sitting is answered), and `... -m evals.decision --masked <run id>` takes a
+  run that was scored before through it under random codes, counts only
+- S-15's blind sitting (S-15 round 2; the Mac only, never CI; no call, no key), in `backend/`, once nothing is owed:
+  `.venv/bin/python -X warn_default_encoding -m evals.sitting serve --step S-15` makes the cards and serves the page on
+  127.0.0.1, port 8765 (`--port`); every answer is saved at once, Ctrl-C stops it and the same command goes on. `... find
+  --step S-15` makes the cards and counts them; `... write --step S-15` (`--dry-run`) writes ds@v2.1 when an answer changed
+  a value; `... count --run <run id>` counts what the search finds in a run scored before, numbers alone
 - Rescore and the V2 baseline (S-12; the Mac only, never CI; no call, no key), in `backend/`:
   `.venv/bin/python -X warn_default_encoding -m evals.rescore --run <run id> --dataset ds@v2` (or ds@v1; the run's
   gitignored raw/ is needed) and `.venv/bin/python -X warn_default_encoding -m evals.baseline`; `--step S-14` on either
@@ -196,7 +222,8 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   full read (`<page>/page`), again by one added line each (S-14); `... classify` prints both (ids only); `... write`
   writes eval/ds-v2/ and eval/manifest.json, new files only, once every unit is decided (`--dry-run`: the counts and what
   it would refuse); it ran on 2026-12-22 and refuses now that ds@v2 exists;
-  `... write --version ds@v2.1` writes a corrected dataset, only when a later decision changed a value (S-14); the sessions
+  `... write --version ds@v2.1` writes a corrected dataset, only when a later decision changed a value (S-14; S-15's comes
+  from its sitting's `write`, above); the sessions
   themselves: eval/local/ds-v2/SESSIONS.md, on Claude Code 2.1.327 or later, whose `/hooks` lists the guard
   (`[DOC r45]`)
 
@@ -387,7 +414,9 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   test_ds_v2_correction.py and test_eval_{ab, costs, named}.py (the corrected dataset, the verdict, the caps, the arms);
   round 3's pins of v1 in test_extraction_{prompts, schemas}.py;
   S-15 round 1's test_decision_{gates, choice, extras}.py (every limit met and passed by one, on
-  tests/decision_synthetic.py) and test_eval_blind.py (the sealing, the totals).
+  tests/decision_synthetic.py) and test_eval_blind.py (the sealing, the totals);
+  S-15 round 2's test_words.py and test_sitting_{places, answers, blind, page}.py (the words and the search, the save log
+  and ds@v2.1, the cards' blindness, the page's texts), on tests/sitting_synthetic.py.
 - Integration: Built in S-10 rounds 3 and 4 and S-11 round 2: moved verbatim
   to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12). Built in S-04 round 2: tests/integration/test_eval_runner.py (S-04's runner and run
   command on fake_api.py's `RoutedAPI`), with S-37's full plan since S-37 round 1. S-12 round 2:
@@ -396,7 +425,9 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   ds@v2's scores and rescore on `RoutedAPI`); S-14 round 1's test_ds_v2_reopen.py (`reopen`,
   its units on the page, `write` after them); round 2's test_eval_ab_runs.py (the A/B, stopped in each way and gone on
   from); S-15 round 1's test_eval_blind_runs.py (the blind run, stopped in each way, and its follow-ups) and
-  test_decision_command.py (the scoring after a stand-in for the sitting, the masked mode), both on blind_world.py.
+  test_decision_command.py (the scoring after a stand-in for the sitting, the masked mode), both on blind_world.py;
+  S-15 round 2's test_sitting.py (the commands, the page, all that they print and save) and test_sitting_scoring.py (the
+  scoring after real answers, ds@v2.1, either reading), both on sitting_world.py.
 - Live: Built in S-10 round 5 and S-11
   round 3: moved verbatim to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12).
 - CI: Built in S-07: `.github/workflows/ci.yml` with

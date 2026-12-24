@@ -17,7 +17,7 @@ S-14's AC-8).
 decision is on another comparison, a unit still open; a sample page with an error both drafts share, since the owner
 chooses what follows (Q5 (a)); a page corrected before one of its units changed; a photo, draft or ds@v1 reference that
 is not the one compared; a dataset already there (a correction is ds@v2.1, never an overwrite); and a value that breaks
-field-contract@v2 (`_metadata`, `_pages`).
+field-contract@v2 (contract.py; `_metadata`).
 """
 
 import hashlib
@@ -30,22 +30,17 @@ from typing import Any
 
 from evals.dataset import FIELD_CONTRACT, MANIFEST_KIND, MANIFESTS, REFERENCES, reference_path, sha256_of
 from evals.ds_v2 import DRAFTS, SESSIONS, drafts_sha256, index_path, session_dir
-from evals.ds_v2.compare import DS_V1, JSON, TITLE_PARTS, agreement_form, load_comparison
+from evals.ds_v2.compare import DS_V1, JSON, load_comparison
+from evals.ds_v2.contract import Finding, compose_fields, compose_pages, file_bytes, ruled
 from evals.ds_v2.correction import corrects
 from evals.ds_v2.decisions import DECISIONS_NAME, Decision, State, drafts_value, read_decisions
 from evals.ds_v2.sample import SAMPLE_NAME, Sample, bad_pages_at_most, load_sample, rate_at_most
 from evals.references import DS_V2, DS_V2_1
 from evals.scoring import page_operand
-from libtool.extraction.compose import compose_abstract, compose_metadata, compose_title
-from libtool.extraction.flags import Flag, FlagName, holds_two_languages, page_flags
-from libtool.extraction.language import deciding_script
+from libtool.extraction.compose import compose_title
 from libtool.extraction.settings import ExtractionSettings
-from libtool.extraction.tatweel import TATWEEL, strip_tatweel
-from libtool.extraction.validators import CleanPage, validate_metadata, validate_page
+from libtool.extraction.tatweel import TATWEEL
 
-# The flags that name a break of field-contract@v2 (a label, title or rank in a value; nothing at all); any other is a
-# signal for a reviewer and only counted.
-BREAKS = frozenset({FlagName.LABEL_LEAK, FlagName.ALL_NULL_METADATA})
 CHOICES = ("fable", "opus", "drafts", DS_V1, "typed", "null", "agreed", "confirmed", "corrected")
 
 
@@ -98,7 +93,7 @@ def compose(local: Path, dataset: Path, extraction: ExtractionSettings, version:
         )
     if problems or (version == DS_V2_1 and not corrected_from["items"]):
         return Composed({}, tuple(problems), lines)
-    files = {reference_path(item, version): _bytes(reference) for item, reference in references.items()}
+    files = {reference_path(item, version): file_bytes(reference) for item, reference in references.items()}
     photos = {f"{i}/{p['name']}": p["sha256"] for i, entry in sorted(index["items"].items()) for p in entry["photos"]}
     manifest = {
         "kind": MANIFEST_KIND,
@@ -118,7 +113,7 @@ def compose(local: Path, dataset: Path, extraction: ExtractionSettings, version:
         "tatweel_left_out": stretched,
         "sample": result,
     }
-    return Composed(files | {MANIFESTS[version]: _bytes(manifest)}, (), lines)
+    return Composed(files | {MANIFESTS[version]: file_bytes(manifest)}, (), lines)
 
 
 def write(composed: Composed, dataset: Path) -> None:
@@ -182,79 +177,31 @@ def _corrected(state: State) -> list[str]:
     ]
 
 
-Finding = tuple[str, bool]  # a unit or page with what was found on it, and whether it breaks the contract
-
-
 def _metadata(state: State, item: str, extraction: ExtractionSettings) -> tuple[JSON, list[Finding], list[str]]:
-    """The item's metadata fields, S-11's compositions of the decided units; what field-contract@v2 (§2) says of them: a
-    value §2 would compose differently, another language than §2 derives, two languages in one value, a label, title or
-    rank, and a Hijri marker's tatweel both drafts read that the decided value leaves out; and the units where §2's rule
-    leaves a tatweel out of the decided value or of what a draft read."""
+    """The item's metadata fields from the decided units; what field-contract@v2 says of them (contract.py), with a
+    Hijri marker's tatweel both drafts read that the decided value leaves out; and the units where §2's rule leaves a
+    tatweel out of the decided value or of what a draft read."""
     units = {u["field"]: u for u in state.comparison["units"] if u["item"] == item and u["kind"] == "metadata"}
     decided = {field: state.value(unit)[1] for field, unit in units.items()}
-    title = {part: agreement_form(decided["title"][part], keep_ends=part == "title_separator") for part in TITLE_PARTS}
-    plain: JSON = {field: agreement_form(decided[field]) for field in ("author", "year", "college", "department")}
-    plain["supervisors"] = [name for name in map(agreement_form, decided["supervisors"]) if name is not None]
-    forms = {f"{field}_forms": [plain[field]] if plain[field] else [] for field in ("college", "department")}
-    clean = validate_metadata(title | forms | plain | {"date_printed": plain["year"]})
-    found = compose_metadata(clean, extraction=extraction)
-    fields: JSON = title | {
-        "title": found.title,
-        "author": found.author,
-        "supervisors": list(found.supervisors),
-        "year": found.year,
-        "college": found.college,
-        "department": found.department,
-        "language": decided["language"],
-    }
-    findings = [
-        (f"{item}/{name}: §2 composes another value", True)
-        for name, value in plain.items()
-        if fields[name] != _ruled(name, value)
-    ]
-    if found.language not in (None, decided["language"]):
-        findings.append((f"{item}/language: not the language §2 derives", True))
-    for name in ("author", "supervisors", "college", "department"):
-        values = fields[name] if name == "supervisors" else [fields[name] or ""]
-        if any(holds_two_languages(value, rules=extraction.flags) for value in values):
-            findings.append((f"{item}/{name}: two languages in one value", True))
+    fields, findings, flags = compose_fields(item, decided, extraction)
     stretched = []
     for name, unit in units.items():
         value, drafts = _read(name, decided[name]), _read(name, drafts_value(unit)[1])  # None where the drafts differ
-        if _drops_tatweel(_ruled(name, value), _ruled(name, drafts)):
+        if _drops_tatweel(ruled(name, value), ruled(name, drafts)):
             findings.append((f"{item}/{name}: without a Hijri marker's tatweel both drafts read, which §2 keeps", True))
         sources = [value, *(_read(name, option["value"]) for option in unit["options"] if option["id"] in SESSIONS)]
-        if any(_tatweels(_ruled(name, source)) < _tatweels(source) for source in sources):
+        if any(_tatweels(ruled(name, source)) < _tatweels(source) for source in sources):
             stretched.append(unit["id"])
-    return fields, findings + [_flagged(f"{item}/{flag.field}", flag) for flag in found.flags], stretched
+    return fields, findings + flags, stretched
 
 
 def _pages(state: State, item: str, language: Any, extraction: ExtractionSettings) -> tuple[JSON, list[Finding]]:
-    """Every photographed page's reference in name order, and the abstract and keywords S-11 composes from those in the
-    template's language."""
-    pages: list[JSON] = []
-    clean: dict[int, CleanPage] = {}
-    findings: list[Finding] = []
-    for index, page in enumerate(found for found in state.comparison["pages"] if found["item"] == item):
+    sources = []
+    for page in (found for found in state.comparison["pages"] if found["item"] == item):
         read = state.current.get(f"{page['id']}/page")
-        source = read.value if read is not None and read.choice == "corrected" else state.page_parts(page["id"])[0]
-        parts = {part: agreement_form(source[part]) for part in ("header", "text", "keywords")}
-        clean[index] = validate_page(parts | {"page_status": "transcribed" if parts["text"] else "no_text"})
-        script = deciding_script(
-            parts["text"] or parts["header"] or "", deciding_share=extraction.language_deciding_share
-        )
-        pages.append({"photo": page["photo"], "index": index, "lang": script} | parts)
-        findings += [_flagged(page["id"], flag) for flag in page_flags(index, clean[index], rules=extraction.flags)]
-    composed = compose_abstract(clean, language, extraction=extraction)
-    abstract = composed.abstract if composed is not None else None
-    if pages and abstract is None:
-        findings.append((f"{item}/abstract: no page in the template's language", True))
-    keywords = composed.keywords if composed is not None else None
-    return {"abstract": abstract, "keywords": keywords, "abstract_pages": pages}, findings
-
-
-def _flagged(where: str, flag: Flag) -> Finding:
-    return f"{where}: {flag.name.value}", flag.name in BREAKS
+        corrected = read is not None and read.choice == "corrected"
+        sources.append((page["photo"], read.value if read and corrected else state.page_parts(page["id"])[0]))
+    return compose_pages(item, sources, language, extraction)
 
 
 def _read(field: str, value: Any) -> Any:
@@ -262,15 +209,6 @@ def _read(field: str, value: Any) -> Any:
     if field != "title" or value is None:
         return value
     return compose_title(value["title_main"], value["title_separator"], value["title_subtitle"])
-
-
-def _ruled(field: str, value: Any) -> Any:
-    """A value as §2's tatweel rule leaves it, its ends trimmed again; the year and the language keep theirs."""
-    if isinstance(value, list):
-        return [name for name in (_ruled(field, name) for name in value) if name is not None]
-    if value is None or field in ("year", "language"):
-        return value
-    return agreement_form(strip_tatweel(value, keep_hijri_marker=field == "title"))
 
 
 def _tatweels(value: object) -> int:
@@ -373,7 +311,3 @@ def _lines(
             f"{100 * bound['word_rate']:.2f}% of words",
         )
     return tuple(lines)
-
-
-def _bytes(value: JSON) -> bytes:
-    return (json.dumps(value, ensure_ascii=False, indent=1) + "\n").encode("utf-8")

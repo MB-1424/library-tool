@@ -6,10 +6,12 @@ on the Mac that keeps the runs' raw/ folders; it makes no call and needs no key:
   .venv/bin/python -X warn_default_encoding -m evals.decision --masked <run id>
 
 The first scores a step's finished blind runs once the owner's sitting is over, and refuses before that without opening
-one stored output. It writes run.json, scores.json and report.md into each run's folder, as any run has them, and the
-decision into a new <step>-decision-<UTC time>. The second takes the whole decision through a run that was scored long
-ago, its setups and models under random codes, and prints counts alone: it tests the code on real outputs and says
-nothing of which setup did what. Numbers, setup names and item numbers only (R-10).
+one stored output (evals/sitting/settle.py). It writes run.json, scores.json and report.md into each run's folder, as
+any run has them, and the decision into a new <step>-decision-<UTC time>. What decides is ds@v2 as the sitting leaves
+it, for every setup and for V2 alike; whenever that is not plain ds@v2, ds@v2's own results stand beside it. The second
+takes the whole decision through a run that was scored long ago, its setups and models under random codes, and prints
+counts alone: it tests the code on real outputs and says nothing of which setup did what. Numbers, setup names and item
+numbers only (R-10).
 """
 
 import argparse
@@ -20,17 +22,17 @@ import re
 import secrets
 import sys
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
 from evals.baseline import Baseline, score_v2
 from evals.dataset import DatasetError, load_dataset
-from evals.decision.extras import either_readings, subtitles
+from evals.decision.extras import either_readings, either_way, subtitles
 from evals.decision.parts import Side, side_of
-from evals.decision.readings import TITLE_PARTS, Event, Truth
+from evals.decision.readings import TITLE_PARTS, Sitting, Truth
 from evals.decision.report import decision_report, name_of
 from evals.decision.verdict import Verdict, weigh
+from evals.ds_v2.spans import draft_spans
 from evals.followups import owed, stored
 from evals.records import Guard
 from evals.references import DS_V2, Reference
@@ -38,6 +40,8 @@ from evals.rescore import RescoreError, recomposed, stored_executions
 from evals.run import BACKEND, REPO, write_records
 from evals.runner import TITLE_PAGE_ALONE
 from evals.scoring import METADATA_BURDEN, METRICS
+from evals.sitting import SittingError
+from evals.sitting.settle import settled
 from evals.stored import RESULTS_NAME, StoredError, read_executions, record_of
 from libtool.extraction.settings import ExtractionSettings
 from libtool.settings import load_settings
@@ -47,38 +51,27 @@ class DecisionError(ValueError):
     """What keeps the runs from being scored; names a run or a step, never a value."""
 
 
-@dataclass(frozen=True)
-class Sitting:
-    """What the owner's blind sitting settled (definition 16): the dataset its answers make, ds@v2 when they change no
-    value, and the events judged not to be one."""
-
-    dataset: str
-    cleared: frozenset[Event] = frozenset()
-
-
 def score(
     runs: Path,
     root: Path,
     step: str,
     extraction: ExtractionSettings,
-    sitting: Sitting | None,
+    sitting: Sitting,
     *,
     emit: Callable[[str], None] = print,
 ) -> Path:
-    """The decision's new folder; raises DecisionError before any stored output is opened when there is no sitting."""
-    if sitting is None:
-        raise DecisionError(f"the owner's blind sitting on {step}'s run is not over: no output is opened or scored")
+    """The decision's new folder; `sitting` is what evals/sitting/settle.py gives once every card has an answer."""
     found = stored(runs, step)
     if owed(found.parts) is not None:
         raise DecisionError(f"{step} has runs still to be made (definitions 4 and 5): --plan follow-up")
-    datasets = tuple(dict.fromkeys((sitting.dataset, DS_V2)))  # the one that decides first
-    truths = {name: _truth(root, name, found.items) for name in datasets}
+    plain = Sitting(DS_V2, sitting.cleared)
+    truths = {one.label: _truth(root, found.items, one) for one in (sitting, plain)}  # the one that decides first
     verdicts = [
         weigh(
             name,
             found.executions,
             truth,
-            _v2(root, truth.references, extraction),
+            _v2(root, truth, extraction),
             extraction,
             cleared=sitting.cleared,
             crashed=found.crashed,
@@ -96,14 +89,16 @@ def score(
         "run_id": run_id,
         "step": step,
         "plan_kind": "decision",
-        "datasets": datasets,
+        "datasets": list(truths),
         "metrics": METRICS | {"title_parts": TITLE_PARTS},
         "started_utc": started.isoformat(),
         "source_runs": {name: _sha256(runs / name / "raw" / RESULTS_NAME) for name in found.run_ids},
         "references": {name: {i: r.sha256 for i, r in truth.references.items()} for name, truth in truths.items()},
         "cleared": [dataclasses.asdict(event) for event in sorted(sitting.cleared, key=repr)],
+        "sitting": dict(sitting.made_from),
     }
-    lines = decision_report(verdicts, {name: truth.subtitles for name, truth in truths.items()}, found.run_ids)
+    printed = {name: truth.subtitles for name, truth in truths.items()}
+    lines = decision_report(verdicts, printed, found.run_ids, sitting.lines)
     folder = runs / run_id
     folder.mkdir()
     guard.write(folder / "run.json", json.dumps(facts, ensure_ascii=False, indent=1) + "\n")
@@ -122,7 +117,7 @@ def masked(
     record = record_of(source) if (source / "run.json").is_file() else {}
     if not record or record["stopped"]:
         raise DecisionError(f"{run_id}: not a finished run with a run.json, so not one that was scored before")
-    truth = _truth(root, DS_V2, record["items"])
+    truth = _truth(root, record["items"], Sitting(DS_V2))
     executions = [
         recomposed(execution, truth.references[execution.item_run.item], extraction)
         for execution in stored_executions(source, record)
@@ -134,7 +129,7 @@ def masked(
         setup.name: dataclasses.replace(side_of(setup), name=secrets.token_hex(4), model=models[setup.model])
         for setup in setups
     }
-    verdict = weigh(DS_V2, executions, truth, _v2(root, truth.references, extraction), extraction, sides=codes)
+    verdict = weigh(DS_V2, executions, truth, _v2(root, truth, extraction), extraction, sides=codes)
     report = decision_report([verdict], {DS_V2: truth.subtitles}, [run_id])
     for line in _counts(verdict, codes, run_id, len(report)):
         emit(line)
@@ -161,14 +156,28 @@ def _counts(verdict: Verdict, codes: Mapping[str, Side], run_id: str, report: in
     ]
 
 
-def _truth(root: Path, dataset: str, items: Sequence[str]) -> Truth:
-    references = load_dataset(root, dataset, items).references
-    return Truth(references, subtitles(root, dataset, items), either_readings(root / "local" / "ds-v2", references)[0])
+def _truth(root: Path, items: Sequence[str], sitting: Sitting) -> Truth:
+    before = load_dataset(root, DS_V2, items).references  # the words that spans and changes are told by
+    references = load_dataset(root, sitting.dataset, items).references
+    spans = draft_spans(root / "local" / "ds-v2", before)
+    drafts = either_way({page: tuple(own.values()) for page, own in spans.items()}, references, before, sitting.made)
+    accepted = either_way(sitting.accepted, references, before, sitting.made)
+    return Truth(references, subtitles(root, sitting.dataset, items), either_readings(drafts), accepted)
 
 
-def _v2(root: Path, references: Mapping[str, Reference], extraction: ExtractionSettings) -> Baseline:
-    outputs = {i: json.loads((root / i / "actual" / "ocr.json").read_text(encoding="utf-8")) for i in references}
-    return score_v2(outputs, references, deciding_share=extraction.language_deciding_share)
+def _v2(root: Path, truth: Truth, extraction: ExtractionSettings) -> Baseline:
+    """V2 on the same references; where the sitting accepts more than one reading, on the one nearest to V2's pages."""
+
+    def score(references: Mapping[str, Reference]) -> Baseline:
+        return score_v2(outputs, references, deciding_share=extraction.language_deciding_share)
+
+    items = truth.references
+    outputs = {i: json.loads((root / i / "actual" / "ocr.json").read_text(encoding="utf-8")) for i in items}
+    nearest = {
+        item: min(ways, key=lambda way: sum(page.score.edits for page in score({way.item: way}).pages))
+        for item, ways in truth.accepted.items()
+    }
+    return score({**items, **nearest})
 
 
 def _numbers(verdict: Verdict) -> dict[str, object]:
@@ -217,9 +226,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         if args.masked:
             masked(root / "runs", root, args.masked, extraction)
-        else:  # S-15's round 2 builds the sitting; until then there is none, and nothing is scored
-            score(root / "runs", root, args.step, extraction, None)
-    except (DecisionError, StoredError, RescoreError, DatasetError) as error:
+        else:
+            sitting = settled(root / "runs", root, args.step, extraction)
+            score(root / "runs", root, args.step, extraction, sitting)
+    except (DecisionError, SittingError, StoredError, RescoreError, DatasetError) as error:
         print(f"decision: refused: {error}; nothing written")
         return 1
     return 0

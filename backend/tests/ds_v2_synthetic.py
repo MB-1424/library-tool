@@ -182,9 +182,10 @@ def state_of(layout: Layout, sample: Sequence[str]) -> State:
     return State(comparison, sha256, read_decisions(layout.local / DECISIONS_NAME)[0], sample)
 
 
-def written(tmp: Path) -> Layout:
-    """CHAIN's ds@v2, made as the kit makes it: compared, decided and written, manifest and all."""
-    layout = build(tmp, CHAIN, chain_drafts())
+def written(tmp: Path, drafts: Mapping[str, Mapping[str, dict[str, Any]]] | None = None) -> Layout:
+    """CHAIN's ds@v2 from its own drafts or these, made as the kit makes it: compared, decided and written, manifest and
+    all."""
+    layout = build(tmp, CHAIN, drafts or chain_drafts())
     decide_all(layout)
     composed = compose(layout.local, layout.dataset, EXTRACTION)
     assert composed.problems == ()

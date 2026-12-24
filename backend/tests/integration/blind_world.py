@@ -122,15 +122,16 @@ class World:
         return Said(code, plan, paid[len(plan) :])
 
 
-def world(tmp: Path) -> World:
-    """The synthetic dataset with V2's outputs beside it: V2 has every author and title wrong and cuts each page, so the
-    bars are §3.4's lowest, 80% and 92%."""
-    layout = written(tmp)
+def world(tmp: Path, drafts: Mapping[str, Mapping[str, dict[str, Any]]] | None = None) -> World:
+    """The synthetic dataset, from chain_drafts() or these, with V2's outputs beside it: V2 has every author and title
+    wrong and cuts each page, so the bars are §3.4's lowest, 80% and 92%."""
+    drafts = drafts or chain_drafts()
+    layout = written(tmp, drafts)
     prepared = asyncio.run(prepare(layout.dataset, ITEMS, SETTINGS.images, DS_V2))
     uploads = load_dataset(layout.dataset, DS_V2, ITEMS).photos
     sent: dict[str, tuple[str, str]] = {}
     answers: dict[tuple[str, str], dict[str, Any]] = {}
-    for item, draft in chain_drafts()["opus"].items():  # what CHAIN's references hold
+    for item, draft in drafts["opus"].items():  # what CHAIN's references hold
         ready = prepared[item]
         assert ready.title_page is not None
         images = [(ready.title_page, TITLE)]

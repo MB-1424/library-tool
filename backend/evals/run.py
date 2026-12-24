@@ -358,7 +358,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         except StoredError as error:
             parser.error(str(error))
         if due is None:
-            print("nothing more is to be run: the owner's blind sitting comes next")
+            print(next_line(dataset / "runs", args.step, args.seed))
             return 0
         kind = due
     elif args.plan == "named":

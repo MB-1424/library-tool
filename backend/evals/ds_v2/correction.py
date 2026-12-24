@@ -18,6 +18,7 @@ from typing import Any
 
 from evals.dataset import MANIFESTS, DatasetError, load_dataset, reference_path, sha256_of
 from evals.ds_v2.compare import JSON
+from evals.ds_v2.contract import values_of
 from evals.ds_v2.decisions import DECISIONS_NAME, PAGE_PARTS, Decision, State
 from evals.references import DS_V2
 
@@ -43,7 +44,7 @@ def corrects(
     items = [
         item
         for item, reference in sorted(references.items())
-        if _values(reference) != _values(json.loads((dataset / reference_path(item)).read_text(encoding="utf-8")))
+        if values_of(reference) != values_of(json.loads((dataset / reference_path(item)).read_text(encoding="utf-8")))
     ]
     changed = {state.units[unit]["item"] for unit in units}
     problems = [
@@ -62,8 +63,3 @@ def _held(state: State, unit: JSON) -> Any:
     if decision is None or decision.choice != "corrected":
         return None
     return {part: decision.value[part] for part in PAGE_PARTS}
-
-
-def _values(reference: Mapping[str, Any]) -> JSON:
-    """A reference without what is always new: its dataset's name and where its values came from."""
-    return {key: value for key, value in reference.items() if key not in ("dataset", "provenance")}
