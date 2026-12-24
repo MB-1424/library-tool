@@ -1,6 +1,6 @@
 # CLAUDE_V3_BUILT.md — Library Tool V3 · As built (current truth)
 
-Doc set revision: r54 · 2026-12-23 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
+Doc set revision: r55 · 2026-12-24 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
 
 What the steps built, measured or proved live, under CLAUDE_V3.md's section numbers (D-35); a bare "§N" here means
 CLAUDE_V3 §N, as the moved text was written there. Read at every kickoff after CLAUDE_V3.md, to the END line. Binding (CLAUDE.md §0), below CLAUDE_V3.md in precedence: targets, decisions, steps and
@@ -20,46 +20,8 @@ their "moved verbatim to HISTORY" pointers still lead to the older built text in
   cover both); printed keywords on 01, 02, 09 and 10; a header block with an ID-like number on the abstract pages of
   01, 02, 03, 04 and 10; no abstract longer than two photographed pages in one language (05 and 12 end on their second
   page); an unphotographed English abstract shows through on 02, 03 and 04.
-- ds@v1 = eval/ at `v2-final`. Known defects: item01's college reference is wrong; the references of 01, 06, 08, 09
-  hold one language of a two-language abstract (Arabic on 01 and 09, English on 06 and 08: each thesis's template
-  language, so the right page for field-contract@v1's abstract, while the other page has no reference for per-page
-  scores); `year` is stored as a number, not a string, in items 05, 11 and 12 (the three that print a month with it)
-  and is null on 07, whose title page prints one; every abstract reference is stored as one line, with no page
-  separator, as the full page (header, heading and keywords included); every thesis supervisor reference keeps the
-  rank (K-22) and holds 06's and 09's two names as one text; 05's author keeps a degree suffix; conventions unsettled
-  before field-contract@v1 (name spacing, degree suffixes, Arabic or English college and department names, letter
-  case); item15, a book, has college and department references although it prints neither, and every other metadata
-  miss of the S-04 smoke is a reference defect too (AC-9 of `[DOC r36]`; I-05 lists them), as are four of S-37's eight
-  misses and the references of the abstract pages of 10, 08 and 03 (AC-9 of `[DOC r39]`). The abstract references
-  were transcribed with an AI assistant and never fully proofread against the images.
-- ds@v2's drafting kit, built in S-12 round 1 (evals/ds_v2/; `[S-12 RECORD]`): INSTRUCTION.md v1, `prepare`, the
-  guard and `check`. `prepare` ran once on 2026-11-21 (41 s; `[DOC r42]`): 15 items, 48 photos (15 title pages, 15
-  covers, 18 abstract pages), 84 JPEG copies a session (48 whole pages at 1449 x 2576 px and 4,784 visual tokens, 36
-  halves at 1947 x 1904 px and 4,760), the same bytes in both sessions, 42,749,481 bytes a session, every photo's
-  SHA-256 the same after as before; values only in the gitignored eval/local/ds-v2/ (R-10). The guard runs from its
-  `--settings` file: `claude -p` on synthetic files ran it on Claude Code 2.1.322 and 2.1.330 (a Read allowed, the
-  canary refused), and `/hooks` lists it from 2.1.327 (`[DOC r45]`).
-- ds@v2's drafts and comparison, S-12 round 2 (`[DOC r46]`; counts and ids only, R-10): D-F and D-O ran on 2026-11-21 on
-  Claude Code 2.1.330 (the owner: VS Code's integrated terminal, `/hooks` listing the guard first, `--strict-mcp-config`),
-  15 drafts each. `check` PASS: D-F 149 calls (147 allowed; 2 refused, the canary and a chained shell command), D-O 126
-  (124; the canary and `ls`/`cat`); I-59's check PASS on both: each transcript's calls matched one to one to the guard
-  log's lines, both refusals rejected by the PreToolUse hook and never run, every assistant message on claude-fable-5-2
-  (183) or claude-opus-5-5 (163). `compare` (comparison SHA-256 f47e091d…): 105 metadata units, 75 agreed, 30 to decide
-  (title 6, author 2, supervisors 3, year 10, college 4, department 5, language 0; the drafts differ on 1, ds@v1 on 28,
-  alone on 25; more than one printed form on 07's college and department and 08's department; 4 forced); on the 18 pages
-  2 headers, 1 keywords and 24 word spans on 5 pages (15 on one; each 1 or 2 words): 57 units in all. `sample` (seed
-  f420ea7a…, the two drafts' SHA-256): item08/abstractEN.jpg, item04/abstract1.jpg, item07/abstract1.jpg. The page:
-  `serve` on 127.0.0.1, its status codes checked on the real data (R-10), its design in a browser on synthetic data.
-- The bulk acceptance and I-59's verdict, round 2's follow-up (`[DOC r47]`, `[DOC r48]`; counts and ids only): 25 of the 57 units are
-  metadata units both drafts give the same value and only ds@v1 disputes. Class A, 9, is a difference field-contract@v1
-  alone explains (`classify`: year-marker 7, the years of 01, 02, 03, 04, 09, 10 and 15; title-separator 2, the titles
-  of 04 and 14), accepted in one confirmed click; class B, 16, the owner decides row by row on /review, a tatweel-only
-  difference outside the year's marker among them (03's supervisors, `[DOC r48]`). A unit on a sample page is that
-  page's own, never a metadata unit (`[DOC r48]`). The sample reads abstract pages only and does
-  not guard the metadata, where ds@v1's disagreement is the guard against an error both drafts share. I-59's verdict was
-  recorded on 2026-12-19 (eval/local/ds-v2/i59.json), so `check` reads no transcript. Until r47 the page refused every
-  POST from a browser (its no-referrer policy made Chrome send `Origin: null`); with same-origin, a click and the bulk
-  were saved in Chrome on synthetic data, and the bulk saved 9 decisions on a copy of the real data (10 at r47).
+- ds@v1's known defects, ds@v2's drafting kit, the drafts and their comparison, the bulk acceptance and I-59's verdict:
+  moved verbatim to HISTORY `[DOC r55]` (CLAUDE.md §5 item 12).
 - ds@v2's adjudication and `write`, S-12 round 3 (`[DOC r49]`; counts and ids only): the owner finished on 2026-12-22.
   decisions.jsonl holds 64 lines, 60 current: opus 28, drafts 21 (7 in bulk: year-marker 5, title-separator 2), fable 7,
   ds@v1 1, confirmed 3, typed and "not printed" 0. The 3 sample pages (4,524 characters, 641 words) hold no error both
@@ -144,30 +106,7 @@ apart; B_abs, B_abs_ar and B_meta with their denominators, and what has no outpu
   What it does not support: a choice between Sonnet and Opus (ties; 3 runs a setup, prompts v0; and item01's 5
   spans alone decide which has fewer page edits: I-58), or an exact distance from V2, the references having been drafted
   by two Claude models.
-- The year rule's A/B (S-14 round 3, `[DOC r54]`; s14-named-20261223T083312Z [eval, live], 2026-12-23): metadata.v0
-  against metadata.v0-year on ds@v2, effort medium, title page and cover, 15 items, 3 runs, so 45 item-runs an arm and
-  model, both arms fresh in one random order. No count is lower with the rule on either model, so it is kept. Right of
-  45, without → with it:
-
-  | Field | Sonnet, field_strict@v3 | Sonnet, field_lenient@v1 | Opus, field_strict@v3 | Opus, field_lenient@v1 |
-  |---|---|---|---|---|
-  | title | 45 → 45 | 45 → 45 | 44 → 45 | 44 → 45 |
-  | author, supervisors, college, department, language (each) | 45 → 45 | 45 → 45 | 45 → 45 | 45 → 45 |
-  | year | 42 → 42 (reported, not counted) | 45 → 45 | 42 → 42 (reported, not counted) | 45 → 45 |
-
-  The one lenient miss is item13's title in one Opus run without the rule, its printed range of years left out, the
-  slip the rule is for; one item-run can be chance. The strict year misses are item10's in all 12 of its item-runs (the
-  strokes after its Hijri marker). No critical error; edit_burden@v3, the metadata part: 0.7 → 0.1 characters an item on
-  Opus, 0.1 in both arms on Sonnet; every pair of setups a tie.
-  What it does not support: that the rule helps, or that it never harms (45 clean item-runs still allow harm in up to
-  6.4% of them at 95%, in up to 18% if an item's 3 runs count as one); other efforts, the title page alone, new theses;
-  a choice between the models.
-  Beside the verdict, which does not read the title's parts: with the rule Sonnet leaves the subtitle inside
-  `title_main` in 4 of 27 item-runs on the 9 items that have one (item07 3 of 3, item01 1 of 3), without it in none of 27
-  and in none of its 162 in S-37's run; Opus in none. The composed title and the language are right in all 45 (§2 has one
-  title field).
-  Its 180 calls: none retried or failed, 11 min 40 s; 12,203 to 12,387 tokens in (the rule adds 44) and 121 to 641 out;
-  $0.0265 (Sonnet) and $0.0537 (Opus) a call, $7.22 in all against $7.47 expected; the slowest 12.6 s.
+- The year rule's A/B (S-14 round 3), which kept the rule: moved verbatim to HISTORY `[DOC r55]` (CLAUDE.md §5 item 12).
 
 3.5 Run records. Built in S-04 round 2 (evals/run.py, evals/records.py): run.json (the plan, its seed and id, the prices'
 date, the prompts' and references' SHA-256, each photo's crop and sent bytes' SHA-256, and each execution's outcomes,
