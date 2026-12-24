@@ -53,22 +53,29 @@ def page_scores(abstract: AbstractOutcome, reference: Reference, *, deciding_sha
     return tuple(scores)
 
 
-def burden_of(result: ItemResult, reference: Reference, extraction: ExtractionSettings) -> EditBurden:
-    """edit_burden of the components the item-run asked for: the record as a librarian would find it, the abstract
-    and keywords composed by S-11's own rule from the pages that kept a text (a suspect page's too: its flag counts as a
-    failure, not in the burden), whatever failed typed in full."""
-    expected: dict[str, Value] = {}
+def output_values(result: ItemResult, reference: Reference, extraction: ExtractionSettings) -> dict[str, Value]:
+    """The record as a librarian would find it, of the components the item-run asked for: the abstract and keywords
+    composed by S-11's own rule from the pages that kept a text (a suspect page's too: its flag counts as a failure, not
+    in the burden); what failed has no value."""
     output: dict[str, Value] = {}
-    if result.metadata is not None:
-        expected |= {name: reference.fields[name] for name in METADATA_BURDEN}
-        output |= record_values(result.metadata.result) if result.metadata.result is not None else {}
+    if result.metadata is not None and result.metadata.result is not None:
+        output |= record_values(result.metadata.result)
     if result.abstract is not None:
-        expected |= dict(zip(ABSTRACT_BURDEN, (reference.abstract, reference.keywords), strict=True))
         kept = {page.index: page.page for page in result.abstract.pages if page.page is not None}
         composed = compose_abstract(kept, reference.template, extraction=extraction)
         if composed is not None:
             output |= dict(zip(ABSTRACT_BURDEN, (composed.abstract, composed.keywords), strict=True))
-    return edit_burden(expected, output)
+    return output
+
+
+def burden_of(result: ItemResult, reference: Reference, extraction: ExtractionSettings) -> EditBurden:
+    """edit_burden of the components the item-run asked for, whatever failed typed in full."""
+    expected: dict[str, Value] = {}
+    if result.metadata is not None:
+        expected |= {name: reference.fields[name] for name in METADATA_BURDEN}
+    if result.abstract is not None:
+        expected |= dict(zip(ABSTRACT_BURDEN, (reference.abstract, reference.keywords), strict=True))
+    return edit_burden(expected, output_values(result, reference, extraction))
 
 
 def _operand(page: PageOutcome) -> str:

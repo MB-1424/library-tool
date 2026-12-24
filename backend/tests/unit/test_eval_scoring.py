@@ -257,6 +257,7 @@ def test_edits_and_reference_length_are_counted_on_the_strict_operands() -> None
         ("2024", None, False),  # missed, not wrong digits
         (None, "2024", False),  # invented, not wrong digits
         ("2024", "no year", False),
+        ("1445هـــ / 2024م", "1445هـ / 2024م", False),  # strokes after the Hijri marker, no digit (item10's kind)
     ],
 )
 def test_wrong_year_digits(reference: str | None, actual: str | None, wrong: bool) -> None:

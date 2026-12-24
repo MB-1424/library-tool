@@ -181,7 +181,8 @@ def full_plan(prepared: Mapping[str, PreparedItem], runs: int = RUNS) -> list[It
 @dataclass(frozen=True)
 class PlanKind:
     """A pre-registered plan: the step it serves, its items, runs, run cap and how it is built from prepared items; its
-    setups as the dry run prints them, the arguments that name it to evals/run.py, and its dataset."""
+    setups as the dry run prints them, the arguments that name it to evals/run.py, and its dataset. A `blind` one stores
+    its outputs sealed and is not scored (evals/blind.py), a `hidden` one does not say which setups it runs."""
 
     name: str
     step: str
@@ -192,6 +193,8 @@ class PlanKind:
     setups: str
     arguments: str = ""
     dataset: str = DS_V1
+    blind: bool = False
+    hidden: bool = False
 
 
 _GRIDS = (

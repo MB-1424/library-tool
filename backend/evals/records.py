@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import IO
 
+from evals.blind import sealed
 from evals.runner import Execution, PreparedItem
 from libtool.extraction.flags import Flag
 from libtool.extraction.service import CallRecord
@@ -26,10 +27,11 @@ class KeyInOutput(Exception):
 
 
 class Guard:
-    """The key search in front of every printed line and written file (R-11)."""
+    """The key search in front of every printed line and written file (R-11); a blind run's files it also seals, every
+    one of them (evals/blind.py)."""
 
-    def __init__(self, key: str, emit: Callable[[str], None]) -> None:
-        self._key, self._emit = key, emit
+    def __init__(self, key: str, emit: Callable[[str], None], *, blind: bool = False) -> None:
+        self._key, self._emit, self._blind = key, emit, blind
 
     def check(self, text: str) -> str:
         if not holds_no_key(text, self._key):
@@ -45,7 +47,8 @@ class Guard:
 
     def append(self, file: IO[str], text: str) -> None:
         """On the disk before the run goes on: what a crash leaves is what `evals/stored.py` goes on from."""
-        file.write(self.check(text))
+        checked = self.check(text)
+        file.write(sealed(checked) if self._blind else checked)
         file.flush()
         os.fsync(file.fileno())
 

@@ -26,6 +26,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from evals.blind import opened
 from evals.dataset import DatasetError, load_dataset
 from evals.named import setup_named
 from evals.records import Guard
@@ -120,7 +121,7 @@ def stored_executions(source: Path, record: dict[str, Any]) -> list[Execution]:
     exactly: what it holds, written out again, is the line. A run without repeats' numbers (S-04's) is run 1."""
     executions = []
     with (source / "raw" / RESULTS_NAME).open(encoding="utf-8") as lines:
-        entries = [{"repeat": 1} | json.loads(line) for line in lines]
+        entries = [{"repeat": 1} | json.loads(opened(line)) for line in lines]
     recorded = [{"repeat": 1} | facts for facts in record["executions"]]
     if len(entries) != len(recorded):
         raise RescoreError(f"{len(entries)} results for {len(recorded)} recorded executions")

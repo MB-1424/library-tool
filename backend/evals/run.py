@@ -17,8 +17,10 @@ its values, and the log), each file opened new and never overwritten (§3.5).
 
 A run that stopped, whatever stopped it, is gone on from by the same command, which calls none of its finished calls
 again (evals/stored.py), and is scored only then: nothing of a plan is scored before all of it has run, so no one sees
-half a comparison. Every line printed and every file written is searched first for the key and for anything shaped like
-an `sk-` key; on a hit the run stops, nothing more is printed or written, and the exit code is 3.
+half a comparison. A blind plan, S-15's, is not scored here at all: it prints totals and leaves raw/ alone, sealed
+(evals/blind.py), and --plan follow-up --step S-15 makes the runs that its rules still ask for (evals/followups.py).
+Every line printed and every file written is searched first for the key and for anything shaped like an `sk-` key; on a
+hit the run stops, nothing more is printed or written, and the exit code is 3.
 """
 
 import argparse
@@ -37,8 +39,10 @@ from typing import Any
 import httpx2
 
 from evals.ab import compare_versions
+from evals.blind import CRASH_NAME, RECORD_NAME, Totals
 from evals.costs import Costs
 from evals.dataset import DatasetError
+from evals.followups import follow_up, next_line
 from evals.named import PlanError, named_plan
 from evals.records import Guard, KeyInOutput, execution_facts, photo_facts
 from evals.references import DS_V2, Reference
@@ -49,7 +53,6 @@ from evals.runner import (
     MAX_TOKENS,
     PAGES,
     SMOKE,
-    SMOKE_ITEMS,
     Execution,
     ItemRun,
     PlanKind,
@@ -84,35 +87,6 @@ BACKEND = Path(__file__).resolve().parents[1]
 REPO = BACKEND.parent
 
 
-async def smoke(
-    settings: Settings,
-    *,
-    dataset: Path,
-    runs: Path,
-    seed: int,
-    confirm: str | None,
-    items: Sequence[str] = SMOKE_ITEMS,
-    cap_micro_usd: int | None = None,
-    transport: httpx2.AsyncBaseTransport | None = None,
-    environ: Mapping[str, str] | None = None,
-    emit: Callable[[str], None] = print,
-) -> int:
-    """S-04's smoke: `run_plan` with the smoke's plan."""
-    return await run_plan(
-        settings,
-        SMOKE,
-        dataset=dataset,
-        runs=runs,
-        seed=seed,
-        confirm=confirm,
-        items=items,
-        cap_micro_usd=cap_micro_usd,
-        transport=transport,
-        environ=environ,
-        emit=emit,
-    )
-
-
 async def run_plan(
     settings: Settings,
     kind: PlanKind,
@@ -132,7 +106,7 @@ async def run_plan(
     is finished or that another run is on, no money left under the step's cap), 3 stopped by the key search. `items` and
     `cap_micro_usd` default to the plan's own (a test passes fewer items)."""
     key = settings.provider_api_key.get_secret_value() if settings.provider_api_key is not None else ""
-    guard = Guard(key, emit)
+    guard = Guard(key, emit, blind=kind.blind)
     cap = kind.cap_micro_usd if cap_micro_usd is None else cap_micro_usd
     try:
         prepared = await prepare(dataset, kind.items if items is None else items, settings.images, kind.dataset)
@@ -145,7 +119,7 @@ async def run_plan(
             where = standing(runs, kind.step, identity, order, cap)
             rest = order[where.finished :]
             left = plan_costs(rest, prepared, settings.provider.prices).expected
-            for line in standing_lines(where, kind.step, len(order), left):
+            for line in standing_lines(where, kind.step, len(order), left, hidden=kind.hidden):
                 guard.line(line)
             if where.finished_by is not None:
                 return 0 if confirm is None else 2
@@ -158,6 +132,8 @@ async def run_plan(
                     f"warn_default_encoding -m evals.run{kind.arguments} --seed {seed} --confirm {identity}"
                 )
                 guard.line("if it stops before its end, the same command goes on from what it finished")
+                if kind.blind:
+                    guard.line("blind: it prints totals only, seals every output in raw/ and scores nothing")
                 return 0
             if confirm != identity:
                 guard.line(f"--confirm {confirm} does not match this plan's id {identity}: no call made")
@@ -186,11 +162,14 @@ def plan_lines(
     prices: PriceTable,
     cap_micro_usd: int,
 ) -> list[str]:
-    """The plan as the owner reads it before paying: numbers, items, setups and photos, never a value."""
+    """The plan as the owner reads it before paying: numbers, items, setups and photos, never a value; of a hidden one
+    only what does not tell which setups it runs."""
     pages = [run for run in order if run.variant == PAGES]
     page_calls = sum(prepared[run.item].calls(run.variant) for run in pages)
-    lines = [
-        f"{kind.step} {kind.name} plan {identity} · {kind.dataset} · seed {seed} · items {', '.join(prepared)}",
+    lines = [f"{kind.step} {kind.name} plan {identity} · {kind.dataset} · seed {seed} · items {', '.join(prepared)}"]
+    if kind.hidden:
+        return [*lines, f"setups: {kind.setups}", f"run cap ${cap_micro_usd / 1e6:.2f}"]
+    lines += [
         f"setups: {kind.setups}; {kind.runs} run{'s' if kind.runs > 1 else ''}; max_tokens {MAX_TOKENS:,}",
         f"item-runs {len(order)}, calls {len(order) - len(pages) + page_calls}: metadata {len(order) - len(pages)}, "
         f"abstract pages {page_calls}, one item-run at a time in the seed's order",
@@ -235,6 +214,7 @@ async def _paid(
         guard.line("CONFIG_INVALID: " + "; ".join(error.problems) + ": no call made")
         return 2
     log = io.StringIO()
+    totals = Totals(guard.line, order, hidden=kind.hidden) if kind.blind else None
     try:
         (folder / "raw").mkdir(parents=True)  # a new folder per run: an existing one fails here
         configure_logging(settings, stream=log)
@@ -242,6 +222,8 @@ async def _paid(
 
             def record(execution: Execution) -> None:
                 guard.append(results, result_line(execution))
+                if totals is not None:
+                    totals.add(execution)
 
             for execution in where.done:
                 record(execution)
@@ -260,10 +242,16 @@ async def _paid(
                 adapter,
                 settings,
                 cap_micro_usd=where.cap_micro_usd,
-                emit=guard.line,
+                emit=guard.line if totals is None else totals.unprinted,
                 record=record,
                 done=where.done,
             )
+    except Exception as error:
+        if totals is None or isinstance(error, KeyInOutput):
+            raise
+        guard.write(folder / "raw" / CRASH_NAME, totals.crash(error))  # its own text could name a setup or a value
+        guard.line(f"run {run_id}: stopped by an unexpected {type(error).__name__}; the same command goes on from it")
+        return 1
     finally:
         await client.close()
         reset_logging()
@@ -291,10 +279,7 @@ async def _paid(
         "carried": len(where.done),
         "carried_micro_usd": sum(execution.result.cost_micro_usd for execution in where.done),
         "step_before_micro_usd": where.before_micro_usd,
-        "prices": {
-            "verified": settings.provider.prices.verified.isoformat(),
-            "source": settings.provider.prices.source,
-        },
+        "prices": {"verified": str(settings.provider.prices.verified), "source": settings.provider.prices.source},
         "sdk": {"anthropic": package_metadata.version("anthropic")},
         "prompts": {f"{p.name}.{p.version}": p.sha256 for p in {run.setup: run.setup.prompt for run in order}.values()},
         "references": {item: ready.reference.sha256 for item, ready in prepared.items()},
@@ -302,6 +287,13 @@ async def _paid(
         "plan": [[run.item, run.setup.name, run.variant, *([run.repeat] if several else [])] for run in order],
         "executions": [execution_facts(execution) for execution in outcome.executions],
     }
+    if totals is not None:
+        guard.write(folder / "raw" / "log.jsonl", log.getvalue())
+        guard.write(folder / "raw" / RECORD_NAME, json.dumps(record_facts, ensure_ascii=False) + "\n")
+        totals.ended(run_id, outcome)
+        if not outcome.stopped:
+            guard.line(next_line(runs, kind.step, seed))
+        return 1 if outcome.stopped else 0
     references = {item: ready.reference for item, ready in prepared.items()}
     executions = [] if outcome.stopped else outcome.executions
     report = write_records(folder, record_facts, executions, references, settings.extraction, guard, several=several)
@@ -344,8 +336,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="python -m evals.run", description="S-04's smoke, S-37's full run or a named plan: dry, or paid."
     )
-    parser.add_argument("--plan", choices=("smoke", "full", "named"), default="smoke", help="the smoke by default")
-    parser.add_argument("--step", help="a named plan's step, such as S-14")
+    plans = ("smoke", "full", "named", "follow-up")
+    parser.add_argument("--plan", choices=plans, default="smoke", help="the smoke by default")
+    parser.add_argument("--step", help="a named plan's step, such as S-14, or a follow-up's, S-15")
     parser.add_argument("--items", type=_names, help="a named plan's items, separated by commas")
     parser.add_argument("--setups", type=_names, help="a named plan's setups by name, separated by commas")
     parser.add_argument("--runs", type=int, help="a named plan's runs of each item on each setup (1)")
@@ -355,8 +348,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     parser.add_argument("--confirm", help="the plan id the same seed's dry run printed; without it nothing is called")
     args = parser.parse_args(argv)
+    dataset = REPO / "eval"
     kind = FULL if args.plan == "full" else SMOKE
-    if args.plan == "named":
+    if args.plan == "follow-up":
+        if args.step != "S-15":  # the one step whose rules ask for more runs
+            parser.error("--plan follow-up belongs to --step S-15")
+        try:
+            due = follow_up(dataset / "runs", args.step)
+        except StoredError as error:
+            parser.error(str(error))
+        if due is None:
+            print("nothing more is to be run: the owner's blind sitting comes next")
+            return 0
+        kind = due
+    elif args.plan == "named":
         try:
             runs = 1 if args.runs is None else args.runs
             kind = named_plan(args.step or "", args.items or (), args.setups or (), runs, args.dataset or DS_V2)
@@ -370,7 +375,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     except SettingsError as error:  # each problem names a setting, never a value (R-23)
         print("CONFIG_INVALID:", "; ".join(error.problems))
         return 2
-    dataset = REPO / "eval"
     return asyncio.run(
         run_plan(settings, kind, dataset=dataset, runs=dataset / "runs", seed=args.seed, confirm=args.confirm)
     )
