@@ -6052,3 +6052,92 @@ decided. From here on a rule of S-15 changes only by the owner's decision and a 
   step (the lint warns; 153,127 bytes at r56); CLAUDE_V3_BUILT.md 45,056 bytes and 436 lines, over its 40 KB
   budget (41,606 at r56); CLAUDE.md 19,914 bytes and 116 lines; CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this file
   6,054 lines.
+
+## [CORRECTION r58] 2026-12-24 — S-15's round 2 report raised one owner question, which `[DOC r57]` leaves out
+
+Was (`[DOC r57]`): "Owner questions raised in the report: none new."
+Is: the report asked one, about the round's size (R-12: 4,944 counted lines against an estimate of about 1,300, or 2,500 at
+round 1's pace): (a) one commit (recommended: the search, the page and the scoring's start only work together); (b) two
+commits, the shared parts first.
+Source: the report itself, read again in the session's transcript on 2026-12-24, when the owner answered it.
+What follows: nothing else. The answer, (a), is decision 1 of `[DOC r58]`.
+
+## [DOC r58] 2026-12-24 — S-15 build round 3 of 4: the one paid, blind run and the second measurement its rules asked for, finished, sealed and unscored; the sitting's cards counted
+
+- Kickoff (CLAUDE.md §5 items 0 and 2): branch v3-step-15-model-decision at cd3cb11 (the r57 commit), equal to its origin
+  branch; `git fetch`: `origin/v3` still bafc050, so no merged step to record and nothing to archive; PR #34 open, a Draft,
+  both CI jobs green on cd3cb11 (the owner; read with `gh`); docs at r57 and clean.
+- Owner decisions (the prompt of 2026-12-24, and the answer of the same day to one question), in substance, each cited
+  "decision k of `[DOC r58]`":
+  1. Round 2 went in as one commit: (a) of the question in its report (`[CORRECTION r58]`).
+  2. The §3.4 Console check is the owner's word: the credit and the workspace headroom each cover $36.36, and the key is valid
+     until 2027-03-31. No figures are given; the word stands beside the calculated ones.
+  3. The run starts with the spec's exact command, plan 98d6d73fe329; the Mac is kept awake if that does not change the plan.
+     $40 caps all of S-15's paid runs.
+  4. After an outage, a crash or a closed window the same command goes on, the same day; after the cap or an abort the session
+     stops and reports.
+  5. A second measurement or a repeated setup is approved in advance, inside the $40, and follows the run directly. The report
+     says how many setups ran again, never which.
+  6. Nothing is scored, no stored output is opened, `evals.sitting write` and `evals.decision` are not run, and nothing that
+     names a model, a setup or a pairing is told.
+  7. `evals.sitting find` may be run once, after the runs. Asked while the run was going, because the prompt wanted the number
+     of waiting cards and also "no sitting commands", and only such a command counts them.
+- The Console check, the owner's word beside the calculation (I-39): about $92.77 of the credit and about $72.77 of the
+  workspace's $80 for December, both above the $36.36 asked for; the credit expires on 2027-01-03 06:29 UTC, more than 9 days
+  after the run, and the key 97 days after it. The spec's stop condition speaks of the owner's figures; decision 2 puts the
+  owner's word in their place, and the text stays, since it served this round alone.
+- Before the run: the dry run printed plan 98d6d73fe329, 441 item-runs, 477 calls (225 metadata, 252 abstract pages), $18.18
+  expected, $0.00 of the step's $40 spent, "dry run: no call made". Anthropic's price page was read again (by a web-fetch
+  agent): both models' prices are settings.toml's, and neither model is marked deprecated or retired. The shell held no
+  `ANTHROPIC_` name; backend/.env was loaded by the app and never read by Claude Code (R-11).
+- The run (AC-9) [eval, live]: s15-named-20261224T140514Z, from 14:05:14 to 15:00:46 UTC, by the spec's command under
+  `caffeinate -ims`, which keeps the Mac awake and is no part of the plan. Started once, never stopped, exit code 0, so
+  decision 4 was not needed. 441 of 441 item-runs, 477 calls, 0 repeated, 0 lost, 0 failed through the model; $16.4864 as the
+  API reported it, against $18.18 expected by the dry run and $16.49 by S-37's costs; 56 min against about 41.
+- The second measurement (definition 4) [eval, live]: the run's last line said that 2 setups are to be run once more. The
+  follow-up's dry run printed plan a03893287975, 3 runs each, each setup under $3, and the paid command with that id made
+  s15-second-20261224T153135Z, started once, exit code 0, its plan finished. Nothing more is owed.
+  It began 31 minutes after the run had ended, not directly: the session was waiting for the answer to decision 7's question.
+- Left out here on purpose, as evals/followups.py leaves it out of what it prints: the second measurement's item-runs, calls,
+  time and exact cost, and the cent-exact worst case of both runs, since they could tell which setups ran again. The records
+  that round 4's scoring writes hold them all.
+- The money (evals/costs.py's count, every attempt that reported no cost at its call's worst): under $24 of the step's $40 for
+  both runs, the second one's part under $6, so at least $16 of the $40 is left.
+- The cards (AC-9; decision 7) [integration, no call]: `evals.sitting find --step S-15`, run once: 14 cards, 1 field and 13
+  places in the abstract pages' words; no note on a whole page, and no place left out because its readings look alike. By
+  definition 16 item01's 5 spans are among the places. The cards are sealed in raw/cards.json of the first run. The owner's
+  own command, in `backend/`, makes the same cards again and shows them on 127.0.0.1, port 8765, on the same Mac:
+  `.venv/bin/python -X warn_default_encoding -m evals.sitting serve --step S-15`.
+- Nothing scored, nothing opened (decision 6): neither run has a run.json, scores.json or report.md, and eval/ds-v2.1/ does not
+  exist. While the runs went on the session looked at file sizes and times alone. The sealed files were read in memory only,
+  by the project's own code: the follow-up for outcomes and times, `find` for the places, and evals/stored.py's reader for the
+  runs' costs, asked by a line of the session's own that printed yes or no. What they printed is above; no output was shown.
+- Checked after the runs, no code having changed (AC-13): ruff and its format check, mypy on 192 files, pytest
+  1,893 passed (in three parts side by side), `uv lock --check`, the doc lint.
+- Owner questions raised in the report: none new.
+- Corrected in place in the S-15 spec (not Done; CLAUDE.md §5 item 7): the rounds' table (round 3's count) and its STATUS
+  (round 2's evidence shortened, as `[DOC r57]` holds it; round 3's added).
+- Current-truth updates (item 10): CLAUDE_V3_BUILT §3.4 (the deciding code and the sitting now have runs to read) and §3.5 (the
+  two runs).
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §7 the owner queue and I-39; §9 S-15 (above). CLAUDE_V3_BUILT: header; the
+  sections above. This file: `[CORRECTION r58]`, this entry. State changes: none (S-15 stays In progress).
+- Checked and left unchanged: §3.4 and the spec's definitions, pre-registration, deviation table, criteria and stop conditions;
+  ds@v2 and its manifest, the prompts, the schemas, the settings (the price date stays 2026-11-07 until the decision, because
+  the plan id holds it), every earlier run, all code and tests; I-57, I-58, I-61.
+- Dismissed:
+  - dismissed: the run took 56 minutes against about 41 — in its progress lines three stretches of 20 item-runs took about 5
+    minutes longer than the others; the sealed files hold each call's time, and the scoring reads them (G-L, I-57), not this
+    round.
+  - dismissed: the Mac was on battery, 55% when the run started and 13% when the second measurement did — neither run stopped,
+    and a stop would have gone on with the same command without paying twice.
+  - dismissed: the main command, given again without `--confirm`, would now print the step's total to the cent, the second
+    measurement's cost in it (evals/stored.py's `standing_lines` rounds for a hidden plan alone) — nobody needs that command
+    again, this round's report asks the owner to leave it until the sitting is over, and afterwards it tells nothing new.
+- Documentation domains: platform.claude.com
+- R-12 (reported, never a stop): code 0 and tests 0 counted lines, docs 135 (CLAUDE.md 2, CLAUDE_V3.md 34,
+  CLAUDE_V3_BUILT.md 10, this file 89): 135 in all, against the estimate of about 150. The two run folders are
+  not counted (eval/runs/ artifacts, gitignored).
+- Size at the end: CLAUDE_V3.md 155,943 bytes and 1,265 lines, over its 125 KB budget and 135 KB limit inside the
+  step (the lint warns; 155,672 bytes at r57); CLAUDE_V3_BUILT.md 45,514 bytes and 440 lines, over its 40 KB
+  budget (45,056 at r57); CLAUDE.md 19,914 bytes and 116 lines; CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this file
+  6,143 lines.

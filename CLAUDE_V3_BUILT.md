@@ -1,6 +1,6 @@
 # CLAUDE_V3_BUILT.md — Library Tool V3 · As built (current truth)
 
-Doc set revision: r57 · 2026-12-24 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
+Doc set revision: r58 · 2026-12-24 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
 
 What the steps built, measured or proved live, under CLAUDE_V3.md's section numbers (D-35); a bare "§N" here means
 CLAUDE_V3 §N, as the moved text was written there. Read at every kickoff after CLAUDE_V3.md, to the END line. Binding (CLAUDE.md §0), below CLAUDE_V3.md in precedence: targets, decisions, steps and
@@ -113,7 +113,7 @@ apart; B_abs, B_abs_ar and B_meta with their denominators, and what has no outpu
   spans alone decide which has fewer page edits: I-58), or an exact distance from V2, the references having been drafted
   by two Claude models.
 - The year rule's A/B (S-14 round 3), which kept the rule: moved verbatim to HISTORY `[DOC r55]` (CLAUDE.md §5 item 12).
-- The code that decides (S-15 round 1, `[DOC r56]`; evals/decision/; it has scored no S-15 output, since none exists yet).
+- The code that decides (S-15 round 1, `[DOC r56]`; evals/decision/; it has scored no S-15 output yet).
   parts.py: each part of an item-run by outcome, seconds and cost, the 30 pairings, G-R and G-L with their second
   measurement. readings.py: burden, fields, events, pages and agreement, from the scores every report is made of.
   gates.py: the bars from V2's stored outputs, G-A and G-M. choice.py: the margin, the tie-break, the split rule, and
@@ -122,7 +122,7 @@ apart; B_abs, B_abs_ar and B_meta with their denominators, and what has no outpu
   9 (94.3352%, Arabic 91.1437%, 173 of 216 fields). S-37's stored run went through all of it with its setups under random
   codes: 441 item-runs, 30 pairings, every total equal to the published one. How it reads the definitions where their text
   leaves room: `[DOC r56]`.
-- The blind sitting (S-15 round 2, `[DOC r57]`; evals/sitting/; no S-15 run exists yet). evals/words.py aligns a run's page
+- The blind sitting (S-15 round 2, `[DOC r57]`; evals/sitting/; its cards come from S-15's runs of round 3, §3.5). evals/words.py aligns a run's page
   with the reference word by word, by the scorers' own comparison. places.py, events.py and search.py find what the S-15
   spec's definition 16 shows: a field or a stretch of words that most of one model's runs read otherwise, item01's 5 spans
   in both drafts' readings (evals/ds_v2/spans.py), and every event of a single run. cards.py holds all that the page gets
@@ -173,6 +173,10 @@ S-15 round 2 (`[DOC r57]`): the sitting keeps two files in raw/ of the step's fi
 run's own lines are, and answers.jsonl, the save log, one line an answer (the card's code, the answer, the time, the cards'
 SHA-256), on the disk before the page moves on; a card's last line counts. The sitting refuses while a follow-up is owed and
 once the run is scored; the scoring refuses, without opening an output, until every card has an answer.
+S-15 round 3 (`[DOC r58]`) made the first blind runs against the real API, each in one go: s15-named-20261224T140514Z (441
+item-runs, 477 calls, $16.49, 56 min; none repeated, lost or failed through the model) and s15-second-20261224T153135Z, the
+second measurement of definition 4 (2 setups, 3 runs each; its numbers wait for the scoring, since they would tell which).
+Both are unscored; the first one's raw/cards.json holds the sitting's 14 cards.
 
 ## §4 Architecture (as built)
 
