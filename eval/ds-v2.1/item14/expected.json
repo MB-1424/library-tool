@@ -1,0 +1,35 @@
+{
+ "dataset": "ds@v2.1",
+ "field_contract": "field-contract@v2",
+ "item": "item14",
+ "title_main": "Prickly Pear In Saudi Arabia",
+ "title_separator": null,
+ "title_subtitle": "Benefits And Damages Asir Region As Model",
+ "title_parallel": null,
+ "title": "Prickly Pear In Saudi Arabia Benefits And Damages Asir Region As Model",
+ "author": "Ahmed Muhammed Mujathel",
+ "supervisors": [],
+ "year": null,
+ "college": null,
+ "department": null,
+ "language": "english",
+ "abstract": null,
+ "keywords": null,
+ "abstract_pages": [],
+ "provenance": {
+  "title": {
+   "choice": "drafts",
+   "time": "2026-12-20T05:36:46Z",
+   "bulk": "title-separator"
+  },
+  "author": "agreed",
+  "supervisors": "agreed",
+  "year": {
+   "choice": "opus",
+   "time": "2026-12-22T06:53:00Z"
+  },
+  "college": "agreed",
+  "department": "agreed",
+  "language": "agreed"
+ }
+}

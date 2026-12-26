@@ -1,0 +1,7340 @@
+[
+ {
+  "item": "item09",
+  "setup": "metadata sonnet medium v1",
+  "component": "metadata",
+  "variant": "title page and cover",
+  "model": "claude-sonnet-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": true,
+  "fields": [
+   {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 166,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 19,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "supervisors",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 43,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "year",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 14,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 12,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 17,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 6,
+    "invented": false,
+    "missed": false
+   }
+  ],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "metadata",
+    "model": "claude-sonnet-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 8.599053499987349,
+    "pairs": [
+     [
+      8.599053499987349,
+      264
+     ]
+    ],
+    "input_tokens": 12301,
+    "output_tokens": 264,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 27242,
+    "effort": "medium",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 8.604929749970324,
+  "cost_micro_usd": 27242,
+  "repeat": 5,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item12",
+  "setup": "abstract opus high v1",
+  "component": "abstract",
+  "variant": "abstract pages",
+  "model": "claude-opus-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": false,
+  "fields": [],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [
+   {
+    "accuracy": 1.0,
+    "edits": 0,
+    "reference_chars": 2679,
+    "deletion_run": 0,
+    "word_recall": 1.0,
+    "catastrophic": []
+   },
+   {
+    "accuracy": 1.0,
+    "edits": 0,
+    "reference_chars": 575,
+    "deletion_run": 0,
+    "word_recall": 1.0,
+    "catastrophic": []
+   }
+  ],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "page",
+    "model": "claude-opus-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 7.452956499997526,
+    "pairs": [
+     [
+      7.452956499997526,
+      878
+     ]
+    ],
+    "input_tokens": 6207,
+    "output_tokens": 878,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 42388,
+    "effort": "high",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   },
+   {
+    "kind": "page",
+    "model": "claude-opus-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 3.8459415830438957,
+    "pairs": [
+     [
+      3.8459415830438957,
+      182
+     ]
+    ],
+    "input_tokens": 6177,
+    "output_tokens": 182,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 28348,
+    "effort": "high",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 7.464057791046798,
+  "cost_micro_usd": 70736,
+  "repeat": 5,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item05",
+  "setup": "metadata sonnet medium v1",
+  "component": "metadata",
+  "variant": "title page and cover",
+  "model": "claude-sonnet-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": false,
+  "fields": [
+   {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 118,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 25,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "supervisors",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 10,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "year",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 4,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 22,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 28,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 7,
+    "invented": false,
+    "missed": false
+   }
+  ],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "metadata",
+    "model": "claude-sonnet-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 3.273562500020489,
+    "pairs": [
+     [
+      3.273562500020489,
+      223
+     ]
+    ],
+    "input_tokens": 12283,
+    "output_tokens": 223,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 26796,
+    "effort": "medium",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 3.2790709170512855,
+  "cost_micro_usd": 26796,
+  "repeat": 4,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item02",
+  "setup": "metadata sonnet medium v1",
+  "component": "metadata",
+  "variant": "title page and cover",
+  "model": "claude-sonnet-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": true,
+  "fields": [
+   {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 84,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 18,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "supervisors",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 27,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "year",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 14,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 12,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 15,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 6,
+    "invented": false,
+    "missed": false
+   }
+  ],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "metadata",
+    "model": "claude-sonnet-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 5.6777622499503195,
+    "pairs": [
+     [
+      5.6777622499503195,
+      196
+     ]
+    ],
+    "input_tokens": 12253,
+    "output_tokens": 196,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 26466,
+    "effort": "medium",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 5.68448270810768,
+  "cost_micro_usd": 26466,
+  "repeat": 6,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item09",
+  "setup": "metadata sonnet medium v1",
+  "component": "metadata",
+  "variant": "title page and cover",
+  "model": "claude-sonnet-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": true,
+  "fields": [
+   {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 166,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 19,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "supervisors",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 43,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "year",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 14,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 12,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 17,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 6,
+    "invented": false,
+    "missed": false
+   }
+  ],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "metadata",
+    "model": "claude-sonnet-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 7.049878749996424,
+    "pairs": [
+     [
+      7.049878749996424,
+      264
+     ]
+    ],
+    "input_tokens": 12301,
+    "output_tokens": 264,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 27242,
+    "effort": "medium",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 7.0579752079211175,
+  "cost_micro_usd": 27242,
+  "repeat": 4,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item12",
+  "setup": "metadata sonnet medium v1",
+  "component": "metadata",
+  "variant": "title page and cover",
+  "model": "claude-sonnet-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": false,
+  "fields": [
+   {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 114,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 27,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "supervisors",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 13,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "year",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 4,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 22,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 28,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 7,
+    "invented": false,
+    "missed": false
+   }
+  ],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "metadata",
+    "model": "claude-sonnet-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 4.029039582936093,
+    "pairs": [
+     [
+      4.029039582936093,
+      169
+     ]
+    ],
+    "input_tokens": 12339,
+    "output_tokens": 169,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 26368,
+    "effort": "medium",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 4.034342207945883,
+  "cost_micro_usd": 26368,
+  "repeat": 4,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item08",
+  "setup": "metadata sonnet medium v1",
+  "component": "metadata",
+  "variant": "title page and cover",
+  "model": "claude-sonnet-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": false,
+  "fields": [
+   {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 52,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 28,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "supervisors",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 26,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "year",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 17,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 22,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 34,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 7,
+    "invented": false,
+    "missed": false
+   }
+  ],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "metadata",
+    "model": "claude-sonnet-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 2.642041707993485,
+    "pairs": [
+     [
+      2.642041707993485,
+      170
+     ]
+    ],
+    "input_tokens": 12296,
+    "output_tokens": 170,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 26292,
+    "effort": "medium",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 2.6532401660224423,
+  "cost_micro_usd": 26292,
+  "repeat": 6,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item01",
+  "setup": "abstract opus high v1",
+  "component": "abstract",
+  "variant": "abstract pages",
+  "model": "claude-opus-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": true,
+  "fields": [],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [
+   {
+    "accuracy": 1.0,
+    "edits": 0,
+    "reference_chars": 2004,
+    "deletion_run": 0,
+    "word_recall": 1.0,
+    "catastrophic": []
+   }
+  ],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "page",
+    "model": "claude-opus-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 10.452557583921589,
+    "pairs": [
+     [
+      10.452557583921589,
+      1388
+     ]
+    ],
+    "input_tokens": 6164,
+    "output_tokens": 1388,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 52416,
+    "effort": "high",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 10.46100779203698,
+  "cost_micro_usd": 52416,
+  "repeat": 6,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item10",
+  "setup": "metadata sonnet medium v1",
+  "component": "metadata",
+  "variant": "title page and cover",
+  "model": "claude-sonnet-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": true,
+  "fields": [
+   {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 58,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 27,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "supervisors",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 31,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "year",
+    "scored": true,
+    "strict": false,
+    "lenient": true,
+    "edits": 2,
+    "reference_chars": 16,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 12,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 30,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 6,
+    "invented": false,
+    "missed": false
+   }
+  ],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "metadata",
+    "model": "claude-sonnet-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 3.095526290941052,
+    "pairs": [
+     [
+      3.095526290941052,
+      195
+     ]
+    ],
+    "input_tokens": 12355,
+    "output_tokens": 195,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 26660,
+    "effort": "medium",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 3.1097002919996157,
+  "cost_micro_usd": 26660,
+  "repeat": 4,
+  "burden": 2,
+  "burden_plain": 2
+ },
+ {
+  "item": "item04",
+  "setup": "abstract opus high v1",
+  "component": "abstract",
+  "variant": "abstract pages",
+  "model": "claude-opus-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": true,
+  "fields": [],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [
+   {
+    "accuracy": 1.0,
+    "edits": 0,
+    "reference_chars": 1624,
+    "deletion_run": 0,
+    "word_recall": 1.0,
+    "catastrophic": []
+   }
+  ],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "page",
+    "model": "claude-opus-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 9.43012820801232,
+    "pairs": [
+     [
+      9.43012820801232,
+      1235
+     ]
+    ],
+    "input_tokens": 6226,
+    "output_tokens": 1235,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 49604,
+    "effort": "high",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 9.43936700001359,
+  "cost_micro_usd": 49604,
+  "repeat": 4,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item03",
+  "setup": "metadata sonnet medium v1",
+  "component": "metadata",
+  "variant": "title page and cover",
+  "model": "claude-sonnet-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": true,
+  "fields": [
+   {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 63,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 29,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "supervisors",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 21,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "year",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 14,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 21,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 25,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 6,
+    "invented": false,
+    "missed": false
+   }
+  ],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "metadata",
+    "model": "claude-sonnet-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 5.099459041026421,
+    "pairs": [
+     [
+      5.099459041026421,
+      215
+     ]
+    ],
+    "input_tokens": 12283,
+    "output_tokens": 215,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 26716,
+    "effort": "medium",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 5.1073511249851435,
+  "cost_micro_usd": 26716,
+  "repeat": 5,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item02",
+  "setup": "abstract opus high v1",
+  "component": "abstract",
+  "variant": "abstract pages",
+  "model": "claude-opus-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": true,
+  "fields": [],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [
+   {
+    "accuracy": 0.998960498960499,
+    "edits": 2,
+    "reference_chars": 1924,
+    "deletion_run": 0,
+    "word_recall": 0.9964788732394366,
+    "catastrophic": []
+   }
+  ],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "page",
+    "model": "claude-opus-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 9.67805624997709,
+    "pairs": [
+     [
+      9.67805624997709,
+      1312
+     ]
+    ],
+    "input_tokens": 6217,
+    "output_tokens": 1312,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 51108,
+    "effort": "high",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 9.68504812498577,
+  "cost_micro_usd": 51108,
+  "repeat": 6,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item11",
+  "setup": "abstract opus high v1",
+  "component": "abstract",
+  "variant": "abstract pages",
+  "model": "claude-opus-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": false,
+  "fields": [],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [
+   {
+    "accuracy": 1.0,
+    "edits": 0,
+    "reference_chars": 2460,
+    "deletion_run": 0,
+    "word_recall": 1.0,
+    "catastrophic": []
+   }
+  ],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "page",
+    "model": "claude-opus-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 6.707955999998376,
+    "pairs": [
+     [
+      6.707955999998376,
+      758
+     ]
+    ],
+    "input_tokens": 6217,
+    "output_tokens": 758,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 40028,
+    "effort": "high",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 6.725121250026859,
+  "cost_micro_usd": 40028,
+  "repeat": 6,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item03",
+  "setup": "abstract opus high v1",
+  "component": "abstract",
+  "variant": "abstract pages",
+  "model": "claude-opus-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": true,
+  "fields": [],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [
+   {
+    "accuracy": 1.0,
+    "edits": 0,
+    "reference_chars": 1986,
+    "deletion_run": 0,
+    "word_recall": 1.0,
+    "catastrophic": []
+   }
+  ],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "page",
+    "model": "claude-opus-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 10.237675082986243,
+    "pairs": [
+     [
+      10.237675082986243,
+      1390
+     ]
+    ],
+    "input_tokens": 6151,
+    "output_tokens": 1390,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 52404,
+    "effort": "high",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 10.250368708046153,
+  "cost_micro_usd": 52404,
+  "repeat": 6,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item06",
+  "setup": "metadata sonnet medium v1",
+  "component": "metadata",
+  "variant": "title page and cover",
+  "model": "claude-sonnet-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": false,
+  "fields": [
+   {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 81,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 18,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "supervisors",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 27,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "year",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 17,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 18,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 25,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 7,
+    "invented": false,
+    "missed": false
+   }
+  ],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "metadata",
+    "model": "claude-sonnet-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 2.748798583052121,
+    "pairs": [
+     [
+      2.748798583052121,
+      191
+     ]
+    ],
+    "input_tokens": 12281,
+    "output_tokens": 191,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 26472,
+    "effort": "medium",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 2.754291665973142,
+  "cost_micro_usd": 26472,
+  "repeat": 4,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item14",
+  "setup": "metadata sonnet medium v1",
+  "component": "metadata",
+  "variant": "title page and cover",
+  "model": "claude-sonnet-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": false,
+  "fields": [
+   {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 70,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 23,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "supervisors",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 0,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "year",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 0,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 0,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 0,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 7,
+    "invented": false,
+    "missed": false
+   }
+  ],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "metadata",
+    "model": "claude-sonnet-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 3.0112953750649467,
+    "pairs": [
+     [
+      3.0112953750649467,
+      121
+     ]
+    ],
+    "input_tokens": 12387,
+    "output_tokens": 121,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 25984,
+    "effort": "medium",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 3.0190078750019893,
+  "cost_micro_usd": 25984,
+  "repeat": 4,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item08",
+  "setup": "abstract opus high v1",
+  "component": "abstract",
+  "variant": "abstract pages",
+  "model": "claude-opus-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": false,
+  "fields": [],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [
+   {
+    "accuracy": 1.0,
+    "edits": 0,
+    "reference_chars": 1756,
+    "deletion_run": 0,
+    "word_recall": 1.0,
+    "catastrophic": []
+   }
+  ],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "page",
+    "model": "claude-opus-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 5.388301083934493,
+    "pairs": [
+     [
+      5.388301083934493,
+      637
+     ]
+    ],
+    "input_tokens": 6179,
+    "output_tokens": 637,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 37456,
+    "effort": "high",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 5.403203833033331,
+  "cost_micro_usd": 37456,
+  "repeat": 5,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item02",
+  "setup": "metadata sonnet medium v1",
+  "component": "metadata",
+  "variant": "title page and cover",
+  "model": "claude-sonnet-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": true,
+  "fields": [
+   {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 84,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 18,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "supervisors",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 27,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "year",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 14,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 12,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 15,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 6,
+    "invented": false,
+    "missed": false
+   }
+  ],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "metadata",
+    "model": "claude-sonnet-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 5.1982148749521,
+    "pairs": [
+     [
+      5.1982148749521,
+      196
+     ]
+    ],
+    "input_tokens": 12253,
+    "output_tokens": 196,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 26466,
+    "effort": "medium",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 5.2113452079938725,
+  "cost_micro_usd": 26466,
+  "repeat": 5,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item01",
+  "setup": "metadata sonnet medium v1",
+  "component": "metadata",
+  "variant": "title page and cover",
+  "model": "claude-sonnet-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": true,
+  "fields": [
+   {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 89,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 23,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "supervisors",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 24,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "year",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 14,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 12,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 17,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 6,
+    "invented": false,
+    "missed": false
+   }
+  ],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "metadata",
+    "model": "claude-sonnet-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 3.4109054999426007,
+    "pairs": [
+     [
+      3.4109054999426007,
+      198
+     ]
+    ],
+    "input_tokens": 12280,
+    "output_tokens": 198,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 26540,
+    "effort": "medium",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 3.418374291039072,
+  "cost_micro_usd": 26540,
+  "repeat": 5,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item04",
+  "setup": "abstract opus high v1",
+  "component": "abstract",
+  "variant": "abstract pages",
+  "model": "claude-opus-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": true,
+  "fields": [],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [
+   {
+    "accuracy": 1.0,
+    "edits": 0,
+    "reference_chars": 1624,
+    "deletion_run": 0,
+    "word_recall": 1.0,
+    "catastrophic": []
+   }
+  ],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "page",
+    "model": "claude-opus-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 9.301744041964412,
+    "pairs": [
+     [
+      9.301744041964412,
+      1235
+     ]
+    ],
+    "input_tokens": 6226,
+    "output_tokens": 1235,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 49604,
+    "effort": "high",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 9.309731957968324,
+  "cost_micro_usd": 49604,
+  "repeat": 6,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item11",
+  "setup": "metadata sonnet medium v1",
+  "component": "metadata",
+  "variant": "title page and cover",
+  "model": "claude-sonnet-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": false,
+  "fields": [
+   {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 111,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 18,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "supervisors",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 14,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "year",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 4,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 22,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 28,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 7,
+    "invented": false,
+    "missed": false
+   }
+  ],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "metadata",
+    "model": "claude-sonnet-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 2.7103297079447657,
+    "pairs": [
+     [
+      2.7103297079447657,
+      156
+     ]
+    ],
+    "input_tokens": 12320,
+    "output_tokens": 156,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 26200,
+    "effort": "medium",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 2.716898874961771,
+  "cost_micro_usd": 26200,
+  "repeat": 5,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item10",
+  "setup": "abstract opus high v1",
+  "component": "abstract",
+  "variant": "abstract pages",
+  "model": "claude-opus-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": true,
+  "fields": [],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [
+   {
+    "accuracy": 0.9996059889676912,
+    "edits": 1,
+    "reference_chars": 2538,
+    "deletion_run": 0,
+    "word_recall": 0.9976076555023924,
+    "catastrophic": []
+   }
+  ],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "page",
+    "model": "claude-opus-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 13.621298958081752,
+    "pairs": [
+     [
+      13.621298958081752,
+      1843
+     ]
+    ],
+    "input_tokens": 6199,
+    "output_tokens": 1843,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 61656,
+    "effort": "high",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 13.632772707962431,
+  "cost_micro_usd": 61656,
+  "repeat": 4,
+  "burden": 1,
+  "burden_plain": 1
+ },
+ {
+  "item": "item09",
+  "setup": "metadata sonnet medium v1",
+  "component": "metadata",
+  "variant": "title page and cover",
+  "model": "claude-sonnet-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": true,
+  "fields": [
+   {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 166,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 19,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "supervisors",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 43,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "year",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 14,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 12,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 17,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 6,
+    "invented": false,
+    "missed": false
+   }
+  ],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "metadata",
+    "model": "claude-sonnet-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 6.5020216250559315,
+    "pairs": [
+     [
+      6.5020216250559315,
+      264
+     ]
+    ],
+    "input_tokens": 12301,
+    "output_tokens": 264,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 27242,
+    "effort": "medium",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 6.513765332987532,
+  "cost_micro_usd": 27242,
+  "repeat": 6,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item06",
+  "setup": "abstract opus high v1",
+  "component": "abstract",
+  "variant": "abstract pages",
+  "model": "claude-opus-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": false,
+  "fields": [],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [
+   {
+    "accuracy": 1.0,
+    "edits": 0,
+    "reference_chars": 1490,
+    "deletion_run": 0,
+    "word_recall": 1.0,
+    "catastrophic": []
+   }
+  ],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "page",
+    "model": "claude-opus-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 4.288833416998386,
+    "pairs": [
+     [
+      4.288833416998386,
+      482
+     ]
+    ],
+    "input_tokens": 6177,
+    "output_tokens": 482,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 34348,
+    "effort": "high",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 4.29715858399868,
+  "cost_micro_usd": 34348,
+  "repeat": 5,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item09",
+  "setup": "abstract opus high v1",
+  "component": "abstract",
+  "variant": "abstract pages",
+  "model": "claude-opus-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": true,
+  "fields": [],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [
+   {
+    "accuracy": 0.9994565217391305,
+    "edits": 1,
+    "reference_chars": 1840,
+    "deletion_run": 0,
+    "word_recall": 0.9963636363636363,
+    "catastrophic": []
+   }
+  ],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "page",
+    "model": "claude-opus-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 8.94377212494146,
+    "pairs": [
+     [
+      8.94377212494146,
+      1219
+     ]
+    ],
+    "input_tokens": 6231,
+    "output_tokens": 1219,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 49304,
+    "effort": "high",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 8.954125041957013,
+  "cost_micro_usd": 49304,
+  "repeat": 4,
+  "burden": 1,
+  "burden_plain": 1
+ },
+ {
+  "item": "item03",
+  "setup": "abstract opus high v1",
+  "component": "abstract",
+  "variant": "abstract pages",
+  "model": "claude-opus-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": true,
+  "fields": [],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [
+   {
+    "accuracy": 1.0,
+    "edits": 0,
+    "reference_chars": 1986,
+    "deletion_run": 0,
+    "word_recall": 1.0,
+    "catastrophic": []
+   }
+  ],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "page",
+    "model": "claude-opus-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 10.229647082975134,
+    "pairs": [
+     [
+      10.229647082975134,
+      1390
+     ]
+    ],
+    "input_tokens": 6151,
+    "output_tokens": 1390,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 52404,
+    "effort": "high",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 10.244265124900267,
+  "cost_micro_usd": 52404,
+  "repeat": 5,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item05",
+  "setup": "metadata sonnet medium v1",
+  "component": "metadata",
+  "variant": "title page and cover",
+  "model": "claude-sonnet-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": false,
+  "fields": [
+   {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 118,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 25,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "supervisors",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 10,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "year",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 4,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 22,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 28,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 7,
+    "invented": false,
+    "missed": false
+   }
+  ],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "metadata",
+    "model": "claude-sonnet-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 3.804522291989997,
+    "pairs": [
+     [
+      3.804522291989997,
+      223
+     ]
+    ],
+    "input_tokens": 12283,
+    "output_tokens": 223,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 26796,
+    "effort": "medium",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 3.8129413339775056,
+  "cost_micro_usd": 26796,
+  "repeat": 5,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item13",
+  "setup": "metadata sonnet medium v1",
+  "component": "metadata",
+  "variant": "title page and cover",
+  "model": "claude-sonnet-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": true,
+  "fields": [
+   {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 72,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 23,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "supervisors",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 0,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "year",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 14,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 0,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 0,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 6,
+    "invented": false,
+    "missed": false
+   }
+  ],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "metadata",
+    "model": "claude-sonnet-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 4.766058292007074,
+    "pairs": [
+     [
+      4.766058292007074,
+      191
+     ]
+    ],
+    "input_tokens": 12373,
+    "output_tokens": 191,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 26656,
+    "effort": "medium",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 4.774215166922659,
+  "cost_micro_usd": 26656,
+  "repeat": 6,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item12",
+  "setup": "abstract opus high v1",
+  "component": "abstract",
+  "variant": "abstract pages",
+  "model": "claude-opus-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": false,
+  "fields": [],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [
+   {
+    "accuracy": 1.0,
+    "edits": 0,
+    "reference_chars": 2679,
+    "deletion_run": 0,
+    "word_recall": 1.0,
+    "catastrophic": []
+   },
+   {
+    "accuracy": 1.0,
+    "edits": 0,
+    "reference_chars": 575,
+    "deletion_run": 0,
+    "word_recall": 1.0,
+    "catastrophic": []
+   }
+  ],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "page",
+    "model": "claude-opus-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 7.794378082966432,
+    "pairs": [
+     [
+      7.794378082966432,
+      878
+     ]
+    ],
+    "input_tokens": 6207,
+    "output_tokens": 878,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 42388,
+    "effort": "high",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   },
+   {
+    "kind": "page",
+    "model": "claude-opus-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 3.3387235840782523,
+    "pairs": [
+     [
+      3.3387235840782523,
+      182
+     ]
+    ],
+    "input_tokens": 6177,
+    "output_tokens": 182,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 28348,
+    "effort": "high",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 7.815478374948725,
+  "cost_micro_usd": 70736,
+  "repeat": 4,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item01",
+  "setup": "metadata sonnet medium v1",
+  "component": "metadata",
+  "variant": "title page and cover",
+  "model": "claude-sonnet-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": true,
+  "fields": [
+   {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 89,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 23,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "supervisors",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 24,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "year",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 14,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 12,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 17,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 6,
+    "invented": false,
+    "missed": false
+   }
+  ],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "metadata",
+    "model": "claude-sonnet-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 4.0768172920215875,
+    "pairs": [
+     [
+      4.0768172920215875,
+      198
+     ]
+    ],
+    "input_tokens": 12280,
+    "output_tokens": 198,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 26540,
+    "effort": "medium",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 4.084160707890987,
+  "cost_micro_usd": 26540,
+  "repeat": 4,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item05",
+  "setup": "abstract opus high v1",
+  "component": "abstract",
+  "variant": "abstract pages",
+  "model": "claude-opus-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": false,
+  "fields": [],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [
+   {
+    "accuracy": 1.0,
+    "edits": 0,
+    "reference_chars": 2555,
+    "deletion_run": 0,
+    "word_recall": 1.0,
+    "catastrophic": []
+   },
+   {
+    "accuracy": 1.0,
+    "edits": 0,
+    "reference_chars": 827,
+    "deletion_run": 0,
+    "word_recall": 1.0,
+    "catastrophic": []
+   }
+  ],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "page",
+    "model": "claude-opus-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 6.128777291974984,
+    "pairs": [
+     [
+      6.128777291974984,
+      756
+     ]
+    ],
+    "input_tokens": 6199,
+    "output_tokens": 756,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 39916,
+    "effort": "high",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   },
+   {
+    "kind": "page",
+    "model": "claude-opus-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 3.513629541033879,
+    "pairs": [
+     [
+      3.513629541033879,
+      235
+     ]
+    ],
+    "input_tokens": 6217,
+    "output_tokens": 235,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 29568,
+    "effort": "high",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 6.142819082946517,
+  "cost_micro_usd": 69484,
+  "repeat": 6,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item03",
+  "setup": "metadata sonnet medium v1",
+  "component": "metadata",
+  "variant": "title page and cover",
+  "model": "claude-sonnet-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": true,
+  "fields": [
+   {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 63,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 29,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "supervisors",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 21,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "year",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 14,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 21,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 25,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 6,
+    "invented": false,
+    "missed": false
+   }
+  ],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "metadata",
+    "model": "claude-sonnet-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 3.5224109169794247,
+    "pairs": [
+     [
+      3.5224109169794247,
+      215
+     ]
+    ],
+    "input_tokens": 12283,
+    "output_tokens": 215,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 26716,
+    "effort": "medium",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 3.5301712920190766,
+  "cost_micro_usd": 26716,
+  "repeat": 4,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item07",
+  "setup": "abstract opus high v1",
+  "component": "abstract",
+  "variant": "abstract pages",
+  "model": "claude-opus-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": false,
+  "fields": [],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [
+   {
+    "accuracy": 1.0,
+    "edits": 0,
+    "reference_chars": 1043,
+    "deletion_run": 0,
+    "word_recall": 1.0,
+    "catastrophic": []
+   }
+  ],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "page",
+    "model": "claude-opus-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 3.560125416959636,
+    "pairs": [
+     [
+      3.560125416959636,
+      358
+     ]
+    ],
+    "input_tokens": 6217,
+    "output_tokens": 358,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 32028,
+    "effort": "high",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 3.5670634160051122,
+  "cost_micro_usd": 32028,
+  "repeat": 4,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item04",
+  "setup": "metadata sonnet medium v1",
+  "component": "metadata",
+  "variant": "title page and cover",
+  "model": "claude-sonnet-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": true,
+  "fields": [
+   {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 70,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 34,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "supervisors",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 24,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "year",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 14,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 29,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 25,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 6,
+    "invented": false,
+    "missed": false
+   }
+  ],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "metadata",
+    "model": "claude-sonnet-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 6.4582781250355765,
+    "pairs": [
+     [
+      6.4582781250355765,
+      231
+     ]
+    ],
+    "input_tokens": 12331,
+    "output_tokens": 231,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 26972,
+    "effort": "medium",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 6.46572495799046,
+  "cost_micro_usd": 26972,
+  "repeat": 4,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item07",
+  "setup": "metadata sonnet medium v1",
+  "component": "metadata",
+  "variant": "title page and cover",
+  "model": "claude-sonnet-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": false,
+  "fields": [
+   {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 86,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 29,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "supervisors",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 19,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "year",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 17,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 27,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 46,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 7,
+    "invented": false,
+    "missed": false
+   }
+  ],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "metadata",
+    "model": "claude-sonnet-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 10.478278124937788,
+    "pairs": [
+     [
+      10.478278124937788,
+      214
+     ]
+    ],
+    "input_tokens": 12247,
+    "output_tokens": 214,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 26634,
+    "effort": "medium",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 10.484684249968268,
+  "cost_micro_usd": 26634,
+  "repeat": 4,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item03",
+  "setup": "abstract opus high v1",
+  "component": "abstract",
+  "variant": "abstract pages",
+  "model": "claude-opus-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": true,
+  "fields": [],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [
+   {
+    "accuracy": 1.0,
+    "edits": 0,
+    "reference_chars": 1986,
+    "deletion_run": 0,
+    "word_recall": 1.0,
+    "catastrophic": []
+   }
+  ],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "page",
+    "model": "claude-opus-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 10.072462207986973,
+    "pairs": [
+     [
+      10.072462207986973,
+      1390
+     ]
+    ],
+    "input_tokens": 6151,
+    "output_tokens": 1390,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 52404,
+    "effort": "high",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 10.084271083003841,
+  "cost_micro_usd": 52404,
+  "repeat": 4,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item13",
+  "setup": "metadata sonnet medium v1",
+  "component": "metadata",
+  "variant": "title page and cover",
+  "model": "claude-sonnet-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": true,
+  "fields": [
+   {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 72,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 23,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "supervisors",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 0,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "year",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 14,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 0,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 0,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 6,
+    "invented": false,
+    "missed": false
+   }
+  ],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "metadata",
+    "model": "claude-sonnet-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 3.33311574999243,
+    "pairs": [
+     [
+      3.33311574999243,
+      191
+     ]
+    ],
+    "input_tokens": 12373,
+    "output_tokens": 191,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 26656,
+    "effort": "medium",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 3.3437467919429764,
+  "cost_micro_usd": 26656,
+  "repeat": 4,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item09",
+  "setup": "abstract opus high v1",
+  "component": "abstract",
+  "variant": "abstract pages",
+  "model": "claude-opus-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": true,
+  "fields": [],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [
+   {
+    "accuracy": 1.0,
+    "edits": 0,
+    "reference_chars": 1840,
+    "deletion_run": 0,
+    "word_recall": 1.0,
+    "catastrophic": []
+   }
+  ],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "page",
+    "model": "claude-opus-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 8.982188291964121,
+    "pairs": [
+     [
+      8.982188291964121,
+      1219
+     ]
+    ],
+    "input_tokens": 6231,
+    "output_tokens": 1219,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 49304,
+    "effort": "high",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 8.995411082985811,
+  "cost_micro_usd": 49304,
+  "repeat": 5,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item10",
+  "setup": "metadata sonnet medium v1",
+  "component": "metadata",
+  "variant": "title page and cover",
+  "model": "claude-sonnet-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": true,
+  "fields": [
+   {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 58,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 27,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "supervisors",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 31,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "year",
+    "scored": true,
+    "strict": false,
+    "lenient": true,
+    "edits": 2,
+    "reference_chars": 16,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 12,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 30,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 6,
+    "invented": false,
+    "missed": false
+   }
+  ],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "metadata",
+    "model": "claude-sonnet-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 3.5208174160216004,
+    "pairs": [
+     [
+      3.5208174160216004,
+      195
+     ]
+    ],
+    "input_tokens": 12355,
+    "output_tokens": 195,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 26660,
+    "effort": "medium",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 3.53207624994684,
+  "cost_micro_usd": 26660,
+  "repeat": 5,
+  "burden": 2,
+  "burden_plain": 2
+ },
+ {
+  "item": "item07",
+  "setup": "metadata sonnet medium v1",
+  "component": "metadata",
+  "variant": "title page and cover",
+  "model": "claude-sonnet-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": false,
+  "fields": [
+   {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 86,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 29,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "supervisors",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 19,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "year",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 17,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 27,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 46,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 7,
+    "invented": false,
+    "missed": false
+   }
+  ],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "metadata",
+    "model": "claude-sonnet-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 4.025171374902129,
+    "pairs": [
+     [
+      4.025171374902129,
+      214
+     ]
+    ],
+    "input_tokens": 12247,
+    "output_tokens": 214,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 26634,
+    "effort": "medium",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 4.033591040992178,
+  "cost_micro_usd": 26634,
+  "repeat": 6,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item08",
+  "setup": "metadata sonnet medium v1",
+  "component": "metadata",
+  "variant": "title page and cover",
+  "model": "claude-sonnet-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": false,
+  "fields": [
+   {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 52,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 28,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "supervisors",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 26,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "year",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 17,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 22,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 34,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 7,
+    "invented": false,
+    "missed": false
+   }
+  ],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "metadata",
+    "model": "claude-sonnet-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 3.237546709016897,
+    "pairs": [
+     [
+      3.237546709016897,
+      170
+     ]
+    ],
+    "input_tokens": 12296,
+    "output_tokens": 170,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 26292,
+    "effort": "medium",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 3.247991624986753,
+  "cost_micro_usd": 26292,
+  "repeat": 4,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item10",
+  "setup": "abstract opus high v1",
+  "component": "abstract",
+  "variant": "abstract pages",
+  "model": "claude-opus-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": true,
+  "fields": [],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [
+   {
+    "accuracy": 0.9996059889676912,
+    "edits": 1,
+    "reference_chars": 2538,
+    "deletion_run": 0,
+    "word_recall": 0.9976076555023924,
+    "catastrophic": []
+   }
+  ],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "page",
+    "model": "claude-opus-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 12.893374082981609,
+    "pairs": [
+     [
+      12.893374082981609,
+      1843
+     ]
+    ],
+    "input_tokens": 6199,
+    "output_tokens": 1843,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 61656,
+    "effort": "high",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 12.906375750084408,
+  "cost_micro_usd": 61656,
+  "repeat": 5,
+  "burden": 1,
+  "burden_plain": 1
+ },
+ {
+  "item": "item04",
+  "setup": "metadata sonnet medium v1",
+  "component": "metadata",
+  "variant": "title page and cover",
+  "model": "claude-sonnet-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": true,
+  "fields": [
+   {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 70,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 34,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "supervisors",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 24,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "year",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 14,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 29,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 25,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 6,
+    "invented": false,
+    "missed": false
+   }
+  ],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "metadata",
+    "model": "claude-sonnet-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 8.10206358297728,
+    "pairs": [
+     [
+      8.10206358297728,
+      241
+     ]
+    ],
+    "input_tokens": 12331,
+    "output_tokens": 241,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 27072,
+    "effort": "medium",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 8.112050458905287,
+  "cost_micro_usd": 27072,
+  "repeat": 5,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item15",
+  "setup": "metadata sonnet medium v1",
+  "component": "metadata",
+  "variant": "title page and cover",
+  "model": "claude-sonnet-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": true,
+  "fields": [
+   {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 64,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 20,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "supervisors",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 0,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "year",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 14,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 0,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 0,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 6,
+    "invented": false,
+    "missed": false
+   }
+  ],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "metadata",
+    "model": "claude-sonnet-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 4.427883500000462,
+    "pairs": [
+     [
+      4.427883500000462,
+      149
+     ]
+    ],
+    "input_tokens": 12373,
+    "output_tokens": 149,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 26236,
+    "effort": "medium",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 4.436299917055294,
+  "cost_micro_usd": 26236,
+  "repeat": 5,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item14",
+  "setup": "metadata sonnet medium v1",
+  "component": "metadata",
+  "variant": "title page and cover",
+  "model": "claude-sonnet-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": false,
+  "fields": [
+   {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 70,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 23,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "supervisors",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 0,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "year",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 0,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 0,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 0,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 7,
+    "invented": false,
+    "missed": false
+   }
+  ],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "metadata",
+    "model": "claude-sonnet-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 2.85302679205779,
+    "pairs": [
+     [
+      2.85302679205779,
+      121
+     ]
+    ],
+    "input_tokens": 12387,
+    "output_tokens": 121,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 25984,
+    "effort": "medium",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 2.8605074579827487,
+  "cost_micro_usd": 25984,
+  "repeat": 6,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item02",
+  "setup": "abstract opus high v1",
+  "component": "abstract",
+  "variant": "abstract pages",
+  "model": "claude-opus-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": true,
+  "fields": [],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [
+   {
+    "accuracy": 0.998960498960499,
+    "edits": 2,
+    "reference_chars": 1924,
+    "deletion_run": 0,
+    "word_recall": 0.9964788732394366,
+    "catastrophic": []
+   }
+  ],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "page",
+    "model": "claude-opus-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 10.04824000003282,
+    "pairs": [
+     [
+      10.04824000003282,
+      1310
+     ]
+    ],
+    "input_tokens": 6217,
+    "output_tokens": 1310,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 51068,
+    "effort": "high",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 10.05679366691038,
+  "cost_micro_usd": 51068,
+  "repeat": 4,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item03",
+  "setup": "metadata sonnet medium v1",
+  "component": "metadata",
+  "variant": "title page and cover",
+  "model": "claude-sonnet-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": true,
+  "fields": [
+   {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 63,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 29,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "supervisors",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 21,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "year",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 14,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 21,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 25,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 6,
+    "invented": false,
+    "missed": false
+   }
+  ],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "metadata",
+    "model": "claude-sonnet-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 3.7251868329476565,
+    "pairs": [
+     [
+      3.7251868329476565,
+      215
+     ]
+    ],
+    "input_tokens": 12283,
+    "output_tokens": 215,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 26716,
+    "effort": "medium",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 3.732181958039291,
+  "cost_micro_usd": 26716,
+  "repeat": 6,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item04",
+  "setup": "abstract opus high v1",
+  "component": "abstract",
+  "variant": "abstract pages",
+  "model": "claude-opus-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": true,
+  "fields": [],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [
+   {
+    "accuracy": 1.0,
+    "edits": 0,
+    "reference_chars": 1624,
+    "deletion_run": 0,
+    "word_recall": 1.0,
+    "catastrophic": []
+   }
+  ],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "page",
+    "model": "claude-opus-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 9.276651958934963,
+    "pairs": [
+     [
+      9.276651958934963,
+      1235
+     ]
+    ],
+    "input_tokens": 6226,
+    "output_tokens": 1235,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 49604,
+    "effort": "high",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 9.288051125011407,
+  "cost_micro_usd": 49604,
+  "repeat": 5,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item06",
+  "setup": "metadata sonnet medium v1",
+  "component": "metadata",
+  "variant": "title page and cover",
+  "model": "claude-sonnet-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": false,
+  "fields": [
+   {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 81,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 18,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "supervisors",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 27,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "year",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 17,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 18,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 25,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 7,
+    "invented": false,
+    "missed": false
+   }
+  ],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "metadata",
+    "model": "claude-sonnet-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 2.9524223339976743,
+    "pairs": [
+     [
+      2.9524223339976743,
+      191
+     ]
+    ],
+    "input_tokens": 12281,
+    "output_tokens": 191,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 26472,
+    "effort": "medium",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 2.9644874579971656,
+  "cost_micro_usd": 26472,
+  "repeat": 6,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item10",
+  "setup": "abstract opus high v1",
+  "component": "abstract",
+  "variant": "abstract pages",
+  "model": "claude-opus-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": true,
+  "fields": [],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [
+   {
+    "accuracy": 0.9996059889676912,
+    "edits": 1,
+    "reference_chars": 2538,
+    "deletion_run": 0,
+    "word_recall": 0.9976076555023924,
+    "catastrophic": []
+   }
+  ],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "page",
+    "model": "claude-opus-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 13.776812792057171,
+    "pairs": [
+     [
+      13.776812792057171,
+      1843
+     ]
+    ],
+    "input_tokens": 6199,
+    "output_tokens": 1843,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 61656,
+    "effort": "high",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 13.78807783301454,
+  "cost_micro_usd": 61656,
+  "repeat": 6,
+  "burden": 1,
+  "burden_plain": 1
+ },
+ {
+  "item": "item14",
+  "setup": "metadata sonnet medium v1",
+  "component": "metadata",
+  "variant": "title page and cover",
+  "model": "claude-sonnet-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": false,
+  "fields": [
+   {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 70,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 23,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "supervisors",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 0,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "year",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 0,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 0,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 0,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 7,
+    "invented": false,
+    "missed": false
+   }
+  ],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "metadata",
+    "model": "claude-sonnet-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 3.0874468749389052,
+    "pairs": [
+     [
+      3.0874468749389052,
+      121
+     ]
+    ],
+    "input_tokens": 12387,
+    "output_tokens": 121,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 25984,
+    "effort": "medium",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 3.0970456659561023,
+  "cost_micro_usd": 25984,
+  "repeat": 5,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item08",
+  "setup": "metadata sonnet medium v1",
+  "component": "metadata",
+  "variant": "title page and cover",
+  "model": "claude-sonnet-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": false,
+  "fields": [
+   {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 52,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 28,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "supervisors",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 26,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "year",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 17,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 22,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 34,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 7,
+    "invented": false,
+    "missed": false
+   }
+  ],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "metadata",
+    "model": "claude-sonnet-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 3.6019268329255283,
+    "pairs": [
+     [
+      3.6019268329255283,
+      170
+     ]
+    ],
+    "input_tokens": 12296,
+    "output_tokens": 170,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 26292,
+    "effort": "medium",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 3.6104340830352157,
+  "cost_micro_usd": 26292,
+  "repeat": 5,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item01",
+  "setup": "metadata sonnet medium v1",
+  "component": "metadata",
+  "variant": "title page and cover",
+  "model": "claude-sonnet-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": true,
+  "fields": [
+   {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 89,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 23,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "supervisors",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 24,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "year",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 14,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 12,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 17,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 6,
+    "invented": false,
+    "missed": false
+   }
+  ],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "metadata",
+    "model": "claude-sonnet-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 3.8713970410171896,
+    "pairs": [
+     [
+      3.8713970410171896,
+      198
+     ]
+    ],
+    "input_tokens": 12280,
+    "output_tokens": 198,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 26540,
+    "effort": "medium",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 3.8785414999583736,
+  "cost_micro_usd": 26540,
+  "repeat": 6,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item11",
+  "setup": "abstract opus high v1",
+  "component": "abstract",
+  "variant": "abstract pages",
+  "model": "claude-opus-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": false,
+  "fields": [],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [
+   {
+    "accuracy": 1.0,
+    "edits": 0,
+    "reference_chars": 2460,
+    "deletion_run": 0,
+    "word_recall": 1.0,
+    "catastrophic": []
+   }
+  ],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "page",
+    "model": "claude-opus-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 6.474651083000936,
+    "pairs": [
+     [
+      6.474651083000936,
+      758
+     ]
+    ],
+    "input_tokens": 6217,
+    "output_tokens": 758,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 40028,
+    "effort": "high",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 6.494727332959883,
+  "cost_micro_usd": 40028,
+  "repeat": 4,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item01",
+  "setup": "abstract opus high v1",
+  "component": "abstract",
+  "variant": "abstract pages",
+  "model": "claude-opus-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": true,
+  "fields": [],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [
+   {
+    "accuracy": 1.0,
+    "edits": 0,
+    "reference_chars": 2004,
+    "deletion_run": 0,
+    "word_recall": 1.0,
+    "catastrophic": []
+   }
+  ],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "page",
+    "model": "claude-opus-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 10.067466291016899,
+    "pairs": [
+     [
+      10.067466291016899,
+      1388
+     ]
+    ],
+    "input_tokens": 6164,
+    "output_tokens": 1388,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 52416,
+    "effort": "high",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 10.075962791917846,
+  "cost_micro_usd": 52416,
+  "repeat": 5,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item05",
+  "setup": "abstract opus high v1",
+  "component": "abstract",
+  "variant": "abstract pages",
+  "model": "claude-opus-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": false,
+  "fields": [],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [
+   {
+    "accuracy": 0.998825831702544,
+    "edits": 3,
+    "reference_chars": 2555,
+    "deletion_run": 0,
+    "word_recall": 0.9921671018276762,
+    "catastrophic": []
+   },
+   {
+    "accuracy": 1.0,
+    "edits": 0,
+    "reference_chars": 827,
+    "deletion_run": 0,
+    "word_recall": 1.0,
+    "catastrophic": []
+   }
+  ],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "page",
+    "model": "claude-opus-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 6.087405083002523,
+    "pairs": [
+     [
+      6.087405083002523,
+      753
+     ]
+    ],
+    "input_tokens": 6199,
+    "output_tokens": 753,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 39856,
+    "effort": "high",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   },
+   {
+    "kind": "page",
+    "model": "claude-opus-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 3.6080996250966564,
+    "pairs": [
+     [
+      3.6080996250966564,
+      235
+     ]
+    ],
+    "input_tokens": 6217,
+    "output_tokens": 235,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 29568,
+    "effort": "high",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 6.105458082980476,
+  "cost_micro_usd": 69424,
+  "repeat": 4,
+  "burden": 3,
+  "burden_plain": 3
+ },
+ {
+  "item": "item11",
+  "setup": "abstract opus high v1",
+  "component": "abstract",
+  "variant": "abstract pages",
+  "model": "claude-opus-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": false,
+  "fields": [],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [
+   {
+    "accuracy": 1.0,
+    "edits": 0,
+    "reference_chars": 2460,
+    "deletion_run": 0,
+    "word_recall": 1.0,
+    "catastrophic": []
+   }
+  ],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "page",
+    "model": "claude-opus-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 6.157214708975516,
+    "pairs": [
+     [
+      6.157214708975516,
+      758
+     ]
+    ],
+    "input_tokens": 6217,
+    "output_tokens": 758,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 40028,
+    "effort": "high",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 6.177008708007634,
+  "cost_micro_usd": 40028,
+  "repeat": 5,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item15",
+  "setup": "metadata sonnet medium v1",
+  "component": "metadata",
+  "variant": "title page and cover",
+  "model": "claude-sonnet-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": true,
+  "fields": [
+   {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 64,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 20,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "supervisors",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 0,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "year",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 14,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 0,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 0,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 6,
+    "invented": false,
+    "missed": false
+   }
+  ],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "metadata",
+    "model": "claude-sonnet-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 4.052408374962397,
+    "pairs": [
+     [
+      4.052408374962397,
+      149
+     ]
+    ],
+    "input_tokens": 12373,
+    "output_tokens": 149,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 26236,
+    "effort": "medium",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 4.060052959015593,
+  "cost_micro_usd": 26236,
+  "repeat": 6,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item11",
+  "setup": "metadata sonnet medium v1",
+  "component": "metadata",
+  "variant": "title page and cover",
+  "model": "claude-sonnet-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": false,
+  "fields": [
+   {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 111,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 18,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "supervisors",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 14,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "year",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 4,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 22,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 28,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 7,
+    "invented": false,
+    "missed": false
+   }
+  ],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "metadata",
+    "model": "claude-sonnet-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 2.674343959079124,
+    "pairs": [
+     [
+      2.674343959079124,
+      156
+     ]
+    ],
+    "input_tokens": 12320,
+    "output_tokens": 156,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 26200,
+    "effort": "medium",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 2.6883392080198973,
+  "cost_micro_usd": 26200,
+  "repeat": 6,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item06",
+  "setup": "abstract opus high v1",
+  "component": "abstract",
+  "variant": "abstract pages",
+  "model": "claude-opus-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": false,
+  "fields": [],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [
+   {
+    "accuracy": 1.0,
+    "edits": 0,
+    "reference_chars": 1490,
+    "deletion_run": 0,
+    "word_recall": 1.0,
+    "catastrophic": []
+   }
+  ],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "page",
+    "model": "claude-opus-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 4.256705334060825,
+    "pairs": [
+     [
+      4.256705334060825,
+      482
+     ]
+    ],
+    "input_tokens": 6177,
+    "output_tokens": 482,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 34348,
+    "effort": "high",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 4.284746916033328,
+  "cost_micro_usd": 34348,
+  "repeat": 6,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item10",
+  "setup": "metadata sonnet medium v1",
+  "component": "metadata",
+  "variant": "title page and cover",
+  "model": "claude-sonnet-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": true,
+  "fields": [
+   {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 58,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 27,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "supervisors",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 31,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "year",
+    "scored": true,
+    "strict": false,
+    "lenient": true,
+    "edits": 2,
+    "reference_chars": 16,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 12,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 30,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 6,
+    "invented": false,
+    "missed": false
+   }
+  ],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "metadata",
+    "model": "claude-sonnet-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 3.396447250037454,
+    "pairs": [
+     [
+      3.396447250037454,
+      194
+     ]
+    ],
+    "input_tokens": 12355,
+    "output_tokens": 194,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 26650,
+    "effort": "medium",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 3.408339957939461,
+  "cost_micro_usd": 26650,
+  "repeat": 6,
+  "burden": 2,
+  "burden_plain": 2
+ },
+ {
+  "item": "item13",
+  "setup": "metadata sonnet medium v1",
+  "component": "metadata",
+  "variant": "title page and cover",
+  "model": "claude-sonnet-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": true,
+  "fields": [
+   {
+    "field": "title",
+    "scored": true,
+    "strict": false,
+    "lenient": false,
+    "edits": 25,
+    "reference_chars": 72,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 23,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "supervisors",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 0,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "year",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 14,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 0,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 0,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 6,
+    "invented": false,
+    "missed": false
+   }
+  ],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "metadata",
+    "model": "claude-sonnet-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 3.306849166052416,
+    "pairs": [
+     [
+      3.306849166052416,
+      152
+     ]
+    ],
+    "input_tokens": 12373,
+    "output_tokens": 152,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 26266,
+    "effort": "medium",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 3.319104583002627,
+  "cost_micro_usd": 26266,
+  "repeat": 5,
+  "burden": 25,
+  "burden_plain": 25
+ },
+ {
+  "item": "item04",
+  "setup": "metadata sonnet medium v1",
+  "component": "metadata",
+  "variant": "title page and cover",
+  "model": "claude-sonnet-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": true,
+  "fields": [
+   {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 70,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 34,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "supervisors",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 24,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "year",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 14,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 29,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 25,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 6,
+    "invented": false,
+    "missed": false
+   }
+  ],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "metadata",
+    "model": "claude-sonnet-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 6.067416583071463,
+    "pairs": [
+     [
+      6.067416583071463,
+      232
+     ]
+    ],
+    "input_tokens": 12331,
+    "output_tokens": 232,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 26982,
+    "effort": "medium",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 6.073244208935648,
+  "cost_micro_usd": 26982,
+  "repeat": 6,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item08",
+  "setup": "abstract opus high v1",
+  "component": "abstract",
+  "variant": "abstract pages",
+  "model": "claude-opus-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": false,
+  "fields": [],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [
+   {
+    "accuracy": 1.0,
+    "edits": 0,
+    "reference_chars": 1756,
+    "deletion_run": 0,
+    "word_recall": 1.0,
+    "catastrophic": []
+   }
+  ],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "page",
+    "model": "claude-opus-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 5.519067957997322,
+    "pairs": [
+     [
+      5.519067957997322,
+      638
+     ]
+    ],
+    "input_tokens": 6179,
+    "output_tokens": 638,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 37476,
+    "effort": "high",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 5.54560908395797,
+  "cost_micro_usd": 37476,
+  "repeat": 6,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item06",
+  "setup": "metadata sonnet medium v1",
+  "component": "metadata",
+  "variant": "title page and cover",
+  "model": "claude-sonnet-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": false,
+  "fields": [
+   {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 81,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 18,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "supervisors",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 27,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "year",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 17,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 18,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 25,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 7,
+    "invented": false,
+    "missed": false
+   }
+  ],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "metadata",
+    "model": "claude-sonnet-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 2.815060583059676,
+    "pairs": [
+     [
+      2.815060583059676,
+      191
+     ]
+    ],
+    "input_tokens": 12281,
+    "output_tokens": 191,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 26472,
+    "effort": "medium",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 2.8218127499567345,
+  "cost_micro_usd": 26472,
+  "repeat": 5,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item07",
+  "setup": "abstract opus high v1",
+  "component": "abstract",
+  "variant": "abstract pages",
+  "model": "claude-opus-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": false,
+  "fields": [],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [
+   {
+    "accuracy": 1.0,
+    "edits": 0,
+    "reference_chars": 1043,
+    "deletion_run": 0,
+    "word_recall": 1.0,
+    "catastrophic": []
+   }
+  ],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "page",
+    "model": "claude-opus-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 4.27655212499667,
+    "pairs": [
+     [
+      4.27655212499667,
+      358
+     ]
+    ],
+    "input_tokens": 6217,
+    "output_tokens": 358,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 32028,
+    "effort": "high",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 4.283022082992829,
+  "cost_micro_usd": 32028,
+  "repeat": 5,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item02",
+  "setup": "abstract opus high v1",
+  "component": "abstract",
+  "variant": "abstract pages",
+  "model": "claude-opus-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": true,
+  "fields": [],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [
+   {
+    "accuracy": 0.998960498960499,
+    "edits": 2,
+    "reference_chars": 1924,
+    "deletion_run": 0,
+    "word_recall": 0.9964788732394366,
+    "catastrophic": []
+   }
+  ],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "page",
+    "model": "claude-opus-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 9.640792040969245,
+    "pairs": [
+     [
+      9.640792040969245,
+      1312
+     ]
+    ],
+    "input_tokens": 6217,
+    "output_tokens": 1312,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 51108,
+    "effort": "high",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 9.667452582973056,
+  "cost_micro_usd": 51108,
+  "repeat": 5,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item06",
+  "setup": "abstract opus high v1",
+  "component": "abstract",
+  "variant": "abstract pages",
+  "model": "claude-opus-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": false,
+  "fields": [],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [
+   {
+    "accuracy": 1.0,
+    "edits": 0,
+    "reference_chars": 1490,
+    "deletion_run": 0,
+    "word_recall": 1.0,
+    "catastrophic": []
+   }
+  ],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "page",
+    "model": "claude-opus-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 4.232818917022087,
+    "pairs": [
+     [
+      4.232818917022087,
+      482
+     ]
+    ],
+    "input_tokens": 6177,
+    "output_tokens": 482,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 34348,
+    "effort": "high",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 4.24523329094518,
+  "cost_micro_usd": 34348,
+  "repeat": 4,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item15",
+  "setup": "metadata sonnet medium v1",
+  "component": "metadata",
+  "variant": "title page and cover",
+  "model": "claude-sonnet-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": true,
+  "fields": [
+   {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 64,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 20,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "supervisors",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 0,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "year",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 14,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 0,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 0,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 6,
+    "invented": false,
+    "missed": false
+   }
+  ],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "metadata",
+    "model": "claude-sonnet-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 3.7389800410019234,
+    "pairs": [
+     [
+      3.7389800410019234,
+      149
+     ]
+    ],
+    "input_tokens": 12373,
+    "output_tokens": 149,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 26236,
+    "effort": "medium",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 3.7483175840461627,
+  "cost_micro_usd": 26236,
+  "repeat": 4,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item09",
+  "setup": "abstract opus high v1",
+  "component": "abstract",
+  "variant": "abstract pages",
+  "model": "claude-opus-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": true,
+  "fields": [],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [
+   {
+    "accuracy": 1.0,
+    "edits": 0,
+    "reference_chars": 1840,
+    "deletion_run": 0,
+    "word_recall": 1.0,
+    "catastrophic": []
+   }
+  ],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "page",
+    "model": "claude-opus-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 9.317951750010252,
+    "pairs": [
+     [
+      9.317951750010252,
+      1219
+     ]
+    ],
+    "input_tokens": 6231,
+    "output_tokens": 1219,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 49304,
+    "effort": "high",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 9.32892266602721,
+  "cost_micro_usd": 49304,
+  "repeat": 6,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item01",
+  "setup": "abstract opus high v1",
+  "component": "abstract",
+  "variant": "abstract pages",
+  "model": "claude-opus-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": true,
+  "fields": [],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [
+   {
+    "accuracy": 1.0,
+    "edits": 0,
+    "reference_chars": 2004,
+    "deletion_run": 0,
+    "word_recall": 1.0,
+    "catastrophic": []
+   }
+  ],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "page",
+    "model": "claude-opus-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 9.943719833041541,
+    "pairs": [
+     [
+      9.943719833041541,
+      1388
+     ]
+    ],
+    "input_tokens": 6164,
+    "output_tokens": 1388,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 52416,
+    "effort": "high",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 9.958310083951801,
+  "cost_micro_usd": 52416,
+  "repeat": 4,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item11",
+  "setup": "metadata sonnet medium v1",
+  "component": "metadata",
+  "variant": "title page and cover",
+  "model": "claude-sonnet-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": false,
+  "fields": [
+   {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 111,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 18,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "supervisors",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 14,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "year",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 4,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 22,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 28,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 7,
+    "invented": false,
+    "missed": false
+   }
+  ],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "metadata",
+    "model": "claude-sonnet-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 2.296198208932765,
+    "pairs": [
+     [
+      2.296198208932765,
+      156
+     ]
+    ],
+    "input_tokens": 12320,
+    "output_tokens": 156,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 26200,
+    "effort": "medium",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 2.30531249998603,
+  "cost_micro_usd": 26200,
+  "repeat": 4,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item12",
+  "setup": "abstract opus high v1",
+  "component": "abstract",
+  "variant": "abstract pages",
+  "model": "claude-opus-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": false,
+  "fields": [],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [
+   {
+    "accuracy": 1.0,
+    "edits": 0,
+    "reference_chars": 2679,
+    "deletion_run": 0,
+    "word_recall": 1.0,
+    "catastrophic": []
+   },
+   {
+    "accuracy": 1.0,
+    "edits": 0,
+    "reference_chars": 575,
+    "deletion_run": 0,
+    "word_recall": 1.0,
+    "catastrophic": []
+   }
+  ],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "page",
+    "model": "claude-opus-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 7.736353207961656,
+    "pairs": [
+     [
+      7.736353207961656,
+      878
+     ]
+    ],
+    "input_tokens": 6207,
+    "output_tokens": 878,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 42388,
+    "effort": "high",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   },
+   {
+    "kind": "page",
+    "model": "claude-opus-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 3.212821250082925,
+    "pairs": [
+     [
+      3.212821250082925,
+      182
+     ]
+    ],
+    "input_tokens": 6177,
+    "output_tokens": 182,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 28348,
+    "effort": "high",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 7.759143041912466,
+  "cost_micro_usd": 70736,
+  "repeat": 6,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item07",
+  "setup": "metadata sonnet medium v1",
+  "component": "metadata",
+  "variant": "title page and cover",
+  "model": "claude-sonnet-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": false,
+  "fields": [
+   {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 86,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 29,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "supervisors",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 19,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "year",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 17,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 27,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 46,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 7,
+    "invented": false,
+    "missed": false
+   }
+  ],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "metadata",
+    "model": "claude-sonnet-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 6.059988832916133,
+    "pairs": [
+     [
+      6.059988832916133,
+      214
+     ]
+    ],
+    "input_tokens": 12247,
+    "output_tokens": 214,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 26634,
+    "effort": "medium",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 6.070835708058439,
+  "cost_micro_usd": 26634,
+  "repeat": 5,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item02",
+  "setup": "metadata sonnet medium v1",
+  "component": "metadata",
+  "variant": "title page and cover",
+  "model": "claude-sonnet-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": true,
+  "fields": [
+   {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 84,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 18,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "supervisors",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 27,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "year",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 14,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 12,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 15,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 6,
+    "invented": false,
+    "missed": false
+   }
+  ],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "metadata",
+    "model": "claude-sonnet-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 3.942682583932765,
+    "pairs": [
+     [
+      3.942682583932765,
+      196
+     ]
+    ],
+    "input_tokens": 12253,
+    "output_tokens": 196,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 26466,
+    "effort": "medium",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 3.951605875045061,
+  "cost_micro_usd": 26466,
+  "repeat": 4,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item05",
+  "setup": "abstract opus high v1",
+  "component": "abstract",
+  "variant": "abstract pages",
+  "model": "claude-opus-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": false,
+  "fields": [],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [
+   {
+    "accuracy": 0.998825831702544,
+    "edits": 3,
+    "reference_chars": 2555,
+    "deletion_run": 0,
+    "word_recall": 0.9921671018276762,
+    "catastrophic": []
+   },
+   {
+    "accuracy": 1.0,
+    "edits": 0,
+    "reference_chars": 827,
+    "deletion_run": 0,
+    "word_recall": 1.0,
+    "catastrophic": []
+   }
+  ],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "page",
+    "model": "claude-opus-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 5.912905249977484,
+    "pairs": [
+     [
+      5.912905249977484,
+      753
+     ]
+    ],
+    "input_tokens": 6199,
+    "output_tokens": 753,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 39856,
+    "effort": "high",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   },
+   {
+    "kind": "page",
+    "model": "claude-opus-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 3.4374959589913487,
+    "pairs": [
+     [
+      3.4374959589913487,
+      235
+     ]
+    ],
+    "input_tokens": 6217,
+    "output_tokens": 235,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 29568,
+    "effort": "high",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 5.930125916027464,
+  "cost_micro_usd": 69424,
+  "repeat": 5,
+  "burden": 3,
+  "burden_plain": 3
+ },
+ {
+  "item": "item07",
+  "setup": "abstract opus high v1",
+  "component": "abstract",
+  "variant": "abstract pages",
+  "model": "claude-opus-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": false,
+  "fields": [],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [
+   {
+    "accuracy": 1.0,
+    "edits": 0,
+    "reference_chars": 1043,
+    "deletion_run": 0,
+    "word_recall": 1.0,
+    "catastrophic": []
+   }
+  ],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "page",
+    "model": "claude-opus-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 3.350704833981581,
+    "pairs": [
+     [
+      3.350704833981581,
+      358
+     ]
+    ],
+    "input_tokens": 6217,
+    "output_tokens": 358,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 32028,
+    "effort": "high",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 3.3619819580344483,
+  "cost_micro_usd": 32028,
+  "repeat": 6,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item12",
+  "setup": "metadata sonnet medium v1",
+  "component": "metadata",
+  "variant": "title page and cover",
+  "model": "claude-sonnet-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": false,
+  "fields": [
+   {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 114,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 27,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "supervisors",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 13,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "year",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 4,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 22,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 28,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 7,
+    "invented": false,
+    "missed": false
+   }
+  ],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "metadata",
+    "model": "claude-sonnet-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 4.274802917032503,
+    "pairs": [
+     [
+      4.274802917032503,
+      170
+     ]
+    ],
+    "input_tokens": 12339,
+    "output_tokens": 170,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 26378,
+    "effort": "medium",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 4.286607958027162,
+  "cost_micro_usd": 26378,
+  "repeat": 6,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item05",
+  "setup": "metadata sonnet medium v1",
+  "component": "metadata",
+  "variant": "title page and cover",
+  "model": "claude-sonnet-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": false,
+  "fields": [
+   {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 118,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 25,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "supervisors",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 10,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "year",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 4,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 22,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 28,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 7,
+    "invented": false,
+    "missed": false
+   }
+  ],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "metadata",
+    "model": "claude-sonnet-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 3.715941665926948,
+    "pairs": [
+     [
+      3.715941665926948,
+      223
+     ]
+    ],
+    "input_tokens": 12283,
+    "output_tokens": 223,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 26796,
+    "effort": "medium",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 3.7245038339169696,
+  "cost_micro_usd": 26796,
+  "repeat": 6,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item12",
+  "setup": "metadata sonnet medium v1",
+  "component": "metadata",
+  "variant": "title page and cover",
+  "model": "claude-sonnet-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": false,
+  "fields": [
+   {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 114,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 27,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "supervisors",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 13,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "year",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 4,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 22,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 28,
+    "invented": false,
+    "missed": false
+   },
+   {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 7,
+    "invented": false,
+    "missed": false
+   }
+  ],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "metadata",
+    "model": "claude-sonnet-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 3.9624024579534307,
+    "pairs": [
+     [
+      3.9624024579534307,
+      170
+     ]
+    ],
+    "input_tokens": 12339,
+    "output_tokens": 170,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 26378,
+    "effort": "medium",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 3.971762957982719,
+  "cost_micro_usd": 26378,
+  "repeat": 5,
+  "burden": 0,
+  "burden_plain": 0
+ },
+ {
+  "item": "item08",
+  "setup": "abstract opus high v1",
+  "component": "abstract",
+  "variant": "abstract pages",
+  "model": "claude-opus-5-5",
+  "repeated": false,
+  "verdict": "scored",
+  "outcome": "ok",
+  "code": null,
+  "arabic": false,
+  "fields": [],
+  "wrong_year": false,
+  "labels": [],
+  "pages": [
+   {
+    "accuracy": 1.0,
+    "edits": 0,
+    "reference_chars": 1756,
+    "deletion_run": 0,
+    "word_recall": 1.0,
+    "catastrophic": []
+   }
+  ],
+  "keywords_invented": false,
+  "calls": [
+   {
+    "kind": "page",
+    "model": "claude-opus-5-5",
+    "code": null,
+    "attempts": 1,
+    "seconds": 5.94286920898594,
+    "pairs": [
+     [
+      5.94286920898594,
+      637
+     ]
+    ],
+    "input_tokens": 6179,
+    "output_tokens": 637,
+    "cache_creation": 0,
+    "cache_read": 0,
+    "cost_micro_usd": 37456,
+    "effort": "high",
+    "thinking_tokens": 0,
+    "thinking_blocks": 0
+   }
+  ],
+  "seconds": 5.951852500089444,
+  "cost_micro_usd": 37456,
+  "repeat": 4,
+  "burden": 0,
+  "burden_plain": 0
+ }
+]

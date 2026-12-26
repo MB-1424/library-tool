@@ -6141,3 +6141,126 @@ What follows: nothing else. The answer, (a), is decision 1 of `[DOC r58]`.
   step (the lint warns; 155,672 bytes at r57); CLAUDE_V3_BUILT.md 45,514 bytes and 440 lines, over its 40 KB
   budget (45,056 at r57); CLAUDE.md 19,914 bytes and 116 lines; CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this file
   6,143 lines.
+
+## [D-36] The model and the effort that read the metadata and the abstract — PROPOSED — 2026-12-26
+Provenance: the pick of §3.4's rules, which the owner fixed before any S-15 result (`[DOC r55]` to `[DOC r57]`), run once in
+S-15's round 4 and written down by Claude Code in `[DOC r59]`; decided by nobody yet: the model decision is the owner's
+(decision 4 of `[DOC r59]`).
+Context: S-15 ran the 11 setups that S-37 had left, claude-sonnet-5-5 and claude-opus-5-5 at their efforts, 3 runs each on the
+15 dev items, with prompts v1 and schemas v1 (s15-named-20261224T140514Z and s15-second-20261224T153135Z: 522 item-runs, 564
+calls, $19.48). On ds@v2.1 all 30 pairings pass all four gates, far above V2: 99.87% to 99.98% abstract_acc@v3 against
+96.34%, 215 or 216 of 216 fields against 48 of 72 (field_lenient@v1). The 15 one-model pairings are ties: each within the
+margin of the lowest, without a critical error, and nowhere apart by a step's number in stability or speed. The lower
+edit_burden@v3 decides: 0.178 characters an item with Opus at effort low for both parts (8 in 45 item-runs), 0.200 with
+Sonnet's best, medium and high (9), where the margin is 1.0. 15 of those 17 characters are the shape of three apostrophes on
+one page. On ds@v2, by r55's order and by r19's rule the pick would be a Sonnet pairing.
+Decision (proposed, not taken): claude-opus-5-5 at effort low reads the metadata and the abstract, with adaptive thinking,
+prompts v1 and schemas v1; provisional until the holdout is scored, once, in S-30 (§3.4, I-35). Planning proposals with it:
+`max_tokens` 4,000 for both calls and an attempt timeout of 130 s, hence a call deadline of 280 s and a job deadline of 310 s
+(I-57); and, since §1.3 takes its accuracy floors from this record, the bars of these gates as the floors, 94.3352%
+abstract_acc@v3 (Arabic pages 91.1437%) and 80% field_lenient@v1, until the owner sets the pilot's numbers (I-11).
+Alternatives (open until the owner decides; none is rejected yet): claude-sonnet-5-5 at effort medium for the metadata and
+high for the abstract — level in accuracy at half the price ($0.047 an item against $0.093); choosing it sets aside the
+tie-break's order that the owner fixed before the run (decision 5 of `[DOC r56]`), and the record would say so. A pairing of
+both models — the lowest has the same 0.178, not less by more than the margin, so the split rule adopts none. Waiting for the
+holdout — every frontend step would wait with it (D-29).
+Consequences: + one model and one effort for both calls; + no character to fix in the metadata of Opus's 90 item-runs; − twice
+Sonnet's price, about $93 against $47 for 1,000 items; − the lead is chance, so S-30 may show the two level or the other way
+round. Once the owner has decided: this decision's state in CLAUDE_V3 §5, settings.toml with its comments and tests (AC-12
+of S-15); S-16 is not needed, since every setup passes; I-61 compares the chosen model with its 5.6 twin.
+Revisit trigger: the holdout worse than dev by more than the margin (D-25); D-31's triggers (a retirement notice, a
+drift-canary alert, a new model id); a payer for whom the price counts (I-03).
+Supersedes: — · Superseded by: —
+
+## [DOC r59] 2026-12-26 — S-15 build round 4 of 4: ds@v2.1 from the blind sitting, the decision by the rules fixed before the run, D-36 proposed
+
+- Kickoff (CLAUDE.md §5 items 0 and 2): branch v3-step-15-model-decision at 6ca507b (the r58 commit), equal to its origin
+  branch; `git fetch`: `origin/v3` still bafc050, so no merged step to record and nothing to archive; PR #34 open, a Draft,
+  both CI jobs green on 6ca507b (read with `gh`); docs at r58 and clean.
+- Owner decisions (the prompt of 2026-12-26), in substance, each cited "decision k of `[DOC r59]`":
+  1. The blind sitting is over: the page shows 14 of 14 cards answered, and its server is stopped.
+  2. ds@v2.1 is written from the answers if any changes a value; then both runs are scored as the spec says, gates and choice
+     on ds@v2.1, ds@v2 beside them. No paid call.
+  3. The decision is run once, as built: no rule, threshold or deciding code changes, and what does not work as specified is
+     shown to the owner before it is repaired.
+  4. The model decision is the owner's. The report gives the pick of the rules and stops; no model is recorded as chosen, the
+     decision record is a proposal, and S-15 is not set Done.
+- The sitting (AC-10) [manual, the owner; read from the save log]: 14 cards answered from 10:32:57 to 10:37:10 UTC on
+  2026-12-26, in 15 lines, since card 09 was answered twice (its last line counts). 11 answers keep ds@v2's reading, 3 choose
+  the other one, none is "neither" or "cannot tell"; so nothing is accepted beside the references, for either model or V2.
+  - item01's 5 spans (cards 01 to 05): the full stop each time, ds@v2's reading and the Opus draft's, now for the third time and
+    blind. In S-15's runs that favours neither model: 8 of 9 runs of each read it so. In S-37's it had favoured Opus.
+  - The other places kept: item02 and item03, 3 cards in the pages' headers, which no field holds; item05's 3 apostrophes, which
+    1 of 9 Opus runs and no Sonnet run writes in the printed shape.
+  - Changed, all on item10: the year's Hijri marker, one stroke in place of three (card 12); a hyphen in the page's header and an
+    em dash in the keywords, both to an en dash (cards 13 and 14).
+- ds@v2.1 (AC-8) [eval data, no call]: `evals.sitting write --step S-15`, 15 references and a manifest (SHA-256
+  0571f2c77b376bed…), which names ds@v2's (856e3b6d5266a0ad…). Compared by a script of the session's own: the three values
+  above, the dataset's name and the provenance differ from ds@v2, nothing else.
+- The decision (AC-11) [eval, no call]: `evals.decision --step S-15`, once, 10:46:47 to 10:47:18 UTC, exit code 0, no code
+  changed: s15-decision-20261226T104718Z, and the records of both runs. n = 45 item-runs a pairing (36 with an abstract). The
+  setups against the gates: CLAUDE_V3_BUILT §3.4; every pairing: its report.md.
+  - On ds@v2.1, which decides: 30 of 30 pairings pass. Of the 15 one-model ones the margin leaves 15, critical errors 15,
+    stability 15, the lower burden 2, speed 2, cost 1: metadata Opus low with abstract Opus low, 0.178 characters an item. The
+    burden dropped 13 pairings, by 0.022 to 1.778; the cost dropped metadata Opus medium, by $0.0004 an item.
+  - On ds@v2, beside it: metadata Sonnet low with abstract Sonnet high, at 0.378 level with two Opus pairings and cheaper. The
+    same count with one correction at a time: only card 12, item10's year, turns the pick.
+  - r55's order: metadata Sonnet medium with abstract Sonnet low on both datasets, at its cost step. r19's rule: metadata Sonnet
+    medium with abstract Sonnet high on both, at its speed step, by 0.16 s; its grid has no abstract at effort low.
+  - Either draft's reading accepted at the disputed spans: the same pick on both datasets. Each item left out: the same pick 14
+    times of 15 on ds@v2.1 (without item05, Sonnet medium and high), 11 of 15 on ds@v2.
+  - title_parts@v1, the subtitle left inside the main title, of 27: Opus 0 at both efforts, Sonnet low 3, medium 5, high 1.
+- Counted again (AC-11) [eval, no call]: a script of the session's own that shares no code with evals/ or libtool/, frozen before
+  any S-15 output was opened (SHA-256 45f5b48131bfdc18…; not committed, as in `[DOC r54]`). Tried first on S-37's run: all 441
+  published item-runs equal. Then on S-15, on both datasets: every gate of the 30 pairings, each pairing's burden item by
+  item, the picks of the three rules and the 30 picks with an item left out, all equal. It does not count the "either
+  draft's reading" line.
+- Why two setups ran again (definition 4): 4 of the first run's 477 calls got no answer at the first attempt, 3 of them after the
+  whole 280 s, so 3 item-runs took 288 to 295 s: abstract Opus high on item01 and item04, metadata Sonnet medium on item01.
+  Their pairing alone failed G-L, p95 242.4 s. Measured again (81 item-runs, 87 calls, no second attempt): 12.4 s, passed. The
+  characters to fix, first and second measurement: abstract Opus high 79 and 7, metadata Sonnet medium 0 and 25 (item13's
+  title once without its years). By definition 4 the first three runs feed every other measure.
+- Money: $16.486446 and $2.996008, $19.482454 in all; $20.517546 of the $40 is left. The cap's own count, with the 4 unanswered
+  attempts at their worst, is $20.541644. A setup's costs come from the tokens the API reported.
+- The older runs on ds@v2.1, since §3.1 has every stored run scored again: S-37's (666 executions), S-14's (180; the year rule
+  stays kept), S-04's (61) and V2's outputs, whose bars do not move. No call; no older file changed (SHA-256 before and after).
+- After the fact, deciding nothing:
+  - The runs drawn again at random within each item, 1,500 times: on ds@v2.1 the rules pick Opus in 59% of the draws, in 32% when
+    the items are drawn again too; on ds@v2 in 39% and 30%.
+  - Were the shape of an apostrophe not counted, two Opus pairings and Sonnet medium with high would have no character to fix, and
+    the cost would pick Sonnet.
+  - The same abstract prompt, the same 44 sent images and the same model ids gave other results than in S-37 (I-28).
+- Found outside the scope, proposed as an I-row in the report and not repaired (R-07): libtool/provider/classify.py looks for
+  `ssl.SSLError` in a failure's chain before it looks for a timeout, and a read that waits until the attempt timeout carries
+  Python's `SSLWantReadError`; so such a wait is recorded as PROVIDER_UNREACHABLE (`tls`) and not as PROVIDER_TIMEOUT. Shown on
+  loopback, no call. S-15's numbers do not change by it: both are transient, tried once more and count as infrastructure.
+- §1.3's table takes the accuracy floors from this decision's record, and the S-15 spec never defined them: `[D-36]` proposes the
+  bars of the gates, for the owner to settle with the pilot's other numbers (I-11).
+- Owner questions raised in the report: Q1 the model decision (D-36); Q2 the output cap and the timeout with it (I-57); Q3 whether
+  the next version of the metrics reads the shapes of an apostrophe as one; Q4 the I-row above.
+- Checked, no code having changed (AC-13): ruff and its format check, mypy on 192 files, pytest 1,893 passed (in three
+  parts side by side), `uv lock --check`, the doc lint. The new files of eval/ were searched for keys, full request or
+  workspace ids, home paths and, in the run folders, real text: none.
+- Corrected in place in the S-15 spec (not Done; CLAUDE.md §5 item 7): the rounds' table (round 4's count) and its STATUS (the
+  evidence of rounds 2 and 3 shortened, as `[DOC r57]` and `[DOC r58]` hold it; round 4's added).
+- Current-truth updates (item 10): CLAUDE_V3_BUILT §3.1 (ds@v2.1), §3.3 (V2 on it), §3.4 (the results and what they do not
+  support), §3.5 (the runs scored), §4.2 (`write` has run), §4.6 (S-15's times).
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §3.1 and §3.4 (pointers); §5 D-36; §6 S-15; §7 the owner queue, I-22, I-23,
+  I-28, I-39, I-57, I-58; §9 S-15 (above). CLAUDE_V3_BUILT: header; the sections above. This file: `[D-36]`, this entry.
+  State changes: S-15 In progress → In review; D-36 new, Proposed (decide at S-15).
+- Checked and left unchanged: §3.4's rule and the spec's definitions, pre-registration, deviation table, criteria and stop
+  conditions; D-30 and D-31; I-35, I-61, I-62; settings.toml, which waits for the owner's decision; S-16's outline and its place
+  as Next until then; ds@v2 and its manifest, the prompts, the schemas, every earlier run, all code and tests.
+- Dismissed:
+  - dismissed: two re-scorings started in the same second asked for the same folder name — the second refused without writing
+    anything and was given again.
+  - dismissed: the decision's report says "wrong nothing twice" of a finalist whose abstract is wrong in item05 in 2 or 3 runs —
+    that line covers the metadata fields and the keywords; the abstract's edits stand page by page below it.
+- Documentation domains: none read this round.
+- R-12 (reported, never a stop): code 0 and tests 0 counted lines, docs 240 (CLAUDE.md 2, CLAUDE_V3.md 55,
+  CLAUDE_V3_BUILT.md 60, this file 123): 240 in all, against the estimate of about 450. Not counted:
+  eval/ds-v2.1/ and the run folders, which the evals commands wrote.
+- Size at the end: CLAUDE_V3.md 158,735 bytes and 1,268 lines, over its 125 KB budget and 135 KB limit inside the
+  step (the lint warns; 155,943 bytes at r58); CLAUDE_V3_BUILT.md 49,796 bytes and 482 lines, over its 40 KB
+  budget (45,514 at r58); CLAUDE.md 19,914 bytes and 116 lines; CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this file
+  6,266 lines.

@@ -1,0 +1,54 @@
+{
+ "dataset": "ds@v2.1",
+ "field_contract": "field-contract@v2",
+ "item": "item05",
+ "title_main": "STATUS OF THE NATIONAL PROJECT GUIDELINES IMPLEMENTATION AND ITS IMPACT ON THE INFRASTRUCTURE PROJECTS IN SAUDI ARABIA",
+ "title_separator": null,
+ "title_subtitle": null,
+ "title_parallel": null,
+ "title": "STATUS OF THE NATIONAL PROJECT GUIDELINES IMPLEMENTATION AND ITS IMPACT ON THE INFRASTRUCTURE PROJECTS IN SAUDI ARABIA",
+ "author": "Yazeed Abdullah Alragabah",
+ "supervisors": [
+  "Mohd. Ahmed"
+ ],
+ "year": "2021",
+ "college": "COLLEGE OF ENGINEERING",
+ "department": "CIVIL ENGINEERING DEPARTMENT",
+ "language": "english",
+ "abstract": "The infrastructure in Saudi Arabia is experiencing rapid development through the greater government spending and with the participation of the private and the foreign investment in the sectors of transport, energy, electricity, water, communications, and others. Reaching a strong infrastructure is one of the most important goals of the Quality of Life Program 2020, and it is one of the programs for achieving the Kingdom's vision 2030. To improve the quality of the infrastructure, the Kingdom of Saudi Arabia established on 31/07/2017 the \"National Program to Support the Management of Projects in Public Entities\" which issued the \"National Guide to Project Management\". In this project work, focus will be on to the study the status and process of national project guidelines implementation to various government entities’ construction projects and will provide the major improvement over the existing project guidelines along with impact of project guidelines implementation on increasing the value of construction projects. In addition, the study is also conducted to establish the Key Failure Factors, Critical Success Factors for the construction projects of Saudi Arabia and to develop Framework Guidelines for Construction Industry, which help in preventing the projects failure and in dealing with the mega projects of Saudi Arabia, using the descriptive methodology. The research findings, based on web-based survey participated by official of national project guidelines organization and construction industry, shows that most of the public entities’ construction projects have not implemented the national project guidelines. The national project guidelines organization has initiated the effort to involve the project guidelines team from the start of the government entities’ construction projects. From the survey study related to four key failure factors of the construction projects of Saudi Arabia, it is found that order of key failure factor nature is execution, economic, human, and political. From the survey study related to nine critical success factors of the construction projects of Saudi Arabia, it is found that five most influencing critical success factors, in order, are meeting time target, stay within financial budgets, deliver the outcomes and benefits required by all stakeholder organizations, manage risks, and involve all the right people and make best use of resources. The framework guidelines studies have suggested priority of fourteen key factors that impacting major developments in Saudi Arabia and need attention. The framework suggest\n\nthat construction industry should have strict control of incomplete and change in engineering design of project construction elements and prohibit design work by contractor, for the success of the projects. The qualification and financial matters of the contractors are other issues which need immediate attention for the success of the projects. It is also clear from the study that the Absence of Project Management Companies to have well-manage construction and Open Specifications of material and equipment practices should be stopped to prevent the project failures. The study of status and impact of projects national guidelines implementation will help to develop the lesson learned for improvement in the functioning of the projects guidelines implementation process and to avoid failure in the infrastructure construction.",
+ "keywords": null,
+ "abstract_pages": [
+  {
+   "photo": "abstract1.jpg",
+   "index": 0,
+   "lang": "english",
+   "header": "ABSTRACT",
+   "text": "The infrastructure in Saudi Arabia is experiencing rapid development through the greater government spending and with the participation of the private and the foreign investment in the sectors of transport, energy, electricity, water, communications, and others. Reaching a strong infrastructure is one of the most important goals of the Quality of Life Program 2020, and it is one of the programs for achieving the Kingdom's vision 2030. To improve the quality of the infrastructure, the Kingdom of Saudi Arabia established on 31/07/2017 the \"National Program to Support the Management of Projects in Public Entities\" which issued the \"National Guide to Project Management\". In this project work, focus will be on to the study the status and process of national project guidelines implementation to various government entities’ construction projects and will provide the major improvement over the existing project guidelines along with impact of project guidelines implementation on increasing the value of construction projects. In addition, the study is also conducted to establish the Key Failure Factors, Critical Success Factors for the construction projects of Saudi Arabia and to develop Framework Guidelines for Construction Industry, which help in preventing the projects failure and in dealing with the mega projects of Saudi Arabia, using the descriptive methodology. The research findings, based on web-based survey participated by official of national project guidelines organization and construction industry, shows that most of the public entities’ construction projects have not implemented the national project guidelines. The national project guidelines organization has initiated the effort to involve the project guidelines team from the start of the government entities’ construction projects. From the survey study related to four key failure factors of the construction projects of Saudi Arabia, it is found that order of key failure factor nature is execution, economic, human, and political. From the survey study related to nine critical success factors of the construction projects of Saudi Arabia, it is found that five most influencing critical success factors, in order, are meeting time target, stay within financial budgets, deliver the outcomes and benefits required by all stakeholder organizations, manage risks, and involve all the right people and make best use of resources. The framework guidelines studies have suggested priority of fourteen key factors that impacting major developments in Saudi Arabia and need attention. The framework suggest",
+   "keywords": null
+  },
+  {
+   "photo": "abstract2.jpg",
+   "index": 1,
+   "lang": "english",
+   "header": null,
+   "text": "that construction industry should have strict control of incomplete and change in engineering design of project construction elements and prohibit design work by contractor, for the success of the projects. The qualification and financial matters of the contractors are other issues which need immediate attention for the success of the projects. It is also clear from the study that the Absence of Project Management Companies to have well-manage construction and Open Specifications of material and equipment practices should be stopped to prevent the project failures. The study of status and impact of projects national guidelines implementation will help to develop the lesson learned for improvement in the functioning of the projects guidelines implementation process and to avoid failure in the infrastructure construction.",
+   "keywords": null
+  }
+ ],
+ "provenance": {
+  "title": "agreed",
+  "author": "agreed",
+  "supervisors": "agreed",
+  "year": "agreed",
+  "college": "agreed",
+  "department": {
+   "choice": "drafts",
+   "time": "2026-12-20T05:50:48Z"
+  },
+  "language": "agreed",
+  "abstract1.jpg/header": "agreed",
+  "abstract1.jpg/keywords": "agreed",
+  "abstract2.jpg/header": "agreed",
+  "abstract2.jpg/keywords": "agreed"
+ }
+}

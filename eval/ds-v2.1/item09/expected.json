@@ -1,0 +1,69 @@
+{
+ "dataset": "ds@v2.1",
+ "field_contract": "field-contract@v2",
+ "item": "item09",
+ "title_main": "دور الممكنات الأساسية لنجاح ممارسات سلاسل الامداد المستدامة في تعزيز أداء الشركات الصناعية في المملكة العربية السعودية في ضوء المبادرة الوطنية لسلاسل الإمداد العالمية",
+ "title_separator": null,
+ "title_subtitle": null,
+ "title_parallel": null,
+ "title": "دور الممكنات الأساسية لنجاح ممارسات سلاسل الامداد المستدامة في تعزيز أداء الشركات الصناعية في المملكة العربية السعودية في ضوء المبادرة الوطنية لسلاسل الإمداد العالمية",
+ "author": "الحسين علي حسن سهلي",
+ "supervisors": [
+  "عبد الرزاق أحمد زيان لقواق",
+  "فايز عوض بن ظفرة"
+ ],
+ "year": "١٤٤٦هـ / ٢٠٢٥م",
+ "college": "كلية الأعمال",
+ "department": "قسم إدارة الأعمال",
+ "language": "arabic",
+ "abstract": "هدفت هذه الدراسة إلى تحليل دور الممكنات الداخلية والخارجية في تعزيز تأثير ممارسات إدارة سلسلة التوريد المستدامة على الأداء الاقتصادي والتنافسي في الشركات الصناعية. وذلك في إطار مبادرة \"جسري\". اعتمدت الدراسة على نموذج نظري متكامل استند إلى مراجعة شاملة للأدبيات السابقة ونظريات إدارة سلاسل الإمداد المستدامة، واعتمدت الدراسة على منهجية بحثية متكاملة شملت التحليل الإحصائي المتقدم، مثل النمذجة بالمعادلات الهيكلية (SEM)، لفحص العلاقات بين المتغيرات الرئيسية. بالنسبة لمنهجية الدراسة فقد تم تصميم استبانة بناء على الدراسات السابقة ومبادرة جسري، وتم ارسالها الى الشركات الصناعية في خمسة قطاعات أساسية، تم استرجاع 466 إجابة صالحة للتحليل. وأظهرت النتائج أن الممكنات الداخلية، مثل السياسات المؤسسية، والتكنولوجيا، والموارد البشرية، والموارد المالية، تلعب دورا رئيسيا في تحفيز تبني ممارسات سلاسل الإمداد المستدامة، مما يؤدي بدوره إلى تحسين الأداء التنافسي والاقتصادي للشركات. كما تبين أن الممكنات الخارجية، التي تتضمن البنية التحتية، والدعم الحكومي، والحوافز الضريبية، تعمل جنبا الى جنب وبشكل لا يقل أهمية عن الممكنات الداخلية كي تعزز من فاعلية هذه الممارسات. وتشير النتائج كذلك إلى وجود تأثيرات مباشرة وغير مباشرة للممكنات على الأداء المؤسسي، مما يؤكد ضرورة التكامل بين العوامل الداخلية والخارجية لتحقيق استدامة شاملة في بيئة الأعمال. استنادا إلى ما توصلت إليه الدراسة، تم تقديم مجموعة من التوصيات الاستراتيجية تشمل تطوير برامج تدريبية متخصصة لتعزيز الوعي بالاستدامة، وتفعيل نظام تقييم أداء متكامل يراعي مؤشرات الأداء البيئي والاقتصادي والتنافسي، وتعزيز الشراكات مع الموردين وأصحاب المصلحة. تعد هذه الدراسة إسهاما علميا مهما في سد الفجوة بين النظرية والتطبيق في مجال إدارة سلاسل الإمداد المستدامة، وتوفر إطارا عمليا لدعم مبادرات سلاسل الامداد والتحول الصناعي في المملكة العربية السعودية في ظل التحديات الاقتصادية والبيئية الراهنة.",
+ "keywords": "الممكنات الداخلية والخارجية، إدارة سلسلة التوريد المستدامة، الأداء الاقتصادي، الأداء التنافسي، التحليل العاملي، النمذجة الهيكلية؛ مبادرة \"جسري\".",
+ "abstract_pages": [
+  {
+   "photo": "abstract1.jpg",
+   "index": 0,
+   "lang": "arabic",
+   "header": "المستخلص",
+   "text": "هدفت هذه الدراسة إلى تحليل دور الممكنات الداخلية والخارجية في تعزيز تأثير ممارسات إدارة سلسلة التوريد المستدامة على الأداء الاقتصادي والتنافسي في الشركات الصناعية. وذلك في إطار مبادرة \"جسري\". اعتمدت الدراسة على نموذج نظري متكامل استند إلى مراجعة شاملة للأدبيات السابقة ونظريات إدارة سلاسل الإمداد المستدامة، واعتمدت الدراسة على منهجية بحثية متكاملة شملت التحليل الإحصائي المتقدم، مثل النمذجة بالمعادلات الهيكلية (SEM)، لفحص العلاقات بين المتغيرات الرئيسية. بالنسبة لمنهجية الدراسة فقد تم تصميم استبانة بناء على الدراسات السابقة ومبادرة جسري، وتم ارسالها الى الشركات الصناعية في خمسة قطاعات أساسية، تم استرجاع 466 إجابة صالحة للتحليل. وأظهرت النتائج أن الممكنات الداخلية، مثل السياسات المؤسسية، والتكنولوجيا، والموارد البشرية، والموارد المالية، تلعب دورا رئيسيا في تحفيز تبني ممارسات سلاسل الإمداد المستدامة، مما يؤدي بدوره إلى تحسين الأداء التنافسي والاقتصادي للشركات. كما تبين أن الممكنات الخارجية، التي تتضمن البنية التحتية، والدعم الحكومي، والحوافز الضريبية، تعمل جنبا الى جنب وبشكل لا يقل أهمية عن الممكنات الداخلية كي تعزز من فاعلية هذه الممارسات. وتشير النتائج كذلك إلى وجود تأثيرات مباشرة وغير مباشرة للممكنات على الأداء المؤسسي، مما يؤكد ضرورة التكامل بين العوامل الداخلية والخارجية لتحقيق استدامة شاملة في بيئة الأعمال. استنادا إلى ما توصلت إليه الدراسة، تم تقديم مجموعة من التوصيات الاستراتيجية تشمل تطوير برامج تدريبية متخصصة لتعزيز الوعي بالاستدامة، وتفعيل نظام تقييم أداء متكامل يراعي مؤشرات الأداء البيئي والاقتصادي والتنافسي، وتعزيز الشراكات مع الموردين وأصحاب المصلحة. تعد هذه الدراسة إسهاما علميا مهما في سد الفجوة بين النظرية والتطبيق في مجال إدارة سلاسل الإمداد المستدامة، وتوفر إطارا عمليا لدعم مبادرات سلاسل الامداد والتحول الصناعي في المملكة العربية السعودية في ظل التحديات الاقتصادية والبيئية الراهنة.",
+   "keywords": "الممكنات الداخلية والخارجية، إدارة سلسلة التوريد المستدامة، الأداء الاقتصادي، الأداء التنافسي، التحليل العاملي، النمذجة الهيكلية؛ مبادرة \"جسري\"."
+  },
+  {
+   "photo": "abstractEN.jpg",
+   "index": 1,
+   "lang": "english",
+   "header": "Abstract",
+   "text": "This study aimed to analyze the role of internal and external enablers in enhancing the impact of sustainable supply chain management (SSCM) practices on the economic and competitive performance of industrial companies, within the framework of the Global Supply Chain Resilience Initiative \"GSCRI\". The study was based on an integrated theoretical model derived from a comprehensive review of previous literature and theories on sustainable supply chain management, and it employed an integrated research methodology that included advanced statistical analysis, such as Structural Equation Modeling (SEM), to examine the relationships among the key variables. According to the research methodology, a questionnaire has been developed based on the literature review and GSCRI initiative. A number of 466 questionnaires have been analyzed. The results indicated that internal enablers, such as corporate policies, technology, human resources, and financial resources, play a primary role in stimulating the adoption of sustainable supply chain practices, which in turn leads to improved competitive and economic performance of companies. Moreover, it was found that external enablers including infrastructure, government support, and tax incentives—work in tandem and are equally important as internal enablers in enhancing the effectiveness of these practices. The findings further reveal both direct and indirect effects of the enablers on institutional performance, underscoring the necessity of integrating internal and external factors to achieve comprehensive sustainability in the business environment. Based on the study’s findings, a set of strategic recommendations were proposed, including the development of specialized training programs to raise awareness of sustainability, the implementation of an integrated performance evaluation system that considers environmental, economic, and competitive performance indicators, and the strengthening of partnerships with suppliers and stakeholders. This study represents a significant scientific contribution in bridging the gap between theory and practice in the field of sustainable supply chain management, and it provides a practical framework to support supply chain initiatives and industrial transformation in the Kingdom of Saudi Arabia in the face of current economic and environmental challenges.",
+   "keywords": "Internal and External Enablers, Sustainable Supply Chain Management, Economic Performance, Competitive Performance, Factor Analysis, Structural Equation Modeling (SEM)."
+  }
+ ],
+ "provenance": {
+  "title": {
+   "choice": "drafts",
+   "time": "2026-12-20T05:55:44Z"
+  },
+  "author": "agreed",
+  "supervisors": {
+   "choice": "drafts",
+   "time": "2026-12-20T05:57:45Z"
+  },
+  "year": {
+   "choice": "drafts",
+   "time": "2026-12-20T05:36:46Z",
+   "bulk": "year-marker"
+  },
+  "college": "agreed",
+  "department": "agreed",
+  "language": "agreed",
+  "abstract1.jpg/header": "agreed",
+  "abstract1.jpg/keywords": {
+   "choice": "fable",
+   "time": "2026-12-21T10:19:14Z"
+  },
+  "abstract1.jpg/text/1": {
+   "choice": "fable",
+   "time": "2026-12-21T10:19:43Z"
+  },
+  "abstractEN.jpg/header": "agreed",
+  "abstractEN.jpg/keywords": "agreed"
+ }
+}

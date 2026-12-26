@@ -1,6 +1,6 @@
 # CLAUDE_V3_BUILT.md — Library Tool V3 · As built (current truth)
 
-Doc set revision: r58 · 2026-12-24 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
+Doc set revision: r59 · 2026-12-26 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
 
 What the steps built, measured or proved live, under CLAUDE_V3.md's section numbers (D-35); a bare "§N" here means
 CLAUDE_V3 §N, as the moved text was written there. Read at every kickoff after CLAUDE_V3.md, to the END line. Binding (CLAUDE.md §0), below CLAUDE_V3.md in precedence: targets, decisions, steps and
@@ -41,8 +41,13 @@ their "moved verbatim to HISTORY" pointers still lead to the older built text in
   full against its photo (the owner, 2026-12-23, `[I-60 CLOSED]`): 5 of 18 leave, at 95%, at most 7 with an error both
   drafts share (Arabic: 4 of 8), and at most 6 of the 14 that a setup reads, 4 of which were read: enough for §3.4's
   bars, not for a difference of 0.1 point between two setups.
-- ds@v2.1, only if the blind sitting changes a value (S-15 round 2, `[DOC r57]`; evals/sitting/corrected.py; there is none
-  yet): ds@v2's references with only the values that the owner chose otherwise, composed again by S-11's functions under
+- ds@v2.1, the current version, written on 2026-12-26 (S-15 round 4, `[DOC r59]`; counts and ids only): 15 references in
+  eval/ds-v2.1/ and its manifest (SHA-256 0571f2c7…). The owner answered the blind sitting's 14 cards: 11 keep ds@v2's
+  reading, item01's 5 spans among them, 3 change it, all on item10: one stroke in place of three after the year's Hijri
+  marker, a dash's length in the page's header and one in the keywords; none "neither" or "cannot tell". Nothing else differs
+  from ds@v2 but the dataset's name and the provenance.
+- How ds@v2.1 is made (S-15 round 2, `[DOC r57]`; evals/sitting/corrected.py): ds@v2's references with only the values that
+  the owner chose otherwise, composed again by S-11's functions under
   the checks of ds@v2's own `write` (evals/ds_v2/contract.py, one code for both); new files only, the manifest last, with
   the SHA-256 of ds@v2's manifest and of the sitting's two files. A chosen title is divided by code where its parts come
   nearest to the reference's own. A chosen reading that the field contract does not hold is refused by its field's name,
@@ -72,7 +77,8 @@ apart; B_abs, B_abs_ar and B_meta with their denominators, and what has no outpu
   96.2% pooled over 17 pages and B_abs_ar 92.3% over the 8 Arabic ones (abstract_acc@v3); B_meta 48/72 (67%)
   field_lenient@v1 and 41/72 (57%) field_strict@v3 over 12 items: title 9, author 9, supervisors 3, year 7, college 10
   and department 10 of 12, the language, apart, 11. Left out: 07 (no output), 03 and 12 (metadata all null). One page
-  fails a check of §3.4: item04's, 8 words in a row missing.
+  fails a check of §3.4: item04's, 8 words in a row missing. On ds@v2.1 (s15-v2-baseline-20261226T105536Z, `[DOC r59]`)
+  each of these numbers is the same, so §3.4's bars are too.
 - Of the 24 lenient misses, 13 hold the right words in V2's older form: a rank or label kept in 7 supervisors and 2
   authors, the printed month kept in 2 years, a space before the calendar markers of 2 years (09, 15). The other 11: 4
   empty (the college and department of 05 and 11) and 7 misread or incomplete (the titles of 02, 04 and 10, 10's
@@ -113,7 +119,7 @@ apart; B_abs, B_abs_ar and B_meta with their denominators, and what has no outpu
   spans alone decide which has fewer page edits: I-58), or an exact distance from V2, the references having been drafted
   by two Claude models.
 - The year rule's A/B (S-14 round 3), which kept the rule: moved verbatim to HISTORY `[DOC r55]` (CLAUDE.md §5 item 12).
-- The code that decides (S-15 round 1, `[DOC r56]`; evals/decision/; it has scored no S-15 output yet).
+- The code that decides (S-15 round 1, `[DOC r56]`; evals/decision/; it ran once, unchanged: the results below).
   parts.py: each part of an item-run by outcome, seconds and cost, the 30 pairings, G-R and G-L with their second
   measurement. readings.py: burden, fields, events, pages and agreement, from the scores every report is made of.
   gates.py: the bars from V2's stored outputs, G-A and G-M. choice.py: the margin, the tie-break, the split rule, and
@@ -133,6 +139,36 @@ apart; B_abs, B_abs_ar and B_meta with their denominators, and what has no outpu
   the search's code must not change between the sitting and the scoring. S-37's stored run gives 13 cards (counted once,
   numbers alone): item01's 5 spans, 7 places in words, item10's year, no page event. How it reads the definition where its
   text leaves room: `[DOC r57]`.
+- S-15's decision runs (scored in round 4, 2026-12-26, `[DOC r59]`; prompts v1, schemas v1, adaptive thinking; all 30
+  pairings on both datasets: s15-decision-20261226T104718Z's report). Each setup's first three runs on ds@v2.1, which
+  decides, V2's one run beside them; accuracy over the 13 pages and fields over the 12 items that V2 read too, broken
+  pages and wrong or invented values over all:
+
+  | Setup | G-R: item-runs failed | G-A: all, Arabic, broken; G-M: right, wrong years, invented | p95 s (the most) | Characters to fix | $ an item it reads |
+  |---|---|---|---|---|---|
+  | metadata Opus low | 0 of 45 | 216 of 216, 0, 0 | 5.9 (6.2) | 0 | 0.0531 |
+  | metadata Opus medium | 0 of 45 | 216 of 216, 0, 0 | 6.4 (7.2) | 0 | 0.0535 |
+  | metadata Sonnet low | 0 of 45 | 216 of 216, 0, 0 | 4.9 (5.9) | 1 | 0.0266 |
+  | metadata Sonnet medium | 0 of 45 | 216 of 216, 0, 0 | 6.6 (287.5; again 7.9) | 0 (again 25) | 0.0266 |
+  | metadata Sonnet high | 0 of 45 | 215 of 216, 0, 0 | 5.6 (11.8) | 58 | 0.0266 |
+  | abstract Opus low | 0 of 36 | 99.9766%, 99.9692%, 0 | 13.2 (13.4) | 8 | 0.0500 |
+  | abstract Opus medium | 0 of 36 | 99.9753%, 99.9748%, 0 | 12.6 (13.1) | 9 | 0.0500 |
+  | abstract Opus high | 0 of 36 | 99.8736%, 99.9189%, 0 | 86.3 (294.5; again 13.1) | 79 (again 7) | 0.0501 |
+  | abstract Sonnet low | 0 of 36 | 99.9766%, 99.9776%, 0 | 10.4 (10.8) | 11 | 0.0250 |
+  | abstract Sonnet medium | 0 of 36 | 99.8763%, 99.7734%, 0 | 11.0 (12.0) | 30 | 0.0250 |
+  | abstract Sonnet high | 0 of 36 | 99.8667%, 99.7538%, 0 | 10.4 (12.5) | 9 | 0.0250 |
+  | V2, July 2026 | no metadata on 03, 07 and 12, no page on 07 | 96.3352%, 93.1437%, 1; 48 of 72, 1, 0 | not stored | metadata 256 on 12 items | — |
+
+  Every pairing passes all four gates (item time p95 10.0 to 16.5 s; metadata Sonnet medium with abstract Opus high failed
+  G-L at 242.4 s and passed its second measurement at 12.4 s: §4.6). The 15 one-model pairings are all within the margin of
+  the lowest, without a critical error, 13 to 15 items stable, p50 5.9 to 6.7 s. So the lower burden, the tie-break's third
+  step, decides: metadata and abstract by Opus 5.5 at effort low, 8 characters in 45 item-runs, 0.178 an item, at $0.093; the
+  metadata at medium has the same 8 and costs $0.0004 more. Sonnet's best, medium and high, has 9 (0.200) at $0.047. No mixed pairing is
+  below 0.178, so none is adopted. The owner decides (D-36).
+- What these runs do not support: that Opus reads better than Sonnet. The two are 1 character apart in 45 item-runs, and 15
+  of their 17 characters are the shape of three apostrophes on item05's page; without that item the rules pick Sonnet
+  medium and high. On ds@v2 they pick Sonnet low and high, level with Opus at 17 characters and cheaper: item10's corrected
+  year alone turned it. r55's order (by price) and r19's rule (by 0.16 s) pick Sonnet on both datasets.
 
 3.5 Run records. Built in S-04 round 2 (evals/run.py, evals/records.py): run.json (the plan, its seed and id, the prices'
 date, the prompts' and references' SHA-256, each photo's crop and sent bytes' SHA-256, and each execution's outcomes,
@@ -175,8 +211,11 @@ SHA-256), on the disk before the page moves on; a card's last line counts. The s
 once the run is scored; the scoring refuses, without opening an output, until every card has an answer.
 S-15 round 3 (`[DOC r58]`) made the first blind runs against the real API, each in one go: s15-named-20261224T140514Z (441
 item-runs, 477 calls, $16.49, 56 min; none repeated, lost or failed through the model) and s15-second-20261224T153135Z, the
-second measurement of definition 4 (2 setups, 3 runs each; its numbers wait for the scoring, since they would tell which).
-Both are unscored; the first one's raw/cards.json holds the sitting's 14 cards.
+second measurement of definition 4 (metadata Sonnet medium and abstract Opus high, 3 runs each: 81 item-runs, 87 calls,
+$3.00, 8 min). The first one's raw/cards.json holds the sitting's 14 cards. Round 4 (`[DOC r59]`) scored them: each has its
+run.json, scores.json and report.md, on ds@v2, and the decision, on both datasets, is s15-decision-20261226T104718Z. The
+older runs stand on ds@v2.1 too, scored again without a call: s15-rescore-20261226T105531Z (S-37's),
+s15-rescore-20261226T105601Z (S-14's, its verdict unchanged), s15-rescore-20261226T105556Z (S-04's) and V2's (§3.3).
 
 ## §4 Architecture (as built)
 
@@ -212,7 +251,7 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   `.venv/bin/python -X warn_default_encoding -m evals.sitting serve --step S-15` makes the cards and serves the page on
   127.0.0.1, port 8765 (`--port`); every answer is saved at once, Ctrl-C stops it and the same command goes on. `... find
   --step S-15` makes the cards and counts them; `... write --step S-15` (`--dry-run`) writes ds@v2.1 when an answer changed
-  a value; `... count --run <run id>` counts what the search finds in a run scored before, numbers alone
+  a value (it ran on 2026-12-26 and refuses now); `... count --run <run id>` counts what the search finds in a run scored before, numbers alone
 - Rescore and the V2 baseline (S-12; the Mac only, never CI; no call, no key), in `backend/`:
   `.venv/bin/python -X warn_default_encoding -m evals.rescore --run <run id> --dataset ds@v2` (or ds@v1; the run's
   gitignored raw/ is needed) and `.venv/bin/python -X warn_default_encoding -m evals.baseline`; `--step S-14` on either
@@ -384,7 +423,10 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   `[DOC r37]`): call deadline 580 s, job deadline 610 s. S-37's full run (`[DOC r38]`; 702 calls, the slowest attempt
   14.1 s) proposes 550 s (Opus) and 610 s (Sonnet) for metadata calls, 230 s and 830 s for pages: the slowest ratio of
   seconds to output tokens, taken over 16,000 tokens, follows single latency spikes on short outputs, and two of the
-  four pass the 600 s limit; 280 s† stays until S-15 recalibrates it (C4 (a) of `[DOC r39]`; the method: I-57).
+  four pass the 600 s limit. S-15's runs (`[DOC r59]`; 564 calls, the slowest answered attempt 17.3 s) propose 220 s to
+  980 s in the same way. 4 of their attempts got no answer, 3 of them for the whole 280 s and one for 55 s, each recorded as
+  unreachable (`tls`); all 4 calls were answered at the second attempt, in 4 to 11 s. 280 s† stays until the owner decides
+  the cap and the timeout with D-36 (C4 (a) of `[DOC r39]`; the proposal and the method: I-57).
   call_deadline = 2 × attempt_timeout + maximum backoff; job_deadline = call_deadline + 30 s (components run
   concurrently). A timeout is retried only if the remaining call deadline ≥ attempt_timeout. Settings validation
   enforces these relations; the eval uses the same values. On breach the unfinished component fails
