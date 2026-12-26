@@ -1,6 +1,6 @@
 # CLAUDE_V3.md — Library Tool V3 · Plan of record
 
-Doc set revision: r61 · 2026-12-26 · Now: S-17 (Planned) · Next: S-18
+Doc set revision: r62 · 2026-12-26 · Now: S-17 (In progress) · Next: S-18
 Rules: CLAUDE.md (auto-loaded) · Current truth: CLAUDE_V3_BUILT.md · Full records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md · Frozen: CLAUDE_V2.md, CLAUDE_V1.md
 
 ## §0 How to use this file
@@ -712,7 +712,7 @@ depend on S-15, and S-24 once S-06 and IT have answered (D-26), may start; front
 | 14 | S-14 | Develop and freeze prompts v1 on the dev set | measure | P1 | Done | S-12, S-37 | v3-step-14-prompts-v1 | PR #33 · bafc050 · 2026-12-23 |
 | 15 | S-15 | Compare the remaining Sonnet and Opus setups on ds@v2; model decision record | measure | P1 | Done | S-14, I-06 | v3-step-15-model-decision | PR #34 · 75f75f5 · 2026-12-26 |
 | 16 | S-16 | Bounded tuning round (only if no setup passes) | measure | P1 | Dropped (every setup passed S-15, 2026-12-26) | S-15 | v3-step-16-tuning-round | — |
-| 17 | S-17 | Independent review after P1 (read-only) | diagnose | P1 | Planned | S-15 | v3-step-17-p1-review | — |
+| 17 | S-17 | Independent review after P1 (read-only) | diagnose | P1 | In progress | S-15 | v3-step-17-p1-review | — |
 | 18 | S-18 | App factory, middleware, database layer, migrations, backups, instance lock | build | P2 | Proposed | S-08 | v3-step-18-app-and-db | — |
 | 19 | S-19 | Accounts, sessions, CSRF, throttling | build | P2 | Proposed | S-18, I-07 | v3-step-19-auth | — |
 | 20 | S-20 | Items and images API: upload, thumbnails, full images, retention | build | P2 | Proposed | S-19, S-09, I-08 | v3-step-20-items-images | — |
@@ -815,8 +815,8 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
 - S-35: merge or reset `main` to V3 per the owner; delete RunPod resources; decide on real data in git history.
 - S-40: the winner of S-15 against its twin: Opus 5.5 at effort low for both parts (D-36) against Opus 5.6 at effort low,
   the same 15 items, prompts v1, schemas v1 and metrics (I-61); after S-17 and before the pilot (owner, 2026-12-26,
-  decision 1 of `[DOC r61]`); proposed right after S-17, in any case before S-30, whose holdout is scored once (Q1 there).
-  A build round without a call first: the output cap (I-64; proposed, Q2 there), the price rows, the stop reason
+  decision 1 of `[DOC r61]`); right after S-17, before S-18 (owner, 2026-12-26, Q1 (a) there: `[DOC r62]`).
+  A build round without a call first: the output cap (I-64; owner, Q2 (a) there), the price rows, the stop reason
   `schema_enforcement_failed` in the classifier (§4.6), the metrics' next version (§3.2, the apostrophe). Its spec settles
   Opus 5.6's 30-day data retention (§4.10, I-09), a live check, the budget and its credit cycle (I-39), the rule that
   decides and what of S-15's blind sitting it needs (`[S-15 RECORD]`, `[DOC r61]`); then the paid run [eval, live]. Another
@@ -824,10 +824,10 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
 
 ## §7 Open-issue register
 
-Owner queue, in order: the r61 commit (S-17's spec round) with the answers to Q1 to Q3 of `[DOC r61]` · S-17's three
-rounds, each in a new Claude Code session; the Draft PR after the first; at the end a decision on each H and M finding ·
+Owner queue, in order: the r62 commit (S-17's round 1), then its Draft PR · S-17's rounds 2 and 3, each in a
+new Claude Code session; at the end a decision on each H and M finding ·
 at P1's exit, S-17 merged, the doc copies in the claude.ai Project replaced (§0) · the Console's usage page may be opened
-again (I-39) · then S-40, Opus 5.6 against S-15's pick (I-61), and before its paid run the evaluation's output cap (I-64) ·
+again (I-39) · right after S-17, S-40, Opus 5.6 against S-15's pick (I-61), and before its paid run the evaluation's output cap (I-64) ·
 kept in view (owner, decision 7 of `[DOC r60]`): the holdout, not collected now, so D-36 stays provisional: before S-30,
 and I-19 (the RunPod volume) with it (I-35); the change since November in what the same models return (I-28) · from now
 on Anthropic's deprecations page and release notes for claude-opus-5-5 (§3.6) · S-06's open items (the network test,
@@ -875,10 +875,10 @@ Closed issues move to HISTORY as `[I-xx CLOSED]`.
 | I-50 | risk | M | Absolute file paths in log lines (traceback frames, a `py.warnings` line's source) carry the OS account name; no redaction class covers a home-directory path (`[DOC r19]`, `[DOC r20]`) | S-18's spec round, before log files or the diagnostic bundle leave the machine | — |
 | I-53 | question | M | Classification: Midad's classification field must be filled (owner, 2026-11-07); its production is deferred and not designed (no derivation rule, algorithm or prompt; S-11 does not extract it). The scheme for Arabic and English records is unknown: the owner said English records use "MARC 21", which is a record format (its bibliographic format holds a Dewey number in field 082 and an LC call number in field 050; Library of Congress pages, read 2026-11-13), so the scheme itself, likely Dewey or LC, must be confirmed. Owner answers (Q9 (a), Q10 (a) of `[DOC r28]`): no classification field or CSV column now, and not required until the scheme is known | a meeting with the library to learn the scheme for Arabic and English records (owner) | — |
 | I-58 | risk | M | ds@v2's references come from two Claude models, one of them Opus 5.5, an S-15 candidate (the ds@v2 method of `[DOC r41]`): a misreading both drafts share becomes the reference, which favours Opus over Sonnet in S-15 and lowers V2's bar where print is ambiguous (what S-37's run showed of it: HISTORY `[DOC r61]`) | S-15's blind sitting checked it (how: HISTORY `[DOC r61]`). The five full reads bound the rate of shared errors (`[I-60 CLOSED]`). Done (2026-12-26, `[DOC r59]`): item01's 5 spans stand as before, and they no longer matter: 8 of 9 runs of either model read them so in S-15, and the pick is the same with either draft's reading. What decides now is the shape of 3 apostrophes on item05's page, which the owner confirmed as the references have it: 1 of 9 Opus runs and no Sonnet run writes it so. What stays of the risk is an error that both drafts share | — |
-| I-61 | question | M | Sonnet 5.6 and Opus 5.6 came out on 2026-12-21 at the 5.5 models' prices (`[DOC r51]`), which fired D-31's trigger; S-14 and S-15 stay on the 5.5 models, on which every measurement so far was made (decision 4 (a) of `[DOC r52]`, owner, 2026-12-22). The comparison is S-40's: after S-17, a step of its own before the pilot (owner, 2026-12-26, decision 1 of `[DOC r61]`); what its spec settles: its outline (§6); this row as it stood: HISTORY `[DOC r61]` | S-40: the winner against its 5.6 twin (owner, 2026-12-24, decision 13 of `[DOC r55]`), Opus 5.5 against Opus 5.6, both at effort low for both parts (D-36), same items, prompts and metrics; another model id is adopted by numbers only (R-21) | S-34 |
+| I-61 | question | M | Sonnet 5.6 and Opus 5.6 came out on 2026-12-21 at the 5.5 models' prices (`[DOC r51]`), which fired D-31's trigger; S-14 and S-15 stay on the 5.5 models, on which every measurement so far was made (decision 4 (a) of `[DOC r52]`, owner, 2026-12-22). The comparison is S-40's: right after S-17, a step of its own before the pilot (owner, 2026-12-26, decision 1 and Q1 (a) of `[DOC r61]`); what its spec settles: its outline (§6); this row as it stood: HISTORY `[DOC r61]` | S-40: the winner against its 5.6 twin (owner, 2026-12-24, decision 13 of `[DOC r55]`), Opus 5.5 against Opus 5.6, both at effort low for both parts (D-36), same items, prompts and metrics; another model id is adopted by numbers only (R-21) | S-34 |
 | I-62 | risk | M | A Windows checkout with git's usual setting can give the prompt files CRLF line ends, and the loader would then send another text than the frozen one (seen on a CRLF copy, `[DOC r54]`); every paid run so far was on the Mac, and CI sends nothing. The prompt files only: the CSV export is CRLF on purpose (owner, 2026-12-24, decisions 2 and 8 of `[DOC r55]`) | S-18, before the tool runs on Windows: a `.gitattributes` that keeps libtool/extraction/prompts/ at LF, shown by `git ls-files --eol` on the Windows CI job; the loader verifies the SHA-256 of the exact text it sends | — |
 | I-63 | bug | M | A call that waits until the attempt timeout is recorded as PROVIDER_UNREACHABLE (`tls`) and not as PROVIDER_TIMEOUT: over TLS such a wait carries Python's `SSLWantReadError`, and libtool/provider/classify.py looks for `ssl.SSLError` before it looks for a timeout (`[DOC r59]`; shown on loopback, no call; 3 of S-15's 4 attempts without an answer). Retries, costs and S-15's numbers stay right, since both outcomes are tried once more and count as infrastructure; the attempt log, the health view and the Arabic message (§4.12) would blame the network for an answer that came too late | before S-22 (owner, decision 4 (a) of `[DOC r60]`): a test over TLS on loopback that fails first (R-28), then the fix; a real handshake or certificate failure stays `tls` | S-22 |
-| I-64 | bug | M | The evaluation sends its own output cap: `MAX_TOKENS` 16,000 in evals/runner.py, set when the attempt timeout was derived from it (decision 20 of `[DOC r4]`), and scripts/smoke.py has the same, while the app has sent 4,000 since `[DOC r60]` (D-36). That is an eval-only value (R-22). Under today's timeout of 130 s an answer that ran on to 16,000 tokens, about 150 s, would count as a timeout, which is infrastructure and tried again, and not as cut off, which is the model's failure (D-34, §3.4). No answer came near it: the longest of S-15's 564 had 1,845 tokens | before the next paid run (owner, 2026-12-26, decision 4 of `[DOC r61]`), proposed in S-40's first build round, which makes no call (Q2 of `[DOC r61]`): both take settings.toml's cap, a test failing first (R-28). The plan id holds the cap, so the fix must keep a finished plan refused: its id changes, and the dry run would offer it as new | S-40's paid run |
+| I-64 | bug | M | The evaluation sends its own output cap: `MAX_TOKENS` 16,000 in evals/runner.py, set when the attempt timeout was derived from it (decision 20 of `[DOC r4]`), and scripts/smoke.py has the same, while the app has sent 4,000 since `[DOC r60]` (D-36). That is an eval-only value (R-22). Under today's timeout of 130 s an answer that ran on to 16,000 tokens, about 150 s, would count as a timeout, which is infrastructure and tried again, and not as cut off, which is the model's failure (D-34, §3.4). No answer came near it: the longest of S-15's 564 had 1,845 tokens | before the next paid run (owner, 2026-12-26, decision 4 of `[DOC r61]`), in S-40's first build round, which makes no call (owner, 2026-12-26, Q2 (a) of `[DOC r61]`): both take settings.toml's cap, a test failing first (R-28). The plan id holds the cap, so the fix must keep a finished plan refused: its id changes, and the dry run would offer it as new | S-40's paid run |
 
 ## §8 Glossary
 
@@ -964,12 +964,13 @@ Decided (binding: R-04, R-05, R-07, R-10, R-11, R-19, R-21, R-22 and decisions 1
   made from tracked files (so never backend/.env) and, where a script needs them, the runs' raw/; deleted at the round's end.
 - No provider call and no key; the network only for `git fetch` and reading with `gh`.
 - Real text stays where it is: the terminal, the docs and the report get counts, ids and hashes. No thesis photo is opened.
+- Independence (owner, 2026-12-26, Q3 (a) of `[DOC r61]`): three new Opus sessions in this folder, with hashes proving that
+  nothing changed.
 - Not in this step: the 5.6 models (S-40); any new measurement; the holdout (S-13, S-30).
 - Ledger (A.1; both HISTORY files searched for "S-17", "MF-49", "phase exit" and "independent"): MF-49, whose "separate
   worktree" is Q3 of `[DOC r61]`.
 Open for proposal:
-- How the review stays independent: Q3 of `[DOC r61]`; the rounds below assume its (a). The order of reading, the planted
-  faults and the form of the findings are the reviewing session's.
+- The order of reading, the planted faults and the form of the findings are the reviewing session's.
 - Known already, so checked but not reported as new: I-22, I-23, I-28, I-50, I-58, I-62 to I-64; S-16's leftovers after its
   drop (§3.4, D-30, D-33, a comment in libtool/images/crop.py); the drift canary's 5 items, which no document names (§3.6).
 Out of scope: repairing anything; style that no rule names; V2's runtime; new features.
@@ -1024,6 +1025,17 @@ Rounds (R-12; docs only, counted lines; S-15's two rounds without code came to 1
   | B | the owner | decides each H and M finding, merges on green | the one page of AC-9 | 0 |
 
   Rounds 1 and 2 list their findings (F1, F2, ...) unchallenged in their `[DOC rN]` entries.
+
+STATUS · written 2026-12-26 on v3-step-17-p1-review · round 1 of 3, In progress
+Merged: —
+Result: r1 the app's code read against the plan: 20 findings, unchallenged (H 0, M 9, L 11; F1 to F20 of `[DOC r62]`); none touches D-36's numbers as far as this round can see; nothing repaired
+Evidence: - r1 [static] AC-1 283 tracked files listed: 56 in full, 4 in part, 34 by their test names, 189 not (188 of them round 2's, and uv.lock) · AC-2 25 promises, each with its line and its test or a finding
+  - r1 [unit] AC-3 the untouched suite 1,893 passed; 25 faults listed first, 9 caught, 1 without effect on any result, 15 missed (F8 to F10)
+  - r1 [static] AC-10 `git status --short`: the four docs alone; the SHA-256 of the 423 other tracked files and of the 379 files of eval/local/, data/ and the runs' raw/ unchanged; doc lint PASS
+Not verified: AC-4 to AC-9 (rounds 2 and 3); every finding of r1 until round 3 attacks it; the evaluation code (round 2); CI on r1's commit; nothing live (no call by the spec)
+Deviations from spec: none
+Scope proof: AC-10's; the scratch copy, the faults and the probes are deleted
+Current-truth updates: none     Rules/decisions: none     Follow-ups: the I-rows come with round 3
 
 ## Appendix A — Templates
 

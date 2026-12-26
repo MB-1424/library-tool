@@ -6957,3 +6957,123 @@ Exception: S-01 runs on `v2` under R-01 to R-12, §4 and §6 of these docs, star
 | I-22 | risk | H | Claude's abstract transcription falls below the V2 bar (dropped or rewritten lines), with no in-plan fallback; the only public number is third-party (`[S-36 FINDINGS]` F22: Opus 5.5, 10 real scans, one run), none for Sonnet 5.5; indicative on ds@v1 (S-37's full run, `[DOC r38]`; 3 runs over the 14 template-language pages of 12 items, references unproofread): every setup of both models pooled 98.7% abstract_acc@v1, its lowest page 94.6% (item08, the same 97 edits in all 18 page-runs), the longest deletion run 6 words, no page translated or summarised; item10's page flagged as a loop by a rule its own reference tripped (fixed: `[I-56 CLOSED]`); on the pages of 10, 08 and 03 the model's transcription is better than ds@v1's reference (the owner's check by eye, AC-9 of `[DOC r39]`); the same run on ds@v2 (`[DOC r52]`): pooled 99.85% to 99.98% abstract_acc@v3 per setup, the lowest page-run 98.5%, the longest deletion run 4 words, no page looped, against V2's 96.2%, still indicative (I-58); S-15's decision runs on ds@v2.1 (`[DOC r59]`): all six abstract setups pass G-A, 99.87% to 99.98% against its bar of 94.34%, the lowest page-run 96.9%, the longest deletion run 4 words, none translated, summarised or looped | S-15's gates, passed; S-30's holdout, then the D-30 exit path | — |
 | I-61 | question | M | Sonnet 5.6 and Opus 5.6 came out on 2026-12-21 at the 5.5 models' prices (`[DOC r51]`), which fired D-31's trigger; S-14 and S-15 stay on the 5.5 models, on which every measurement so far was made (decision 4 (a) of `[DOC r52]`, owner, 2026-12-22). To be settled in the check's own spec: price rows; the new stop reason `schema_enforcement_failed` in the outcome classifier (§4.6); Opus 5.6's 30-day data retention; a live check; its budget and credit cycle (I-39); the metrics' next version (§3.2, the apostrophe); the evaluation's own output cap: evals/runner.py still sends 16,000 tokens, now under the app's 130 s timeout, so an answer that ran on could count as a timeout and not as the model's failure (found in `[DOC r60]`) | after S-15: a small measure step of its own, S-15's chosen setups on 5.5 against the same setups on 5.6, same items, prompts and metrics; another model id is adopted by numbers only (R-21). The owner, 2026-12-24: the winner against its 5.6 twin, not in S-15 (decision 13 of `[DOC r55]`); the winner is Opus 5.5 at effort low for both parts (D-36), so its twin is Opus 5.6 at effort low | — |
 ```
+
+## [DOC r62] 2026-12-26 — S-17 round 1 of 3: the app's code reviewed against the plan; 20 findings, unchallenged; owner answers Q1 to Q3 of r61
+
+- Kickoff (CLAUDE.md §5 items 0 and 2): branch v3-step-17-p1-review at b453b3d (the r61 commit), equal to its origin branch,
+  clean, docs at r61. `git fetch`: `origin/v3` still 75f75f5, so no merged step to record and nothing to archive.
+- State changes: S-17 Planned → In progress. Next stays S-18 by the lint's rule; S-40 is taken by prompt right after S-17.
+- Owner decisions (the prompt, 2026-12-26), the answers to `[DOC r61]`'s questions: Q1 (a), S-40, the 5.6 comparison, runs right
+  after S-17; Q2 (a), I-64 is repaired in S-40's first round, before any call; Q3 (a), three new Opus sessions in this folder,
+  with hashes proving that nothing changed. Conflicts looked for with the living docs: none (MF-49's worktree is what Q3 decides).
+- How: a new session on Opus 5.6 that wrote none of the code. The scratch copy was `git archive` of b453b3d, outside the
+  repository; synthetic data only; no provider call, no key, no photo opened, backend/.env not read.
+- Findings, unchallenged (round 3 attacks each; the rating is a first one on AC-8's scale: H 0, M 9, L 11). None touches D-36's
+  numbers as far as this round can see; round 2 counts them again.
+
+| F | Rating | Where | What is wrong | How it is known |
+|---|---|---|---|---|
+| F1 | M | classify.py:145-168, adapter.py:118-121 | An answer whose body cannot be unpacked (damaged gzip) is not classified: the SDK's own error leaves the adapter without a code (R-16), the attempt gets no log line and no cost (§4.11), and the item's other calls are lost with it (K-162) | [unit] a damaged answer to the metadata call on the fake API: the service raised, 2 log lines for 3 calls, no result |
+| F2 | M (S-22) | adapter.py:59-60 | A call's cost counts an attempt of unknown cost (a timeout) as 0, though the provider may bill it: S-22's budget and job ceiling would read too low. The evaluation counts such attempts at their worst (CLAUDE_V3_BUILT §3.5) | [static] |
+| F3 | M (S-23) | duplicates.py:127, 143 | Python's `SequenceMatcher` ignores frequent letters in texts of 200 characters or more (autojunk): a long title with a few misread letters can fall far under 0.90, and a real duplicate gets no warning. VC-16 names the setting, not this effect | [unit] 261 of 700 synthetic titles of 200 to 330 characters with 2 to 8 letters misread fell under 0.90 through this alone (one: 0.021 against 0.967). ds@v2.1's longest title has 166 |
+| F4 | M; unsure for the words | year.py:15-18 | A calendar marker that the pattern does not know is dropped without a flag: `1445H - 2024G` gives `1445H / 2024`; also the words هجري and ميلادي, a marker before the digits, a direction mark between them. §2 promises each marker as printed; Q6 of `[DOC r28]` drops other words | [unit]; no "G" in the stored dates of S-04, S-14 and S-37 (S-15's are sealed: round 2) |
+| F5 | M (S-28) | flags.py:53-67 | A title or degree written without a space is not flagged as label_leak: `د.محمد`, `أ.د/محمد`, `Dr.John`, `Smith,PhD`; with the space it is. §2 promises that code flags it | [unit]; none in the stored outputs of S-04, S-14 and S-37 |
+| F6 | M, unsure | flags.py `page_flags`, service.py:202-212 | A second page that prints only the keywords counts as empty, hence suspect, and the whole abstract, page 1 included, is withheld. The code follows the plan's words; the plan may not have meant this case (S-22, S-28) | [unit]; no such page in the stored outputs of S-04, S-14 and S-37 |
+| F7 | M, unsure (H by the letter: it can show part of the key) | settings.py:242-251 | A key with a line break inside is accepted; each call then fails without a code or a log line, and the error's text, if logged, shows the part after the break. Only a key set in the process environment can be so, which R-11 forbids; no line of backend/.env can | [unit] with a made-up key |
+| F8 | M | tests | No test notices the loss of five protections of the key: redirects refused (P11), the longer of two secrets first (P19), a logged stack redacted (P20), the key search in the live check's and the smoke's `main` (P24, P25). The code is right today | [unit] planted faults, whole suite green |
+| F9 | M | tests | No test notices three faults in failure handling and records: a programming error taken for a cancel (P10), a bare connection error left without a code (P13), the first attempt's model recorded in place of the last's (P08). The code is right today | [unit] as F8 |
+| F10 | L | tests | No test notices seven faults in values and images: a rank missing from the labels (P06), a language decided by the department alone (P07), 16-bit transparency (P16), a thumbnail of the uncropped photo (P17), the bottom margin (P18), presentation forms in duplicates (P21), "sent" and "failed" swapped in the CSV (P22) | [unit] as F8 |
+| F11 | L | classify.py:134 | A 502 or 503 of type `overloaded_error` gets a second, paid attempt; §4.6 says 502 and 503 are not retried | [unit] |
+| F12 | L | settings.py:341, 366 | backend/.env or settings.toml in UTF-16 (a Notepad choice) stops the start with a raw error, not CONFIG_INVALID (R-23); a comment after a value in .env becomes part of the value | [unit] |
+| F13 | L | settings.py:40 | `provider_ca_file` in settings.toml is accepted, though that file's comment says a CA file never goes there | [unit] |
+| F14 | L (S-19) | passwords.py:134-158 | A stored hash with an enormous n raises instead of failing the login; one cut to 1 byte accepts wrong passwords (6 of 2,000). Only a damaged database holds either | [unit] |
+| F15 | L, unsure (S-23) | export_csv.py:87-100 | A value starting with `=`, `+`, `-` or `@` goes out as it is, and Excel reads it as a formula; V2 did the same, and R-17 wants the value unchanged | [unit] |
+| F16 | L | live_check.py:177-179, smoke.py:256-258 | When a script stops on an error, the lines and the cost of the paid calls already made are thrown away (R-19) | [static] |
+| F17 | L | extraction/__init__.py, schemas.py:3, images/__init__.py, scripts/__init__.py, crop.py:1 | Five comments describe an earlier state: parts still to come, drafts before v1, one script, D-33 "as proposed" | [static] |
+| F18 | L | tests | Only the SDK import is guarded by a test (R-24); §4.3's other boundaries (domain imports nothing, extraction knows no HTTP or database) hold today, unguarded, and P2 adds those modules | [static] every import of libtool/ listed |
+| F19 | L, unsure | duplicates.py:52, passwords.py:39, crop.py:28-35 | Tunables as constants in code, where R-23 wants typed settings; the first two came from V2 as they are | [static] |
+| F20 | L, unsure | logs.py:50-55 | If writing a log line fails, Python's own handler prints the raw message and its arguments, unredacted, to stderr | [unit] with a failing stream and a made-up key |
+
+- AC-1, coverage (283 tracked files):
+
+| Files | Count | Read | Why |
+|---|---|---|---|
+| backend/libtool/ | 44 | in full | the two v0 prompts by comparison: metadata.v0-year equals v1 and abstract_page.v0 equals v1, byte for byte |
+| backend/scripts/, settings.toml, .env.example, pyproject.toml, uv-bootstrap.txt, .github/workflows/ci.yml, tools/check_docs.py | 9 | in full | — |
+| backend/tests/: conftest.py, integration/fake_api.py, unit/test_provider_classify.py | 3 | in full | the guard, the fake API, D-34's table |
+| backend/tests/: integration/test_{extraction_service, provider_adapter, provider_faults}.py, unit/test_extraction_flags.py | 4 | in part | the cases behind a doubt |
+| backend/tests/: the app's other test files and the lint's; crop_scenes.py | 34 | by test names only | the planted faults ask what they notice |
+| backend/uv.lock | 1 | not at all | generated; CI checks it |
+| backend/evals/, its tests and synthetic helpers, eval/ds-v2/, eval/ds-v2.1/, eval/runs/ | 188 | not at all | round 2 |
+
+- AC-2, promise against code (files under backend/libtool/; tests without `test_`). §4.4's jobs, §4.10's sessions, requests and headers
+  and §4.11's HTTP log, health and usage are P2's and not built.
+
+| Promise | Kept by | Noticed by |
+|---|---|---|
+| §2 title: parts, separator, line breaks | extraction/compose.py:65-71, 98-102 | extraction_compose: the_title_composition |
+| §2 year | extraction/year.py:15-40 | the_year_composition; F4 |
+| §2 college and department in the template's language | compose.py:74-79 | college_and_department_take_the_template_language |
+| §2 supervisors a list in order; null policy; nothing edited (R-17) | extraction/validators.py:59-113 | validators: list_entries_are_trimmed…, no_value_is_edited |
+| §2 abstract and keywords joined by page | compose.py:114-143 | two_pages_join_in_page_order… |
+| §2 language | extraction/language.py:85-125 | language (9 tests); the department alone: F10 |
+| §2 tashkeel, tatweel | extraction/tashkeel.py:18-24, tatweel.py:19-31 | extraction_tashkeel, extraction_tatweel |
+| §2 labels flagged, never removed | extraction/flags.py | label_leak_fires, flags_never_change_a_value; F5, F10 |
+| §2 accepted types by content | images/sniff.py:31-53 | image_sniff, heic_named_jpg_is_read_by_content |
+| §2 duplicates at 0.90 | records/duplicates.py:52, 178-194 | duplicates (25 tests); F3, F10 |
+| §4.4 roles, ITEM_INCOMPLETE | extraction/service.py:255-265 | an_item_is_refused_before_any_call, a_cover_stands_in… |
+| §4.4 limits before decoding, no metadata, upright | images/decode.py:66-80 | pixel_limit_refuses_before…, no_metadata_survives, exif_orientations… |
+| §4.4 size, 10 MB, crop, thumbnail | images/normalize.py:155-209, sizing.py, crop.py:123-208 | image_normalize, image_sizing, image_crop; F10 |
+| §4.4 calls together; outcome per component and page | service.py:173-175, 190-214 | the_calls_are_in_flight_together, a_failed_page_keeps…, a_suspect_page; F1, F6 |
+| §4.5 the request | provider/contract.py:52-73 | the_whole_body_on_the_wire, provider_contract (8 tests) |
+| §4.6 outcomes, two attempts, deadline | provider/classify.py:86-194, policy.py:29-37 | each_row_of_the_d34_table, provider_policy; F1, F9, F11 |
+| §4.10 passwords | auth/passwords.py:52-60, 97-162 | passwords; F14 |
+| §4.10 the key, names, base URL, proxy (R-11) | settings.py:178-193, 282-286, provider/client.py:91-125 | provider_settings, the_transport_is_built_from_settings_alone; F7, F8 |
+| §4.11 one redacted line an attempt; cost | provider/adapter.py, pricing.py:21-44, observability/ | one_redacted_line_per_attempt…, redact, logs, provider_pricing; F2, F8, F20 |
+| §4.12 codes | provider/types.py:50-66, images/errors.py:6-10, service.py:41-51 | the tests of each outcome; F1, F12 |
+| R-18, R-22 (the app's side) | code composes, derives and flags; one ExtractionService | the prompts' and schemas' tests |
+| R-23 | settings.py | settings, provider_settings, extraction_settings; F12, F13, F17, F19 |
+| R-24; R-25 | provider/client.py alone imports the SDK | provider_imports; the rest of R-25: F18 |
+| R-27 | explicit UTF-8 | conftest.py's flag, warnings as errors |
+| R-31; R-32 | 396 lines at most; normalize.py:83-95 off the loop, AsyncAnthropic | none for R-31; image_timeout, the loop rule's speed test |
+
+- AC-3: the untouched suite passed first (1,893, in the scratch copy; ruff, format and mypy clean). Then 25 planted faults, listed at
+  12:26:55Z before the first ran (the list's SHA-256 92d52ca281616522…). 9 caught; 1 changes no result (P23, timing alone); 15
+  missed by the whole suite, each shown by a probe or by its place in `main` to change what the code does (F8 to F10). They were
+  aimed at places that looked thinly tested, so 9 of 25 is no rate for the code as a whole. The missed ones ran in 4 trees of 3 to 5
+  faults each, all 1,893 tests a tree.
+
+| P | Module | Planted fault | Result |
+|---|---|---|---|
+| P01 | settings | an ANTHROPIC_ name in the environment accepted | caught: settings |
+| P02 | settings | any port of the API host accepted | caught: provider_settings |
+| P03 | extraction | a second supervisor in the other language not flagged | caught: extraction_compose |
+| P04 | extraction | pages joined without the blank line | caught: extraction_compose |
+| P05 | extraction | the second form of the Hijri marker dropped | caught: extraction_tatweel |
+| P06, P07 | extraction | one rank not a label; the department no help for the language | missed (F10) |
+| P08 | extraction | the first attempt's model recorded | missed (F9) |
+| P09 | provider | a call's cost forgets its first attempt | caught: extraction_service |
+| P10, P13 | provider | a bug recorded as a cancel; a bare connection error without a code | missed (F9) |
+| P11 | provider | redirects followed | missed (F8) |
+| P12 | provider | base64 size counted short | caught: provider_contract |
+| P14 | provider | no second attempt when it just fits | caught: provider_policy |
+| P15 | settings.toml | a dark board judged as paper | caught: image_crop |
+| P16, P17, P18 | images | 16-bit transparency; the thumbnail uncropped; the bottom margin from the width | missed (F10) |
+| P19, P20 | observability | the shorter secret first; the stack unredacted | missed (F8) |
+| P21, P22 | records | presentation forms not folded; "sent" and "failed" swapped | missed (F10) |
+| P23 | auth | the hash comparison not constant-time | no result changes, no test sees it |
+| P24, P25 | scripts | the key search skipped in `main` | missed (F8) |
+
+- Also checked, clean: V2's ports (passwords, duplicates, export_csv, edit_distance, the image functions) differ from `v2-final` only as
+  their headers say; 389,315 damaged image files gave no error without a code.
+- AC-10: `git status --short` names the four docs alone. The hash lists before and after are equal: 423 tracked files (746d2733916f6268…)
+  and 379 of eval/local/, data/ and the runs' raw/ (21a091e8c75a45a0…). The scratch copy, the faults and the probes are deleted.
+- Dismissed: the price table's date of 2026-11-07 — the prices were read again before each paid run and the date kept on purpose
+  (`[DOC r60]`); known already and not counted: I-22, I-23, I-28, I-50, I-58, I-62 to I-64, S-16's leftovers.
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §6 row S-17, the S-40 outline; §7 owner queue, I-61, I-64; §9 S-17 (Decided, Open for
+  proposal, STATUS). CLAUDE_V3_BUILT: header. This file: this entry. Current-truth updates: none; findings are not yet truth.
+- Documentation domains: none read this round.
+- R-12 (reported, never a stop): docs 158 counted lines (CLAUDE.md 2, CLAUDE_V3.md 34, CLAUDE_V3_BUILT.md 2, this file 120) of the
+  spec's about 200; no code, no test.
+- Size at the end: CLAUDE_V3.md 134,407 bytes and 1,092 lines, over its 125 KB budget and just under its 135 KB limit;
+  CLAUDE_V3_BUILT.md 38,892 bytes; CLAUDE.md 19,914 bytes; this file 7,079 lines.
