@@ -7077,3 +7077,1113 @@ Exception: S-01 runs on `v2` under R-01 to R-12, §4 and §6 of these docs, star
   spec's about 200; no code, no test.
 - Size at the end: CLAUDE_V3.md 134,407 bytes and 1,092 lines, over its 125 KB budget and just under its 135 KB limit;
   CLAUDE_V3_BUILT.md 38,892 bytes; CLAUDE.md 19,914 bytes; this file 7,079 lines.
+
+## [DOC r63] 2026-12-26 — S-17 round 2 of 3: the measurement and the model decision counted again; D-36's numbers hold; 7 findings, unchallenged
+
+- Kickoff (CLAUDE.md §5 items 0 and 2): branch v3-step-17-p1-review at cc2fa11 (the r62 commit), equal to its origin branch,
+  clean, docs at r62. `git fetch`: `origin/v3` still 75f75f5, so no merged step to record and nothing to archive. PR #35 open, a
+  Draft; both CI jobs green on cc2fa11 (read with `gh`).
+- State changes: none. S-17 stays In progress and Now; Next stays S-18, with S-40 taken by prompt right after S-17.
+- Owner decisions (the prompt, 2026-12-26): the text of every script behind a finding or a planted fault is kept in this entry,
+  so that round 3 can run it again. Conflicts looked for: none (the spec's "Evidence to show" asks for the same text).
+- How: a new session on Opus 5.6 that wrote neither the code nor round 1. The scratch copy was `git archive` of cc2fa11, outside
+  the repository; the runs' raw/ was read where it lies and never written; no provider call, no key, no photo opened, backend/.env
+  not read. The commands `evals.decision`, `evals.sitting` and `evals.rescore` were not run.
+- AC-4 [eval, no call]: PASS; the pick and every gate stand. `recount.py` was written from §3.2, §3.4 and definitions 1 to 18 of
+  `[S-15 RECORD]` with the standard library alone, and frozen at 13:27:10Z (SHA-256 39ee6a1190c68fce…) before evals/ was read; the
+  other scripts came after. Compared with the published files, on both datasets:
+
+| Compared | Values | Different |
+|---|---|---|
+| s15-decision's scores.json: each pairing's burden, critical errors, stable items, p50, cost, result and burden by item; the pick | 1,262 | 0 |
+| the same file: each gate's result and printed numbers, r55's and r19's picks, the 15 picks with an item left out | 516 | 0 |
+| S-15's item-run scores, first and second run | 9,516 | 0 |
+| S-37, S-14 and S-04 scored again, on ds@v2.1 and (without S-04) ds@v2 | 39,084 | 0 |
+| V2's baselines on both datasets | 642 | 2: item04's longest deletion run, 8 published, 11 counted (F21); that page is broken either way |
+
+  D-36's own numbers:
+
+| D-36 | Published | Counted again |
+|---|---|---|
+| item-runs, calls, cost | 522, 564, $19.48 | 522, 564, $19.482454 (from the tokens too) |
+| pairings that pass all four gates | 30 of 30 | 30 of 30; one after its second measurement (242.4 s, then 12.4 s) |
+| abstract_acc@v3, the setups; V2 | 99.87% to 99.98%; 96.34% | 99.8667% to 99.9766%; 96.3352% |
+| fields right, the setups; V2 | 215 or 216 of 216; 48 of 72 | the same |
+| Opus low and low, characters to fix | 8 in 45 item-runs, 0.178 | 8, 0.1778 |
+| Sonnet medium and high | 9, 0.200 | 9, 0.2000 |
+| margin; the 15 one-model pairings | 1.0; all within it | 1.000; 15 of 15 |
+| critical errors; what is left after each step | none; the third step decides | 0; 15, 15, 15, 2, 2, 1 |
+| characters that are the shape of an apostrophe on one page | 15 of 17 | 15 of 17, item05 |
+| the lowest pairing of both models | 0.178, none adopted | 0.1778, none adopted |
+| on ds@v2; by r55's order; by r19's rule | a Sonnet pairing each | low and high; medium and low; medium and high |
+| $ an item, Opus; Sonnet | 0.093; 0.047 | 0.09316; 0.04656 |
+| characters in Opus's 90 metadata item-runs | 0 | 0 |
+| the bars taken as floors | 94.3352%, 91.1437%, 80% | the same; 80% is the rule's floor, V2 has 66.7% |
+| longest answer, behind `max_tokens` 4,000 | 1,845 tokens | 1,845; none of the 564 answers was cut |
+| behind the timeout of 130 s: the proposal at 4,000 tokens, Opus | 122 s and 92 s | 122.3 s and 92.4 s |
+
+  Each cell of CLAUDE_V3_BUILT §3.4's table of the 11 setups is the same too. The two numbers that decide nothing and are not met
+  exactly are F27's.
+- AC-5 [static]: PASS (`chain.py`).
+  - 48 photos and 15 references of each dataset match their manifests; ds@v2.1's names ds@v2's (856e3b6d5266a0ad…); its own is
+    0571f2c77b376bed…. The comparison, the drafts (15 and 15) and the instruction behind ds@v2 match its manifest; its
+    decisions file does in its first 64 lines, and the 14 lines after them are S-14's reopened units (`[DOC r53]`).
+  - Both runs: the sealed record equals run.json; prompts, schemas and references match, the schemas made again from the code
+    (4f41161b…, 5451451f…); the order and the plan ids 98d6d73fe329 and a03893287975 made again from the seed; results.jsonl
+    agrees with the record in 441 and 81 lines; the 44 photos sent are the items' own; the model asked is the model returned.
+  - The decision names its two source runs, references, cards and answers by the right SHA-256. The answers were saved from
+    10:32:57Z to 10:37:10Z, the scoring began at 10:47:18Z; no card names a model or a setup.
+  - Each of the 15 run folders entered git in one commit and never changed.
+  - The rules came first: r55, r56 and r57 were committed on 2026-12-24 at 07:34:07Z, 09:07:04Z and 13:40:41Z; GitHub's own CI
+    started on r57's commit at 13:40:52Z; the paid run began at 14:05:14Z. The 18 definitions are the same text there and in
+    `[S-15 RECORD]`; no file of backend/, .github/ or tools/ changed between that commit and the scoring's.
+- AC-6 [static]: one path. Images, prompts, schemas, thinking, retries, checks and flags are the app's own modules and settings.
+  What the evaluation or a script sends, waits for or composes otherwise:
+
+| What | Evaluation or script | App | What it can change |
+|---|---|---|---|
+| output cap | 16,000 (runner.py:42, smoke.py:53) | 4,000 | known, I-64; in S-15 nothing: the longest answer has 1,845 tokens |
+| attempt timeout | 280 s when S-15 ran | 130 s now, one setting for both | 3 attempts waited longer, all without an answer: the app would ask again sooner; only slow times change |
+| calls side by side | one component an item-run; the item's time is the longer one | both components together | times under real load are not measured; no accuracy |
+| what the clock counts | the calls alone, photos already prepared | the user also waits for upload and preparation | the published seconds are not the user's wait (R-14, S-26) |
+| items at once | one | two workers planned (S-21) | times and rate limits; no accuracy |
+| language of the abstract | the reference's | derived from the metadata | nothing: 270 of 270 metadata item-runs gave the reference's |
+| pages sent | the template language's alone | whatever is uploaded | a page in the other language is not covered by S-15 (Q7 (a) of `[DOC r33]`) |
+| a page flagged as a loop | its text is scored (definition 6) | the abstract is withheld | the burden would read too low; no page of S-15 was flagged |
+| an item-run lost to the network | made once more, whole | the user asks again | the cost; none was lost in S-15 |
+| an attempt without an answer | counted at its ceiling | counted as 0 | known, F2 |
+| settings | a paid run also reads the environment and .env (key, base URL, proxy, CA); scoring reads settings.toml alone | both | nothing: no other setting can come from there |
+| prompt version | named v1 | the default, v1, same SHA-256 | nothing |
+| the smoke (smoke.py) | effort low on both models, one page, cap 16,000 | D-36's | no number of D-36 uses it |
+| the live check (live_check.py) | its own request and schema through the adapter alone | the extraction service | it shows that the API answers, not that extraction works |
+
+- Findings, unchallenged (round 3 attacks each; first ratings on AC-8's scale: H 0, M 3, L 4). None changes D-36's numbers or pick.
+
+| F | Rating | Where | What is wrong | How it is known |
+|---|---|---|---|---|
+| F21 | M (S-40, S-30) | evals/scoring.py:240-273 | `longest_deletion_run` follows one of several equally good alignments, so a dropped line that repeats a word standing beside it is cut in two and reads shorter: G-A's check on 8 words in a row can stay silent. The characters are still counted right | [unit] made-up words: 10 dropped, 6 reported, no check fires. On ds@v2.1's pages, a stretch cut out at every 6th word: of 8 words 37 of 809 places unseen, of 10 words 26 of 803, of 12 words 16 of 796. V2's item04: 8 published, 11 counted. S-15: at most 4 over every best alignment, so no gate moves |
+| F22 | M (S-40) | tests of evals/decision/ | No test notices four faults in the deciding rules: a pairing that passed G-L judged by the second measurement all the same (P15), a critical error beside a lost part not counted (P22), G-M's bar from V2's strict matches (P24), the margin as 5% of the higher burden (P26). The code is right today | [unit] whole suite green with all four planted; `probe_missed.py` shows that each changes a result. None could have changed S-15's |
+| F23 | L | tests of evals/ | No test notices three more: either draft's reading ignored (P35), a stored run that lacks a newer field with a value (P41), an outage hiding a refused key or an empty balance on the item's other page, so the run goes on (P45). The code is right today | [unit] as F22 |
+| F24 | M (S-40) | evals/named.py:87-88, costs.py:22, run.py:354 | The blind run, the $40 cap, the cap over a step's runs together and the second measurement hang on the name "S-15". The same command with `--step S-40` prints and scores each result at once, has $10 a run and no cap over its runs together, and refuses the second measurement | [static] and a dry run of both names in the scratch copy, no call |
+| F25 | L | evals/run.py:259-289 | run.json lacks parts of the settings fingerprint that §3.5 and §8 promise: the timeouts, the crop and JPEG settings (the sent bytes' SHA-256 stands for these) and the base URL; nor does it name the code's commit. That S-15 ran under 280 s is known from git and the docs alone | [static] every key of the record listed |
+| F26 | L | evals/runner.py:11, 45 | Two comments still say that the language and the dev set are ds@v1's; since S-14 the runs read ds@v2 or ds@v2.1 | [static] |
+| F27 | L, unsure | `[DOC r59]`, "After the fact" | The redraws of items: 32% and 30% for Opus are published; drawn again independently they come to 39% and 34% (6,000 draws), and to 35% and 29% if an item drawn twice keeps its drawn runs, which the text does not say. The script is lost. The redraws of runs alone agree (59% and 39%; 60% and 40%). They decide nothing | [eval, no call] `recount4.py`, parts draw3 to draw6; at 1,500 draws chance is about 1.2 points |
+
+- Round 1's open questions on S-15's sealed outputs (270 metadata, 294 page results): F4, 0 dates with a Latin G, the words
+  hijri or miladi, or a direction mark; F5, 0 of 522 names with a rank or degree without a space; F6, 0 pages with keywords alone
+  or without text.
+- AC-3 [unit]: the untouched suite passed first (1,893, no skip, in five parts side by side). Then 56 planted faults, listed at
+  13:41:37Z before the first ran (`faults2.py`, SHA-256 2c076655e46014b9…), each planted alone. 48 caught; 1 changes nothing (P02:
+  the loader turns an empty list of supervisors into null before it is scored); 7 missed by the whole suite (F22, F23).
+
+| Module of evals/ | Faults | Caught | Not caught |
+|---|---|---|---|
+| scoring, abstract_metric, item_scores | P01 to P11 | 10 | P02, no effect |
+| decision/ parts, gates | P12 to P25 | 11 | P15, P22, P24 |
+| decision/ choice, readings, verdict | P26 to P37 | 10 | P26, P35 |
+| costs, stored, followups, runner | P38 to P46 | 7 | P41, P45 |
+| report, dataset, rescore, baseline | P47 to P50 | 4 | — |
+| sitting/, blind, named | P51 to P56 | 6 | — |
+
+  Each fault met the tests nearest to its module first, and the whole suite when those missed it: P16 was caught only there, by
+  test_sitting_places. The other 8 were then planted together and all 1,893 tests stayed green, so each of them is missed.
+- AC-1, coverage of round 2's 188 files (round 1's are in `[DOC r62]`):
+
+| Files | Count | Read | Why |
+|---|---|---|---|
+| backend/evals/ without ds_v2/: the Python files | 45 | in full | they send, score and decide |
+| backend/evals/sitting/page.css | 1 | not at all | looks alone |
+| backend/evals/ds_v2/ | 22 | write.py in part, 21 not at all | it has done its work (the spec): its results by hash, each whole field against its parts |
+| tests and helpers of evals/ | 44 | decision_synthetic.py in full, test_eval_scoring.py in part, 42 by test names | the planted faults ask what they notice |
+| eval/ds-v2/, eval/ds-v2.1/ | 31 | all by script | hashes; whole fields against parts; the two datasets differ in item10's year, page header and keywords alone |
+| eval/runs/ | 45 | by script: 15 run.json; 10 of 15 scores.json value by value; s15-decision's report.md in full | the other 5 scores.json (S-04's, S-37's and S-12's own) are replaced by rescores that were compared; 14 reports not read |
+
+  Read again for AC-6, in full: libtool/extraction/service.py, provider/contract.py, settings.toml, both scripts.
+- AC-10: `git status --short` names the four docs alone. The hash lists before (13:24:07Z) and after are equal, and equal to round
+  1's: 423 tracked files (746d2733916f6268…) and 379 of eval/local/, data/ and the runs' raw/ (21a091e8c75a45a0…). The scratch
+  copies, the planted faults and the probes are deleted; their text is below.
+- Dismissed: differences of word_recall in 68 page-runs — my script split each mark of a run of marks, §3.2 does not; item10's pages of
+  S-37 read as empty — my script took the old loop flag for a failure; item13's title one character shorter than its parts — §2's
+  tatweel rule; ds@v2's decisions file other than its manifest says — later lines only. Known already and not counted: I-22, I-23,
+  I-28 (its numbers counted again: the same), I-50, I-58, I-62 to I-64.
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §7 owner queue; §9 S-17 STATUS. CLAUDE_V3_BUILT: header. This file: this entry.
+  Current-truth updates: none; findings are not yet truth.
+- Documentation domains: none read this round.
+- R-12 (reported, never a stop): docs 172 counted lines (CLAUDE.md 2, CLAUDE_V3.md 15, CLAUDE_V3_BUILT.md 2, this entry's own text 153) of the
+  spec's about 200, and 957 lines of scripts as text, which the owner asked for; no code, no test.
+- Size at the end: CLAUDE_V3.md 135,180 bytes and 1,097 lines, over its 125 KB budget and its 135 KB limit (allowed inside a step; the next
+  kickoff resolves it); CLAUDE_V3_BUILT.md 38,892 bytes; CLAUDE.md 19,914 bytes; this file 8,189 lines.
+- Scripts (the owner's request). None holds a value, a name or a title of a thesis; what they print is counts, ids and hashes. To
+  take them out again into a new folder, from the repository's root, each checked against its SHA-256:
+
+```sh
+python3 - <new folder> <<'PY'
+import hashlib, pathlib, re, sys
+text = pathlib.Path("CLAUDE_V3_HISTORY_2026Q4.md").read_text(encoding="utf-8"); text = text[text.index("## [DOC r63]"):]
+for name, sha, body in re.findall(r"^- `([\w.]+)`[^\n]*?SHA-256 ([0-9a-f]{16})[^\n]*\n\n```\w+\n(.*?)^```$", text, re.M | re.S):
+    data = body.encode("utf-8"); print(name, "ok" if hashlib.sha256(data).hexdigest().startswith(sha) else "DIFFERS")
+    pathlib.Path(sys.argv[1], name).write_bytes(data)
+PY
+```
+
+  Then: `python3 recount.py <repo root> mine.json` (first; the next four import it or read its file), `compare.py <repo root>
+  mine.json`, `recount2.py <repo root> x`, `recount3.py <repo root> x`, `recount4.py <repo root> x <part>`, `chain.py <repo root>`. The
+  faults and probes need the venv's Python and a `git archive HEAD` unpacked in a scratch folder; each names its usage.
+
+- `recount.py` (AC-4: the frozen recount; 320 lines; SHA-256 39ee6a1190c68fce…)
+
+```python
+"""S-17 round 2, AC-4: D-36 counted again from the raw outputs. Stdlib only, nothing of the repository imported.
+Written from CLAUDE_V3 3.2/3.4 and [S-15 RECORD]'s definitions before evals/ was read. Prints numbers and ids only."""
+import base64, collections, itertools, json, math, pathlib, random, re, statistics, sys, unicodedata, zlib
+from fractions import Fraction as F
+ROOT = pathlib.Path(sys.argv[1]); EV = ROOT / 'eval'; RUN1 = 's15-named-20261224T140514Z'; RUN2 = 's15-second-20261224T153135Z'
+ITEMS = [f'item{i:02d}' for i in range(1, 16)]
+def load(p): return json.loads(pathlib.Path(p).read_text(encoding='utf-8'))
+def lines(p):
+    out = []
+    for ln in pathlib.Path(p).read_text(encoding='utf-8').split('\n'):
+        if ln.strip():
+            v = json.loads(ln)
+            out.append(json.loads(zlib.decompress(base64.b64decode(v))) if isinstance(v, str) else v)
+    return out
+# ---- text rules (3.2)
+ALEF = '\u0627'; HM = {'\u0653', '\u0654', '\u0655'}
+def is_mark(c): return c in '.,;:?!\u060c\u061b\u061f"\'' or unicodedata.category(c) in ('Pi', 'Pf', 'Ps', 'Pe')
+def drop_marks(s):
+    out = []; base = ''
+    for c in unicodedata.normalize('NFD', s):
+        if unicodedata.combining(c) or unicodedata.category(c) in ('Mn', 'Me'):
+            if c in HM and base != ALEF: out.append(c)
+            continue
+        base = c; out.append(c)
+    return unicodedata.normalize('NFC', ''.join(out))
+def ws(s): return ' '.join(s.split())
+def L1(s): return ws(drop_marks(s or ''))
+def punct(s):
+    out = []
+    for i, c in enumerate(s):
+        if c == ' ' and ((i and is_mark(s[i-1])) or (i+1 < len(s) and is_mark(s[i+1]))): continue
+        out.append(c)
+    return ''.join(out)
+def dec(s): return re.sub(r'(?<=\d)[,\u060c\u066b](?=\d)', ',', s)
+def fkey(s): return dec(punct(L1(s)))                       # fields: strict and burden
+def L2(s): return s.replace('\u0649', '\u064a').replace('\u0629', '\u0647')
+def pkey(s): return dec(punct(L2(L1(s))))                   # whole pages
+def raw_key(s):                                             # burden "without L1": only tashkeel ignored
+    return re.sub('[\u064b-\u0652\u0670]', '', s or '')
+def lenient(s, dash_is_space=True):
+    s = L1(s).replace('\u0640', ''); out = []
+    for c in s:
+        cat = unicodedata.category(c)
+        if cat == 'Nd': out.append(str(unicodedata.digit(c)))
+        elif cat == 'Pd' or c == '\u2212': out.append(' ' if dash_is_space else '-')
+        elif cat[0] == 'P': out.append(' ')
+        else: out.append(c)
+    return ws(''.join(out).casefold())
+def words(key):
+    return [w for chunk in key.split() for w in re.findall(MARKRX, chunk)]
+MARKSET = ''.join(re.escape(chr(i)) for i in range(0x110000) if is_mark(chr(i)))
+MARKRX = f'[^{MARKSET}]*[{MARKSET}]|[^{MARKSET}]+'
+# ---- distances
+def lev(a, b):                                              # Myers' bit vectors on Python's integers
+    if a == b: return 0
+    if not a or not b: return len(a) + len(b)
+    m = len(a); full = (1 << m) - 1; top = 1 << (m-1); peq = {}
+    for i, c in enumerate(a): peq[c] = peq.get(c, 0) | (1 << i)
+    pv, mv, d = full, 0, m
+    for c in b:
+        eq = peq.get(c, 0); xv = eq | mv; xh = (((eq & pv) + pv) ^ pv) | eq
+        ph = mv | (~(xh | pv) & full); mh = pv & xh
+        if ph & top: d += 1
+        elif mh & top: d -= 1
+        ph = ((ph << 1) | 1) & full; mh = (mh << 1) & full
+        pv = mh | (~(xv | ph) & full); mv = ph & xv
+    return d
+def lev_plain(a, b):
+    p = list(range(len(b)+1))
+    for i, x in enumerate(a, 1):
+        q = [i]
+        for j, y in enumerate(b, 1): q.append(min(p[j]+1, q[-1]+1, p[j-1]+(x != y)))
+        p = q
+    return p[-1]
+def deletion_run(ref, out):
+    """(least, most) longest run of deleted reference words over all optimal alignments' own longest runs: 'most' only
+    is needed for the gate; computed with DP over states (longest current run of deletions)."""
+    n, m = len(ref), len(out); D = [[0]*(m+1) for _ in range(n+1)]
+    for i in range(n+1): D[i][0] = i
+    for j in range(m+1): D[0][j] = j
+    for i in range(1, n+1):
+        for j in range(1, m+1):
+            D[i][j] = min(D[i-1][j]+1, D[i][j-1]+1, D[i-1][j-1]+(ref[i-1] != out[j-1]))
+    # longest run of vertical moves that lies on some optimal path
+    B = [[0]*(m+1) for _ in range(n+1)]                     # distance from (i,j) to the end
+    for i in range(n, -1, -1):
+        for j in range(m, -1, -1):
+            if i == n: B[i][j] = m-j; continue
+            if j == m: B[i][j] = n-i; continue
+            B[i][j] = min(B[i+1][j]+1, B[i][j+1]+1, B[i+1][j+1]+(ref[i] != out[j]))
+    best = 0
+    for j in range(m+1):
+        run = 0
+        for i in range(1, n+1):
+            on = D[i-1][j] + 1 + B[i][j] == D[n][m]
+            run = run+1 if on else 0; best = max(best, run)
+    return best
+def loops(ws_):
+    n = len(ws_)
+    for p in range(1, n//3+1):
+        run = 0
+        for i in range(n-p):
+            run = run+1 if ws_[i] == ws_[i+p] else 0
+            if run >= 2*p and ((run // p)+1)*p >= 24: return True
+    return False
+def script(s):
+    ar = sum(1 for c in s if c.isalpha() and 'ARABIC' in unicodedata.name(c, '')); la = sum(1 for c in s if c.isalpha() and 'LATIN' in unicodedata.name(c, ''))
+    return None if ar == la else ('arabic' if ar > la else 'english')
+random.seed(7)
+for _ in range(300):
+    a = ''.join(random.choice('abcd') for _ in range(random.randrange(0, 40))); b = ''.join(random.choice('abcd') for _ in range(random.randrange(0, 40)))
+    assert lev(a, b) == lev_plain(a, b)
+assert deletion_run('a b c d e'.split(), 'a e'.split()) == 3 and loops(('x y z ' * 8).split()) and not loops(('x y z ' * 7).split())
+# ---- data
+META = ['title', 'author', 'supervisors', 'year', 'college', 'department']; ALL8 = META + ['abstract', 'keywords']
+def join(v): return None if v is None or v == [] else ('\n'.join(v) if isinstance(v, list) else v)
+class Ref:
+    def __init__(s, ds):
+        s.name = ds; s.doc = {i: load(EV / f'ds-{ds}' / i / 'expected.json') for i in ITEMS}
+        s.pages = {i: sorted((p for p in s.doc[i]['abstract_pages']), key=lambda p: p['index']) for i in ITEMS}
+        s.tpl = {i: [p for p in s.pages[i] if p['lang'] == s.doc[i]['language']] for i in ITEMS}
+        s.field = {i: {f: join(s.doc[i][f]) for f in ALL8} for i in ITEMS}
+        for i in ITEMS: s.field[i] = {f: (v if v else None) for f, v in s.field[i].items()}
+def whole(p): return '\n'.join(x for x in (p.get('header'), p.get('text'), p.get('keywords')) if x)
+V2ITEMS = [i for i in ITEMS if i not in ('item03', 'item07', 'item12')]
+PRICE = {'claude-sonnet-5-5': (2, 10), 'claude-opus-5-5': (4, 20)}
+def runs_of(name):
+    out = {}
+    for r in lines(EV / 'runs' / name / 'raw' / 'results.jsonl'):
+        s = r['setup'].replace(' v1', ''); out.setdefault(s, {})[(r['item'], r['repeat'])] = r
+    return out
+def calls(r):
+    x = r['result']
+    return ([x['metadata']['call']] if x['metadata'] else []) + [p['call'] for p in (x['abstract'] or {}).get('pages', [])]
+def token_cost(r):                                          # micro-dollars, from the tokens the API reported
+    t = F(0)
+    for c in calls(r):
+        for a in c['attempts']:
+            if a['usage']:
+                i, o = PRICE[c['model']]; t += a['usage']['input_tokens']*i + a['usage']['output_tokens']*o
+    return t
+def out_fields(r):
+    x = r['result']; d = {}
+    if x['metadata']:
+        ok = x['metadata']['outcome'] == 'ok'; m = x['metadata']['result'] if ok else {}
+        for f in META: d[f] = join(m.get(f)) or None
+    if x['abstract']:
+        ps = sorted(x['abstract']['pages'], key=lambda p: p['index']); ok = all(p['outcome'] == 'ok' for p in ps)
+        d['abstract'] = ('\n\n'.join(p['page']['text'] for p in ps if p['page']['text']) or None) if ok else None
+        d['keywords'] = ('\n\n'.join(p['page']['keywords'] for p in ps if p['page']['keywords']) or None) if ok else None
+    return d
+def failed(r):
+    x = r['result']; bad = []
+    if x['metadata'] and x['metadata']['outcome'] != 'ok': bad.append(('metadata', x['metadata']['code']))
+    for p in (x['abstract'] or {}).get('pages', []):
+        if p['outcome'] != 'ok': bad.append(('page', p['code']))
+    return bad
+def nums(s): return [''.join(str(unicodedata.digit(c)) for c in y) for y in re.findall(r'(?<!\d)\d{4}(?!\d)', s or '')]
+RANKS = [L1(w) for w in ('الدكتور','الدكتورة','الأستاذ','الاستاذ','البروفيسور','سعادة','الطالب','الطالبة','الباحث','الباحثة','إعداد','اعداد','إشراف','اشراف','المشرف','تأليف','المؤلف','أ.د','ا.د','د','أ','م','أد','Dr','Prof','Professor','PhD','Ph','MSc','Mr','Mrs','Ms','By','Supervisor','Supervised','Student','Author','Researcher')]
+def label_in_name(v):
+    if not v: return False
+    toks = {t.casefold() for t in re.split(r'[\s./,:()\-]+', L1(v)) if t}
+    return bool(toks & {r.casefold() for r in RANKS if '.' not in r})
+LABELS = [L1(w).casefold() for w in ('المستخلص','الملخص','ملخص','مستخلص','الكلمات المفتاحية','كلمات مفتاحية','الكلمات الدالة','Abstract','Keywords','Key words')]
+def label_at_start(v): return bool(v) and any(L1(v).casefold().startswith(x) for x in LABELS)
+def score(runs, ref, sub=None):
+    """per setup and (item, run): what the definitions need. sub = {item: [alternative template pages]} accepts the nearest."""
+    S = {}
+    for s, rr in runs.items():
+        T = S[s] = {}
+        for (it, k), r in rr.items():
+            o = out_fields(r); e = ref.field[it]; q = T[(it, k)] = {'sec': r['seconds'], 'cost': token_cost(r), 'fail': failed(r)}
+            q['key'] = {f: fkey(v) for f, v in o.items()}
+            alts = [e] + ([{**e, 'abstract': a} for a in sub[it]] if sub and it in sub else [])
+            q['ed'] = {f: min(lev(fkey(a[f]), fkey(v)) for a in alts) for f, v in o.items()}
+            q['ed_raw'] = {f: lev(raw_key(e[f]), raw_key(v)) for f, v in o.items()}
+            q['strict'] = {f: fkey(e[f]) == fkey(v) for f, v in o.items()}
+            q['len'] = {f: lenient(e[f]) == lenient(v) for f, v in o.items()}
+            q['len2'] = {f: lenient(e[f], False) == lenient(v, False) for f, v in o.items()}
+            q['invented'] = [f for f, v in o.items() if e[f] is None and v]
+            q['wrongyear'] = 'year' in o and bool(nums(e['year'])) and bool(nums(o['year'])) and nums(e['year']) != nums(o['year'])
+            stored = [f for c in ('metadata', 'abstract') if r['result'][c] for f in ((r['result'][c]['result'] or {}).get('flags') or [])]
+            stored += [f for p in (r['result']['abstract'] or {}).get('pages', []) for f in p['flags']]
+            q['flags'] = [f if isinstance(f, str) else (f.get('name') or f.get('flag') or f.get('kind') or json.dumps(sorted(f))) for f in stored]
+            q['label_mine'] = [f for f in ('author', 'supervisors') if f in o and any(label_in_name(x) for x in (o[f] or '').split('\n'))] + [f for f in ('abstract', 'keywords') if f in o and label_at_start(o[f])]
+            if r['result']['metadata']:
+                m = r['result']['metadata']; q['lang_ok'] = bool(m['result']) and m['result']['language'] == ref.doc[it]['language']; q['parts'] = m['parts']
+            if r['result']['abstract']:
+                q['pages'] = []
+                ps = sorted(r['result']['abstract']['pages'], key=lambda p: p['index']); tp = ref.tpl[it]
+                assert len(ps) == len(tp), (s, it, len(ps), len(tp))
+                for n, (p, t) in enumerate(zip(ps, tp)):
+                    a, b = pkey(whole(t)), pkey(whole(p['page'] or {})); wa, wb = words(a), words(b)
+                    ed = lev(a, b)
+                    if sub and it in sub: ed = min([ed] + [lev(pkey(whole({**t, 'text': x})), b) for x in sub[it]])
+                    miss = collections.Counter(wa) - collections.Counter(wb)
+                    q['pages'].append({'id': f'{it}/{t["photo"]}', 'ar': t['lang'] == 'arabic', 'ed': ed, 'n': len(a),
+                        'empty': not b, 'del': deletion_run(wa, wb) if ed else 0, 'recall': 1 - sum(miss.values())/max(1, len(wa)),
+                        'loop': loops(b.split()) or 'abstract_repetition' in p['flags'], 'transl': bool(b) and script(whole(p['page'])) != script(whole(t)), 'short': bool(b) and len(b)*2 < len(a)})
+    return S
+# ---- V2's bars (3.3, definitions 7 and 9)
+def v2(ref):
+    pages = {}; meta = {}; f_l = collections.Counter(); f_s = collections.Counter(); per = collections.Counter(); burden = 0; wy = 0; inv = 0
+    for i in ITEMS:
+        d = load(EV / i / 'actual' / 'ocr.json'); res = d.get('result') or {}
+        ps = [p for p in re.split(r'\n\s*\n', res.get('abstract') or '') if p.strip()]
+        if ps and len(ps) == len(ref.pages[i]):
+            for p, t in zip(ps, ref.pages[i]):
+                a, b = pkey(whole(t)), pkey(p); pages[f'{i}/{t["photo"]}'] = (lev(a, b), len(a), t['lang'] == 'arabic', t['lang'] == ref.doc[i]['language'], deletion_run(words(a), words(b)))
+        elif ref.pages[i]: print('  V2: no page scored for', i, len(ps), 'of', len(ref.pages[i]))
+        if i in V2ITEMS:
+            got = {**{f: res.get(f) for f in META}, 'supervisors': res.get('supervisor')}
+            for f in META:
+                v = got[f]; v = str(v) if v not in (None, '') else None; e = ref.field[i][f]
+                f_l[f] += lenient(e) == lenient(v); f_s[f] += fkey(e) == fkey(v); burden += lev(fkey(e), fkey(v))
+                if e is None and v: inv += 1
+                if f == 'year' and nums(e) and nums(v) and nums(e) != nums(v): wy += 1
+            per['language'] += res.get('language') == ref.doc[i]['language']
+    def acc(sel): e = sum(x[0] for x in sel); n = sum(x[1] for x in sel); return e, n, F(n-e, n)
+    P = list(pages.values()); both = {k: v for k, v in pages.items() if v[3]}
+    return {'all17': acc(P), 'ar8': acc([x for x in P if x[2]]), 'both13': acc(list(both.values())), 'both_ar6': acc([x for x in both.values() if x[2]]),
+            'n17': len(P), 'n_both': len(both), 'pages': set(both), 'broken_both': [k for k, v in both.items() if v[4] >= 8 or v[0]*2 > v[1]], 'worst_del': max((v[4], k) for k, v in pages.items()),
+            'len': f_l, 'strict': f_s, 'language': per['language'], 'burden': burden, 'wrongyear': wy, 'invented': inv}
+# ---- gates and choice
+EFF = {'low': 0, 'medium': 1, 'high': 2}
+def pct(v, q): v = sorted(v); x = (len(v)-1)*q; lo = math.floor(x); hi = math.ceil(x); return v[lo] + (v[hi]-v[lo])*(x-lo)
+class Pair:
+    def __init__(s, m, a, SM, SA, bars, items=ITEMS, r19=False):
+        s.m, s.a = m, a; s.name = f'{m} + {a}'; ks = sorted({k for _, k in SM}); s.ks = ks; ka = sorted({k for _, k in SA}); kmap = dict(zip(ks, ka))
+        s.one = m.split()[1] == a.split()[1]; s.t = []; s.c = []; s.item = {}; s.crit = 0; s.stable = 0; s.fail = 0; s.wy = 0; s.inv = 0; s.label = 0; lens = 0; s.len_n = 0
+        for i in items:
+            tot = []; keys = []
+            for k in ks:
+                x = SM[(i, k)]; y = SA.get((i, kmap[k])); both = [z for z in (x, y) if z]
+                s.t.append(max(z['sec'] for z in both)); s.c.append(sum(z['cost'] for z in both)); tot.append(sum(sum(z['ed'].values()) for z in both))
+                keys.append(tuple(sorted((f, v) for z in both for f, v in z['key'].items()))); s.fail += any(z['fail'] for z in both)
+                w = x['wrongyear']; n = any(z['invented'] for z in both); l = any('label_leak' in z['flags'] or z['label_mine'] for z in both); s.wy += w; s.inv += n; s.label += l; s.crit += bool(w or n or l)
+                if i in V2ITEMS: lens += sum(x['len'][f] for f in META); s.len_n += 6
+            s.item[i] = F(sum(tot), len(tot)); s.stable += len(set(keys)) == 1
+        s.lens = lens; s.burden = sum(s.item.values())/len(items); s.total = sum(s.item.values())*len(ks); s.p95 = pct(s.t, .95); s.p50 = pct(s.t, .5); s.cost = sum(s.c)/len(s.c)
+        pg = [(p, k) for (i, k), q in SA.items() if i in items for p in q['pages']]; inb = [p for p, _ in pg if p['id'] in bars['pages']]
+        s.ed = sum(p['ed'] for p in inb); s.n = sum(p['n'] for p in inb); s.ed_ar = sum(p['ed'] for p in inb if p['ar']); s.n_ar = sum(p['n'] for p in inb if p['ar'])
+        s.never = sum(p['loop'] or p['transl'] or p['short'] for p, _ in pg); br = [p['id'] for p, _ in pg if p['empty'] or p['ed']*2 > p['n'] or p['del'] >= 8]; s.broken = len(br); s.twice = len(br) != len(set(br))
+        A, AR = (bars['all17'][2], bars['ar8'][2]) if r19 else (bars['both13'][2], bars['both_ar6'][2])
+        bm = F(sum(bars['len'].values()), 72)
+        s.ga = F(s.n-s.ed, s.n) >= max(F(92, 100), A-F(2, 100)) and F(s.n_ar-s.ed_ar, s.n_ar) >= AR-F(2, 100) and not s.never and s.broken <= 3 and not s.twice
+        s.gm = F(s.lens, s.len_n) >= max(F(8, 10), bm) and s.wy <= 1 and s.inv <= 1; s.gr = s.fail <= 1; s.gl = s.p95 <= 120
+def margin(p, q, floor=1, ddof=1):
+    d = [float(p.item[i]-q.item[i]) for i in p.item]; mu = sum(d)/len(d); sd = math.sqrt(sum((x-mu)**2 for x in d)/(len(d)-ddof))
+    return max(2*sd/math.sqrt(len(d)), .05*float(min(p.burden, q.burden)), floor)
+def choose(c, steps, floor=1, log=None, ddof=1):
+    if not c: return None
+    lo = min(p.burden for p in c); best = [p for p in c if p.burden == lo]
+    left = [p for p in c if any(float(p.burden-b.burden) <= margin(p, b, floor, ddof) for b in best)]
+    if log is not None: log.append(('margin', len(left)))
+    for name, key, gap in steps:
+        b = min(key(p) for p in left); left = [p for p in left if (key(p)-b < gap if gap else key(p) == b)]
+        if log is not None: log.append((name, len(left)))
+    return left[0] if len(left) == 1 else None
+eff = lambda c: lambda p: EFF[(p.m if c == 'm' else p.a).split()[2]]
+CRIT = lambda g: ('critical', lambda p: p.crit, g); STAB = lambda g: ('stable', lambda p: -p.stable, g); BUR = ('burden', lambda p: p.burden, 0); FAST = lambda g: ('speed', lambda p: p.p50, g); COST = ('cost', lambda p: p.cost, 0)
+RULE = [CRIT(2), STAB(4), BUR, FAST(1), COST, ('effort m', eff('m'), 0), ('effort a', eff('a'), 0)]
+R55 = [CRIT(2), STAB(4), FAST(1), COST, BUR, ('effort m', eff('m'), 0), ('effort a', eff('a'), 0)]
+R19 = [CRIT(0), STAB(0), FAST(0), ('one model', lambda p: not p.one, 0), COST]
+def with_split(P, steps, floor, log=None):
+    ones = [p for p in P if p.one]; pick = choose(ones, steps, floor, log)
+    if not ones: return choose(P, steps, floor, log), []
+    lo = min(p.burden for p in ones); best = [p for p in ones if p.burden == lo]
+    ad = [p for p in P if not p.one and all(float(b.burden-p.burden) > margin(p, b, floor) for b in best)]
+    return (choose(ad, steps, floor) if ad else pick), ad
+def r19_pick(P, log=None):
+    P = [p for p in P if p.a.split()[2] != 'low']; pick = choose(P, R19, 0, log)
+    if pick is not None and not pick.one:
+        ones = [p for p in P if p.one]; lo = min(p.burden for p in ones); b = [p for p in ones if p.burden == lo]
+        if not all(float(x.burden-pick.burden) > margin(pick, x, 0) for x in b): pick = choose(ones, R19, 0)
+    return pick
+def pairs(S, S2, bars, items=ITEMS, r19=False):
+    ms = sorted(s for s in S if s.startswith('meta')); ab = sorted(s for s in S if s.startswith('abs')); out = []
+    for m in ms:
+        for a in ab:
+            p = Pair(m, a, S[m], S[a], bars, items, r19); p.first = (p.gr, p.gl); p.second = None
+            if (not p.gr or not p.gl) and S2 is not None:
+                again = lambda s: any(q['fail'] or q['sec'] > 120 for q in S[s].values()); p.need = [s for s in (m, a) if again(s)]
+                q = Pair(m, a, S2.get(m, S[m]) if m in p.need else S[m], S2.get(a, S[a]) if a in p.need else S[a], bars, items, r19); p.second = q; p.gr, p.gl = p.gr or q.gr, p.gl or q.gl
+            p.ok = p.gr and p.ga and p.gm and p.gl; out.append(p)
+    return out
+if __name__ == '__main__':
+    R1, R2 = runs_of(RUN1), runs_of(RUN2); res = {}
+    for ds in ('v2.1', 'v2'):
+        print(f'\n===== ds@{ds}'); ref = Ref(ds); bars = v2(ref)
+        for k in ('all17', 'ar8', 'both13', 'both_ar6'): e, n, a = bars[k]; print(f'V2 {k}: {e} / {n} = {float(a)*100:.4f}%  bar {float(a)*100-2:.4f}%')
+        e, n, a = bars['both13']; print('most edits in 3 runs', math.floor(3*n*(1-(a-F(2, 100)))), 'of', 3*n, '| Arabic', math.floor(3*bars['both_ar6'][1]*(1-(bars['both_ar6'][2]-F(2, 100)))), 'of', 3*bars['both_ar6'][1])
+        print('V2 lenient', sum(bars['len'].values()), dict(bars['len']), 'strict', sum(bars['strict'].values()), dict(bars['strict']), 'language', bars['language'], 'burden', bars['burden'], 'wrong years', bars['wrongyear'], 'invented', bars['invented'], 'broken of 13:', len(bars['broken_both']), 'worst deletion', bars['worst_del'], 'pages', bars['n17'], bars['n_both'])
+        S1, S2 = score(R1, ref), score(R2, ref)
+        for tag, S in (('first', S1), ('second', S2)):
+            for s in sorted(S):
+                q = list(S[s].values()); ed = sum(sum(x['ed'].values()) for x in q); sec = [x['sec'] for x in q]; line = f'{tag} {s}: n={len(q)} failed={sum(bool(x["fail"]) for x in q)} p95={pct(sec,.95):.1f} max={max(sec):.1f} chars={ed} raw={sum(sum(x["ed_raw"].values()) for x in q)} ${float(sum(x["cost"] for x in q)/len(q))/1e6:.4f}'
+                if s.startswith('meta'):
+                    v = [x for (i, _), x in S[s].items() if i in V2ITEMS]; line += f' lenient={sum(x["len"][f] for x in v for f in META)}/{len(v)*6} (dash kept {sum(x["len2"][f] for x in v for f in META)}) strict={sum(x["strict"][f] for x in v for f in META)} all15={sum(x["len"][f] for x in q for f in META)}/{len(q)*6} strict {sum(x["strict"][f] for x in q for f in META)} wrongyear={sum(x["wrongyear"] for x in q)} lang={sum(x["lang_ok"] for x in q)}'
+                else:
+                    pg = [p for x in q for p in x['pages']]; b = [p for p in pg if p['id'] in bars['pages']]; ar = [p for p in b if p['ar']]; acc = lambda z: 100*(1-sum(p['ed'] for p in z)/sum(p['n'] for p in z))
+                    line += f' acc13={acc(b):.4f} ar={acc(ar):.4f} all14={acc(pg):.4f} pages={len(pg)} worst={min(100*(1-p["ed"]/p["n"]) for p in pg):.2f} maxdel={max(p["del"] for p in pg)} broken={sum(p["empty"] or p["ed"]*2 > p["n"] or p["del"] >= 8 for p in pg)} never={sum(p["loop"] or p["transl"] or p["short"] for p in pg)} pageedits={sum(p["ed"] for p in pg)} recall={100*sum(p["recall"] for p in pg)/len(pg):.2f}'
+                print(line, 'invented', sum(bool(x['invented']) for x in q), 'labels', sum(bool(x['label_mine']) for x in q), 'flags', dict(collections.Counter(f for x in q for f in x['flags'])))
+        P = pairs(S1, S2, bars); P19 = pairs(S1, S2, bars, r19=True); log = []; pick, ad = with_split([p for p in P if p.ok], RULE, 1, log)
+        print('pass', sum(p.ok for p in P), 'of', len(P), '| one-model passing', sum(p.ok and p.one for p in P), '| second measurement:', [(p.name, p.first, round(p.p95, 1), p.need, round(p.second.p95, 1)) for p in P if p.second])
+        for p in sorted(P, key=lambda p: (not p.one, p.burden)): print(f'  {p.name:42s} one={p.one:d} ok={p.ok:d} total={int(p.total)} burden={float(p.burden):.4f} margin_to_best={max(margin(p, b) for b in P if b.one and b.burden == min(x.burden for x in P if x.one)):.3f} crit={p.crit} stable={p.stable} p50={p.p50:.2f} p95={p.p95:.1f} cost={float(p.cost)/1e6:.5f} acc={100*(1-p.ed/p.n):.4f} ar={100*(1-p.ed_ar/p.n_ar):.4f} len={p.lens}/{p.len_n}')
+        print('PICK', pick and pick.name, log, 'mixed adopted', [p.name for p in ad], '| lowest mixed', float(min(p.burden for p in P if not p.one)))
+        l55 = []; p55, _ = with_split([p for p in P if p.ok], R55, 1, l55); l19 = []; p19 = r19_pick([p for p in P19 if p.ok], l19); print('r55', p55 and p55.name, l55, '| r19', p19 and p19.name, l19)
+        out = {}
+        for i in ITEMS:
+            Q = pairs(S1, S2, bars, [x for x in ITEMS if x != i]) ; okn = {p.name for p in P if p.ok}; out[i] = with_split([q for q in Q if q.name in okn], RULE, 1)[0]
+        print('left out:', {i: (p.name if p else None) for i, p in out.items() if not p or p.name != pick.name}, 'same', sum(bool(p) and p.name == pick.name for p in out.values()))
+        sd0 = max(margin(p, q, 0, 1) for p in P for q in P if p is not q); print('largest 2SE-or-5% margin of any two pairings', round(sd0, 3), '| among one-model', round(max(margin(p, q, 0) for p in P for q in P if p.one and q.one and p is not q), 3))
+        res[ds] = {'pairs': {p.name: {'ok': p.ok, 'burden': str(p.burden), 'item': {i: str(v) for i, v in p.item.items()}, 'crit': p.crit, 'stable': p.stable, 'p50': p.p50, 'p95': p.p95, 'cost': str(p.cost), 'ed': p.ed, 'n': p.n, 'ed_ar': p.ed_ar, 'n_ar': p.n_ar, 'len': p.lens, 'broken': p.broken, 'fail': p.fail, 'gates': [p.gr, p.ga, p.gm, p.gl]} for p in P}, 'pick': pick and pick.name,
+                   'runs': {f'{s}|{i}|{k}': {'ed': q['ed'], 'pages': [[p['id'], p['ed'], p['n'], p['del'], round(p['recall'], 6)] for p in q.get('pages', [])], 'len': q['len'], 'strict': q['strict'], 'sec': q['sec'], 'cost': str(q['cost'])} for tag in (S1, S2) for s, T in tag.items() for (i, k), q in T.items()}}
+    subs = {'item01', 'item02', 'item03', 'item04', 'item07', 'item10', 'item13', 'item14', 'item15'}; S1 = score(R1, Ref('v2.1')); ref = Ref('v2.1')
+    print('\nitems with a printed subtitle', sorted(i for i in ITEMS if ref.doc[i]['title_subtitle']), sorted(subs))
+    for s in sorted(S1):
+        if s.startswith('meta'): print('title_parts', s, sum(1 for (i, k), q in S1[s].items() if i in subs and fkey(ref.doc[i]['title_subtitle']) in fkey(q['parts']['title_main'])), 'of', sum(1 for (i, k) in S1[s] if i in subs))
+    pathlib.Path(sys.argv[2]).write_text(json.dumps(res, ensure_ascii=False), encoding='utf-8')
+```
+
+- `compare.py` (AC-4: against the published decision; 20 lines; SHA-256 ebeae948470b4ee8…)
+
+```python
+"""AC-4: s15-decision's scores.json against recount.py's mine.json. usage: compare.py <repo root> <mine.json>"""
+import json,sys,collections
+from fractions import Fraction as F
+R=sys.argv[1]+'/eval/runs/'; mine=json.load(open(sys.argv[2],encoding='utf-8')); D=R+'s15-decision-20261226T104718Z/'
+pub=json.load(open(D+'scores.json',encoding='utf-8')); pub=pub if isinstance(pub,list) else [pub]
+n=bad=0; worst=collections.Counter()
+def eq(what,a,b,tol=0):
+    global n,bad; n+=1; d=abs(a-b) if not isinstance(a,(str,bool,list)) else (0 if a==b else 1)
+    if d>tol: bad+=1; print('DIFF',what,a,b)
+for block in (pub[0] if isinstance(pub[0],list) else pub):
+    ds=block['dataset'].replace('ds@',''); M=mine[ds]; strip=lambda s:s.replace(' v1','')
+    print(ds,'example items row',block['pairings'][0]['items']['item05'],'| pick',[strip(x) for x in block['picks']['pick']],M['pick'])
+    eq('pick',[strip(x) for x in block['picks']['pick']],[M['pick']])
+    for p in block['pairings']:
+        name=strip(p['pairing']); q=M['pairs'][name]
+        eq(name+' burden',p['burden'],float(F(q['burden'])),1e-9); eq(name+' crit',p['critical'],q['crit']); eq(name+' stable',p['stable'],q['stable']); eq(name+' p50',p['p50_s'],q['p50'],1e-6); eq(name+' cost',p['cost_micro_usd'],float(F(q['cost'])),1e-3); eq(name+' passes',p['passes'],q['ok'])
+        for g,(a,b) in p['gates'].items():
+            pass
+        for i,v in p['items'].items(): eq(f'{name} {i} burden',v[0],float(F(q['item'][i])),1e-9)
+print('decision file: values compared',n,'different',bad)
+```
+
+- `recount2.py` (AC-4: item-run scores, either draft's reading, apostrophes, item10's corrections one at a time; 71 lines; SHA-256 73ee42a75beda839…)
+
+```python
+"""AC-4, the second part: item-run scores and the claims around D-36. Uses recount.py's functions; prints numbers and ids only."""
+import sys, json, collections, itertools, difflib, random, re
+from fractions import Fraction as F
+import recount as r
+R = r.EV / 'runs'; R1, R2 = r.runs_of(r.RUN1), r.runs_of(r.RUN2); V21, V2 = r.Ref('v2.1'), r.Ref('v2')
+r.raw_key = lambda s: r.dec(r.punct(' '.join(re.sub('[\u064b-\u0652\u0670]', '', s or '').split())))
+S21, S2 = r.score(R1, V21), r.score(R1, V2); S2b = r.score(R2, V2)
+# A. item-run scores as published (ds@v2)
+n = bad = 0; diffs = collections.Counter()
+for run, S in ((r.RUN1, S2), (r.RUN2, S2b)):
+    for e in r.load(R/run/'scores.json'):
+        q = S[e['setup'].replace(' v1', '')][(e['item'], e['repeat'])]
+        chk = [('burden', e['burden'], sum(q['ed'].values())), ('burden_plain', e['burden_plain'], sum(q['ed_raw'].values())), ('seconds', round(e['seconds'], 3), round(q['sec'], 3)), ('cost', e['cost_micro_usd'], int(q['cost']+F(1, 2))), ('wrong_year', e['wrong_year'], q['wrongyear']), ('labels', bool(e['labels']), bool(q['label_mine']))]
+        for f in e['fields']:
+            if f['field'] in r.META: chk += [('strict', f['strict'], q['strict'][f['field']]), ('lenient', f['lenient'], q['len'][f['field']]), ('field edits', f['edits'], q['ed'][f['field']]), ('invented', f['invented'], f['field'] in q['invented'])]
+        for p, m in zip(e['pages'], q.get('pages', [])): chk += [('page edits', p['edits'], m['ed']), ('page chars', p['reference_chars'], m['n']), ('deletion_run', p['deletion_run'], m['del']), ('word_recall', round(p['word_recall'], 9), round(m['recall'], 9)), ('broken', bool(p['catastrophic']), m['loop'] or m['transl'] or m['short'] or m['empty'])]
+        for w, a, b in chk:
+            n += 1
+            if a != b: bad += 1; diffs[w] += 1
+            if a != b and diffs[w] <= 3: print('  DIFF', run[:10], e['item'], e['setup'], e['repeat'], w, a, b)
+print('A item-run values compared', n, 'different', bad, dict(diffs))
+# B. either draft's reading at the disputed spans
+def draft(who, i): return r.load(r.EV/'local'/'ds-v2'/who/'drafts'/f'{i}.json')
+def alternatives(ref):
+    sub = {}; spans = 0; live = 0
+    for i in r.ITEMS:
+        o, f = draft('opus', i), draft('fable', i); po = {p['photo']: p for p in o['pages']}; pf = {p['photo']: p for p in f['pages']}
+        for t in ref.pages[i]:
+            a, b, c = ((po[t['photo']]['text'] or '').split(), (pf[t['photo']]['text'] or '').split(), (t['text'] or '').split())
+            ops = [x for x in difflib.SequenceMatcher(None, a, b, False).get_opcodes() if x[0] != 'equal']; spans += len(ops)
+            if t not in ref.tpl[i] or not ops: continue
+            ao = {}; [ao.update({x[1]+k: x[3]+k for k in range(x[2]-x[1])}) for x in difflib.SequenceMatcher(None, a, c, False).get_opcodes() if x[0] == 'equal']
+            bo = {}; [bo.update({x[1]+k: x[3]+k for k in range(x[2]-x[1])}) for x in difflib.SequenceMatcher(None, b, c, False).get_opcodes() if x[0] == 'equal']
+            ch = []
+            for _, i1, i2, j1, j2 in ops:                    # the span's place in the reference: between its equal neighbours
+                lo = ao.get(i1-1, bo.get(j1-1)); hi = ao.get(i2, bo.get(j2)); lo = -1 if lo is None and i1 == 0 else lo; hi = len(c) if hi is None and i2 == len(a) else hi
+                if lo is None or hi is None: print('  B: span not placed', i, t['photo'], i1); continue
+                here = ' '.join(c[lo+1:hi]); alts = [x for x in (' '.join(a[i1:i2]), ' '.join(b[j1:j2])) if r.fkey(x) != r.fkey(here)]
+                if alts: ch.append((lo+1, hi, [here] + alts)); live += 1
+            if ch:
+                out = []
+                for combo in itertools.product(*[x[2] for x in ch]):
+                    z = list(c)
+                    for (lo, hi, _), w in sorted(zip(ch, combo), key=lambda q: -q[0][0]): z[lo:hi] = w.split()
+                    out.append(' '.join(z))
+                sub.setdefault(i, []); sub[i] += out
+                if len(ref.tpl[i]) > 1: print('  B: more than one page', i)
+    print('B spans on which the drafts differ', spans, '| still different for the scorer on template pages', live, {k: len(v) for k, v in sub.items()}); return sub
+pub = {b['dataset']: b for b in r.load(R/'s15-decision-20261226T104718Z'/'scores.json')}
+for ref in (V21, V2):
+    sub = alternatives(ref); SE = r.score(R1, ref, sub); bars = r.v2(ref); P = r.pairs(SE, r.score(R2, ref, sub), bars); pk = r.with_split([p for p in P if p.ok], r.RULE, 1)[0]
+    block = pub['ds@'+ref.name]; d = [(p['pairing'], i) for p in block['pairings'] for q in P if q.name == p['pairing'].replace(' v1', '') for i, v in p['items'].items() if abs(v[1]-float(q.item[i])) > 1e-9]
+    print('B', ref.name, 'pick', pk and pk.name, '| published', block['picks']['either'], '| item burdens different', len(d), d[:3])
+# C. apostrophes
+AP = '\u2018\u2019\u201a\u201b\u02bc\u02b9\u2032\u00b4\u0060'; fold = lambda s: re.sub(f'[{AP}]', "'", s)
+def tot(S, m, a, f=None): return sum(sum(q['ed'].values()) for s in (m, a) for q in S[s].values())
+S_real = r.fkey; r.fkey = lambda s: r.dec(r.punct(fold(r.L1(s)))); SF = r.score(R1, V21); P = r.pairs(SF, r.score(R2, V21), r.v2(V21)); r.fkey = S_real
+one = sorted((p.burden*45, p.name) for p in P if p.one); print('C with the apostrophe folded, one-model pairings (characters):', [(int(b), nm) for b, nm in one][:6], 'pick', r.with_split([p for p in P if p.ok], r.RULE, 1)[0].name)
+for m, a in (('metadata opus low', 'abstract opus low'), ('metadata sonnet medium', 'abstract sonnet high')): print('C', m, '+', a, 'characters', tot(S21, m, a), 'folded', tot(SF, m, a), 'on item05', sum(sum(q['ed'].values()) for (i, k), q in S21[a].items() if i == 'item05'))
+ref5 = V21.field['item05']['abstract']; print('C item05 runs with every apostrophe as printed:', {mod: sum(S21[s][('item05', k)]['ed']['abstract'] == SF[s][('item05', k)]['ed']['abstract'] for s in S21 if s.startswith('abstract '+mod) for k in (1, 2, 3)) for mod in ('opus', 'sonnet')}, 'of 9 each; apostrophes in the reference', sum(c in AP+"'" for c in ref5), 'shapes', sorted({f'U+{ord(c):04X}' for c in ref5 if c in AP+"'"}))
+# H. metadata of Opus
+print('H Opus metadata item-runs', sum(len(S21[s]) for s in S21 if s.startswith('metadata opus')), 'characters', sum(sum(q['ed'].values()) for s in S21 if s.startswith('metadata opus') for q in S21[s].values()))
+# O. one correction at a time
+for tag, f in (('year only', lambda d, p: ('year',)), ('header only', None), ('keywords only', None)):
+    ref = r.Ref('v2'); a, b = ref.doc['item10'], V21.doc['item10']; k = tag.split()[0]
+    if k == 'year': ref.field['item10']['year'] = V21.field['item10']['year']
+    else:
+        ref.tpl['item10'][0][k] = V21.tpl['item10'][0][k]
+        if k == 'keywords': ref.field['item10'][k] = V21.field['item10'][k]
+    P = r.pairs(r.score(R1, ref), r.score(R2, ref), r.v2(ref)); print('O ds@v2 with item10', tag, '->', r.with_split([p for p in P if p.ok], r.RULE, 1)[0].name)
+dv = [(i, k) for i in r.ITEMS for k in V2.doc[i] if V2.doc[i][k] != V21.doc[i][k] and k not in ('dataset', 'provenance')]; print('O fields that differ between ds@v2 and ds@v2.1:', dv)
+```
+
+- `recount3.py` (AC-4: S-37 beside S-15, tokens, times, money; 81 lines; SHA-256 b6b53d4719e3fa5b…)
+
+```python
+"""AC-4, the third part: S-37 against S-15 (I-28), tokens and times (r60, 4.6), money, redraws (r59). Numbers and ids only."""
+import sys, collections, random, statistics, math
+from fractions import Fraction as F
+import recount as r
+R1, R2 = r.runs_of(r.RUN1), r.runs_of(r.RUN2); V2, V21 = r.Ref('v2'), r.Ref('v2.1')
+rows = [x for x in r.lines(r.EV/'runs'/'s37-full-20261117T054335Z'/'raw'/'results.jsonl')]
+S37 = {}
+for x in rows:
+    if x['variant'] == 'title page alone': continue
+    x.setdefault('seconds', 0); S37.setdefault(x['setup'], {})[(x['item'], x['repeat'])] = x
+for tag, runs in (('S-37', S37), ('S-15', R1)):
+    ab = {s: v for s, v in runs.items() if s.startswith('abstract')}; S = r.score(ab, V2); S_ = r.score(ab, V21)
+    for mod in ('sonnet', 'opus'):
+        T = [q for s in S if mod in s for q in S[s].values()]; T1 = [q for s in S_ if mod in s for q in S_[s].values()]
+        print('I-28', tag, mod, 'ds@v2: abstract field', sum(q['ed']['abstract'] for q in T), 'abstract and keywords', sum(q['ed']['abstract']+q['ed']['keywords'] for q in T), 'whole pages', sum(p['ed'] for q in T for p in q['pages']), '| ds@v2.1:', sum(q['ed']['abstract'] for q in T1), sum(q['ed']['abstract']+q['ed']['keywords'] for q in T1), sum(p['ed'] for q in T1 for p in q['pages']))
+        if tag == 'S-37' or True:
+            t = V2.tpl['item01'][0]['text']; import re, difflib
+            o = {p['photo']: p for p in r.load(r.EV/'local'/'ds-v2'/'opus'/'drafts'/'item01.json')['pages']}['abstract1.jpg']['text'].split(); f = {p['photo']: p for p in r.load(r.EV/'local'/'ds-v2'/'fable'/'drafts'/'item01.json')['pages']}['abstract1.jpg']['text'].split()
+            sp = [x for x in difflib.SequenceMatcher(None, o, f, False).get_opcodes() if x[0] != 'equal']; cnt = collections.Counter()
+            for s in ab:
+                if mod in s:
+                    for k in (1, 2, 3):
+                        w = ab[s][('item01', k)]['result']['abstract']['pages'][0]['page']['text'].split(); eq = {}
+                        for x in difflib.SequenceMatcher(None, o, w, False).get_opcodes():
+                            if x[0] == 'equal': eq.update({x[1]+z: x[3]+z for z in range(x[2]-x[1])})
+                        odd = 0
+                        for _, i1, i2, j1, j2 in sp:
+                            here = all(z in eq for z in range(i1, i2)); odd += not here
+                        cnt[odd] += 1
+            print('   item01, runs by how many of the', len(sp), 'spans are not the Opus draft\'s:', dict(cnt))
+same = {}
+for tag, runs in (('S-37', S37), ('S-15', R1)):
+    for s, v in runs.items():
+        for x in v.values():
+            for c in r.calls(x):
+                for im in c['images']: same.setdefault(tag, set()).add((x['item'], im['role'], im['index'], im['source_sha256'], im['width'], im['height'], im['visual_tokens']))
+print('same sources and sizes of the sent images in both runs:', len(same['S-37'] & same['S-15']), 'of', len(same['S-15']), len(same['S-37']))
+# tokens, stops, times, attempts without an answer
+allc = [(tag, s, i, k, c) for tag, runs in (('first', R1), ('second', R2)) for s, v in runs.items() for (i, k), x in v.items() for c in r.calls(x)]
+att = [(tag, s, i, k, c, a) for tag, s, i, k, c in allc for a in c['attempts']]
+print('calls', len(allc), 'attempts', len(att), 'item-runs', sum(len(v) for v in R1.values())+sum(len(v) for v in R2.values()), 'stop reasons', collections.Counter(a['classification']['stop_reason'] for *_, a in att), 'outcomes', collections.Counter((a['classification']['outcome'], a['classification']['code'], a['classification']['kind']) for *_, a in att))
+print('models asked, returned', collections.Counter((c['model'], c['returned_model'], c['effort'], c['thinking'], c['max_tokens'], c['prompt']) for *_, c in allc)); print('tier, geo, cache', collections.Counter((a['usage']['service_tier'], a['usage']['inference_geo'], a['usage']['cache_creation_input_tokens'], a['usage']['cache_read_input_tokens']) for *_, a in att if a['usage']))
+print('no answer:', [(tag, s, i, k, a['number'], round(a['duration_s'], 1), c['attempts'][-1]['number'], round(c['attempts'][-1]['duration_s'], 1)) for tag, s, i, k, c, a in att if not a['usage']])
+def pq(v, q): return round(r.pct(v, q))
+for nm, sel in (('metadata opus low', lambda t, s: s == 'metadata opus low'), ('abstract opus low', lambda t, s: s == 'abstract opus low'), ('all', lambda t, s: True)):
+    z = [(a['usage']['output_tokens'], a['duration_s']) for t, s, i, k, c, a in att if a['usage'] and sel(t, s)]; o = [x for x, _ in z]; print('tokens out', nm, 'n', len(o), 'median', statistics.median(o), 'p99', pq(o, .99), 'most', max(o), 'slowest', round(max(d for _, d in z), 1))
+print('tokens in', min(a['usage']['input_tokens'] for *_, a in att if a['usage']), max(a['usage']['input_tokens'] for *_, a in att if a['usage']))
+for nm, runs in (('first', R1), ('second', R2)): print('money', nm, sum(int(c['cost_micro_usd'] or 0) for v in runs.values() for x in v.values() for c in r.calls(x)), 'from tokens', float(sum(r.token_cost(x) for v in runs.values() for x in v.values())), 'charged for the cap', sum(x['charged_micro_usd'] for v in runs.values() for x in v.values()))
+print('composed again from the parts, values that differ from the stored:', end=' ')
+TK = re.compile('[\u064b-\u0652\u0670]'); d = collections.Counter(); n = 0
+def tw(s, title=False): return s if s is None else re.sub('\u0640', '', re.sub('(?<=\u0647)\u0640+(?=[\\s)\\]/,،.]|$)', '\0', s) if title else s).replace('\0', '\u0640')
+for runs in (R1, R2):
+    for v in runs.values():
+        for x in v.values():
+            m = x['result']['metadata']
+            if not m: continue
+            p, q = m['parts'], m['result']; one = lambda s: ' '.join(s.split()) if s else s; t = one(p['title_main'])
+            if p['title_subtitle']: t = t + (p['title_separator'] or ' ') + one(p['title_subtitle'])
+            for f, a, b in (('title', t, q['title']), ('author', p['author'], q['author']), ('supervisors', '\n'.join(p['supervisors']), '\n'.join(q['supervisors'])), ('year', [w for w in r.nums(p['date_printed'])], r.nums(q['year']))):
+                n += 1; k = (lambda s: r.fkey(s).replace('\u0640', '')) if f != 'year' else (lambda s: s)
+                d[f] += k(a) != k(b)
+print(dict(d), 'of', n)
+# r59's redraws: runs drawn again within each item, 1,500 times; and the items too
+P = {}
+def redraw(ref, items_too, N, seed):
+    S1 = r.score(R1, ref); rnd = random.Random(seed); ms = [s for s in S1 if s.startswith('meta')]; ab = [s for s in S1 if s.startswith('abs')]; C = collections.Counter()
+    B = {s: {i: [(sum(S1[s][(i, k)]['ed'].values()), S1[s][(i, k)]['sec'], S1[s][(i, k)]['cost'], tuple(sorted(S1[s][(i, k)]['key'].items()))) for k in (1, 2, 3) if (i, k) in S1[s]] for i in r.ITEMS} for s in S1}
+    class Q: pass
+    ones = [(m, a) for m in ms for a in ab if m.split()[1] == a.split()[1]]
+    for _ in range(N):
+        its = [rnd.choice(r.ITEMS) for _ in r.ITEMS] if items_too else r.ITEMS; D = {s: [[rnd.choice(B[s][i]) for _ in range(3)] if B[s][i] else None for i in its] for s in S1}; c = []
+        for m, a in ones:
+            q = Q(); q.m, q.a, q.one = m, a, True; q.item = {}; t = []; cost = 0; q.stable = 0; q.crit = 0
+            for n_, i in enumerate(its):
+                x, y = D[m][n_], D[a][n_]; q.item[n_] = sum(z[0] for z in x)/3 + (sum(z[0] for z in y)/3 if y else 0)
+                for k in range(3): t.append(max(x[k][1], y[k][1] if y else 0)); cost += float(x[k][2]) + (float(y[k][2]) if y else 0)
+                q.stable += len({z[3] for z in x}) == 1 and (not y or len({z[3] for z in y}) == 1)
+            q.burden = round(sum(q.item.values())/15, 9); q.p50 = r.pct(t, .5); q.cost = cost; c.append(q)
+        pk = r.choose(c, r.RULE, 1); C[pk.m.split()[1] if pk else None] += 1
+    return {k: round(100*v/N) for k, v in C.items()}
+for ref in (V21, V2): print('redraw', ref.name, 'runs', redraw(ref, False, 1500, 1), 'runs and items', redraw(ref, True, 1500, 2))
+```
+
+- `recount4.py` (AC-4: gates, baselines, older runs, timeouts, redraws; round 1's questions; 132 lines; SHA-256 6a4d4353f058c69d…)
+
+```python
+"""AC-4, the fourth part. usage: python3 recount4.py <repo root> <out> <part>; parts: gates, base, s37, s37b, old, rest, draw1..draw4. Numbers and ids only."""
+import sys, collections, functools, itertools, math, random, re, statistics, unicodedata
+from fractions import Fraction as F
+import recount as r
+r.lev = functools.lru_cache(None)(r.lev); _dr = r.deletion_run; _c = functools.lru_cache(None)(lambda a, b: _dr(a, b)); r.deletion_run = lambda a, b: _c(tuple(a), tuple(b))
+r.words = lambda k: [w for ch in k.split() for w in re.findall(f'[^{r.MARKSET}]*[{r.MARKSET}]+|[^{r.MARKSET}]+', ch)]   # 3.2: a word ends after a RUN of marks
+r.raw_key = lambda s: r.dec(r.punct(' '.join(re.sub('[\u064b-\u0652\u0670]', '', s or '').split())))
+PART = sys.argv[3]; RUNS = r.EV/'runs'; strip = lambda s: s.replace(' v1', '')
+class Count:
+    def __init__(s, name): s.name, s.n, s.bad, s.k = name, 0, 0, collections.Counter()
+    def eq(s, what, a, b, tol=0):
+        s.n += 1; same = a == b if not tol or a is None or b is None else abs(a-b) <= tol
+        if not same:
+            s.bad += 1; s.k[what[-1]] += 1
+            if s.k[what[-1]] <= 2: print('   DIFF', *what, 'published', a, 'mine', b)
+    def end(s): print(f'{s.name}: {s.n} values compared, {s.bad} different', dict(s.k))
+def tw(s, title): return s if s is None else re.sub('\u0640', '', re.sub('(?<=\u0647)\u0640+(?=[\\s)\\]/,\u060c.\\-]|$)', '\0', s) if title else s).replace('\0', '\u0640')
+def ready(rows, recompose):
+    """{variant: {setup: {(item, repeat): row}}}; a page whose text was kept counts as answered, since no page loops by 3.4's rule (checked)."""
+    out = {}; loops = 0
+    for x in rows:
+        x.setdefault('repeat', 1); x.setdefault('seconds', 0); ab = x['result']['abstract']; m = x['result']['metadata']
+        for p in (ab or {}).get('pages', []):
+            if p['page']: loops += r.loops(r.pkey(r.whole(p['page'])).split()); p['outcome'] = 'ok'; p['flags'] = []
+        if m and m['result'] and recompose:
+            for f in ('title', 'author', 'college', 'department'): m['result'][f] = tw(m['result'][f], f == 'title')
+            m['result']['supervisors'] = [tw(z, False) for z in m['result']['supervisors']]
+        out.setdefault(x['variant'], {}).setdefault(strip(x['setup']), {})[(x['item'], x['repeat'])] = x
+    return out, loops
+def against(name, rows, pubrun, ds, recompose):
+    ref = r.Ref(ds); V, loops = ready(rows, recompose); C = Count(f'{name} on ds@{ds} against {pubrun}'); S = {v: r.score(x, ref) for v, x in V.items()}; pages = 0
+    for e in r.load(RUNS/pubrun/'scores.json'):
+        if e['repeated'] or e['verdict'] != 'scored': print('   not compared', e['item'], e['setup'], e['verdict']); continue
+        q = S[e['variant']][strip(e['setup'])][(e['item'], e['repeat'])]; at = (e['item'], e['setup'], e['repeat'])
+        C.eq((*at, 'burden'), e['burden'], sum(q['ed'].values())); C.eq((*at, 'burden_plain'), e['burden_plain'], sum(q['ed_raw'].values())); C.eq((*at, 'wrong_year'), e['wrong_year'], q['wrongyear'])
+        for f in e['fields']:
+            if f['field'] in r.META:
+                for w, m in (('strict', q['strict'][f['field']]), ('lenient', q['len'][f['field']]), ('edits', q['ed'][f['field']]), ('invented', f['field'] in q['invented'])): C.eq((*at, f['field'], w), f[w], m)
+        for p, m in itertools.zip_longest(e['pages'], q.get('pages', [])):
+            pages += 1; C.eq((*at, m['id'], 'page edits'), p['edits'], m['ed']); C.eq((*at, m['id'], 'chars'), p['reference_chars'], m['n']); C.eq((*at, m['id'], 'deletion_run'), p['deletion_run'], m['del']); C.eq((*at, m['id'], 'word_recall'), p['word_recall'], m['recall'], 1e-9)
+            C.eq((*at, m['id'], 'broken'), bool(p['catastrophic']), bool(m['loop'] or m['transl'] or m['short'] or m['empty'] or m['ed']*2 > m['n'] or m['del'] >= 8))
+    C.end(); print('   page-runs', pages, 'looping by my rule', loops)
+    for mod in ('sonnet', 'opus'):
+        T = [q for s, v in S.get('abstract pages', {}).items() if mod in s and 'between' not in s for q in v.values()]
+        if T: print('  ', name, mod, 'abstract and keywords, characters to fix', sum(q['ed']['abstract']+q['ed']['keywords'] for q in T), 'over', len(T), 'item-runs')
+def redraw(ref, mode, N, seed):
+    R1 = r.runs_of(r.RUN1); S1 = r.score(R1, ref); rnd = random.Random(seed); C = collections.Counter(); ms = [s for s in S1 if s.startswith('meta')]; ab = [s for s in S1 if s.startswith('abs')]
+    B = {s: {i: [(sum(S1[s][(i, k)]['ed'].values()), S1[s][(i, k)]['sec'], float(S1[s][(i, k)]['cost']), tuple(sorted(S1[s][(i, k)]['key'].items()))) for k in (1, 2, 3) if (i, k) in S1[s]] for i in r.ITEMS} for s in S1}
+    class Q: pass
+    ones = [(m, a) for m in ms for a in ab if m.split()[1] == a.split()[1]]
+    for _ in range(N):
+        its = r.ITEMS if mode == 'runs' else [rnd.choice(r.ITEMS) for _ in r.ITEMS]
+        if mode == 'distinct': its = sorted(set(its))
+        idx = {(i, s): [rnd.randrange(3) for _ in range(3)] for i in r.ITEMS for s in S1} if mode == 'same runs' else None
+        D = {s: [([B[s][i][k] for k in idx[(i, s)]] if idx else [rnd.choice(B[s][i]) for _ in range(3)]) if B[s][i] else None for i in its] for s in S1}; c = []
+        for m, a in ones:
+            q = Q(); q.m, q.a, q.one = m, a, True; q.item = {}; t = []; cost = 0; q.stable = 0; q.crit = 0
+            for n_, i in enumerate(its):
+                x, y = D[m][n_], D[a][n_]; q.item[n_] = F(sum(z[0] for z in x) + (sum(z[0] for z in y) if y else 0), 3)
+                for k in range(3): t.append(max(x[k][1], y[k][1] if y else 0)); cost += x[k][2] + (y[k][2] if y else 0)
+                q.stable += len({z[3] for z in x}) == 1 and (not y or len({z[3] for z in y}) == 1)
+            q.burden = sum(q.item.values())/len(its); q.p50 = r.pct(t, .5); q.cost = cost; c.append(q)
+        pk = r.choose(c, r.RULE, 1); C[pk.m.split()[1] if pk else None] += 1
+    print('redraw', ref.name, mode, N, {k: f'{100*v/N:.1f}%' for k, v in C.items()})
+if PART == 'gates':
+    R1, R2 = r.runs_of(r.RUN1), r.runs_of(r.RUN2); C = Count('gates, picks, left out'); D = {b['dataset']: b for b in r.load(RUNS/'s15-decision-20261226T104718Z'/'scores.json')}
+    for ds in ('v2.1', 'v2'):
+        ref = r.Ref(ds); bars = r.v2(ref); S1, S2 = r.score(R1, ref), r.score(R2, ref); P = r.pairs(S1, S2, bars); P19 = r.pairs(S1, S2, bars, r19=True); b = D['ds@'+ds]; by = {p.name: p for p in P}
+        for p in b['pairings']:
+            q = by[strip(p['pairing'])]
+            for g, m in zip(('G-R', 'G-A', 'G-M', 'G-L'), (q.gr, q.ga, q.gm, q.gl)): C.eq((ds, q.name, g), p['gates'][g][0], bool(m))
+            C.eq((ds, q.name, 'G-R text'), p['gates']['G-R'][1], f'{q.fail} failed'); C.eq((ds, q.name, 'G-A text'), p['gates']['G-A'][1], f'{100*(1-q.ed/q.n):.2f}%, Arabic {100*(1-q.ed_ar/q.n_ar):.2f}%, broken {q.broken+q.never}')
+            C.eq((ds, q.name, 'G-M text'), p['gates']['G-M'][1], f'{q.lens} of {q.len_n}, wrong years {q.wy}, invented {q.inv}'); C.eq((ds, q.name, 'G-L text'), p['gates']['G-L'][1], f'{q.p95:.1f} s' + (f'; again {q.second.p95:.1f} s' if q.second else ''))
+        ok = [p for p in P if p.ok]; pick = r.with_split(ok, r.RULE, 1)[0]
+        C.eq((ds, 'pick'), [strip(x) for x in b['picks']['pick']], [pick.name]); C.eq((ds, 'r55'), [strip(x) for x in b['picks']['r55']], [r.with_split(ok, r.R55, 1)[0].name]); C.eq((ds, 'r19'), [strip(x) for x in b['picks']['r19']], [r.r19_pick([p for p in P19 if p.ok]).name])
+        for i in r.ITEMS:
+            Q = r.pairs(S1, S2, bars, [x for x in r.ITEMS if x != i]); names = {p.name for p in ok}; C.eq((ds, i, 'left out'), [strip(x) for x in b['left_out'][i]], [r.with_split([q for q in Q if q.name in names], r.RULE, 1)[0].name])
+    C.end()
+if PART == 'base':
+    for ds, run in (('v2.1', 's15-v2-baseline-20261226T105536Z'), ('v2', 's14-v2-baseline-20261222T135907Z')):
+        ref = r.Ref(ds); C = Count(f'V2 on ds@{ds} against {run}'); b = r.load(RUNS/run/'scores.json'); r1 = {}
+        for i in r.ITEMS:
+            res = r.load(r.EV/i/'actual'/'ocr.json')['result'] or {}; ps = [p for p in (res.get('abstract') or '').split('\n\n')] if res.get('abstract') else []
+            for p, t in zip(ps, ref.pages[i]): a, z = r.pkey(r.whole(t)), r.pkey(p); wa, wz = r.words(a), r.words(z); r1[(i, t['photo'])] = (r.lev(a, z), len(a), r.deletion_run(wa, wz), sum((collections.Counter(wa) & collections.Counter(wz)).values())/len(wa))
+        for p in b['pages']:
+            m = r1.pop((p['item'], p['photo'])); s = p['score']; C.eq((p['item'], p['photo'], 'edits'), s['edits'], m[0]); C.eq((p['item'], p['photo'], 'chars'), s['reference_chars'], m[1]); C.eq((p['item'], p['photo'], 'deletion_run'), s['deletion_run'], m[2]); C.eq((p['item'], p['photo'], 'word_recall'), s['word_recall'], m[3], 1e-9)
+        C.eq((ds, 'pages left'), 0, len(r1))
+        for f in b['fields']:
+            res = r.load(r.EV/f['item']/'actual'/'ocr.json')['result']; s = f['score']; v = res['supervisor' if s['field'] == 'supervisors' else s['field']]; e = ref.field[f['item']].get(s['field'], ref.doc[f['item']].get(s['field']))
+            C.eq((f['item'], s['field'], 'strict'), s['strict'], r.fkey(e) == r.fkey(v)); C.eq((f['item'], s['field'], 'lenient'), s['lenient'], r.lenient(e) == r.lenient(v)); C.eq((f['item'], s['field'], 'edits'), s['edits'], r.lev(r.fkey(e), r.fkey(v)))
+        C.end()
+S37 = RUNS/'s37-full-20261117T054335Z'/'raw'/'results.jsonl'
+if PART == 's37': against('S-37', r.lines(S37), 's15-rescore-20261226T105531Z', 'v2.1', True)
+if PART == 's37b': against('S-37', r.lines(S37), 's14-rescore-20261222T135849Z', 'v2', True)
+if PART == 'old':
+    against('S-04', r.lines(RUNS/'s04-smoke-20261116T064411Z'/'raw'/'results.jsonl'), 's15-rescore-20261226T105556Z', 'v2.1', True); against('S-14', r.lines(RUNS/'s14-named-20261223T083312Z'/'raw'/'results.jsonl'), 's15-rescore-20261226T105601Z', 'v2.1', True); against('S-14', r.lines(RUNS/'s14-named-20261223T083312Z'/'raw'/'results.jsonl'), 's14-named-20261223T083312Z', 'v2', True)
+    for run in (r.RUN1, r.RUN2): against('S-15', r.lines(RUNS/run/'raw'/'results.jsonl'), run, 'v2', False)
+if PART == 'rest':
+    R1, R2 = r.runs_of(r.RUN1), r.runs_of(r.RUN2)
+    for tag, runs, cap in (('first', R1, 4000), ('first', R1, 16000), ('second', R2, 16000)):
+        g = {}
+        for s, v in runs.items():
+            for x in v.values():
+                for c in r.calls(x):
+                    for a in c['attempts']:
+                        if a['usage'] and a['classification']['outcome'] == 'ok': g.setdefault((c['model'][7:13], 'metadata' if s[0] == 'm' else 'page'), []).append((a['duration_s'], a['usage']['output_tokens']))
+        for k, z in sorted(g.items()):
+            mt, ms = statistics.fmean(t for _, t in z), statistics.fmean(d for d, _ in z); b = sum((t-mt)*(d-ms) for d, t in z)/sum((t-mt)**2 for _, t in z); i0 = max(0., ms-b*mt); slow = max(((d-i0)/t, t, d) for d, t in z)
+            print('timeout', tag, 'cap', cap, k, 'n', len(z), f'intercept {i0:.2f} slowest {slow[0]:.5f} s a token (answer of {slow[1]} tokens in {slow[2]:.1f} s) proposal {i0+cap*slow[0]+30:.1f} s')
+    # F4, F5, F6 of [DOC r62] on S-15's outputs
+    c = collections.Counter(); shapes = collections.Counter()
+    for runs in (R1, R2):
+        for s, v in runs.items():
+            for (i, k), x in v.items():
+                m, ab = x['result']['metadata'], x['result']['abstract']
+                if m and m['parts']:
+                    c['metadata'] += 1; d = m['parts']['date_printed'] or ''; y = m['result']['year'] or ''
+                    c['date with a Latin G after digits'] += bool(re.search(r'\d\s*G(?![A-Za-z])', d)); c['date with the words hijri or miladi'] += bool(re.search('\u0647\u062c\u0631|\u0645\u064a\u0644\u0627\u062f', d)); c['marker before the digits'] += bool(re.search(r'(?:\u0647\u0640*|\u0645|AH|AD|H|G)\s*\d{4}', d)); c['direction mark in the date'] += any(ch in d for ch in '\u200e\u200f\u202a\u202b\u202c\u2066\u2067\u2069')
+                    shapes[re.sub(r'[^\W\d_]', 'x', re.sub(r'\d', '9', unicodedata.normalize('NFKC', d)))[:1] and re.sub(r'\d+', lambda z: str(len(z.group())), re.sub(r'[^\W\d_]+', 'w', d))] += 1
+                    for n in [m['result']['author'], *m['result']['supervisors']]:
+                        if n: c['names'] += 1; c['name with a rank or degree without a space'] += bool(re.search(r'(?:^|[\s/])(?:\u062f|\u0623|\u0627|\u0645)\s*\.\s*(?=\S)|(?i:\b(?:dr|prof|mr|mrs|ms|eng)\.(?=\S))|,(?i:ph\.?d|m\.?sc|m\.?a|m\.?d)\b', n))
+                for p in (ab or {}).get('pages', []):
+                    q = p['page'] or {}; c['pages'] += 1; c['page with keywords alone'] += bool(q.get('keywords') and not q.get('text')); c['page with an empty text'] += not q.get('text'); c['page flagged'] += bool(p['flags'])
+    print(dict(c)); print('date shapes (digits by count, words as w):', dict(shapes))
+    lang = collections.Counter(); ref = r.Ref('v2')
+    for runs in (R1, R2):
+        for s, v in runs.items():
+            for (i, k), x in v.items():
+                if x['result']['metadata']: lang[x['result']['metadata']['result']['language'] == ref.doc[i]['language']] += 1
+    print('language derived as the reference has it', dict(lang)); print('longest edge of the raised limit: attempts over 130 s', sum(a['duration_s'] > 130 for runs in (R1, R2) for v in runs.values() for x in v.values() for cc in r.calls(x) for a in cc['attempts']), '| answers over 4,000 tokens', sum((a['usage'] or {'output_tokens': 0})['output_tokens'] > 4000 for runs in (R1, R2) for v in runs.values() for x in v.values() for cc in r.calls(x) for a in cc['attempts']))
+if PART.startswith('draw'):
+    ds, mode, seed = {'draw1': ('v2.1', 'distinct', 11), 'draw2': ('v2', 'distinct', 12), 'draw3': ('v2.1', 'items', 13), 'draw4': ('v2', 'items', 14), 'draw5': ('v2.1', 'same runs', 15), 'draw6': ('v2', 'same runs', 16)}[PART]; redraw(r.Ref(ds), mode, 1500, seed)
+```
+
+- `chain.py` (AC-5; 93 lines; SHA-256 55954a4ca8bb8a64…)
+
+```python
+"""AC-5: the chain of evidence of S-15, from the files alone. Standard library only; prints counts, ids and hashes.
+usage: python3 chain.py <repo root>"""
+import base64, hashlib, itertools, json, random, sys, zlib
+from datetime import datetime
+from pathlib import Path
+R = Path(sys.argv[1]); E = R / "eval"; RUNS = E / "runs"
+sha = lambda p: hashlib.sha256(Path(p).read_bytes()).hexdigest()
+def opened(t): return zlib.decompress(base64.b64decode(json.loads(t))).decode() if t.startswith('"') else t
+load = lambda p: json.loads(opened(Path(p).read_text(encoding="utf-8")))
+def say(name, good, note=""): print(("ok   " if good else "DIFF ") + name + (f": {note}" if note else ""))
+m2, m21 = load(E / "manifest.json"), load(E / "ds-v2.1/manifest.json")
+for name, m in (("ds@v2", m2), ("ds@v2.1", m21)):
+    files = {**m["photos"], **m["references"]}
+    bad = [f for f, h in files.items() if sha(E / f) != h]
+    say(f"{name}: {len(m['photos'])} photos and {len(m['references'])} references by SHA-256", not bad, f"{len(bad)} differ")
+say("ds@v2.1 names ds@v2's manifest", m21["corrects"]["manifest_sha256"] == sha(E / "manifest.json"), sha(E / "manifest.json")[:16])
+print("     ds@v2.1 manifest", sha(E / "ds-v2.1/manifest.json")[:16])
+say("same photos in both", m2["photos"] == m21["photos"])
+def diff(a, b, at=""):
+    if type(a) is not type(b): return [at]
+    if isinstance(a, dict): return [x for k in sorted(set(a) | set(b)) for x in diff(a.get(k), b.get(k), f"{at}/{k}")]
+    if isinstance(a, list): return [at] if len(a) != len(b) else [x for i, (p, q) in enumerate(zip(a, b)) for x in diff(p, q, f"{at}/{i}")]
+    return [] if a == b else [at]
+for i in range(1, 16):
+    a, b = (load(E / d / f"item{i:02d}/expected.json") for d in ("ds-v2", "ds-v2.1"))
+    d = [x for x in diff(a, b) if x != "/dataset" and not x.startswith("/provenance")]
+    if d: print(f"     item{i:02d} differs in {d}")
+on_disk = {p.relative_to(E).as_posix() for p in E.glob("item*/*.jpg")}
+say("every photo on disk is in the manifest", on_disk == set(m2["photos"]), f"{len(on_disk)} photos")
+P = R / "backend/libtool/extraction/prompts"
+ds2refs = {f"item{i:02d}": m2["references"][f"ds-v2/item{i:02d}/expected.json"] for i in range(1, 16)}
+photos_of = {i: {h for f, h in m2["photos"].items() if f.startswith(i)} for i in ds2refs}
+total_exec = 0
+for run in sorted(p.name for p in RUNS.glob("s15-*") if (p / "raw").is_dir()):
+    d = RUNS / run; rec, raw = load(d / "run.json"), load(d / "raw/record.json"); print("--", run)
+    say("raw/record.json against run.json", raw == {k: rec[k] for k in raw if k in rec} and set(raw) <= set(rec), f"fields only in run.json: {sorted(set(rec) - set(raw))}; differing: {[k for k in raw if rec.get(k) != raw[k]]}")
+    say("references", rec["references"] == ds2refs)
+    say("prompts by file", all(sha(P / f"{n}.md") == h for n, h in rec["prompts"].items()), str({n: h[:8] for n, h in rec["prompts"].items()}))
+    plan = [tuple(x) for x in rec["plan"]]; ex = rec["executions"]
+    say("executions in the plan's order", [(e["item"], e["setup"], e["variant"], e["repeat"]) for e in ex if not e["repeated"]] == plan, f"{len(plan)} item-runs, {len(ex)} executions, {sum(e['repeated'] for e in ex)} repeated, carried {sum(e['carried_from'] is not None for e in ex)}")
+    setups = [f"{c} {m} {e} v1" for c, ms in (("metadata", (("sonnet", "low medium high"), ("opus", "low medium"))), ("abstract", (("sonnet", "low medium high"), ("opus", "low medium high")))) for m, es in ms for e in es.split()]
+    if rec["plan_kind"] == "second": setups = sorted({x[1] for x in plan})
+    variant = {x[1]: x[2] for x in plan}; withpages = {x[0] for x in plan if x[1].startswith("abstract")}
+    reps = sorted({x[3] for x in plan})
+    built = [(i, s, variant[s], k) for k in reps for i in rec["items"] for s in setups if s.startswith("metadata") or i in withpages or not withpages]
+    random.Random(rec["seed"]).shuffle(built)
+    say("the order drawn again from the seed", built == plan, f"seed {rec['seed']}, repeats {reps}, setups {len(setups)}")
+    images = {i: [p["sent_sha256"] for p in rec["photos"] if p["item"] == i] for i in rec["items"]}
+    names = {}
+    for x in plan: names.setdefault(x[1], None)
+    arms = {s: [f"claude-{s.split()[1]}-5-5", "v1", rec["prompts"][("metadata" if s.startswith("metadata") else "abstract_page") + ".v1"]] for s in names}
+    canon = {"seed": rec["seed"], "max_tokens": rec["max_tokens"], "prices": rec["prices"]["verified"], "order": [list(x) for x in plan], "references": rec["references"], "images": images, "arms": arms}
+    pid = hashlib.sha256(json.dumps(canon, sort_keys=True).encode()).hexdigest()[:12]
+    say("the plan id made again", pid == rec["plan_id"], pid)
+    lines = [json.loads(opened(l)) for l in (d / "raw/results.jsonl").open(encoding="utf-8")]
+    n = bad = 0; ph, pr, sc, mo = set(), set(), set(), set(); out = 0
+    for line, e in itertools.zip_longest(lines, ex):
+        n += 1
+        same = all(line[k] == e[k] for k in ("item", "setup", "variant", "repeat", "repeated", "charged_micro_usd", "carried_from")) and round(line["seconds"], 3) == e["seconds"]
+        calls = [(line["result"]["metadata"] or {}).get("call")] if line["result"]["metadata"] else [p["call"] for p in line["result"]["abstract"]["pages"]]
+        kept = [e["metadata"]["call"]] if "metadata" in e else [p["call"] for p in e["abstract"]["pages"]]
+        for c, k in itertools.zip_longest(calls, kept):
+            same &= all(c[x] == k[x] for x in ("label", "model", "effort", "prompt_sha256", "schema_sha256")) and c["images"] == k["images"] and len(c["attempts"]) == len(k["attempts"])
+            same &= all(a["cost_micro_usd"] == b["cost_micro_usd"] and round(a["duration_s"], 3) == b["duration_s"] and a["usage"] == b["usage"] for a, b in zip(c["attempts"], k["attempts"]))
+            ph |= {(e["item"], im["source_sha256"]) for im in c["images"]}; pr.add((c["prompt"], c["prompt_sha256"])); sc.add((c["schema"], c["schema_sha256"][:8])); mo.add((c["model"], c["returned_model"]))
+            out += sum(1 for a in c["attempts"])
+        bad += not same
+    say("raw/results.jsonl against the record, line by line", not bad, f"{n} lines, {bad} differ, {out} attempts")
+    say("every photo sent is the item's own in the manifest", all(h in photos_of[i] for i, h in ph), f"{len(ph)} photos")
+    say("prompt hashes of the calls", all(rec["prompts"][a] == b for a, b in pr), f"schemas {sorted(sc)}, models {sorted(mo)}")
+    log = [json.loads(x) for l in (d / "raw/log.jsonl").open(encoding="utf-8") for x in opened(l).splitlines() if x.strip()]
+    print("     log lines", len(log), "started", rec["started_utc"][:19], "finished", rec["finished_utc"][:19])
+    total_exec += n
+dec = RUNS / next(p.name for p in RUNS.glob("s15-decision-*")); D = load(dec / "run.json")
+say("the decision's source runs by SHA-256", all(sha(RUNS / n / "raw/results.jsonl") == h for n, h in D["source_runs"].items()), str({n: h[:16] for n, h in D["source_runs"].items()}))
+say("the decision's references", D["references"]["ds@v2"] == ds2refs and D["references"]["ds@v2.1"] == {i: m21["references"][f"ds-v2.1/{i}/expected.json"] for i in ds2refs})
+raw = RUNS / D["sitting"]["run"] / "raw"
+cards = opened((raw / "cards.json").read_text(encoding="utf-8")); ch = hashlib.sha256(cards.encode()).hexdigest()
+say("the cards by SHA-256", ch == D["sitting"]["cards_sha256"] == m21["made_from"]["cards_sha256"], ch[:16])
+say("the answers by SHA-256", sha(raw / "answers.jsonl") == D["sitting"]["answers_sha256"] == m21["made_from"]["answers_sha256"], sha(raw / "answers.jsonl")[:16])
+C = json.loads(cards); A = [json.loads(l) for l in (raw / "answers.jsonl").open(encoding="utf-8")]
+t = [datetime.fromisoformat(a["time"]) for a in A]
+say("the answers: given on these cards, in order, one a card or changed", all(a["cards"] == ch for a in A) and t == sorted(t), f"{len(A)} lines, {len({a['card'] for a in A})} of {len(C['cards'])} cards, {t[0]:%H:%M:%SZ} to {t[-1]:%H:%M:%SZ}")
+say("answers before the scoring", t[-1] < datetime.fromisoformat(D["started_utc"]), D["started_utc"][:19])
+say("the cards name no model or setup", not any(w in cards.lower() for w in ("sonnet", "opus", "claude", "qwen", "effort")))
+for r in sorted(RUNS.glob("*/run.json")):
+    j = load(r)
+    if "source_sha256" in j:
+        s = RUNS / j["source_run"]; good = all(sha(s / f) == h for f, h in j["source_sha256"].items()) if (s / "raw").is_dir() else None
+        say(f"{r.parent.name}: source {j['source_run']} by SHA-256", bool(good))
+    if "outputs_sha256" in j:
+        say(f"{r.parent.name}: V2's outputs by SHA-256", all(sha(E / i / "actual/ocr.json") == h for i, h in j["outputs_sha256"].items()))
+print("executions", total_exec)
+```
+
+- `faults2.py` (AC-3: the list of the 56 faults, as stamped; 86 lines; SHA-256 2c076655e46014b9…)
+
+```python
+"""S-17 round 2, AC-3: faults planted one at a time in a scratch copy of the tree (git archive HEAD); never in the repo.
+usage: faults2.py <backend of the scratch tree> <venv python> <out dir> <workers> [names, for the whole suite]"""
+import pathlib, queue, re, shutil, subprocess, sys, threading, time
+F = [  # id, file under backend/, the text (exactly once), what stands in its place, what it breaks
+("P01","evals/scoring.py","strict=expected == output,","strict=lenient_operand(reference) == lenient_operand(actual),","field_strict reads leniently"),
+("P02","evals/scoring.py","invented=not expected and bool(output),","invented=reference is None and bool(output),","supervisors invented where the reference's list is empty are not seen"),
+("P03","evals/scoring.py","and expected != output\n","and expected[:1] != output[:1]\n","only the first of a date's two years is compared"),
+("P04","evals/scoring.py","if run >= DELETION_RUN_WORDS:","if run > DELETION_RUN_WORDS:","a dropped line of exactly 8 words passes"),
+("P05","evals/scoring.py","for name in names)\n\n    return EditBurden(","for name in names if name in output)\n\n    return EditBurden(","a field the output lacks costs nothing"),
+("P06","evals/scoring.py","len(actual) < SUMMARY_SHARE * len(expected)","len(actual_words) < SUMMARY_SHARE * len(expected)","a summary is told by words against characters"),
+("P07","evals/abstract_metric.py","if ch in _HAMZA_MARKS and prev_base != _ALEF:","if ch in _HAMZA_MARKS and prev_base not in (_ALEF, '\\u0648'):","the hamza on waw is folded"),
+("P08","evals/abstract_metric.py",'[,\\u060c\\u066b](?=\\d)','[,\\u060c](?=\\d)',"the Arabic decimal mark is no decimal mark"),
+("P09","evals/abstract_metric.py",', "ة": "ه"})','})',"layer 2 no longer folds the teh marbuta"),
+("P10","evals/item_scores.py","for page in result.abstract.pages if page.page is not None}","for page in result.abstract.pages if page.outcome == \"ok\"}","a suspect page's text leaves the burden"),
+("P11","evals/item_scores.py","page_operand(expected.header, expected.text, expected.keywords)","page_operand(None, expected.text, expected.keywords)","a page is scored without its printed header"),
+("P12","evals/decision/parts.py",'all(outcome == "ok" for outcome in found)','all(outcome != "failed" for outcome in found)',"a suspect page is no failure for G-R"),
+("P13","evals/decision/parts.py",'method="inclusive"','method="exclusive"',"the p95 by another interpolation"),
+("P14","evals/decision/parts.py","else max(part.seconds for part in parts)","else sum(part.seconds for part in parts)","an item's time is the sum of its two parts"),
+("P15","evals/decision/parts.py","if first.passed or not again:","if not again:","a pairing that passed the first measurement is judged by the second"),
+("P16","evals/decision/parts.py","block == (AGAIN if replaced else FIRST)","block in (FIRST, AGAIN)","replaced runs still feed the measures"),
+("P17","evals/decision/parts.py",'failed = len({(part.item, part.run) for part in parts if part.state == "failed"})','failed = sum(part.state == "failed" for part in parts)',"an item-run with both parts failed counts twice"),
+("P18","evals/decision/gates.py","and len(set(counted)) == len(counted) and not never","and not never","the same page broken twice passes G-A"),
+("P19","evals/decision/gates.py","whole >= bars.accuracy and arabic >= bars.arabic","whole >= bars.accuracy and whole >= bars.arabic","the Arabic bar is held against all pages"),
+("P20","evals/decision/gates.py","reading.fields[name][0]\n","reading.fields[name][1]\n","G-M counts strict matches"),
+("P21","evals/decision/gates.py","for reading in _readings(parts, read)))\n","for reading in _readings(parts[:1], read)))\n","an invented keyword of the abstract part is not seen by G-M"),
+("P22","evals/decision/gates.py","for reading in _readings(parts, read)) for parts in runs),","for reading in _readings(parts, read)) for parts in whole),","a critical error beside a lost part is not counted"),
+("P23","evals/decision/gates.py"," and None not in next(iter(values)),",",","three failed runs count as stable"),
+("P24","evals/decision/gates.py","Fraction(sum(field.lenient for field in typed)","Fraction(sum(field.strict for field in typed)","G-M's bar from V2's strict matches"),
+("P25","evals/decision/gates.py","if page.lang in (reference.language, None)","if page.lang is not None","V2's bar takes in the pages a setup never reads"),
+("P26","evals/decision/choice.py","SHARE * min(lower.burden, higher.burden))\n    return","SHARE * max(lower.burden, higher.burden))\n    return","the margin is 5% of the higher burden"),
+("P27","evals/decision/choice.py","step.of(entry) - best < step.behind]","step.of(entry) - best <= step.behind]","two critical errors behind stays in"),
+("P28","evals/decision/choice.py","spread / (count - 1) / count if","spread / count / count if","the standard error of a population"),
+("P29","evals/decision/choice.py","all(beyond(e, best, rule.floor) for best in _lowest(single))","all(e.burden < best.burden for best in _lowest(single))","a mixed pairing is adopted for any lower burden"),
+("P30","evals/decision/choice.py","row.agrees is True for","row.agrees is not False for","an item without three runs counts as stable"),
+("P31","evals/decision/choice.py",'(CRITICAL, STABLE, BURDEN, FASTER, CHEAPER, EFFORT))\nRULE_R55','(CRITICAL, STABLE, BURDEN, CHEAPER, FASTER, EFFORT))\nRULE_R55',"cost decides before speed"),
+("P32","evals/decision/choice.py","return gap > least and gap * gap","return gap > least or gap * gap","past one part of the margin is past the margin"),
+("P33","evals/decision/readings.py","execution, score, reference) if one not in cleared}","execution, score, reference)}","an event the owner cleared still counts"),
+("P34","evals/decision/readings.py",'| ({"label"} if score.labels else set())','| set()',"a label in a value is no critical error"),
+("P35","evals/decision/readings.py","either = min([burden, *ways])","either = burden","either reading accepted changes nothing"),
+("P36","evals/decision/readings.py","None if failed else digest.hexdigest(),","digest.hexdigest(),","failed runs can agree"),
+("P37","evals/decision/verdict.py","entry_of(p, all(gate.passed for gate in gated[p])","entry_of(p, any(gate.passed for gate in gated[p])","one gate passed is enough"),
+("P38","evals/costs.py",'"connect_timeout", "auth"','"connect_timeout", "timeout", "tls", "auth"',"an attempt that ran and never answered counts as free"),
+("P39","evals/stored.py",'own + plan["worst_item_run_micro_usd"]','own',"a crashed run counts without the item-run it died in"),
+("P40","evals/stored.py","if any(call.prompt_sha256 != prompt for call in calls_of(execution.result)):","if False:","a stopped run goes on under another prompt"),
+("P41","evals/stored.py","if key in stored else value is None for key","if key in stored else True for key","a field the stored run lacks is made up unseen"),
+("P42","evals/followups.py","if count > MOST_LOST}","if count >= MOST_LOST}","two lost item-runs make a setup run again whole"),
+("P43","evals/runner.py","outcome.charged_micro_usd + 2 * sum(ceilings) > cap_micro_usd","outcome.charged_micro_usd + sum(ceilings) > cap_micro_usd","the cap leaves no room for the second attempt"),
+("P44","evals/runner.py","MAX_TOKENS = 16_000","MAX_TOKENS = 8_000","the evaluation asks with another output cap"),
+("P45","evals/runner.py",'for kind in ("abort", "infrastructure"):','for kind in ("infrastructure", "abort"):',"an outage hides an abort"),
+("P46","evals/runner.py",'language = ready.reference.template if run.setup.component == "abstract" else None','language = None',"the abstract is composed without its language"),
+("P47","evals/report.py","slowest = max((seconds - intercept) / count for","slowest = max(seconds / count for","the timeout proposal counts the intercept twice"),
+("P48","evals/dataset.py","return None if sha256_of(root / path) == sha256 else","return None if sha256 else","a changed reference or photo is not noticed"),
+("P49","evals/rescore.py","    if is_suspect(flags):","    if is_suspect(page.flags):","a rescore keeps the page's old state"),
+("P50","evals/baseline.py","if any(values[name] for name in METADATA_BURDEN):","if any(values.values()):","V2's item with a guessed language alone enters B_meta"),
+("P51","evals/sitting/settle.py","if given.answer == NO else set()","if given.answer != YES else set()","'cannot tell' clears a page event"),
+("P52","evals/sitting/settle.py","any(event.kind in PAGE_EVENTS for event in after - before)","any(event.kind in PAGE_EVENTS for event in before - after)","a page event that the correction makes passes unseen"),
+("P53","evals/sitting/corrected.py","(root / name).read_bytes() != data","(root / name).read_bytes() == b\"\"","ds@v2.1 changed after the sitting is not noticed"),
+("P54","evals/sitting/cards.py","ordered = sorted(readings, key=drawn)","ordered = list(readings)","ds@v2's own reading always stands first on a card"),
+("P55","evals/blind.py","if not self._hidden:\n            states","if True:\n            states","a hidden plan's totals tell which setups run again"),
+("P56","evals/named.py",'blind=step == "S-15")','blind=False)',"S-15's run is scored and printed at once"),
+]
+def main():
+    tree, py, out, n, names = pathlib.Path(sys.argv[1]), sys.argv[2], pathlib.Path(sys.argv[3]), int(sys.argv[4]), sys.argv[5:]
+    for i, f, old, new, _ in F:
+        c = (tree / f).read_text(encoding="utf-8").count(old); assert c == 1 and old != new, (i, c)
+    if sys.argv[-1] == "check": return print(len(F), "faults, each text found once")
+    out.mkdir(exist_ok=True); jobs = queue.Queue(); rows = {}
+    tests = sorted(str(p.relative_to(tree)) for p in (tree / "tests").rglob("test_*.py") if names or re.search(r"evals|blind_world|sitting", p.read_text(encoding="utf-8")))
+    for f in [("P00", None, "", "", "the control: nothing planted"), *F]:
+        if not names or f[0] in names: jobs.put(f)
+    def work(k):
+        own = out / f"w{k}"; subprocess.run(["cp", "-cR", str(tree.parent), str(own)], check=True); b = own / "backend"
+        while True:
+            try: i, f, old, new, what = jobs.get_nowait()
+            except queue.Empty: break
+            kept = None
+            if f: kept = (b / f).read_bytes(); (b / f).write_text(kept.decode("utf-8").replace(old, new), encoding="utf-8")
+            t = time.monotonic()
+            r = subprocess.run([py, "-X", "warn_default_encoding", "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", "--basetemp", str(out / f"t{k}"), *tests], cwd=b, capture_output=True, text=True, encoding="utf-8", env={"PATH": "/usr/bin:/bin:/opt/homebrew/bin", "HOME": str(own), "PYTHONDONTWRITEBYTECODE": "1"})
+            if kept: (b / f).write_bytes(kept)
+            hit = re.findall(r"^(?:FAILED|ERROR) (\S+?)(?: - .*)?$", r.stdout, re.M); last = [x for x in r.stdout.splitlines() if re.search(r"passed|failed|error", x)][-1:]
+            rows[i] = f"{i} {'MISSED' if r.returncode == 0 else 'caught' if r.returncode == 1 else 'EXIT %d' % r.returncode} {time.monotonic() - t:5.1f}s {what} | {f} | {(hit or last or ['?'])[0]}"; print(rows[i], flush=True)
+        shutil.rmtree(own); shutil.rmtree(out / f"t{k}", ignore_errors=True)
+    ts = [threading.Thread(target=work, args=(k,)) for k in range(n)]; [t.start() for t in ts]; [t.join() for t in ts]
+    print("missed:", *sorted(i for i, r in rows.items() if " caught " not in r and i != "P00"))
+main()
+```
+
+- `faults2_run.py` (AC-3: runs the list, `near` or `together`; `together` without ids is the untouched suite; 33 lines; SHA-256 6a6fff475f7d3784…)
+
+```python
+"""Runs faults2.py's list, nearest test files first (stage 1, -x), one fault a time in a scratch copy.
+usage: faults2_run.py <backend of the scratch tree> <venv python> <out dir> <workers> near <ids...> | together <ids...>
+`together` plants all the named faults in one tree and runs the whole suite in parallel parts: green means that every one of them is missed."""
+import pathlib, queue, re, shutil, subprocess, sys, threading, time
+text = pathlib.Path(__file__).with_name("faults2.py").read_text(encoding="utf-8"); scope = {}
+exec(text[text.index("F = ["):text.index("def main")], scope); F = {f[0]: f for f in scope["F"]}
+NEAR = {"evals/scoring": "unit/test_eval_scoring unit/test_words unit/test_eval_references integration/test_decision_command", "evals/abstract_metric": "unit/test_abstract_metric unit/test_eval_scoring", "evals/item_scores": "unit/test_eval_report integration/test_decision_command integration/test_eval_ds_v2_runs", "evals/decision/": "unit/test_decision_choice unit/test_decision_gates unit/test_decision_extras integration/test_decision_command integration/test_sitting_scoring integration/test_eval_blind_runs", "evals/costs": "unit/test_eval_costs integration/test_eval_ab_runs integration/test_eval_runner", "evals/stored": "unit/test_eval_blind integration/test_eval_ab_runs integration/test_eval_blind_runs", "evals/followups": "unit/test_decision_gates integration/test_eval_blind_runs", "evals/runner": "unit/test_eval_ab integration/test_eval_runner integration/test_eval_ab_runs integration/test_eval_ds_v2_runs", "evals/report": "unit/test_eval_report unit/test_eval_stats", "evals/dataset": "unit/test_eval_dataset unit/test_ds_v2_write", "evals/rescore": "integration/test_eval_ds_v2_runs integration/test_eval_ab_runs integration/test_decision_command", "evals/baseline": "unit/test_eval_baseline", "evals/sitting": "unit/test_sitting_answers unit/test_sitting_blind unit/test_sitting_page integration/test_sitting_scoring integration/test_sitting", "evals/blind": "unit/test_eval_blind integration/test_eval_blind_runs", "evals/named": "unit/test_eval_named integration/test_eval_blind_runs"}
+tree, py, out, n, how, ids = pathlib.Path(sys.argv[1]), sys.argv[2], pathlib.Path(sys.argv[3]), int(sys.argv[4]), sys.argv[5], sys.argv[6:]
+def plant(b, i):
+    _, f, old, new, _ = F[i]; t = (b / f).read_text(encoding="utf-8"); assert t.count(old) == 1, i; (b / f).write_text(t.replace(old, new), encoding="utf-8"); return f, t
+def pytest(b, base, tests, *more): return subprocess.run([py, "-X", "warn_default_encoding", "-m", "pytest", "-q", *more, "-p", "no:cacheprovider", "--basetemp", str(base), *tests], cwd=b, capture_output=True, text=True, encoding="utf-8", env={"PATH": "/usr/bin:/bin:/opt/homebrew/bin", "HOME": str(b.parent), "PYTHONDONTWRITEBYTECODE": "1"})
+hits = lambda r: re.findall(r"^(?:FAILED|ERROR) (tests/\S+)", r.stdout, re.M)
+last = lambda r: [x for x in r.stdout.splitlines() if re.search(r"\d+ (passed|failed|error)", x)][-1:]
+shutil.rmtree(out, ignore_errors=True); out.mkdir(); jobs = queue.Queue(); missed = []
+def near(k):
+    own = out / f"w{k}"; subprocess.run(["cp", "-cR", str(tree.parent), str(own)], check=True); b = own / "backend"
+    while True:
+        try: i = jobs.get_nowait()
+        except queue.Empty: return
+        f, kept = plant(b, i); t = time.monotonic(); r = pytest(b, out / f"t{k}", [f"tests/{x}.py" for x in next(v for m, v in NEAR.items() if f.startswith(m)).split()], "-x"); (b / f).write_text(kept, encoding="utf-8")
+        state = {0: "missed near", 1: "caught"}.get(r.returncode, f"EXIT {r.returncode}"); missed.extend([i] * (r.returncode == 0)); print(i, state, f"{time.monotonic() - t:.0f}s", F[i][4], "|", f, "|", *(hits(r) or last(r) or r.stdout.splitlines()[-1:])[:1], flush=True)
+def part(k, files, res): res[k] = pytest(out / "all" / "backend", out / f"t{k}", files)
+if how == "near":
+    for i in ids: jobs.put(i)
+    ts = [threading.Thread(target=near, args=(k,)) for k in range(n)]
+else:
+    subprocess.run(["cp", "-cR", str(tree.parent), str(out / "all")], check=True); b = out / "all" / "backend"; res = {}
+    for i in ids: plant(b, i)
+    files = sorted((str(p.relative_to(b)) for p in (b / "tests").rglob("test_*.py")), key=lambda p: -(b / p).stat().st_size); ts = [threading.Thread(target=part, args=(k, files[k::n], res)) for k in range(n)]
+[t.start() for t in ts]; [t.join() for t in ts]
+if how == "near": print("missed near:", *sorted(missed))
+else: print("together", *ids, "|", *(x for k in sorted(res) for x in last(res[k])), "|", *(h for r in res.values() for h in hits(r)))
+shutil.rmtree(out)
+```
+
+- `probe_missed.py` (F22, F23; 30 lines; SHA-256 58f6a1136d1e6cdc…)
+
+```python
+"""What the missed faults change, on made-up numbers. Run in the backend folder of a clean and of a planted tree: PYTHONPATH=. python probe_missed.py"""
+from fractions import Fraction
+from types import SimpleNamespace as N
+from evals.baseline import Baseline, V2Field
+from evals.decision import readings
+from evals.decision.choice import Entry, Row, beyond
+from evals.decision.gates import bars_of
+from evals.runner import verdict
+from evals.scoring import score_field
+from evals.stored import _reads_back
+from libtool.provider.types import Code
+from tests.decision_synthetic import A_X, A_Y, M_X, M_Y, MIXED, X, World
+w = World()
+for item, side in (("item01", M_X), ("item02", M_X), ("item03", A_X)): w.part(side, item, 1, seconds=300.0)
+w.measured_again(M_X, A_X)
+for item in ("item01", "item02", "item03", "item04"): w.part(M_X, item, 1, second=True, seconds=300.0)
+print("P15 the mixed pairing passed G-L the first time (2 slow item-runs) and passes now:", w.gates(MIXED)["G-L"], "| the other failed twice:", not w.gates(X)["G-L"])
+w = World(); w.reads(M_X, "item01", 1, events=frozenset({"wrong_year"})); w.part(A_X, "item01", 1, state="lost")
+print("P22 critical errors of a pairing with a wrong year beside a lost abstract:", w.entry(X).critical)
+v2 = Baseline((), tuple(V2Field(f"item{n:02d}", score_field("college", "Alpha", "alpha" if n < 10 else "beta", scored=True)) for n in range(1, 11)), ())
+print("P24 G-M's bar where V2 has 9 of 10 leniently and 0 strictly:", bars_of(v2, {}).fields)
+entry = lambda burden: Entry(X, True, {f"item{n:02d}": Row(Fraction(burden), Fraction(burden), 0, True, (1.0,), Fraction(1)) for n in range(1, 16)})
+print("P26 100 against 105.1 characters an item, past the margin of 5% of the lower:", beyond(entry(100), entry("105.1"), 1))
+execution = N(item_run=N(item="item01", setup=N(name="s"), repeat=1), result=N(metadata=None, abstract=N(outcome="ok", pages=())), verdict="scored")
+readings.score_execution = lambda *a, **k: N(burden=4, fields=(), pages=(), labels=(), wrong_year=False, keywords_invented=False); readings.output_values = lambda *a: {"abstract": "Beta", "keywords": None}
+truth = N(references={"item01": N(item="item01", abstract="Alpha", keywords=None, pages=())}, subtitles={}, either={"item01": ("Alpha", "Beta")}, accepted={})
+print("P35 characters to fix with either draft's reading, where the output is the other draft's:", readings.read(execution, truth, None, ()).either)
+print("P41 a stored run that lacks a field now set to 5 reads back as it was stored:", _reads_back({"a": 1}, {"a": 1, "b": 5}))
+page = lambda code: N(call=N(attempts=[N(classification=N(code=code, retry_after_s=None))]))
+print("P45 one page met an outage, the other a refused key:", verdict(N(metadata=None, abstract=N(pages=(page(Code.PROVIDER_UNREACHABLE), page(Code.PROVIDER_AUTH)))))[0])
+```
+
+- `probe_deletion.py` (F21, made-up words; 7 lines; SHA-256 1a19023413c65254…)
+
+```python
+"""F: a dropped line that longest_deletion_run does not see. Made-up words only. Run in <tree>/backend with the venv's python."""
+from evals.scoring import longest_deletion_run, score_page
+w = lambda *n: [f"alpha{i}" for i in n]
+ref = w(*range(1, 41)); ref[9] = ref[15] = "same"          # words 11 to 20 are one printed line; the word before it stands in it again
+out = ref[:10] + ref[20:]
+print("line of 10 words dropped, no word repeated:", longest_deletion_run(w(*range(1, 41)), w(*range(1, 11), *range(21, 41))))
+print("the same line dropped, the word before it repeated inside it:", longest_deletion_run(ref, out), "checks", score_page(" ".join(ref), " ".join(out), looped=False, deciding_share=0.7).catastrophic)
+```
+
+- `probe_dropped.py` (F21, how often; 18 lines; SHA-256 d42a7d79e14bde3d…)
+
+```python
+"""F21's rate: a stretch of n words cut out of each page of ds@v2.1, and what longest_deletion_run then finds. Real text stays in memory; counts only.
+usage: PYTHONPATH=<tree>/backend python probe_dropped.py <repo root>"""
+import json, sys
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+from evals.abstract_metric import normalize_for_scoring
+from evals.scoring import longest_deletion_run, page_operand, word_tokens
+def one(path):
+    out = []
+    for p in json.loads(Path(path).read_text(encoding="utf-8"))["abstract_pages"]:
+        w = word_tokens(normalize_for_scoring(page_operand(p["header"], p["text"], p["keywords"])))
+        for n in (8, 10, 12):
+            for at in range(0, len(w) - n + 1, 6): out.append((n, longest_deletion_run(w, w[:at] + w[at + n:])))
+    return out
+if __name__ == "__main__":
+    files = sorted(str(p) for p in Path(sys.argv[1], "eval/ds-v2.1").glob("*/expected.json"))
+    with ProcessPoolExecutor(5) as pool: rows = [x for r in pool.map(one, files) for x in r]
+    for n in (8, 10, 12): z = [f for k, f in rows if k == n]; print(f"{n} words cut: {len(z)} places, reported shorter {sum(f < n for f in z)}, under 8 (the check stays silent) {sum(f < 8 for f in z)}")
+```
+
+- `hashes.sh` (AC-10; 7 lines; SHA-256 c71bcbfa2414d3bc…)
+
+```sh
+#!/bin/zsh
+# usage: hashes.sh <outdir>; run at the repo root. Same lists as round 1 (r62, AC-10).
+mkdir -p "$1"
+git ls-files -z | tr '\0' '\n' | grep -vE '^(CLAUDE\.md|CLAUDE_V3\.md|CLAUDE_V3_BUILT\.md|CLAUDE_V3_HISTORY_2026Q4\.md)$' | LC_ALL=C sort | tr '\n' '\0' | xargs -0 shasum -a 256 > "$1/tracked.txt"
+{ find eval/local data -type f; find eval/runs -type f -path '*/raw/*'; } | LC_ALL=C sort -u | tr '\n' '\0' | xargs -0 shasum -a 256 > "$1/untracked.txt"
+wc -l "$1"/*.txt
+shasum -a 256 "$1"/*.txt
+```

@@ -1,6 +1,6 @@
 # CLAUDE_V3.md — Library Tool V3 · Plan of record
 
-Doc set revision: r62 · 2026-12-26 · Now: S-17 (In progress) · Next: S-18
+Doc set revision: r63 · 2026-12-26 · Now: S-17 (In progress) · Next: S-18
 Rules: CLAUDE.md (auto-loaded) · Current truth: CLAUDE_V3_BUILT.md · Full records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md · Frozen: CLAUDE_V2.md, CLAUDE_V1.md
 
 ## §0 How to use this file
@@ -824,7 +824,7 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
 
 ## §7 Open-issue register
 
-Owner queue, in order: the r62 commit (S-17's round 1), then its Draft PR · S-17's rounds 2 and 3, each in a
+Owner queue, in order: the r63 commit (S-17's round 2) · S-17's round 3, in a
 new Claude Code session; at the end a decision on each H and M finding ·
 at P1's exit, S-17 merged, the doc copies in the claude.ai Project replaced (§0) · the Console's usage page may be opened
 again (I-39) · right after S-17, S-40, Opus 5.6 against S-15's pick (I-61), and before its paid run the evaluation's output cap (I-64) ·
@@ -1026,15 +1026,20 @@ Rounds (R-12; docs only, counted lines; S-15's two rounds without code came to 1
 
   Rounds 1 and 2 list their findings (F1, F2, ...) unchallenged in their `[DOC rN]` entries.
 
-STATUS · written 2026-12-26 on v3-step-17-p1-review · round 1 of 3, In progress
+STATUS · written 2026-12-26 on v3-step-17-p1-review · round 2 of 3, In progress
 Merged: —
 Result: r1 the app's code read against the plan: 20 findings, unchallenged (H 0, M 9, L 11; F1 to F20 of `[DOC r62]`); none touches D-36's numbers as far as this round can see; nothing repaired
+  - r2 D-36's numbers hold: counted again independently, each deciding number and the pick are the same; 7 findings, unchallenged (H 0, M 3, L 4; F21 to F27 of `[DOC r63]`); nothing repaired
 Evidence: - r1 [static] AC-1 283 tracked files listed: 56 in full, 4 in part, 34 by their test names, 189 not (188 of them round 2's, and uv.lock) · AC-2 25 promises, each with its line and its test or a finding
   - r1 [unit] AC-3 the untouched suite 1,893 passed; 25 faults listed first, 9 caught, 1 without effect on any result, 15 missed (F8 to F10)
   - r1 [static] AC-10 `git status --short`: the four docs alone; the SHA-256 of the 423 other tracked files and of the 379 files of eval/local/, data/ and the runs' raw/ unchanged; doc lint PASS
-Not verified: AC-4 to AC-9 (rounds 2 and 3); every finding of r1 until round 3 attacks it; the evaluation code (round 2); CI on r1's commit; nothing live (no call by the spec)
+  - r2 [eval, no call] AC-4 1,778 values of the decision file and 48,600 of item-runs, 0 different; V2's baselines 642, 2 different (F21)
+  - r2 [static] AC-5 hashes, seeds, plan ids and commit times hold · AC-6 14 differences listed, none changes a result of S-15
+  - r2 [unit] AC-3 the untouched suite 1,893 passed; 56 faults listed first, 48 caught, 1 without effect, 7 missed (F22, F23) · AC-1 its 188 files listed · AC-10 as in r1, the same hashes
+Not verified: AC-7 to AC-9 (round 3); every finding until round 3 attacks it; ds@v2 against the photos (none opened; I-58); CI on r2's commit; nothing live (no call by the spec)
+Later evidence (r63): CI green on r1's commit cc2fa11, both jobs (PR #35, a Draft; read with `gh`)
 Deviations from spec: none
-Scope proof: AC-10's; the scratch copy, the faults and the probes are deleted
+Scope proof: AC-10's, each round; the scratch copies, the faults and the probes are deleted, r2's scripts kept as text in `[DOC r63]`
 Current-truth updates: none     Rules/decisions: none     Follow-ups: the I-rows come with round 3
 
 ## Appendix A — Templates
