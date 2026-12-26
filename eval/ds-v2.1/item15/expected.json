@@ -1,0 +1,38 @@
+{
+ "dataset": "ds@v2.1",
+ "field_contract": "field-contract@v2",
+ "item": "item15",
+ "title_main": "القول المكتوب في تاريخ الجنوب",
+ "title_separator": null,
+ "title_subtitle": "( أجزاء من الحجاز واليمن وما بينهما )",
+ "title_parallel": null,
+ "title": "القول المكتوب في تاريخ الجنوب ( أجزاء من الحجاز واليمن وما بينهما )",
+ "author": "غيثان بن علي بن جريس",
+ "supervisors": [],
+ "year": "١٤٤٠هـ / ٢٠١٨م",
+ "college": null,
+ "department": null,
+ "language": "arabic",
+ "abstract": null,
+ "keywords": null,
+ "abstract_pages": [],
+ "provenance": {
+  "title": "agreed",
+  "author": "agreed",
+  "supervisors": "agreed",
+  "year": {
+   "choice": "drafts",
+   "time": "2026-12-20T05:36:46Z",
+   "bulk": "year-marker"
+  },
+  "college": {
+   "choice": "drafts",
+   "time": "2026-12-20T06:00:06Z"
+  },
+  "department": {
+   "choice": "drafts",
+   "time": "2026-12-20T06:02:22Z"
+  },
+  "language": "agreed"
+ }
+}

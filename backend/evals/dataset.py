@@ -105,11 +105,16 @@ def _mismatch(root: Path, path: str, sha256: str) -> str | None:
 
 def _reference(root: Path, item: str, dataset: str, files: Mapping[str, str]) -> Reference:
     path = reference_path(item, dataset)
-    raw = json.loads((root / path).read_text(encoding="utf-8"))
+    return reference_of(json.loads((root / path).read_text(encoding="utf-8")), files[path], files)
+
+
+def reference_of(raw: Mapping[str, Any], sha256: str, photos: Mapping[str, str]) -> Reference:
+    """An expected.json of ds@v2 or ds@v2.1 as read; `photos` holds every photo's SHA-256 by "itemNN/<name>"."""
+    item = raw["item"]
     pages = tuple(
         PageReference(
             photo=page["photo"],
-            sha256=files[f"{item}/{page['photo']}"],
+            sha256=photos[f"{item}/{page['photo']}"],
             index=page["index"],
             lang=page["lang"],
             header=page["header"],
@@ -119,7 +124,7 @@ def _reference(root: Path, item: str, dataset: str, files: Mapping[str, str]) ->
         for page in raw["abstract_pages"]
     )
     fields = {name: raw[name] for name in METADATA_FIELDS} | {"supervisors": "\n".join(raw["supervisors"]) or None}
-    return Reference(item, files[path], raw["language"], fields, raw["abstract"], {}, dataset, raw["keywords"], pages)
+    return Reference(item, sha256, raw["language"], fields, raw["abstract"], {}, raw["dataset"], raw["keywords"], pages)
 
 
 def _uploads(root: Path, reference: Reference, files: Mapping[str, str]) -> ItemPhotos:

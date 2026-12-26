@@ -8,12 +8,14 @@ finds what it finished by the plan id and goes on from there in a new folder, wh
 the stopped run's own files are never changed. Called again are only a call that aborted and, after a crash, the one
 item-run that was under way; that one counts at its worst in what the step's runs can have cost (evals/costs.py).
 
-raw/ is gitignored (R-10) and stays on the Mac that ran it, so only that Mac can go on. What is raised or printed names
-runs and result numbers, never a value.
+raw/ is gitignored (R-10) and stays on the Mac that ran it, so only that Mac can go on. A blind run's files are sealed
+there, its record beside them (evals/blind.py), and are read here as any other's. What is raised or printed names runs
+and result numbers, never a value.
 """
 
 import dataclasses
 import json
+import math
 import os
 import sys
 from collections.abc import Iterator, Sequence
@@ -24,6 +26,7 @@ from typing import Any
 
 from pydantic import TypeAdapter, ValidationError
 
+from evals.blind import RECORD_NAME, opened
 from evals.costs import STEP_CAPS_MICRO_USD
 from evals.named import setup_named
 from evals.runner import Execution, ItemRun, calls_of, verdict
@@ -103,17 +106,25 @@ def standing(runs: Path, step: str, plan_id: str, order: Sequence[ItemRun], cap_
     return Standing(finished, continues, done, others, before, max(0, min(cap_micro_usd, left)))
 
 
-def standing_lines(where: Standing, step: str, item_runs: int, left_micro_usd: int) -> list[str]:
-    """What the dry run and the paid run print of it; `left_micro_usd` is what the calls still to make should cost."""
+def standing_lines(
+    where: Standing, step: str, item_runs: int, left_micro_usd: int, *, hidden: bool = False
+) -> list[str]:
+    """What the dry run and the paid run print of it; `left_micro_usd` is what the calls still to make should cost. Of a
+    hidden plan whole dollars alone, so that no difference between two runs tells its setups (evals/blind.py)."""
     cap = STEP_CAPS_MICRO_USD.get(step)
     lines = [f"{run}: stopped, and its plan is another, so this one pays for all its own calls" for run in where.others]
     if cap is not None:
+        before, stops = f"${where.before_micro_usd / 1e6:.2f}", f"${where.cap_micro_usd / 1e6:.2f}"
+        if hidden:
+            before, stops = f"at most ${math.ceil(where.before_micro_usd / 1e6)}", "the rest"
         lines.append(
-            f"step cap ${cap / 1e6:.2f} for {step}'s paid runs together: ${where.before_micro_usd / 1e6:.2f} of it can "
-            f"be spent already, so this run stops at ${where.cap_micro_usd / 1e6:.2f}"
+            f"step cap ${cap / 1e6:.2f} for {step}'s paid runs together: {before} of it can be spent already, so this "
+            f"run stops at {stops}"
         )
     if where.finished_by is not None:
         lines.append(f"{where.finished_by} finished this plan: nothing is left to call; another --seed is another run")
+    elif where.continues is not None and hidden:
+        lines.append(f"goes on from {where.continues}: what it finished is not called again")
     elif where.continues is not None:
         lines.append(
             f"goes on from {where.continues}: {where.finished} of the {item_runs} item-runs are finished and are not "
@@ -127,7 +138,7 @@ def earlier_runs(runs: Path, step: str) -> list[Earlier]:
     raw/plan.json; the item-run it may have died in counts at its worst."""
     found = []
     for folder in sorted(path for path in runs.glob("*") if path.is_dir()):
-        record, plan = _json(folder / "run.json"), _json(folder / "raw" / PLAN_NAME)
+        record, plan = record_of(folder), _json(folder / "raw" / PLAN_NAME)
         if record.get("step") == step and "plan_id" in record:  # a rescore and a baseline have no plan
             cost = record.get("charged_micro_usd", record["spent_micro_usd"])
             found.append(Earlier(folder.name, record["plan_id"], record["stopped"], cost))
@@ -135,6 +146,11 @@ def earlier_runs(runs: Path, step: str) -> list[Earlier]:
             own = sum(run.charged_micro_usd for run in read_executions(folder) if run.carried_from is None)
             found.append(Earlier(folder.name, plan["plan_id"], "crash", own + plan["worst_item_run_micro_usd"]))
     return found
+
+
+def record_of(folder: Path) -> dict[str, Any]:
+    """The run's record: run.json, or a blind run's before it is scored; empty when the run has none."""
+    return _json(folder / "run.json") or _json(folder / "raw" / RECORD_NAME)
 
 
 def kept(folder: Path, order: Sequence[ItemRun]) -> tuple[Execution, ...]:
@@ -181,7 +197,7 @@ def read_executions(folder: Path) -> list[Execution]:
     executions = []
     for number, line in enumerate(lines, start=1):
         try:
-            entry = json.loads(line)
+            entry = json.loads(opened(line))
             result, setup = rebuilt(entry["result"]), setup_named(entry["setup"])
             run = (entry["item"], entry["variant"], entry["repeat"], entry["repeated"])
             numbers = (entry["seconds"], entry["charged_micro_usd"], entry["carried_from"])
@@ -218,7 +234,7 @@ def _reads_back(stored: Any, again: Any) -> bool:
 def _json(path: Path) -> dict[str, Any]:
     """The file's object; empty when there is none, or when a crash cut it short."""
     try:
-        found = json.loads(path.read_text(encoding="utf-8"))
+        found = json.loads(opened(path.read_text(encoding="utf-8")))
     except OSError, ValueError:
         return {}
     return found if isinstance(found, dict) else {}

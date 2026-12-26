@@ -2,7 +2,8 @@
 evals/named.py — the plan of named items and setups (the S-12 spec's Harness item: AC-12; CLAUDE_V3 §3.6): S-14's A/B,
 S-15's run and, until S-30's script exists, the canary. Its items, setups and runs come from the command line; the rest
 is S-04's and S-37's (evals/runner.py, evals/run.py): ds@v2 or ds@v2.1 through its manifest, the seeded order, the dry
-run and its plan id, the run cap ($40 for S-15, $10 otherwise: decision 5 (a) of [DOC r52]) and the records. A setup is
+run and its plan id, the run cap ($40 for S-15, $10 otherwise: decision 5 (a) of [DOC r52]) and the records, which
+S-15's keeps sealed and unscored until the owner's sitting is over (evals/blind.py). A setup is
 one of the grids', by its name, and a prompt version after it makes it an arm that sends that version ("metadata sonnet
 medium v0-year", S-14's A/B). A metadata setup sends the cover whenever the item has one (C1 (a) and C2 (a) of
 [DOC r39]); an abstract setup runs on the items that print an abstract.
@@ -84,7 +85,7 @@ def named_plan(step: str, items: Sequence[str], setups: Sequence[str], runs: int
     given += "" if dataset == DS_V2 else f" --dataset {dataset}"
     shown = f"{', '.join(setups)}; the metadata's on the title page and cover"
     cap = FULL_RUN_CAP_MICRO_USD if step == "S-15" else RUN_CAP_MICRO_USD
-    return PlanKind("named", step, tuple(items), runs, cap, build, shown, given, dataset)
+    return PlanKind("named", step, tuple(items), runs, cap, build, shown, given, dataset, blind=step == "S-15")
 
 
 def _twice(names: Sequence[str]) -> bool:

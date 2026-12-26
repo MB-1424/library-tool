@@ -8,32 +8,31 @@ import http.client
 import io
 import json
 import threading
-from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote, urlencode
-from wsgiref.types import StartResponse
 
 import pytest
 from ds_v2_synthetic import Layout, build, clean_trails, draft, edited, page
+from wsgi_client import PORT, Response
+from wsgi_client import call as _call
 
 from evals.ds_v2.__main__ import main
 from evals.ds_v2.compare import build as compare
 from evals.ds_v2.compare import load_comparison, write_comparison
 from evals.ds_v2.decisions import DECISIONS_NAME, State, read_decisions
-from evals.ds_v2.page import PageApp, PageError, build_server
+from evals.ds_v2.page import PageApp, PageError
 from evals.ds_v2.sample import SAMPLE_NAME, take_sample
+from evals.local_page import build_server
 from libtool.settings import load_settings
 
 EXTRACTION = load_settings(Path(__file__).resolve().parents[2] / "settings.toml", None, {}).extraction
-PORT = 8765
 MARKUP = "<script>alert('Sentinel')</script>"
 PHOTOS = {
     "item01": ["inner.jpg", "cover.jpg", "abstract1.jpg", "abstractEN.jpg"],
     "item02": ["inner.jpg", "cover.jpg", "abstract1.jpg"],
     "item03": ["inner.jpg", "cover.jpg", "abstract1.jpg"],
 }
-Response = tuple[str, dict[str, str], bytes]
 
 
 @pytest.fixture
@@ -62,28 +61,6 @@ def _sample(layout: Layout, pages: list[str]) -> None:
     path = layout.local / SAMPLE_NAME
     record = json.loads(path.read_text(encoding="utf-8"))
     path.write_text(json.dumps(record | {"pages": pages}), encoding="utf-8")
-
-
-def _call(app: PageApp, path: str = "/", *, method: str = "GET", body: bytes = b"", **headers: str) -> Response:
-    route, _, query = path.partition("?")
-    environ: dict[str, Any] = {
-        "REQUEST_METHOD": method,
-        "PATH_INFO": route,
-        "QUERY_STRING": query,
-        "HTTP_HOST": f"127.0.0.1:{PORT}",
-        "REMOTE_ADDR": "127.0.0.1",
-        "CONTENT_LENGTH": str(len(body)),
-        "wsgi.input": io.BytesIO(body),
-    } | headers
-    seen: dict[str, Any] = {}
-
-    def start(status: str, sent: list[tuple[str, str]], exc_info: Any = None) -> Callable[[bytes], object]:
-        seen["status"], seen["headers"] = status, dict(sent)
-        return lambda data: None
-
-    starter: StartResponse = start
-    chunks = app(environ, starter)
-    return seen["status"], seen["headers"], b"".join(chunks)
 
 
 def _post(app: PageApp, unit: str, choice: str, token: str | None = None, **fields: str) -> Response:

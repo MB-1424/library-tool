@@ -1,0 +1,1326 @@
+{
+ "pages": [
+  {
+   "item": "item01",
+   "photo": "abstract1.jpg",
+   "lang": "arabic",
+   "score": {
+    "accuracy": 0.9461077844311377,
+    "edits": 108,
+    "reference_chars": 2004,
+    "deletion_run": 2,
+    "word_recall": 0.7260726072607261,
+    "catastrophic": []
+   }
+  },
+  {
+   "item": "item01",
+   "photo": "abstractEN.jpg",
+   "lang": "english",
+   "score": {
+    "accuracy": 0.9963516964611455,
+    "edits": 10,
+    "reference_chars": 2741,
+    "deletion_run": 0,
+    "word_recall": 0.9973958333333334,
+    "catastrophic": []
+   }
+  },
+  {
+   "item": "item02",
+   "photo": "abstract1.jpg",
+   "lang": "arabic",
+   "score": {
+    "accuracy": 0.9480249480249481,
+    "edits": 100,
+    "reference_chars": 1924,
+    "deletion_run": 4,
+    "word_recall": 0.7711267605633803,
+    "catastrophic": []
+   }
+  },
+  {
+   "item": "item03",
+   "photo": "abstract1.jpg",
+   "lang": "arabic",
+   "score": {
+    "accuracy": 0.9637462235649547,
+    "edits": 72,
+    "reference_chars": 1986,
+    "deletion_run": 4,
+    "word_recall": 0.8231511254019293,
+    "catastrophic": []
+   }
+  },
+  {
+   "item": "item04",
+   "photo": "abstract1.jpg",
+   "lang": "arabic",
+   "score": {
+    "accuracy": 0.8208128078817734,
+    "edits": 291,
+    "reference_chars": 1624,
+    "deletion_run": 8,
+    "word_recall": 0.5357142857142857,
+    "catastrophic": [
+     "deletion_run"
+    ]
+   }
+  },
+  {
+   "item": "item05",
+   "photo": "abstract1.jpg",
+   "lang": "english",
+   "score": {
+    "accuracy": 0.998825831702544,
+    "edits": 3,
+    "reference_chars": 2555,
+    "deletion_run": 0,
+    "word_recall": 0.9921671018276762,
+    "catastrophic": []
+   }
+  },
+  {
+   "item": "item05",
+   "photo": "abstract2.jpg",
+   "lang": "english",
+   "score": {
+    "accuracy": 0.9987908101571947,
+    "edits": 1,
+    "reference_chars": 827,
+    "deletion_run": 0,
+    "word_recall": 0.9918032786885246,
+    "catastrophic": []
+   }
+  },
+  {
+   "item": "item06",
+   "photo": "abstract1.jpg",
+   "lang": "arabic",
+   "score": {
+    "accuracy": 0.8723252496433667,
+    "edits": 179,
+    "reference_chars": 1402,
+    "deletion_run": 5,
+    "word_recall": 0.6367713004484304,
+    "catastrophic": []
+   }
+  },
+  {
+   "item": "item06",
+   "photo": "abstractEN.jpg",
+   "lang": "english",
+   "score": {
+    "accuracy": 0.9986577181208054,
+    "edits": 2,
+    "reference_chars": 1490,
+    "deletion_run": 0,
+    "word_recall": 1.0,
+    "catastrophic": []
+   }
+  },
+  {
+   "item": "item08",
+   "photo": "abstract1.jpg",
+   "lang": "arabic",
+   "score": {
+    "accuracy": 0.9033722438391699,
+    "edits": 149,
+    "reference_chars": 1542,
+    "deletion_run": 5,
+    "word_recall": 0.7647058823529411,
+    "catastrophic": []
+   }
+  },
+  {
+   "item": "item08",
+   "photo": "abstractEN.jpg",
+   "lang": "english",
+   "score": {
+    "accuracy": 0.9675398633257403,
+    "edits": 57,
+    "reference_chars": 1756,
+    "deletion_run": 0,
+    "word_recall": 1.0,
+    "catastrophic": []
+   }
+  },
+  {
+   "item": "item09",
+   "photo": "abstract1.jpg",
+   "lang": "arabic",
+   "score": {
+    "accuracy": 0.9641304347826087,
+    "edits": 66,
+    "reference_chars": 1840,
+    "deletion_run": 1,
+    "word_recall": 0.8436363636363636,
+    "catastrophic": []
+   }
+  },
+  {
+   "item": "item09",
+   "photo": "abstractEN.jpg",
+   "lang": "english",
+   "score": {
+    "accuracy": 0.9955947136563876,
+    "edits": 11,
+    "reference_chars": 2497,
+    "deletion_run": 0,
+    "word_recall": 0.9941690962099126,
+    "catastrophic": []
+   }
+  },
+  {
+   "item": "item10",
+   "photo": "abstract1.jpg",
+   "lang": "arabic",
+   "score": {
+    "accuracy": 0.9290780141843972,
+    "edits": 180,
+    "reference_chars": 2538,
+    "deletion_run": 6,
+    "word_recall": 0.6483253588516746,
+    "catastrophic": []
+   }
+  },
+  {
+   "item": "item11",
+   "photo": "abstract1.jpg",
+   "lang": "english",
+   "score": {
+    "accuracy": 0.9995934959349594,
+    "edits": 1,
+    "reference_chars": 2460,
+    "deletion_run": 0,
+    "word_recall": 1.0,
+    "catastrophic": []
+   }
+  },
+  {
+   "item": "item12",
+   "photo": "abstract1.jpg",
+   "lang": "english",
+   "score": {
+    "accuracy": 0.9981336319522209,
+    "edits": 5,
+    "reference_chars": 2679,
+    "deletion_run": 0,
+    "word_recall": 0.9944903581267218,
+    "catastrophic": []
+   }
+  },
+  {
+   "item": "item12",
+   "photo": "abstract2.jpg",
+   "lang": "english",
+   "score": {
+    "accuracy": 0.9947826086956522,
+    "edits": 3,
+    "reference_chars": 575,
+    "deletion_run": 0,
+    "word_recall": 1.0,
+    "catastrophic": []
+   }
+  }
+ ],
+ "fields": [
+  {
+   "item": "item01",
+   "score": {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 89,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item01",
+   "score": {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 23,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item01",
+   "score": {
+    "field": "supervisors",
+    "scored": true,
+    "strict": false,
+    "lenient": false,
+    "edits": 2,
+    "reference_chars": 24,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item01",
+   "score": {
+    "field": "year",
+    "scored": true,
+    "strict": false,
+    "lenient": true,
+    "edits": 1,
+    "reference_chars": 14,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item01",
+   "score": {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 12,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item01",
+   "score": {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 17,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item01",
+   "score": {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 6,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item02",
+   "score": {
+    "field": "title",
+    "scored": true,
+    "strict": false,
+    "lenient": false,
+    "edits": 3,
+    "reference_chars": 84,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item02",
+   "score": {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 18,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item02",
+   "score": {
+    "field": "supervisors",
+    "scored": true,
+    "strict": false,
+    "lenient": false,
+    "edits": 10,
+    "reference_chars": 27,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item02",
+   "score": {
+    "field": "year",
+    "scored": true,
+    "strict": false,
+    "lenient": true,
+    "edits": 1,
+    "reference_chars": 14,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item02",
+   "score": {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 12,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item02",
+   "score": {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 15,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item02",
+   "score": {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 6,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item04",
+   "score": {
+    "field": "title",
+    "scored": true,
+    "strict": false,
+    "lenient": false,
+    "edits": 64,
+    "reference_chars": 70,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item04",
+   "score": {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 34,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item04",
+   "score": {
+    "field": "supervisors",
+    "scored": true,
+    "strict": false,
+    "lenient": false,
+    "edits": 2,
+    "reference_chars": 24,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item04",
+   "score": {
+    "field": "year",
+    "scored": true,
+    "strict": false,
+    "lenient": false,
+    "edits": 3,
+    "reference_chars": 14,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item04",
+   "score": {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 29,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item04",
+   "score": {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 25,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item04",
+   "score": {
+    "field": "language",
+    "scored": false,
+    "strict": false,
+    "lenient": false,
+    "edits": 6,
+    "reference_chars": 6,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item05",
+   "score": {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 118,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item05",
+   "score": {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 25,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item05",
+   "score": {
+    "field": "supervisors",
+    "scored": true,
+    "strict": false,
+    "lenient": false,
+    "edits": 3,
+    "reference_chars": 10,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item05",
+   "score": {
+    "field": "year",
+    "scored": true,
+    "strict": false,
+    "lenient": false,
+    "edits": 6,
+    "reference_chars": 4,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item05",
+   "score": {
+    "field": "college",
+    "scored": true,
+    "strict": false,
+    "lenient": false,
+    "edits": 22,
+    "reference_chars": 22,
+    "invented": false,
+    "missed": true
+   }
+  },
+  {
+   "item": "item05",
+   "score": {
+    "field": "department",
+    "scored": true,
+    "strict": false,
+    "lenient": false,
+    "edits": 28,
+    "reference_chars": 28,
+    "invented": false,
+    "missed": true
+   }
+  },
+  {
+   "item": "item05",
+   "score": {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 7,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item06",
+   "score": {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 81,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item06",
+   "score": {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 18,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item06",
+   "score": {
+    "field": "supervisors",
+    "scored": true,
+    "strict": false,
+    "lenient": false,
+    "edits": 6,
+    "reference_chars": 27,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item06",
+   "score": {
+    "field": "year",
+    "scored": true,
+    "strict": false,
+    "lenient": true,
+    "edits": 1,
+    "reference_chars": 17,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item06",
+   "score": {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 18,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item06",
+   "score": {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 25,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item06",
+   "score": {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 7,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item08",
+   "score": {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 52,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item08",
+   "score": {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 28,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item08",
+   "score": {
+    "field": "supervisors",
+    "scored": true,
+    "strict": false,
+    "lenient": false,
+    "edits": 4,
+    "reference_chars": 26,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item08",
+   "score": {
+    "field": "year",
+    "scored": true,
+    "strict": false,
+    "lenient": true,
+    "edits": 2,
+    "reference_chars": 17,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item08",
+   "score": {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 22,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item08",
+   "score": {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 34,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item08",
+   "score": {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 7,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item09",
+   "score": {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 166,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item09",
+   "score": {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 19,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item09",
+   "score": {
+    "field": "supervisors",
+    "scored": true,
+    "strict": false,
+    "lenient": false,
+    "edits": 19,
+    "reference_chars": 43,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item09",
+   "score": {
+    "field": "year",
+    "scored": true,
+    "strict": false,
+    "lenient": false,
+    "edits": 3,
+    "reference_chars": 14,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item09",
+   "score": {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 12,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item09",
+   "score": {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 17,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item09",
+   "score": {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 6,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item10",
+   "score": {
+    "field": "title",
+    "scored": true,
+    "strict": false,
+    "lenient": false,
+    "edits": 3,
+    "reference_chars": 58,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item10",
+   "score": {
+    "field": "author",
+    "scored": true,
+    "strict": false,
+    "lenient": false,
+    "edits": 1,
+    "reference_chars": 27,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item10",
+   "score": {
+    "field": "supervisors",
+    "scored": true,
+    "strict": false,
+    "lenient": false,
+    "edits": 2,
+    "reference_chars": 31,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item10",
+   "score": {
+    "field": "year",
+    "scored": true,
+    "strict": false,
+    "lenient": true,
+    "edits": 1,
+    "reference_chars": 14,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item10",
+   "score": {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 12,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item10",
+   "score": {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 30,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item10",
+   "score": {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 6,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item11",
+   "score": {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 111,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item11",
+   "score": {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 18,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item11",
+   "score": {
+    "field": "supervisors",
+    "scored": true,
+    "strict": false,
+    "lenient": false,
+    "edits": 3,
+    "reference_chars": 14,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item11",
+   "score": {
+    "field": "year",
+    "scored": true,
+    "strict": false,
+    "lenient": false,
+    "edits": 4,
+    "reference_chars": 4,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item11",
+   "score": {
+    "field": "college",
+    "scored": true,
+    "strict": false,
+    "lenient": false,
+    "edits": 22,
+    "reference_chars": 22,
+    "invented": false,
+    "missed": true
+   }
+  },
+  {
+   "item": "item11",
+   "score": {
+    "field": "department",
+    "scored": true,
+    "strict": false,
+    "lenient": false,
+    "edits": 28,
+    "reference_chars": 28,
+    "invented": false,
+    "missed": true
+   }
+  },
+  {
+   "item": "item11",
+   "score": {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 7,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item13",
+   "score": {
+    "field": "title",
+    "scored": true,
+    "strict": false,
+    "lenient": true,
+    "edits": 2,
+    "reference_chars": 72,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item13",
+   "score": {
+    "field": "author",
+    "scored": true,
+    "strict": false,
+    "lenient": false,
+    "edits": 2,
+    "reference_chars": 23,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item13",
+   "score": {
+    "field": "supervisors",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 0,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item13",
+   "score": {
+    "field": "year",
+    "scored": true,
+    "strict": false,
+    "lenient": true,
+    "edits": 2,
+    "reference_chars": 14,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item13",
+   "score": {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 0,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item13",
+   "score": {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 0,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item13",
+   "score": {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 6,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item14",
+   "score": {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 70,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item14",
+   "score": {
+    "field": "author",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 23,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item14",
+   "score": {
+    "field": "supervisors",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 0,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item14",
+   "score": {
+    "field": "year",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 0,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item14",
+   "score": {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 0,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item14",
+   "score": {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 0,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item14",
+   "score": {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 7,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item15",
+   "score": {
+    "field": "title",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 64,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item15",
+   "score": {
+    "field": "author",
+    "scored": true,
+    "strict": false,
+    "lenient": false,
+    "edits": 4,
+    "reference_chars": 20,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item15",
+   "score": {
+    "field": "supervisors",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 0,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item15",
+   "score": {
+    "field": "year",
+    "scored": true,
+    "strict": false,
+    "lenient": false,
+    "edits": 2,
+    "reference_chars": 14,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item15",
+   "score": {
+    "field": "college",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 0,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item15",
+   "score": {
+    "field": "department",
+    "scored": true,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 0,
+    "invented": false,
+    "missed": false
+   }
+  },
+  {
+   "item": "item15",
+   "score": {
+    "field": "language",
+    "scored": false,
+    "strict": true,
+    "lenient": true,
+    "edits": 0,
+    "reference_chars": 6,
+    "invented": false,
+    "missed": false
+   }
+  }
+ ],
+ "left_out": [
+  "item03: V2's metadata is all null",
+  "item07: no V2 output, neither metadata nor 1 abstract page(s)",
+  "item12: V2's metadata is all null"
+ ]
+}

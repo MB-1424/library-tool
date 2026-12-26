@@ -77,7 +77,7 @@ LOOP = " ".join(["حلقة تتكرر مرة بعد مرة في النص نفس�
 CYBER = {"type": "refusal", "category": "cyber"}
 EMPTY_METADATA = dict.fromkeys(METADATA) | {"supervisors": [], "college_forms": [], "department_forms": []}
 ABSTRACT_ONLY: tuple[Component, ...] = ("abstract",)
-COST = 3664  # one call at the fake's usage on Sonnet: 812 x $2 + 204 x $10 per million tokens, in micro-USD
+COST = 7328  # one call at the fake's usage on Opus: 812 x $4 + 204 x $20 per million tokens, in micro-USD
 
 
 def answer(payload: dict[str, Any], **kwargs: Any) -> httpx2.Response:
@@ -139,9 +139,9 @@ def test_an_ok_item_its_requests_its_fingerprint_and_its_cost() -> None:
     assert page["output_config"]["format"]["schema"] == output_schema(AbstractPageV1)
     for body in bodies.values():
         assert (body["model"], body["max_tokens"], body["output_config"]["effort"], body["thinking"]) == (
-            "claude-sonnet-5-5",
-            16_000,
-            "medium",
+            "claude-opus-5-5",
+            4_000,
+            "low",
             {"type": "adaptive"},
         )
     # The metadata component, composed (§2): the title on one line, the year's numbers, the template's forms.
@@ -156,15 +156,16 @@ def test_an_ok_item_its_requests_its_fingerprint_and_its_cost() -> None:
     assert result.abstract is not None
     assert result.abstract.outcome == "ok"
     assert result.abstract.result == AbstractResult(FIRST + "\n\n" + SECOND, "مفتاح، تجريبي", (0, 1), (), ())
-    # The fingerprint's call parts (§8; MF-10), the usage and the cost.
+    # The fingerprint's call parts (§8; MF-10), the usage and the cost. The fake answers as Sonnet: the returned
+    # model is what the response names, never a copy of the one asked for.
     call = result.metadata.call
     assert (call.label, call.model, call.returned_model, call.effort, call.thinking, call.max_tokens) == (
         "metadata",
+        "claude-opus-5-5",
         "claude-sonnet-5-5",
-        "claude-sonnet-5-5",
-        "medium",
+        "low",
         "adaptive",
-        16_000,
+        4_000,
     )
     assert (call.prompt, call.prompt_sha256) == ("metadata.v1", load_prompt("metadata").sha256)
     assert (call.schema, call.schema_sha256) == ("MetadataV1", METADATA_SCHEMA_SHA256)

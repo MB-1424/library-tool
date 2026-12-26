@@ -21,7 +21,7 @@ from fake_api import KEY, RoutedAPI, Scripted, Sleeps, error, ok, provider_setti
 from PIL import Image
 
 from evals.references import load_reference
-from evals.run import run_plan, smoke
+from evals.run import run_plan
 from evals.runner import (
     ABSTRACT_SETUPS,
     ALL_ITEMS,
@@ -30,6 +30,7 @@ from evals.runner import (
     METADATA_SETUPS,
     PAGES,
     RUNS,
+    SMOKE,
     SMOKE_ITEMS,
     TITLE_PAGE_ALONE,
     WITH_COVER,
@@ -107,8 +108,9 @@ def _smoke(tmp_path: Path, confirm: str | None, fake: RoutedAPI, *, cap: int | N
         _dataset(dataset)
     extra: dict[str, Any] = {} if cap is None else {"cap_micro_usd": cap}
     code = asyncio.run(
-        smoke(
+        run_plan(
             SETTINGS,
+            SMOKE,
             dataset=dataset,
             runs=tmp_path / "runs",
             seed=SEED,

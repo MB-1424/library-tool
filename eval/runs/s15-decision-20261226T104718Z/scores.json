@@ -1,0 +1,7274 @@
+[
+ {
+  "dataset": "ds@v2.1",
+  "picks": {
+   "pick": [
+    "metadata opus low v1 + abstract opus low v1"
+   ],
+   "r55": [
+    "metadata sonnet medium v1 + abstract sonnet low v1"
+   ],
+   "r19": [
+    "metadata sonnet medium v1 + abstract sonnet high v1"
+   ],
+   "either": [
+    "metadata opus low v1 + abstract opus low v1"
+   ]
+  },
+  "left_out": {
+   "item01": [
+    "metadata opus low v1 + abstract opus low v1"
+   ],
+   "item02": [
+    "metadata opus low v1 + abstract opus low v1"
+   ],
+   "item03": [
+    "metadata opus low v1 + abstract opus low v1"
+   ],
+   "item04": [
+    "metadata opus low v1 + abstract opus low v1"
+   ],
+   "item05": [
+    "metadata sonnet medium v1 + abstract sonnet high v1"
+   ],
+   "item06": [
+    "metadata opus low v1 + abstract opus low v1"
+   ],
+   "item07": [
+    "metadata opus low v1 + abstract opus low v1"
+   ],
+   "item08": [
+    "metadata opus low v1 + abstract opus low v1"
+   ],
+   "item09": [
+    "metadata opus low v1 + abstract opus low v1"
+   ],
+   "item10": [
+    "metadata opus low v1 + abstract opus low v1"
+   ],
+   "item11": [
+    "metadata opus low v1 + abstract opus low v1"
+   ],
+   "item12": [
+    "metadata opus low v1 + abstract opus low v1"
+   ],
+   "item13": [
+    "metadata opus low v1 + abstract opus low v1"
+   ],
+   "item14": [
+    "metadata opus low v1 + abstract opus low v1"
+   ],
+   "item15": [
+    "metadata opus low v1 + abstract opus low v1"
+   ]
+  },
+  "pairings": [
+   {
+    "pairing": "metadata opus low v1 + abstract opus high v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.87%, Arabic 99.92%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "216 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "16.5 s"
+     ]
+    },
+    "burden": 1.7555555555555555,
+    "critical": 0,
+    "stable": 13,
+    "p50_s": 6.501061541959643,
+    "cost_micro_usd": 93174.66666666667,
+    "items": {
+     "item01": [
+      5.333333333333333,
+      2.0,
+      0,
+      false
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      18.0,
+      18.0,
+      0,
+      false
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item13": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata opus low v1 + abstract opus low v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.98%, Arabic 99.97%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "216 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "12.7 s"
+     ]
+    },
+    "burden": 0.17777777777777778,
+    "critical": 0,
+    "stable": 13,
+    "p50_s": 6.2086481670849025,
+    "cost_micro_usd": 93163.55555555556,
+    "items": {
+     "item01": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      2.0,
+      2.0,
+      0,
+      false
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.6666666666666666,
+      0.6666666666666666,
+      0,
+      false
+     ],
+     "item10": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item13": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata opus low v1 + abstract opus medium v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.98%, Arabic 99.97%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "216 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "12.2 s"
+     ]
+    },
+    "burden": 0.2,
+    "critical": 0,
+    "stable": 15,
+    "p50_s": 6.2086481670849025,
+    "cost_micro_usd": 93163.55555555556,
+    "items": {
+     "item01": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item13": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata opus low v1 + abstract sonnet high v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.87%, Arabic 99.75%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "216 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "10.3 s"
+     ]
+    },
+    "burden": 0.2,
+    "critical": 0,
+    "stable": 15,
+    "p50_s": 5.959013625048101,
+    "cost_micro_usd": 73132.26666666666,
+    "items": {
+     "item01": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item13": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata opus low v1 + abstract sonnet low v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.98%, Arabic 99.98%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "216 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "10.0 s"
+     ]
+    },
+    "burden": 0.24444444444444444,
+    "critical": 0,
+    "stable": 14,
+    "p50_s": 6.2086481670849025,
+    "cost_micro_usd": 73092.93333333333,
+    "items": {
+     "item01": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item02": [
+      0.6666666666666666,
+      0.6666666666666666,
+      0,
+      false
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item13": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata opus low v1 + abstract sonnet medium v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.88%, Arabic 99.77%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "216 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "10.6 s"
+     ]
+    },
+    "burden": 0.6666666666666666,
+    "critical": 0,
+    "stable": 14,
+    "p50_s": 6.422273417003453,
+    "cost_micro_usd": 73115.6,
+    "items": {
+     "item01": [
+      7.0,
+      3.3333333333333335,
+      0,
+      false
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item13": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata opus medium v1 + abstract opus high v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.87%, Arabic 99.92%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "216 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "16.5 s"
+     ]
+    },
+    "burden": 1.7555555555555555,
+    "critical": 0,
+    "stable": 13,
+    "p50_s": 6.610537124914117,
+    "cost_micro_usd": 93545.33333333333,
+    "items": {
+     "item01": [
+      5.333333333333333,
+      2.0,
+      0,
+      false
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      18.0,
+      18.0,
+      0,
+      false
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item13": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata opus medium v1 + abstract opus low v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.98%, Arabic 99.97%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "216 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "12.7 s"
+     ]
+    },
+    "burden": 0.17777777777777778,
+    "critical": 0,
+    "stable": 13,
+    "p50_s": 6.136040124925785,
+    "cost_micro_usd": 93534.22222222222,
+    "items": {
+     "item01": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      2.0,
+      2.0,
+      0,
+      false
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.6666666666666666,
+      0.6666666666666666,
+      0,
+      false
+     ],
+     "item10": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item13": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata opus medium v1 + abstract opus medium v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.98%, Arabic 99.97%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "216 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "12.2 s"
+     ]
+    },
+    "burden": 0.2,
+    "critical": 0,
+    "stable": 15,
+    "p50_s": 6.677418250008486,
+    "cost_micro_usd": 93534.22222222222,
+    "items": {
+     "item01": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item13": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata opus medium v1 + abstract sonnet high v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.87%, Arabic 99.75%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "216 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "10.3 s"
+     ]
+    },
+    "burden": 0.2,
+    "critical": 0,
+    "stable": 15,
+    "p50_s": 5.959013625048101,
+    "cost_micro_usd": 73502.93333333333,
+    "items": {
+     "item01": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item13": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata opus medium v1 + abstract sonnet low v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.98%, Arabic 99.98%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "216 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "10.0 s"
+     ]
+    },
+    "burden": 0.24444444444444444,
+    "critical": 0,
+    "stable": 14,
+    "p50_s": 6.504637958016247,
+    "cost_micro_usd": 73463.6,
+    "items": {
+     "item01": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item02": [
+      0.6666666666666666,
+      0.6666666666666666,
+      0,
+      false
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item13": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata opus medium v1 + abstract sonnet medium v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.88%, Arabic 99.77%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "216 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "10.6 s"
+     ]
+    },
+    "burden": 0.6666666666666666,
+    "critical": 0,
+    "stable": 14,
+    "p50_s": 6.567379959044047,
+    "cost_micro_usd": 73486.26666666666,
+    "items": {
+     "item01": [
+      7.0,
+      3.3333333333333335,
+      0,
+      false
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item13": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata sonnet high v1 + abstract opus high v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.87%, Arabic 99.92%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "215 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "16.5 s"
+     ]
+    },
+    "burden": 3.0444444444444443,
+    "critical": 0,
+    "stable": 12,
+    "p50_s": 6.501061541959643,
+    "cost_micro_usd": 66600.4,
+    "items": {
+     "item01": [
+      5.333333333333333,
+      2.0,
+      0,
+      false
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      18.0,
+      18.0,
+      0,
+      false
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      11.0,
+      11.0,
+      0,
+      true
+     ],
+     "item13": [
+      8.333333333333334,
+      8.333333333333334,
+      0,
+      false
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata sonnet high v1 + abstract opus low v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.98%, Arabic 99.97%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "215 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "12.9 s"
+     ]
+    },
+    "burden": 1.4666666666666666,
+    "critical": 0,
+    "stable": 12,
+    "p50_s": 6.136040124925785,
+    "cost_micro_usd": 66589.28888888888,
+    "items": {
+     "item01": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      2.0,
+      2.0,
+      0,
+      false
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.6666666666666666,
+      0.6666666666666666,
+      0,
+      false
+     ],
+     "item10": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      11.0,
+      11.0,
+      0,
+      true
+     ],
+     "item13": [
+      8.333333333333334,
+      8.333333333333334,
+      0,
+      false
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata sonnet high v1 + abstract opus medium v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.98%, Arabic 99.97%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "215 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "12.4 s"
+     ]
+    },
+    "burden": 1.488888888888889,
+    "critical": 0,
+    "stable": 14,
+    "p50_s": 6.192794583970681,
+    "cost_micro_usd": 66589.28888888888,
+    "items": {
+     "item01": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      11.0,
+      11.0,
+      0,
+      true
+     ],
+     "item13": [
+      8.333333333333334,
+      8.333333333333334,
+      0,
+      false
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata sonnet high v1 + abstract sonnet high v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.87%, Arabic 99.75%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "215 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "10.5 s"
+     ]
+    },
+    "burden": 1.488888888888889,
+    "critical": 0,
+    "stable": 14,
+    "p50_s": 5.871634958079085,
+    "cost_micro_usd": 46558.0,
+    "items": {
+     "item01": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      11.0,
+      11.0,
+      0,
+      true
+     ],
+     "item13": [
+      8.333333333333334,
+      8.333333333333334,
+      0,
+      false
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata sonnet high v1 + abstract sonnet low v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.98%, Arabic 99.98%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "215 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "10.7 s"
+     ]
+    },
+    "burden": 1.5333333333333334,
+    "critical": 0,
+    "stable": 13,
+    "p50_s": 6.093161417054944,
+    "cost_micro_usd": 46518.666666666664,
+    "items": {
+     "item01": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item02": [
+      0.6666666666666666,
+      0.6666666666666666,
+      0,
+      false
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      11.0,
+      11.0,
+      0,
+      true
+     ],
+     "item13": [
+      8.333333333333334,
+      8.333333333333334,
+      0,
+      false
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata sonnet high v1 + abstract sonnet medium v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.88%, Arabic 99.77%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "215 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "11.6 s"
+     ]
+    },
+    "burden": 1.9555555555555555,
+    "critical": 0,
+    "stable": 13,
+    "p50_s": 6.567379959044047,
+    "cost_micro_usd": 46541.333333333336,
+    "items": {
+     "item01": [
+      7.0,
+      3.3333333333333335,
+      0,
+      false
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      11.0,
+      11.0,
+      0,
+      true
+     ],
+     "item13": [
+      8.333333333333334,
+      8.333333333333334,
+      0,
+      false
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata sonnet low v1 + abstract opus high v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.87%, Arabic 99.92%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "216 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "16.5 s"
+     ]
+    },
+    "burden": 1.7777777777777777,
+    "critical": 0,
+    "stable": 12,
+    "p50_s": 6.501061541959643,
+    "cost_micro_usd": 66605.73333333334,
+    "items": {
+     "item01": [
+      5.333333333333333,
+      2.0,
+      0,
+      false
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      18.0,
+      18.0,
+      0,
+      false
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      0.3333333333333333,
+      0.3333333333333333,
+      0,
+      false
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item13": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata sonnet low v1 + abstract opus low v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.98%, Arabic 99.97%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "216 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "12.7 s"
+     ]
+    },
+    "burden": 0.2,
+    "critical": 0,
+    "stable": 12,
+    "p50_s": 6.136040124925785,
+    "cost_micro_usd": 66594.62222222223,
+    "items": {
+     "item01": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      2.0,
+      2.0,
+      0,
+      false
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.6666666666666666,
+      0.6666666666666666,
+      0,
+      false
+     ],
+     "item10": [
+      0.3333333333333333,
+      0.3333333333333333,
+      0,
+      false
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item13": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata sonnet low v1 + abstract opus medium v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.98%, Arabic 99.97%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "216 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "12.2 s"
+     ]
+    },
+    "burden": 0.2222222222222222,
+    "critical": 0,
+    "stable": 14,
+    "p50_s": 6.192794583970681,
+    "cost_micro_usd": 66594.62222222223,
+    "items": {
+     "item01": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      0.3333333333333333,
+      0.3333333333333333,
+      0,
+      false
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item13": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata sonnet low v1 + abstract sonnet high v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.87%, Arabic 99.75%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "216 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "10.3 s"
+     ]
+    },
+    "burden": 0.2222222222222222,
+    "critical": 0,
+    "stable": 14,
+    "p50_s": 5.871634958079085,
+    "cost_micro_usd": 46563.333333333336,
+    "items": {
+     "item01": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      0.3333333333333333,
+      0.3333333333333333,
+      0,
+      false
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item13": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata sonnet low v1 + abstract sonnet low v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.98%, Arabic 99.98%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "216 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "10.0 s"
+     ]
+    },
+    "burden": 0.26666666666666666,
+    "critical": 0,
+    "stable": 13,
+    "p50_s": 6.093161417054944,
+    "cost_micro_usd": 46524.0,
+    "items": {
+     "item01": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item02": [
+      0.6666666666666666,
+      0.6666666666666666,
+      0,
+      false
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      0.3333333333333333,
+      0.3333333333333333,
+      0,
+      false
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item13": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata sonnet low v1 + abstract sonnet medium v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.88%, Arabic 99.77%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "216 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "10.6 s"
+     ]
+    },
+    "burden": 0.6888888888888889,
+    "critical": 0,
+    "stable": 13,
+    "p50_s": 6.422273417003453,
+    "cost_micro_usd": 46546.666666666664,
+    "items": {
+     "item01": [
+      7.0,
+      3.3333333333333335,
+      0,
+      false
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      0.3333333333333333,
+      0.3333333333333333,
+      0,
+      false
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item13": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata sonnet medium v1 + abstract opus high v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.87%, Arabic 99.92%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "216 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "242.4 s; again 12.4 s"
+     ]
+    },
+    "burden": 1.7555555555555555,
+    "critical": 0,
+    "stable": 13,
+    "p50_s": 6.610537124914117,
+    "cost_micro_usd": 66598.17777777778,
+    "items": {
+     "item01": [
+      5.333333333333333,
+      2.0,
+      0,
+      false
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      18.0,
+      18.0,
+      0,
+      false
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item13": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata sonnet medium v1 + abstract opus low v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.98%, Arabic 99.97%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "216 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "13.4 s"
+     ]
+    },
+    "burden": 0.17777777777777778,
+    "critical": 0,
+    "stable": 13,
+    "p50_s": 6.630074125016108,
+    "cost_micro_usd": 66587.06666666667,
+    "items": {
+     "item01": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      2.0,
+      2.0,
+      0,
+      false
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.6666666666666666,
+      0.6666666666666666,
+      0,
+      false
+     ],
+     "item10": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item13": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata sonnet medium v1 + abstract opus medium v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.98%, Arabic 99.97%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "216 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "13.1 s"
+     ]
+    },
+    "burden": 0.2,
+    "critical": 0,
+    "stable": 15,
+    "p50_s": 6.677418250008486,
+    "cost_micro_usd": 66587.06666666667,
+    "items": {
+     "item01": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item13": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata sonnet medium v1 + abstract sonnet high v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.87%, Arabic 99.75%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "216 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "12.1 s"
+     ]
+    },
+    "burden": 0.2,
+    "critical": 0,
+    "stable": 15,
+    "p50_s": 6.045465208007954,
+    "cost_micro_usd": 46555.77777777778,
+    "items": {
+     "item01": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item13": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata sonnet medium v1 + abstract sonnet low v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.98%, Arabic 99.98%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "216 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "10.8 s"
+     ]
+    },
+    "burden": 0.24444444444444444,
+    "critical": 0,
+    "stable": 14,
+    "p50_s": 6.504637958016247,
+    "cost_micro_usd": 46516.444444444445,
+    "items": {
+     "item01": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item02": [
+      0.6666666666666666,
+      0.6666666666666666,
+      0,
+      false
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item13": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata sonnet medium v1 + abstract sonnet medium v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.88%, Arabic 99.77%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "216 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "11.6 s"
+     ]
+    },
+    "burden": 0.6666666666666666,
+    "critical": 0,
+    "stable": 14,
+    "p50_s": 6.614122292026877,
+    "cost_micro_usd": 46539.11111111111,
+    "items": {
+     "item01": [
+      7.0,
+      3.3333333333333335,
+      0,
+      false
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item13": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "dataset": "ds@v2",
+  "picks": {
+   "pick": [
+    "metadata sonnet low v1 + abstract sonnet high v1"
+   ],
+   "r55": [
+    "metadata sonnet medium v1 + abstract sonnet low v1"
+   ],
+   "r19": [
+    "metadata sonnet medium v1 + abstract sonnet high v1"
+   ],
+   "either": [
+    "metadata sonnet low v1 + abstract sonnet high v1"
+   ]
+  },
+  "left_out": {
+   "item01": [
+    "metadata sonnet low v1 + abstract sonnet medium v1"
+   ],
+   "item02": [
+    "metadata sonnet low v1 + abstract sonnet low v1"
+   ],
+   "item03": [
+    "metadata sonnet low v1 + abstract sonnet high v1"
+   ],
+   "item04": [
+    "metadata sonnet low v1 + abstract sonnet high v1"
+   ],
+   "item05": [
+    "metadata sonnet low v1 + abstract sonnet high v1"
+   ],
+   "item06": [
+    "metadata sonnet low v1 + abstract sonnet high v1"
+   ],
+   "item07": [
+    "metadata sonnet low v1 + abstract sonnet high v1"
+   ],
+   "item08": [
+    "metadata sonnet low v1 + abstract sonnet high v1"
+   ],
+   "item09": [
+    "metadata opus low v1 + abstract opus low v1"
+   ],
+   "item10": [
+    "metadata opus low v1 + abstract opus low v1"
+   ],
+   "item11": [
+    "metadata sonnet low v1 + abstract sonnet high v1"
+   ],
+   "item12": [
+    "metadata sonnet low v1 + abstract sonnet high v1"
+   ],
+   "item13": [
+    "metadata sonnet low v1 + abstract sonnet high v1"
+   ],
+   "item14": [
+    "metadata sonnet low v1 + abstract sonnet high v1"
+   ],
+   "item15": [
+    "metadata sonnet low v1 + abstract sonnet high v1"
+   ]
+  },
+  "pairings": [
+   {
+    "pairing": "metadata opus low v1 + abstract opus high v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.87%, Arabic 99.92%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "216 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "16.5 s"
+     ]
+    },
+    "burden": 1.9555555555555555,
+    "critical": 0,
+    "stable": 13,
+    "p50_s": 6.501061541959643,
+    "cost_micro_usd": 93174.66666666667,
+    "items": {
+     "item01": [
+      5.333333333333333,
+      2.0,
+      0,
+      false
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      18.0,
+      18.0,
+      0,
+      false
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item13": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata opus low v1 + abstract opus low v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.98%, Arabic 99.97%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "216 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "12.7 s"
+     ]
+    },
+    "burden": 0.37777777777777777,
+    "critical": 0,
+    "stable": 13,
+    "p50_s": 6.2086481670849025,
+    "cost_micro_usd": 93163.55555555556,
+    "items": {
+     "item01": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      2.0,
+      2.0,
+      0,
+      false
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.6666666666666666,
+      0.6666666666666666,
+      0,
+      false
+     ],
+     "item10": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item13": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata opus low v1 + abstract opus medium v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.98%, Arabic 99.97%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "216 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "12.2 s"
+     ]
+    },
+    "burden": 0.4,
+    "critical": 0,
+    "stable": 15,
+    "p50_s": 6.2086481670849025,
+    "cost_micro_usd": 93163.55555555556,
+    "items": {
+     "item01": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item13": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata opus low v1 + abstract sonnet high v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.86%, Arabic 99.74%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "216 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "10.3 s"
+     ]
+    },
+    "burden": 0.4,
+    "critical": 0,
+    "stable": 15,
+    "p50_s": 5.959013625048101,
+    "cost_micro_usd": 73132.26666666666,
+    "items": {
+     "item01": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item13": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata opus low v1 + abstract sonnet low v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.97%, Arabic 99.97%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "216 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "10.0 s"
+     ]
+    },
+    "burden": 0.4444444444444444,
+    "critical": 0,
+    "stable": 14,
+    "p50_s": 6.2086481670849025,
+    "cost_micro_usd": 73092.93333333333,
+    "items": {
+     "item01": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item02": [
+      0.6666666666666666,
+      0.6666666666666666,
+      0,
+      false
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item13": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata opus low v1 + abstract sonnet medium v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.87%, Arabic 99.76%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "216 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "10.6 s"
+     ]
+    },
+    "burden": 0.8666666666666667,
+    "critical": 0,
+    "stable": 14,
+    "p50_s": 6.422273417003453,
+    "cost_micro_usd": 73115.6,
+    "items": {
+     "item01": [
+      7.0,
+      3.3333333333333335,
+      0,
+      false
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item13": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata opus medium v1 + abstract opus high v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.87%, Arabic 99.92%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "216 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "16.5 s"
+     ]
+    },
+    "burden": 1.9555555555555555,
+    "critical": 0,
+    "stable": 13,
+    "p50_s": 6.610537124914117,
+    "cost_micro_usd": 93545.33333333333,
+    "items": {
+     "item01": [
+      5.333333333333333,
+      2.0,
+      0,
+      false
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      18.0,
+      18.0,
+      0,
+      false
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item13": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata opus medium v1 + abstract opus low v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.98%, Arabic 99.97%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "216 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "12.7 s"
+     ]
+    },
+    "burden": 0.37777777777777777,
+    "critical": 0,
+    "stable": 13,
+    "p50_s": 6.136040124925785,
+    "cost_micro_usd": 93534.22222222222,
+    "items": {
+     "item01": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      2.0,
+      2.0,
+      0,
+      false
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.6666666666666666,
+      0.6666666666666666,
+      0,
+      false
+     ],
+     "item10": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item13": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata opus medium v1 + abstract opus medium v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.98%, Arabic 99.97%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "216 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "12.2 s"
+     ]
+    },
+    "burden": 0.4,
+    "critical": 0,
+    "stable": 15,
+    "p50_s": 6.677418250008486,
+    "cost_micro_usd": 93534.22222222222,
+    "items": {
+     "item01": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item13": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata opus medium v1 + abstract sonnet high v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.86%, Arabic 99.74%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "216 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "10.3 s"
+     ]
+    },
+    "burden": 0.4,
+    "critical": 0,
+    "stable": 15,
+    "p50_s": 5.959013625048101,
+    "cost_micro_usd": 73502.93333333333,
+    "items": {
+     "item01": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item13": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata opus medium v1 + abstract sonnet low v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.97%, Arabic 99.97%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "216 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "10.0 s"
+     ]
+    },
+    "burden": 0.4444444444444444,
+    "critical": 0,
+    "stable": 14,
+    "p50_s": 6.504637958016247,
+    "cost_micro_usd": 73463.6,
+    "items": {
+     "item01": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item02": [
+      0.6666666666666666,
+      0.6666666666666666,
+      0,
+      false
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item13": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata opus medium v1 + abstract sonnet medium v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.87%, Arabic 99.76%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "216 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "10.6 s"
+     ]
+    },
+    "burden": 0.8666666666666667,
+    "critical": 0,
+    "stable": 14,
+    "p50_s": 6.567379959044047,
+    "cost_micro_usd": 73486.26666666666,
+    "items": {
+     "item01": [
+      7.0,
+      3.3333333333333335,
+      0,
+      false
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item13": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata sonnet high v1 + abstract opus high v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.87%, Arabic 99.92%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "215 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "16.5 s"
+     ]
+    },
+    "burden": 3.2444444444444445,
+    "critical": 0,
+    "stable": 12,
+    "p50_s": 6.501061541959643,
+    "cost_micro_usd": 66600.4,
+    "items": {
+     "item01": [
+      5.333333333333333,
+      2.0,
+      0,
+      false
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      18.0,
+      18.0,
+      0,
+      false
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      11.0,
+      11.0,
+      0,
+      true
+     ],
+     "item13": [
+      8.333333333333334,
+      8.333333333333334,
+      0,
+      false
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata sonnet high v1 + abstract opus low v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.98%, Arabic 99.97%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "215 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "12.9 s"
+     ]
+    },
+    "burden": 1.6666666666666667,
+    "critical": 0,
+    "stable": 12,
+    "p50_s": 6.136040124925785,
+    "cost_micro_usd": 66589.28888888888,
+    "items": {
+     "item01": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      2.0,
+      2.0,
+      0,
+      false
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.6666666666666666,
+      0.6666666666666666,
+      0,
+      false
+     ],
+     "item10": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      11.0,
+      11.0,
+      0,
+      true
+     ],
+     "item13": [
+      8.333333333333334,
+      8.333333333333334,
+      0,
+      false
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata sonnet high v1 + abstract opus medium v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.98%, Arabic 99.97%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "215 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "12.4 s"
+     ]
+    },
+    "burden": 1.6888888888888889,
+    "critical": 0,
+    "stable": 14,
+    "p50_s": 6.192794583970681,
+    "cost_micro_usd": 66589.28888888888,
+    "items": {
+     "item01": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      11.0,
+      11.0,
+      0,
+      true
+     ],
+     "item13": [
+      8.333333333333334,
+      8.333333333333334,
+      0,
+      false
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata sonnet high v1 + abstract sonnet high v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.86%, Arabic 99.74%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "215 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "10.5 s"
+     ]
+    },
+    "burden": 1.6888888888888889,
+    "critical": 0,
+    "stable": 14,
+    "p50_s": 5.871634958079085,
+    "cost_micro_usd": 46558.0,
+    "items": {
+     "item01": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      11.0,
+      11.0,
+      0,
+      true
+     ],
+     "item13": [
+      8.333333333333334,
+      8.333333333333334,
+      0,
+      false
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata sonnet high v1 + abstract sonnet low v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.97%, Arabic 99.97%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "215 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "10.7 s"
+     ]
+    },
+    "burden": 1.7333333333333334,
+    "critical": 0,
+    "stable": 13,
+    "p50_s": 6.093161417054944,
+    "cost_micro_usd": 46518.666666666664,
+    "items": {
+     "item01": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item02": [
+      0.6666666666666666,
+      0.6666666666666666,
+      0,
+      false
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      11.0,
+      11.0,
+      0,
+      true
+     ],
+     "item13": [
+      8.333333333333334,
+      8.333333333333334,
+      0,
+      false
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata sonnet high v1 + abstract sonnet medium v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.87%, Arabic 99.76%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "215 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "11.6 s"
+     ]
+    },
+    "burden": 2.1555555555555554,
+    "critical": 0,
+    "stable": 13,
+    "p50_s": 6.567379959044047,
+    "cost_micro_usd": 46541.333333333336,
+    "items": {
+     "item01": [
+      7.0,
+      3.3333333333333335,
+      0,
+      false
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      11.0,
+      11.0,
+      0,
+      true
+     ],
+     "item13": [
+      8.333333333333334,
+      8.333333333333334,
+      0,
+      false
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata sonnet low v1 + abstract opus high v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.87%, Arabic 99.92%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "216 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "16.5 s"
+     ]
+    },
+    "burden": 1.9333333333333333,
+    "critical": 0,
+    "stable": 12,
+    "p50_s": 6.501061541959643,
+    "cost_micro_usd": 66605.73333333334,
+    "items": {
+     "item01": [
+      5.333333333333333,
+      2.0,
+      0,
+      false
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      18.0,
+      18.0,
+      0,
+      false
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      2.6666666666666665,
+      2.6666666666666665,
+      0,
+      false
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item13": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata sonnet low v1 + abstract opus low v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.98%, Arabic 99.97%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "216 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "12.7 s"
+     ]
+    },
+    "burden": 0.35555555555555557,
+    "critical": 0,
+    "stable": 12,
+    "p50_s": 6.136040124925785,
+    "cost_micro_usd": 66594.62222222223,
+    "items": {
+     "item01": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      2.0,
+      2.0,
+      0,
+      false
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.6666666666666666,
+      0.6666666666666666,
+      0,
+      false
+     ],
+     "item10": [
+      2.6666666666666665,
+      2.6666666666666665,
+      0,
+      false
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item13": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata sonnet low v1 + abstract opus medium v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.98%, Arabic 99.97%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "216 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "12.2 s"
+     ]
+    },
+    "burden": 0.37777777777777777,
+    "critical": 0,
+    "stable": 14,
+    "p50_s": 6.192794583970681,
+    "cost_micro_usd": 66594.62222222223,
+    "items": {
+     "item01": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      2.6666666666666665,
+      2.6666666666666665,
+      0,
+      false
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item13": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata sonnet low v1 + abstract sonnet high v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.86%, Arabic 99.74%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "216 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "10.3 s"
+     ]
+    },
+    "burden": 0.37777777777777777,
+    "critical": 0,
+    "stable": 14,
+    "p50_s": 5.871634958079085,
+    "cost_micro_usd": 46563.333333333336,
+    "items": {
+     "item01": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      2.6666666666666665,
+      2.6666666666666665,
+      0,
+      false
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item13": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata sonnet low v1 + abstract sonnet low v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.97%, Arabic 99.97%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "216 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "10.0 s"
+     ]
+    },
+    "burden": 0.4222222222222222,
+    "critical": 0,
+    "stable": 13,
+    "p50_s": 6.093161417054944,
+    "cost_micro_usd": 46524.0,
+    "items": {
+     "item01": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item02": [
+      0.6666666666666666,
+      0.6666666666666666,
+      0,
+      false
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      2.6666666666666665,
+      2.6666666666666665,
+      0,
+      false
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item13": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata sonnet low v1 + abstract sonnet medium v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.87%, Arabic 99.76%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "216 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "10.6 s"
+     ]
+    },
+    "burden": 0.8444444444444444,
+    "critical": 0,
+    "stable": 13,
+    "p50_s": 6.422273417003453,
+    "cost_micro_usd": 46546.666666666664,
+    "items": {
+     "item01": [
+      7.0,
+      3.3333333333333335,
+      0,
+      false
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      2.6666666666666665,
+      2.6666666666666665,
+      0,
+      false
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item13": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata sonnet medium v1 + abstract opus high v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.87%, Arabic 99.92%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "216 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "242.4 s; again 12.4 s"
+     ]
+    },
+    "burden": 1.9555555555555555,
+    "critical": 0,
+    "stable": 13,
+    "p50_s": 6.610537124914117,
+    "cost_micro_usd": 66598.17777777778,
+    "items": {
+     "item01": [
+      5.333333333333333,
+      2.0,
+      0,
+      false
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      18.0,
+      18.0,
+      0,
+      false
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item13": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata sonnet medium v1 + abstract opus low v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.98%, Arabic 99.97%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "216 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "13.4 s"
+     ]
+    },
+    "burden": 0.37777777777777777,
+    "critical": 0,
+    "stable": 13,
+    "p50_s": 6.630074125016108,
+    "cost_micro_usd": 66587.06666666667,
+    "items": {
+     "item01": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      2.0,
+      2.0,
+      0,
+      false
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.6666666666666666,
+      0.6666666666666666,
+      0,
+      false
+     ],
+     "item10": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item13": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata sonnet medium v1 + abstract opus medium v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.98%, Arabic 99.97%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "216 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "13.1 s"
+     ]
+    },
+    "burden": 0.4,
+    "critical": 0,
+    "stable": 15,
+    "p50_s": 6.677418250008486,
+    "cost_micro_usd": 66587.06666666667,
+    "items": {
+     "item01": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item13": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata sonnet medium v1 + abstract sonnet high v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.86%, Arabic 99.74%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "216 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "12.1 s"
+     ]
+    },
+    "burden": 0.4,
+    "critical": 0,
+    "stable": 15,
+    "p50_s": 6.045465208007954,
+    "cost_micro_usd": 46555.77777777778,
+    "items": {
+     "item01": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item13": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata sonnet medium v1 + abstract sonnet low v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.97%, Arabic 99.97%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "216 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "10.8 s"
+     ]
+    },
+    "burden": 0.4444444444444444,
+    "critical": 0,
+    "stable": 14,
+    "p50_s": 6.504637958016247,
+    "cost_micro_usd": 46516.444444444445,
+    "items": {
+     "item01": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item02": [
+      0.6666666666666666,
+      0.6666666666666666,
+      0,
+      false
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item13": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   },
+   {
+    "pairing": "metadata sonnet medium v1 + abstract sonnet medium v1",
+    "passes": true,
+    "gates": {
+     "G-R": [
+      true,
+      "0 failed"
+     ],
+     "G-A": [
+      true,
+      "99.87%, Arabic 99.76%, broken 0"
+     ],
+     "G-M": [
+      true,
+      "216 of 216, wrong years 0, invented 0"
+     ],
+     "G-L": [
+      true,
+      "11.6 s"
+     ]
+    },
+    "burden": 0.8666666666666667,
+    "critical": 0,
+    "stable": 14,
+    "p50_s": 6.614122292026877,
+    "cost_micro_usd": 46539.11111111111,
+    "items": {
+     "item01": [
+      7.0,
+      3.3333333333333335,
+      0,
+      false
+     ],
+     "item02": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item03": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item04": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item05": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item06": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item07": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item08": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item09": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item10": [
+      3.0,
+      3.0,
+      0,
+      true
+     ],
+     "item11": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item12": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item13": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item14": [
+      0.0,
+      0.0,
+      0,
+      true
+     ],
+     "item15": [
+      0.0,
+      0.0,
+      0,
+      true
+     ]
+    }
+   }
+  ]
+ }
+]

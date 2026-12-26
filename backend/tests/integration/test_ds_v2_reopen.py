@@ -10,7 +10,9 @@ from pathlib import Path
 
 import pytest
 from ds_v2_synthetic import EXTRACTION, TEXT, TIME, Layout, build, decide_all, draft, edited, page, state_of
-from test_ds_v2_page import PORT, _call, _post, _sample
+from test_ds_v2_page import _post, _sample
+from wsgi_client import PORT
+from wsgi_client import call as _call
 
 from evals.ds_v2.__main__ import main
 from evals.ds_v2.compare import build as compare

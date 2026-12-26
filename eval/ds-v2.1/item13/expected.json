@@ -1,0 +1,34 @@
+{
+ "dataset": "ds@v2.1",
+ "field_contract": "field-contract@v2",
+ "item": "item13",
+ "title_main": "المـؤرخ غيثان بن جريس",
+ "title_separator": null,
+ "title_subtitle": "في الصحف والمجلات، والندوات (١٤٠٧-١٤٤٠هـ/ ١٩٨٧-٢٠١٨م)",
+ "title_parallel": null,
+ "title": "المؤرخ غيثان بن جريس في الصحف والمجلات، والندوات (١٤٠٧-١٤٤٠هـ/ ١٩٨٧-٢٠١٨م)",
+ "author": "عوض بن عبد الله بن ناحي",
+ "supervisors": [],
+ "year": "١٤٤٠هـ / ٢٠١٩م",
+ "college": null,
+ "department": null,
+ "language": "arabic",
+ "abstract": null,
+ "keywords": null,
+ "abstract_pages": [],
+ "provenance": {
+  "title": {
+   "choice": "fable",
+   "time": "2026-12-22T06:52:29Z"
+  },
+  "author": "agreed",
+  "supervisors": "agreed",
+  "year": {
+   "choice": "drafts",
+   "time": "2026-12-20T05:59:42Z"
+  },
+  "college": "agreed",
+  "department": "agreed",
+  "language": "agreed"
+ }
+}

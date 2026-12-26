@@ -31,12 +31,13 @@ from evals.ds_v2 import bulk
 from evals.ds_v2.compare import build, load_comparison, summary, write_comparison
 from evals.ds_v2.decisions import DECISIONS_NAME, DecisionError, State, append_decisions, read_decisions
 from evals.ds_v2.drafts import check
-from evals.ds_v2.page import DEFAULT_PORT, serve
+from evals.ds_v2.page import serve
 from evals.ds_v2.prepare import PrepareError, prepare
 from evals.ds_v2.prepare import summary as prepare_summary
 from evals.ds_v2.sample import SAMPLE_NAME, SampleError, load_sample, take_sample
 from evals.ds_v2.transcripts import check_transcripts, default_projects
 from evals.ds_v2.write import compose, write
+from evals.local_page import DEFAULT_PORT
 from evals.references import DS_V2, DS_V2_1
 from libtool.settings import load_settings
 

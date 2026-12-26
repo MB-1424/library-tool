@@ -1,0 +1,63 @@
+{
+ "dataset": "ds@v2.1",
+ "field_contract": "field-contract@v2",
+ "item": "item06",
+ "title_main": "ON SELF ORTHOGONALITY AND SELF DUALITY OF MATRIX PRODUCT CODES OVER FINITE FIELDS",
+ "title_separator": null,
+ "title_subtitle": null,
+ "title_parallel": null,
+ "title": "ON SELF ORTHOGONALITY AND SELF DUALITY OF MATRIX PRODUCT CODES OVER FINITE FIELDS",
+ "author": "Reem Ali Al-Gthoan",
+ "supervisors": [
+  "Mohmed Bouye",
+  "Khaled Alhazmy"
+ ],
+ "year": "1446 AH / 2024 AD",
+ "college": "College of Science",
+ "department": "Department of Mathematics",
+ "language": "english",
+ "abstract": "Euclidean self orthogonal and self dual codes are not only very helpful in theory when it comes to coding, but they are also interesting and practical in a variety of mathematical application, comprising group theory, lattice group, communication systems, and combinatorial designs [4, 10, 30]. Our goal in this thesis is to study the matrix product codes over finite field and apply matrix product construction to construct self orthogonal and self dual codes under Euclidean inner products. Enough restrictions on the matrices and input codes utilized in the construction are given as well as some illustrative examples. In Chapter 1, we present basic concepts and some results of finite fields and vector space. In Chapter 2, we present the basic definition and result of coding theory, i.e, channel of communication, Hamming distance, distance of a codes and decoding of code. the third Chapter, we will show linear codes and some properties of this code, self orthogonality and self duality. In Chapter 4, we introduce some methods of construction of codes from old ones. Furthermore, we introduce the well known linear code matrix product structure. In chapter 5, we study the matrix product code self orthogonality and self duality problem over finite fields. Special matrices and a few techniques matrices are shown for building S-O and S-D matrix product codes. In certain instances, a description of these codes is also provided. Applications to torsion codes and some specific instances are discussed.",
+ "keywords": null,
+ "abstract_pages": [
+  {
+   "photo": "abstract1.jpg",
+   "index": 0,
+   "lang": "arabic",
+   "header": "ملخص الرسالة",
+   "text": "إلى جانب كون نظرية الترميز مفيدة جدا من الناحية النظرية في حد ذاتها، فقد أثبتت الرموز الإقليدية المتعامدة الذاتية والثنائية الذاتية أنها مثيرة للاهتمام وقابلة للاستخدام في مجالات متنوعة من الرياضيات وتطبيقاتها مثل نظرية الزمر والتصميمات التوافقية وأنظمة الاتصالات ونظرية الشبكات. (انظر [٤ ، ١٠ ، ٣٠] ). هدفنا في هذه الأطروحة هو دراسة نوع جديد من الرموز يدعى ترميز ضرب المصفوفات على الحقول المنتهية واستخدام هذا النوع من التراميز في بناء رموز متعامدة ذاتيا وثنائية ذاتيا (على التوالي). نسبة الى الضرب الداخلي الإقليدي. تم تقديم الشروط الكافية لرموز الإدخال والمصفوفات المستخدمة في بناء ترميز ضرب المصفوفات المتعامدة ذاتيا وثنائية التعامد (على التوالي). بالإضافة إلى بعض الأمثلة التوضيحية. في الفصل الأول، نقدم المفاهيم الأساسية وبعض النتائج حول الحقول المنتهية وفضاء المتجهات. وفي الفصل الثاني، نقدم التعاريف والنتائج الأساسية حول نظرية الترميز، مثل قنوات الاتصال و مسافة هامينغ، ومسافة الكود، وفك الترميز . أما في الفصل الثالث فقد قمنا بدراسة الرموز الخطية وبعض خصائص هذه الرموز وخاصية التعامد الذاتي والتعامد الثنائي لهذه الرموز. في الفصل الرابع، قدمنا بعض الطرق السابقة والتي تسمح ببناء ترميز جديد انطلاقا من مجموعة تراميز اخرى. كما قمنا بتقديم طريقة بناء ترميز ضرب المصفوفات المعروف للرموز الخطية. واخيرا في الفصل الخامس، قمنا بدراسة التعامد الذاتي والتعامد الثنائي لترميز ضرب المصفوفات على الحقول المنهية. وتم تقديم بعض الطرق وكذلك بعض المصفوفات الخاصة لبناء هذا الترميز . وقدمنا أيضا وصف لهذه الرموز في بعض الحالات.",
+   "keywords": null
+  },
+  {
+   "photo": "abstractEN.jpg",
+   "index": 1,
+   "lang": "english",
+   "header": "Abstract",
+   "text": "Euclidean self orthogonal and self dual codes are not only very helpful in theory when it comes to coding, but they are also interesting and practical in a variety of mathematical application, comprising group theory, lattice group, communication systems, and combinatorial designs [4, 10, 30]. Our goal in this thesis is to study the matrix product codes over finite field and apply matrix product construction to construct self orthogonal and self dual codes under Euclidean inner products. Enough restrictions on the matrices and input codes utilized in the construction are given as well as some illustrative examples. In Chapter 1, we present basic concepts and some results of finite fields and vector space. In Chapter 2, we present the basic definition and result of coding theory, i.e, channel of communication, Hamming distance, distance of a codes and decoding of code. the third Chapter, we will show linear codes and some properties of this code, self orthogonality and self duality. In Chapter 4, we introduce some methods of construction of codes from old ones. Furthermore, we introduce the well known linear code matrix product structure. In chapter 5, we study the matrix product code self orthogonality and self duality problem over finite fields. Special matrices and a few techniques matrices are shown for building S-O and S-D matrix product codes. In certain instances, a description of these codes is also provided. Applications to torsion codes and some specific instances are discussed.",
+   "keywords": null
+  }
+ ],
+ "provenance": {
+  "title": "agreed",
+  "author": "agreed",
+  "supervisors": {
+   "choice": "drafts",
+   "time": "2026-12-20T05:53:02Z"
+  },
+  "year": "agreed",
+  "college": "agreed",
+  "department": "agreed",
+  "language": "agreed",
+  "abstract1.jpg/header": "agreed",
+  "abstract1.jpg/keywords": "agreed",
+  "abstract1.jpg/text/1": {
+   "choice": "fable",
+   "time": "2026-12-21T10:15:54Z"
+  },
+  "abstract1.jpg/text/2": {
+   "choice": "fable",
+   "time": "2026-12-21T10:15:14Z"
+  },
+  "abstractEN.jpg/header": "agreed",
+  "abstractEN.jpg/keywords": "agreed"
+ }
+}
