@@ -1,6 +1,6 @@
 # CLAUDE_V3_BUILT.md — Library Tool V3 · As built (current truth)
 
-Doc set revision: r59 · 2026-12-26 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
+Doc set revision: r60 · 2026-12-26 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
 
 What the steps built, measured or proved live, under CLAUDE_V3.md's section numbers (D-35); a bare "§N" here means
 CLAUDE_V3 §N, as the moved text was written there. Read at every kickoff after CLAUDE_V3.md, to the END line. Binding (CLAUDE.md §0), below CLAUDE_V3.md in precedence: targets, decisions, steps and
@@ -164,7 +164,7 @@ apart; B_abs, B_abs_ar and B_meta with their denominators, and what has no outpu
   the lowest, without a critical error, 13 to 15 items stable, p50 5.9 to 6.7 s. So the lower burden, the tie-break's third
   step, decides: metadata and abstract by Opus 5.5 at effort low, 8 characters in 45 item-runs, 0.178 an item, at $0.093; the
   metadata at medium has the same 8 and costs $0.0004 more. Sonnet's best, medium and high, has 9 (0.200) at $0.047. No mixed pairing is
-  below 0.178, so none is adopted. The owner decides (D-36).
+  below 0.178, so none is adopted. The owner took this pick on 2026-12-26, provisional until S-30 (D-36).
 - What these runs do not support: that Opus reads better than Sonnet. The two are 1 character apart in 45 item-runs, and 15
   of their 17 characters are the shape of three apostrophes on item05's page; without that item the rules pick Sonnet
   medium and high. On ds@v2 they pick Sonnet low and high, level with Opus at 17 characters and cheaper: item10's corrected
@@ -369,12 +369,15 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   response gives the `request-id` and the headers before any reading; the one text block is validated against the
   model in our own code (pydantic), a failure being schema_invalid; nothing from a private (`_`-prefixed) SDK module,
   which a test scans for (async client, R-32).
-- `model` from settings (exact id); explicit `output_config.effort` and `thinking` (`{"type": "adaptive"}` on both
-  models; Sonnet's `between_tools` only in the S-04 arm and wherever that arm qualifies, §3.4); never `temperature`,
+- `model` from settings (exact id; claude-opus-5-5 at effort low for both calls since 2026-12-26, D-36); explicit
+  `output_config.effort` and `thinking` (`{"type": "adaptive"}` on both models; Sonnet's `between_tools` only in the S-04
+  arm and wherever that arm qualifies, §3.4); never `temperature`,
   `top_p` or `top_k` (rejected with
   400), an assistant prefill, `tools` or `tool_choice`.
-- Explicit `max_tokens` (it includes thinking tokens): 16,000 for both call types during evaluation (below the SDK's
-  non-streaming ceiling of about 21,333), then about twice the measured p99 of output tokens.
+- Explicit `max_tokens` (it includes thinking tokens): 4,000 for both calls since 2026-12-26 (decision 2 (a) of
+  `[DOC r60]`), over twice the longest output of S-15: 1,843 tokens on the chosen setup, 1,845 on all. The evaluation
+  still sends its own 16,000 (evals/runner.py; below the SDK's non-streaming ceiling of about 21,333), for the next
+  measurement to settle (I-61).
 - No `cache_control` (caching off), confirmed by `cache_creation_input_tokens == 0` and `cache_read_input_tokens == 0`
   in the live smoke; `service_tier: "standard_only"`; `inference_geo: "global"` set explicitly, as `create`'s typed
   parameter (decision 3 (b) of `[DOC r25]`, owner, 2026-11-07; the wire unchanged, byte for byte); no server-side
@@ -400,7 +403,8 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   `DefaultAsyncHttpxClient`, which adds the environment's and the OS's proxies; without a CA file, TLS trusts the OS
   store (truststore on macOS and Windows, OpenSSL's compiled-in paths on Linux: httpcore2 2.16.0, `[DOC r21]`).
 - Built in S-10 round 3, the client: moved verbatim to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12).
-- Live (S-10 round 5, S-11 round 3): moved verbatim to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12).
+- Live (S-10 round 5, S-11 round 3): moved verbatim to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12). The live check held
+  again on 2026-12-26 under the 130 s timeout, $0.0028 (`[DOC r60]`).
 
 4.6 Outcomes, retries, deadlines (D-34). Built in S-10 rounds 1 to 3: moved verbatim to HISTORY
 `[DOC r32]` (CLAUDE.md §5 item 12).
@@ -425,11 +429,13 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   seconds to output tokens, taken over 16,000 tokens, follows single latency spikes on short outputs, and two of the
   four pass the 600 s limit. S-15's runs (`[DOC r59]`; 564 calls, the slowest answered attempt 17.3 s) propose 220 s to
   980 s in the same way. 4 of their attempts got no answer, 3 of them for the whole 280 s and one for 55 s, each recorded as
-  unreachable (`tls`); all 4 calls were answered at the second attempt, in 4 to 11 s. 280 s† stays until the owner decides
-  the cap and the timeout with D-36 (C4 (a) of `[DOC r39]`; the proposal and the method: I-57).
+  unreachable (`tls`, I-63); all 4 calls were answered at the second attempt, in 4 to 11 s. 130 s for every call
+  since 2026-12-26 (decision 2 (a) of `[DOC r60]`): at the cap of 4,000 tokens S-15's first run proposes 122 s for Opus's
+  metadata calls and 92 s for its pages (for Sonnet's metadata 268 s, by one slow answer of 168 tokens); call deadline
+  280 s, job deadline 310 s.
   call_deadline = 2 × attempt_timeout + maximum backoff; job_deadline = call_deadline + 30 s (components run
   concurrently). A timeout is retried only if the remaining call deadline ≥ attempt_timeout. Settings validation
-  enforces these relations; the eval uses the same values. On breach the unfinished component fails
+  enforces these relations; the eval uses the same times (its cap: 4.5). On breach the unfinished component fails
   (JOB_DEADLINE_EXCEEDED) and finished components keep their results.
 
 4.10 Accounts and security. Built in S-08: the hashing at that cost (libtool/auth/passwords.py; V2's n=2^14 hashes

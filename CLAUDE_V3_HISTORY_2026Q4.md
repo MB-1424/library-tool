@@ -6264,3 +6264,117 @@ Supersedes: — · Superseded by: —
   step (the lint warns; 155,943 bytes at r58); CLAUDE_V3_BUILT.md 49,796 bytes and 482 lines, over its 40 KB
   budget (45,514 at r58); CLAUDE.md 19,914 bytes and 116 lines; CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this file
   6,266 lines.
+
+## [I-57 CLOSED] 2026-12-26 — The output cap and the attempt timeout are set with S-15's pick: 4,000 tokens and 130 s
+
+Row at closing:
+| I-57 | debt | L | The attempt-timeout proposal (§4.6: the intercept plus 16,000 tokens at the slowest measured seconds per token, plus 30 s†) follows single latency spikes on short outputs: S-37's 702 calls proposed 230 s to 830 s, two above the 600 s limit, while the slowest attempt took 14.1 s (`[DOC r38]`); S-14's 180 metadata calls proposed 450 s and 780 s, the slowest attempt 12.6 s (`[DOC r54]`); S-15's 564 calls proposed 220 s to 980 s, the slowest answered attempt 17.3 s (`[DOC r59]`). Proposed there with D-36: `max_tokens` 4,000, about twice the p99 of a page's output (1,843 tokens; the most, 1,845), at which the same formula gives 122 s (metadata) and 92 s (page) on Opus, so 130 s for both (call deadline 280 s, job deadline 310 s); on Sonnet 270 s. 280 s† and 16,000 stay until the owner decides (C4 (a) of `[DOC r39]`, owner, 2026-11-17) | the owner, with D-36; then settings.toml with its comments and tests | — |
+
+Answer (the owner, 2026-12-26; decision 2 (a) of `[DOC r60]`): `max_tokens` 4,000 and an attempt timeout of 130 s for
+both calls, hence a call deadline of 280 s and a job deadline of 310 s; settings.toml, its comments and the tests that
+pin it changed the same day. The numbers behind both values: `[DOC r60]`. The formula stays in the evaluation's reports
+as a proposal, which will go on following single slow answers; the values are the owner's. What is left, the
+evaluation's own output cap, stands in I-61.
+
+## [DOC r60] 2026-12-26 — S-15 follow-up round: the owner's four answers; D-36 Accepted; settings.toml on Opus 5.5 at effort low, 4,000 tokens and 130 s; one live check; I-57 closed, I-63 opened
+
+- Kickoff (CLAUDE.md §5 items 0 and 2): branch v3-step-15-model-decision at dcb32d2 (the r59 commit), equal to its
+  origin branch; `git fetch`: `origin/v3` still bafc050, so no merged step to record and nothing to archive; PR #34
+  open, a Draft, both CI jobs green on dcb32d2 (read with `gh`); docs at r59 and clean.
+- Owner decisions (the prompt of 2026-12-26), in substance, each cited "decision k of `[DOC r60]`". 1 to 4 answer Q1 to
+  Q4 of `[DOC r59]`, all with (a):
+  1. (a) claude-opus-5-5 at effort low reads the metadata and the abstract, provisional until S-30; D-36 becomes
+     Accepted. The two models are level on these 15 items, the rules' third step decided, and this is the owner's choice
+     by the order that the owner had fixed before the run.
+  2. (a) The output cap of 4,000 tokens and the timeout of 130 s, set only after the largest outputs were shown: had
+     4,000 been less than twice the chosen setup's largest, the round would have stopped and asked.
+  3. (a) All shapes of an apostrophe count as one mark from the next metric version on, never for this decision; nothing
+     is scored again now.
+  4. (a) A row for the timeout that is logged as a TLS error (I-63), to be fixed before S-22.
+  5. settings.toml gets the chosen model, effort, cap and timeout; nothing else that affects accuracy changes.
+  6. If R-28 asks for a live smoke run after that change, the live check runs once, up to $0.05, inside S-15's $40;
+     otherwise no paid call.
+  7. The owner queue keeps in view the 5.6 models against this pick (I-61), the holdout, which is not collected now
+     (I-35), and the finding that the models' behaviour changed since November (I-28).
+- What decided, in full (`[DOC r59]`): between the two models the third step, the lower burden, 8 characters to fix in
+  45 item-runs against 9. After it the cost chose only between two Opus pairings level at 8: effort low for the metadata
+  in place of medium, by $0.0004 an item.
+- Before the cap was set (decision 2) [eval data, no call]: every answered call of both S-15 runs, counted from their
+  run.json files by a script of the session's own. All 564 ended by themselves (`end_turn`).
+
+  | Calls | n | Output tokens: median, p99, most | Twice the most | Slowest answered call |
+  |---|---|---|---|---|
+  | Metadata, Opus low (chosen) | 45 | 195, 279, 291 | 582 | 6.2 s |
+  | Abstract pages, Opus low (chosen) | 42 | 818, 1,843, 1,843 | 3,686 | 13.3 s |
+  | All 11 setups | 564 | 236, 1,843, 1,845 | 3,690 | 17.3 s |
+
+  So 4,000 is more than twice the largest, for the chosen setup and overall, and the round went on.
+- The timeout: §4.6's formula at 4,000 tokens on S-15's first run gives 122 s for Opus's metadata calls and 92 s for its
+  pages. On Sonnet it gives 105 s for the pages and 268 s for the metadata, because one short answer was slow, 11.8 s
+  for 168 tokens, and the formula stretches that speed over 4,000.
+- settings.toml (AC-12) [static]: both calls on claude-opus-5-5 at effort low with `max_tokens` 4,000;
+  `attempt_timeout_s` 130; the comments on them. Thinking, the flags, the image settings, the waits and the prices stay.
+  The price table keeps its date, 2026-11-07, which the spec held only until the decision: the prices were read again on
+  2026-12-24, unchanged (`[DOC r58]`), the finished plans' ids hold that date, and the next measure step reads and dates
+  them again (A.3). Tests first [unit, integration]: five files pin the values; 9 cases failed on the old settings and
+  pass on the new ones, no case was added or dropped.
+- R-28 asks for the live run: the change touches the provider path, what every call of the app sends and how long it
+  waits, and S-15's 564 calls had run at the old cap and timeout. So the live check ran once (decision 6) [integration,
+  live], from 11:38:08 to 11:38:16 UTC, exit code 0, all expectations held, each call one attempt, no key in what it
+  printed or logged:
+
+  | Call | Model | Synthetic card | Outcome | Input, output tokens | ms | Cost µUSD |
+  |---|---|---|---|---|---|---|
+  | 1 | claude-sonnet-5-5 | 480 × 160 | ok, "LANTERN" read | 400, 14 | 2,669 | 940 |
+  | 2 | claude-opus-5-5 | 480 × 160 | ok, "LANTERN" read | 400, 14 | 905 | 1,880 |
+  | 3 | claude-sonnet-5-5 | 3,000 × 3,000 | HTTP 400, PROVIDER_IMAGE_REJECTED | — | 519 | — |
+
+  $0.00282 in all, as in `[DOC r26]`. The script's own values are effort low and 4,000 tokens, so call 2 sent the chosen
+  setup's, under settings.toml's new timeout. It sends neither the app's prompts and schemas nor a page.
+- The §3.4 Console check before it: no new figures. The owner's word of 2026-12-24 (credit and headroom of $36.36 each,
+  the key valid until 2027-03-31), less the $19.48 spent since, leaves at least $16.88 of each, and the owner approved
+  this run by name.
+- Money: S-15's paid runs $19.482454 and the live check $0.002820, $19.485274 of the $40.
+- The finished plan stays closed [no call]: the dry run of S-15's command still prints plan 98d6d73fe329, 477 calls,
+  $18.18, and "finished this plan: nothing is left to call". The id holds the evaluation's own cap and the prices' date,
+  not the timeout.
+- Found outside the scope and not repaired (R-07): the evaluation sends its own output cap, `MAX_TOKENS` 16,000 in
+  evals/runner.py, and takes its timeout from settings.toml. Under 130 s an answer that ran on to 16,000 tokens, about
+  150 s at the slowest speed of a long Opus answer, would end as a timeout, which counts as infrastructure and is
+  repeated, and not as cut off, which counts against the model (D-34). No answer of any run came near it, and no paid
+  run is due before I-61's check: so it stands in I-61's list for that check's spec, and in CLAUDE_V3_BUILT §4.5.
+  scripts/smoke.py sends 16,000 too.
+- S-16 is set Dropped: it exists only for the case that no setup passes, and all 11 pass in every pairing (`[D-36]`, its
+  consequences). The owner did not order the state in so many words, and the report says so. The one sweep of image
+  sizes that was planned for it (K-50, K-69) goes with it: the sizes stay at Claude's limits, measured again if a
+  trigger of D-33 fires. D-33's trigger and a comment in libtool/images/crop.py still name S-16; neither is changed
+  here. The header's Next is S-17 by §6's rule.
+- The accuracy floors in D-36 stay a planning proposal, since no answer names them (I-11).
+- Checked on the changed tree (AC-13): ruff and its format check (198 files), mypy on 192 files, pytest 1,893 passed (in
+  three parts side by side), `uv lock --check`, the doc lint.
+- Corrected in place in the S-15 spec (not Done; CLAUDE.md §5 item 7): the rounds' table (a row for this round) and its
+  STATUS (this round's evidence added, round 4's and the scope proof shortened, as `[DOC r59]` holds them).
+- Current-truth updates (item 10): CLAUDE_V3_BUILT §3.4 (the owner's choice), §4.5 (the model, the cap, the live check),
+  §4.6 (the timeout and the deadlines).
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §3.2 (the apostrophe), §3.4 (the holdout's line), §4.15 (the
+  models); §5 D-34 (its values), D-36; §6 S-16, S-22 (I-63 among its dependencies); §7 the owner queue, I-39, I-57,
+  I-61, I-63; §9 S-15 (above). CLAUDE_V3_BUILT: header; the sections above. This file: `[I-57 CLOSED]`, this entry.
+  State changes: D-36 Proposed → Accepted (explicit, 2026-12-26; decision 1 of `[DOC r60]`); S-16 Proposed → Dropped;
+  I-57 open → closed; I-63 opened. S-15 stays In review until its PR is merged.
+- Checked and left unchanged: §3.4's rule; the spec's definitions, pre-registration, deviation table and criteria; D-30,
+  D-31 and D-33; I-11, I-28, I-35 and I-62; S-16's outline; the prompts, the schemas, the metrics, every reference and
+  every stored run; evals/, scripts/ and the rest of libtool/.
+- Dismissed:
+  - dismissed: by the same formula the older runs would ask more of Opus's metadata calls than 130 s, 161 s (S-37) and
+    136 s (S-14) — both come from single slow answers of 170 and 156 tokens; of the 129 Opus answers of 1,000 tokens or
+    more in all runs the slowest would write 4,000 tokens in 38 s.
+  - dismissed: the live check has no limit on its cost, and two calls that ran to their cap would cost $0.12, over the
+    $0.05 approved — it asks for one printed word at effort low, and 14 tokens came back each time it was recorded.
+- Owner questions raised in the report: none; S-16's state and the evaluation's cap are flagged there.
+- Documentation domains: none read this round.
+- R-12 (reported, never a stop): settings.toml 31 and tests 51 counted lines, docs 208 (CLAUDE.md 2, CLAUDE_V3.md 66,
+  CLAUDE_V3_BUILT.md 26, this file 114): 290 in all. The spec had planned no such round.
+- Size at the end: CLAUDE_V3.md 160,716 bytes and 1,278 lines, over its 125 KB budget and 135 KB limit inside the step
+  (the lint warns; 158,735 bytes at r59); CLAUDE_V3_BUILT.md 50,345 bytes and 488 lines, over its 40 KB budget and past
+  its 50 KB limit (49,796 at r59); CLAUDE.md 19,914 bytes and 116 lines; CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this
+  file 6,380 lines. The next kickoff has to bring both back (item 12).

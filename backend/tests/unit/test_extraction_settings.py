@@ -15,11 +15,11 @@ ABSTRACT = '[extraction.abstract]\nmodel = "claude-sonnet-5-5"\n'
 
 def test_committed_extraction_table_loads() -> None:
     extraction = load_settings(BACKEND / "settings.toml", None, {}).extraction
-    # §2's share, until S-11 a module constant (S7 of [DOC r9]); both calls at the plan's starting values (†).
+    # §2's share, until S-11 a module constant (S7 of [DOC r9]); both calls as the owner chose them in S-15 (D-36).
     assert extraction.language_deciding_share == 0.70
     for component in (extraction.metadata, extraction.abstract):
-        assert (component.model, component.effort, component.thinking) == ("claude-sonnet-5-5", "medium", "adaptive")
-        assert component.max_tokens == 16_000  # the evaluation's cap for both calls (4.5)
+        assert (component.model, component.effort, component.thinking) == ("claude-opus-5-5", "low", "adaptive")
+        assert component.max_tokens == 4_000  # over twice S-15's longest output (decision 2 (a) of [DOC r60])
     flags = extraction.flags
     assert (flags.page_min_chars, flags.page_max_chars, flags.repeat_words, flags.repeat_times) == (100, 6_000, 8, 3)
     assert (flags.hijri_years, flags.gregorian_years) == ([1300, 1500], [1900, 2100])

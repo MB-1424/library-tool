@@ -52,13 +52,13 @@ level = "INFO"
 # The Messages API's origin. PROVIDER_BASE_URL overrides it, for https://api.anthropic.com or http on 127.0.0.1 only
 # (a local fake provider); any other host, scheme or port is refused at startup (decision 2 (a), owner, 2026-11-07).
 base_url = "https://api.anthropic.com"
-# Seconds (D-34). The attempt timeout outlasts a call that thinks to its 16,000-token cap at the slowest output speed
-# S-04's smoke measured: 280 s, the largest of its proposals, for every call (Q3 (a) of CLAUDE_V3_HISTORY_2026Q4.md
-# [DOC r37], owner, 2026-11-16; S-15 recalibrates it with the production cap, †); it stays within 60-600 s, the limit
-# for a request that is not streamed. The call deadline (two attempts and the longest wait between them: 580 s) and the
-# job deadline (that plus the margin: 610 s) are derived in code, never set.
+# Seconds (D-34). The attempt timeout outlasts a call that writes to its 4,000-token cap at the slowest output speed
+# S-15's run measured on the chosen model: 130 s, the larger of its two proposals (the metadata call's), for every call
+# (decision 2 (a) of CLAUDE_V3_HISTORY_2026Q4.md [DOC r60], owner, 2026-12-26); it stays within 60-600 s, the limit for
+# a request that is not streamed. The call deadline (two attempts and the longest wait between them: 280 s) and the job
+# deadline (that plus the margin: 310 s) are derived in code, never set.
 connect_timeout_s = 10.0
-attempt_timeout_s = 280.0
+attempt_timeout_s = 130.0
 backoff_min_s = 2.0       # without retry-after, the second attempt waits a random time between these two
 backoff_max_s = 4.0
 retry_after_max_s = 20.0  # a longer retry-after gets no automatic second attempt
@@ -83,24 +83,25 @@ cache_write = 5.00
 cache_read = 0.20
 output = 20.00
 
-# Extraction (S-11; CLAUDE_V3.md 4.4): each call's model, effort, thinking mode and output cap, the language rule's share
-# (§2) and the flags' thresholds, all the plan's starting values (†). Every model needs a row in [provider.prices];
-# between_tools thinking is for a Sonnet model at effort low, medium or high only (the request contract, 4.5).
+# Extraction (S-11; CLAUDE_V3.md 4.4): each call's model, effort, thinking mode and output cap, as the owner chose them
+# in S-15 (D-36, provisional until S-30's holdout); then the language rule's share (§2) and the flags' thresholds, the
+# plan's starting values (†). Every model needs a row in [provider.prices]; between_tools thinking is for a Sonnet
+# model at effort low, medium or high only (the request contract, 4.5).
 [extraction]
 # A script decides a record's language when it holds at least this share of the Arabic and Latin letters (§2).
 language_deciding_share = 0.70
 
 [extraction.metadata]
-model = "claude-sonnet-5-5"
-effort = "medium"
+model = "claude-opus-5-5"
+effort = "low"
 thinking = "adaptive"
-max_tokens = 16_000       # the evaluation's cap for both calls (4.5); thinking counts against it
+max_tokens = 4_000        # over twice the longest output of S-15, 1,845 tokens (4.5); thinking counts against it
 
 [extraction.abstract]
-model = "claude-sonnet-5-5"
-effort = "medium"
+model = "claude-opus-5-5"
+effort = "low"
 thinking = "adaptive"
-max_tokens = 16_000
+max_tokens = 4_000
 
 # The flags (4.4), measured from S-04 on.
 [extraction.flags]

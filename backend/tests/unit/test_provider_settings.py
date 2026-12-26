@@ -33,11 +33,11 @@ lZMbmWjXsSXwpRu4cuqQkObEEUju0luEPFA/VA==
 def test_committed_provider_table_loads() -> None:
     provider = load_settings(BACKEND / "settings.toml", None, {}).provider
     assert provider.base_url == "https://api.anthropic.com"
-    # Q3 (a) of [DOC r37] (owner, 2026-11-16): 280 s for every call, the largest of the S-04 smoke's proposals.
-    assert (provider.connect_timeout_s, provider.attempt_timeout_s, provider.job_margin_s) == (10.0, 280.0, 30.0)
+    # Decision 2 (a) of [DOC r60] (owner, 2026-12-26): 130 s for every call, at the output cap of 4,000 tokens.
+    assert (provider.connect_timeout_s, provider.attempt_timeout_s, provider.job_margin_s) == (10.0, 130.0, 30.0)
     assert (provider.backoff_min_s, provider.backoff_max_s, provider.retry_after_max_s) == (2.0, 4.0, 20.0)
     # D-34 (owner, 2026-11-07): two attempts and the longest wait, then the margin; derived, never set.
-    assert (provider.call_deadline_s, provider.job_deadline_s) == (580.0, 610.0)
+    assert (provider.call_deadline_s, provider.job_deadline_s) == (280.0, 310.0)
 
 
 BASE_URL = 'base_url = "https://api.anthropic.com"'
