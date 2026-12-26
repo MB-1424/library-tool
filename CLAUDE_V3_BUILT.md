@@ -1,6 +1,6 @@
 # CLAUDE_V3_BUILT.md — Library Tool V3 · As built (current truth)
 
-Doc set revision: r60 · 2026-12-26 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
+Doc set revision: r61 · 2026-12-26 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
 
 What the steps built, measured or proved live, under CLAUDE_V3.md's section numbers (D-35); a bare "§N" here means
 CLAUDE_V3 §N, as the moved text was written there. Read at every kickoff after CLAUDE_V3.md, to the END line. Binding (CLAUDE.md §0), below CLAUDE_V3.md in precedence: targets, decisions, steps and
@@ -22,12 +22,7 @@ their "moved verbatim to HISTORY" pointers still lead to the older built text in
   page); an unphotographed English abstract shows through on 02, 03 and 04.
 - ds@v1's known defects, ds@v2's drafting kit, the drafts and their comparison, the bulk acceptance and I-59's verdict:
   moved verbatim to HISTORY `[DOC r55]` (CLAUDE.md §5 item 12).
-- ds@v2's adjudication and `write`, S-12 round 3 (`[DOC r49]`; counts and ids only): the owner finished on 2026-12-22.
-  decisions.jsonl holds 64 lines, 60 current: opus 28, drafts 21 (7 in bulk: year-marker 5, title-separator 2), fable 7,
-  ds@v1 1, confirmed 3, typed and "not printed" 0. The 3 sample pages (4,524 characters, 641 words) hold no error both
-  drafts share. At 95% that bounds the pages with a shared error to at most 10 of the 18; were errors independent, the
-  rate to 0.066% of characters and 0.47% of words, but errors cluster, so the true uncertainty is wider; it says nothing
-  of the metadata.
+- ds@v2's adjudication and `write`, S-12 round 3: moved verbatim to HISTORY `[DOC r61]` (CLAUDE.md §5 item 12).
 - ds@v2 itself, written on 2026-12-22 in S-12 round 4 (`[DOC r50]`; counts and ids only): 15 references in
   eval/ds-v2/itemNN/expected.json under field-contract@v2 and eval/manifest.json (SHA-256 856e3b6d…), read back through
   it; 18 pages, 8 Arabic and 10 English; keywords on 01, 02, 09 and 10; two supervisors on 06 and 09; no supervisors,
@@ -35,23 +30,14 @@ their "moved verbatim to HISTORY" pointers still lead to the older built text in
   changed two units, item03/supervisors and item13/title, whose Hijri marker keeps its own. Every ds@v1 defect above is
   repaired (`[I-05 CLOSED]`), and one more: item13's year in ds@v1 holds the range printed in the title
   (`[CORRECTION r50]`). ds@v1 is unchanged (git).
-- Decided again on 2026-12-22 (`[DOC r53]`): item01's 5 word spans, each as before with the same value (I-58), and the full
-  reads of item03's and item08's first abstract page, both confirmed. So ds@v2 stays as written. decisions.jsonl:
-  78 lines, the first 64 the manifest's byte for byte; 62 units decided, none open. Each of the 5 clean pages was read in
-  full against its photo (the owner, 2026-12-23, `[I-60 CLOSED]`): 5 of 18 leave, at 95%, at most 7 with an error both
-  drafts share (Arabic: 4 of 8), and at most 6 of the 14 that a setup reads, 4 of which were read: enough for §3.4's
-  bars, not for a difference of 0.1 point between two setups.
+- item01's 5 spans decided again and the five pages read in full (`[I-60 CLOSED]`):
+  moved verbatim to HISTORY `[DOC r61]` (CLAUDE.md §5 item 12).
 - ds@v2.1, the current version, written on 2026-12-26 (S-15 round 4, `[DOC r59]`; counts and ids only): 15 references in
   eval/ds-v2.1/ and its manifest (SHA-256 0571f2c7…). The owner answered the blind sitting's 14 cards: 11 keep ds@v2's
   reading, item01's 5 spans among them, 3 change it, all on item10: one stroke in place of three after the year's Hijri
   marker, a dash's length in the page's header and one in the keywords; none "neither" or "cannot tell". Nothing else differs
   from ds@v2 but the dataset's name and the provenance.
-- How ds@v2.1 is made (S-15 round 2, `[DOC r57]`; evals/sitting/corrected.py): ds@v2's references with only the values that
-  the owner chose otherwise, composed again by S-11's functions under
-  the checks of ds@v2's own `write` (evals/ds_v2/contract.py, one code for both); new files only, the manifest last, with
-  the SHA-256 of ds@v2's manifest and of the sitting's two files. A chosen title is divided by code where its parts come
-  nearest to the reference's own. A chosen reading that the field contract does not hold is refused by its field's name,
-  and its card can be answered again until the scoring.
+- How ds@v2.1 is made (evals/sitting/corrected.py): moved verbatim to HISTORY `[DOC r61]` (CLAUDE.md §5 item 12).
 
 3.2 Metrics. S-04 round 1 changed
   S-08's ported abstract_metric.py to match (its Layer 1 drops shadda; the two ported tests that pinned it adapted,
@@ -84,61 +70,12 @@ apart; B_abs, B_abs_ar and B_meta with their denominators, and what has no outpu
   empty (the college and department of 05 and 11) and 7 misread or incomplete (the titles of 02, 04 and 10, 10's
   author, the supervisors of 08 and 09, 04's year).
 
-3.4 Decision rule (D-31), measured. Measured in the S-04 smoke
-  (`[DOC r35]`; 4 items, one run, about the same at every effort): 7,529 tokens in (12,282 with the cover) and 149 to
-  298 out per metadata call, 6,207 in and 481 to 1,243 out per page; per call $0.017 (Sonnet) and $0.034 (Opus) on
-  the title page alone, $0.026 and $0.053 with the cover, $0.021 and $0.041 per page. Measured in the S-37 full run
-  (`[DOC r38]`; 15 items, 3 runs, 702 calls, about the same at every effort): 7,472 to 7,552 tokens in (12,203 to
-  12,343 with the cover) and 121 to 772 out per metadata call, 6,151 to 6,231 in and 182 to 1,845 out per page; per
-  call $0.0169 (Sonnet) and $0.0342 (Opus) on the title page alone, $0.0265 and $0.0533 with the cover, $0.0215 and
-  $0.0430 per page; the run $21.86 (Sonnet $8.56, Opus $13.30) against $23.77 expected.
-- S-37's stored run on ds@v2 (S-14 round 1, `[DOC r52]`; s14-rescore-20261222T135849Z, no call; indicative, D-31): with
-  the cover, lenient 270 of 270 field-runs in four setups and 268 in Sonnet low (item13's title in 2 of its 3 runs);
-  strict 265 to 268, the rest item10's year (one stroke after its Hijri marker in 29 of its 30 outputs, three in the
-  reference); the title page alone 264 in every setup (07's college and department, printed on the cover only); no wrong
-  year, label or invented value. Pages pooled 99.97% to 99.98% for Opus (the lowest page-run 99.6%), 99.85% to 99.92% for
-  Sonnet (98.5%), none looped. edit_burden@v3 per item: abstract 0.25 to 0.44 (Opus) and 1.47 to 2.03 (Sonnet), metadata
-  with the cover 0.1 (Sonnet low 1.2), alone 5.0. Every pair of setups is a tie within §3.4's margin.
-  item01's page, its 5 spans decided twice alike, holds 161 of Sonnet's 252 page edits and none of Opus's 56; by the
-  other draft's reading the totals would be 181 and 209 (I-58).
-- What S-14's rules changed on those outputs (s12-rescore-20261222T103448Z holds them at @v2): page edits 391 → 252
-  (Sonnet) and 201 → 56 (Opus) over 9 runs a model, 25 of 252 page-runs lower, none higher; the loop flag 18 → 0, all
-  item10's; no field. On ds@v1, at @v2, they had 261 to 263 of 285 and 98.7% to 98.8% (s12-rescore-20261222T103452Z): the
-  rest of the gain is ds@v2's repairs.
-- V2 beside it, on what both read: the six typed fields of 12 items (all but 03, 07 and 12) and 13 pages (the
-  template language's, all but 07's), whole pages, the cover variant, every effort and run of a model pooled:
-
-  | Measure | V2 (1 run) | Sonnet 5.5 (9 runs) | Opus 5.5 (metadata 6 runs, abstract 9) |
-  |---|---|---|---|
-  | abstract_acc@v3, 13 pages (6 Arabic, 7 English) | 96.34% (93.14%, 99.42%) | 99.88% (99.79%, 99.98%) | 99.98% (99.97%, 99.98%) |
-  | field_lenient@v1, right of 72 (mean run) | 48 | 71.8 | 72.0 |
-  | field_strict@v3, right of 72 (mean run) | 41 | 70.8 | 71.2 |
-  | Characters to fix per item: metadata + pages | 21.5 + 67.4 = 88.9 | 0.6 + 2.0 = 2.6 | 0.1 + 0.5 = 0.6 |
-
-  What it does not support: a choice between Sonnet and Opus (ties; 3 runs a setup, prompts v0; and item01's 5
-  spans alone decide which has fewer page edits: I-58), or an exact distance from V2, the references having been drafted
-  by two Claude models.
+3.4 Decision rule (D-31), measured. The tokens and costs of S-04 and S-37:
+  moved verbatim to HISTORY `[DOC r61]` (CLAUDE.md §5 item 12).
+- S-37's stored run on ds@v2, what S-14's rules changed on it, V2 beside it (superseded by S-15's runs, below):
+  moved verbatim to HISTORY `[DOC r61]` (CLAUDE.md §5 item 12).
 - The year rule's A/B (S-14 round 3), which kept the rule: moved verbatim to HISTORY `[DOC r55]` (CLAUDE.md §5 item 12).
-- The code that decides (S-15 round 1, `[DOC r56]`; evals/decision/; it ran once, unchanged: the results below).
-  parts.py: each part of an item-run by outcome, seconds and cost, the 30 pairings, G-R and G-L with their second
-  measurement. readings.py: burden, fields, events, pages and agreement, from the scores every report is made of.
-  gates.py: the bars from V2's stored outputs, G-A and G-M. choice.py: the margin, the tie-break, the split rule, and
-  beside them r55's order and r19's rule; burdens, costs and limits are compared as fractions. extras.py, verdict.py and
-  report.py: the report-only lines and the report. From V2's outputs it sets the bars of the S-15 spec's definitions 7 and
-  9 (94.3352%, Arabic 91.1437%, 173 of 216 fields). S-37's stored run went through all of it with its setups under random
-  codes: 441 item-runs, 30 pairings, every total equal to the published one. How it reads the definitions where their text
-  leaves room: `[DOC r56]`.
-- The blind sitting (S-15 round 2, `[DOC r57]`; evals/sitting/; its cards come from S-15's runs of round 3, §3.5). evals/words.py aligns a run's page
-  with the reference word by word, by the scorers' own comparison. places.py, events.py and search.py find what the S-15
-  spec's definition 16 shows: a field or a stretch of words that most of one model's runs read otherwise, item01's 5 spans
-  in both drafts' readings (evals/ds_v2/spans.py), and every event of a single run. cards.py holds all that the page gets
-  of each; what an answer means (which reading is ds@v2's, which runs an event came in) stays in memory, apart from it.
-  settle.py turns the answers into what the deciding code reads (readings.py, extras.py): an event judged to be none
-  counts in no gate and no step, its characters stay in the burden; at item01's spans that cannot be told each output, and
-  V2's, is scored against the accepted reading nearest to it. The scoring finds the cards again and refuses any others, so
-  the search's code must not change between the sitting and the scoring. S-37's stored run gives 13 cards (counted once,
-  numbers alone): item01's 5 spans, 7 places in words, item10's year, no page event. How it reads the definition where its
-  text leaves room: `[DOC r57]`.
+- The code that decides (evals/decision/) and the blind sitting (evals/sitting/), as built in S-15: moved verbatim to HISTORY `[DOC r61]` (CLAUDE.md §5 item 12).
 - S-15's decision runs (scored in round 4, 2026-12-26, `[DOC r59]`; prompts v1, schemas v1, adaptive thinking; all 30
   pairings on both datasets: s15-decision-20261226T104718Z's report). Each setup's first three runs on ds@v2.1, which
   decides, V2's one run beside them; accuracy over the 13 pages and fields over the 12 items that V2 read too, broken
@@ -201,21 +138,12 @@ totals at its end, never an item, a setup, an outcome or one call's time, and sc
 plan.json, results.jsonl, log.jsonl, record.json (run.json's facts) and, after an exception nothing handled, crash.json,
 each line sealed after the key search (compressed, in base64: whoever opens a file reads nothing in it, but it is no
 secret). A stopped one goes on as above. evals/followups.py reads the finished runs for outcomes and times alone and plans
-what the spec's definitions 4 and 5 still ask for (`s15-second-<UTC time>`, `s15-again-<UTC time>`), saying how many setups,
+what definitions 4 and 5 of `[S-15 RECORD]` still ask for (`s15-second-<UTC time>`, `s15-again-<UTC time>`), saying how many setups,
 never which. The scoring (evals/decision/) refuses before the owner's sitting is over and while such runs are owed; then it
 writes each run's run.json, scores.json and report.md, and the decision into `s15-decision-<UTC time>`. From then on
 `rescore` reads such a run as any other.
-S-15 round 2 (`[DOC r57]`): the sitting keeps two files in raw/ of the step's first finished run: cards.json, sealed as the
-run's own lines are, and answers.jsonl, the save log, one line an answer (the card's code, the answer, the time, the cards'
-SHA-256), on the disk before the page moves on; a card's last line counts. The sitting refuses while a follow-up is owed and
-once the run is scored; the scoring refuses, without opening an output, until every card has an answer.
-S-15 round 3 (`[DOC r58]`) made the first blind runs against the real API, each in one go: s15-named-20261224T140514Z (441
-item-runs, 477 calls, $16.49, 56 min; none repeated, lost or failed through the model) and s15-second-20261224T153135Z, the
-second measurement of definition 4 (metadata Sonnet medium and abstract Opus high, 3 runs each: 81 item-runs, 87 calls,
-$3.00, 8 min). The first one's raw/cards.json holds the sitting's 14 cards. Round 4 (`[DOC r59]`) scored them: each has its
-run.json, scores.json and report.md, on ds@v2, and the decision, on both datasets, is s15-decision-20261226T104718Z. The
-older runs stand on ds@v2.1 too, scored again without a call: s15-rescore-20261226T105531Z (S-37's),
-s15-rescore-20261226T105601Z (S-14's, its verdict unchanged), s15-rescore-20261226T105556Z (S-04's) and V2's (§3.3).
+S-15's sitting files, its two paid runs and the older runs scored again on ds@v2.1, by run id:
+moved verbatim to HISTORY `[DOC r61]` (CLAUDE.md §5 item 12).
 
 ## §4 Architecture (as built)
 
@@ -256,19 +184,7 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   `.venv/bin/python -X warn_default_encoding -m evals.rescore --run <run id> --dataset ds@v2` (or ds@v1; the run's
   gitignored raw/ is needed) and `.venv/bin/python -X warn_default_encoding -m evals.baseline`; `--step S-14` on either
   names the new run's id, and either takes `--dataset ds@v2.1`
-- ds@v2 kit (S-12; the Mac only, never CI), in `backend/`: `.venv/bin/python -X warn_default_encoding -m evals.ds_v2
-  prepare` writes a new eval/local/ds-v2/ (refusing one that exists), `... -m evals.ds_v2 check` checks both drafting
-  sessions' drafts, guard logs and transcripts (I-59, from its verdict recorded on 2026-12-19; counts only); `... compare` and `... sample`, each once `check`
-  passes, write eval/local/ds-v2/comparison.json and sample.json (counts printed); `... serve` serves the comparison
-  page on 127.0.0.1, port 8765 (`--port`), each choice appended to eval/local/ds-v2/decisions.jsonl, its /bulk
-  accepting class A in one confirmed click and /review holding class B; `... reopen <unit> ...` opens units, or a page's
-  full read (`<page>/page`), again by one added line each (S-14); `... classify` prints both (ids only); `... write`
-  writes eval/ds-v2/ and eval/manifest.json, new files only, once every unit is decided (`--dry-run`: the counts and what
-  it would refuse); it ran on 2026-12-22 and refuses now that ds@v2 exists;
-  `... write --version ds@v2.1` writes a corrected dataset, only when a later decision changed a value (S-14; S-15's comes
-  from its sitting's `write`, above); the sessions
-  themselves: eval/local/ds-v2/SESSIONS.md, on Claude Code 2.1.327 or later, whose `/hooks` lists the guard
-  (`[DOC r45]`)
+- ds@v2 kit (S-12; it ran, and its `write` refuses now): commands moved verbatim to HISTORY `[DOC r61]` (CLAUDE.md §5 item 12).
 
 4.3 Backend modules.
 
@@ -376,8 +292,8 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   400), an assistant prefill, `tools` or `tool_choice`.
 - Explicit `max_tokens` (it includes thinking tokens): 4,000 for both calls since 2026-12-26 (decision 2 (a) of
   `[DOC r60]`), over twice the longest output of S-15: 1,843 tokens on the chosen setup, 1,845 on all. The evaluation
-  still sends its own 16,000 (evals/runner.py; below the SDK's non-streaming ceiling of about 21,333), for the next
-  measurement to settle (I-61).
+  still sends its own 16,000 (evals/runner.py; below the SDK's non-streaming ceiling of about 21,333), to be
+  repaired before the next paid run (I-64).
 - No `cache_control` (caching off), confirmed by `cache_creation_input_tokens == 0` and `cache_read_input_tokens == 0`
   in the live smoke; `service_tier: "standard_only"`; `inference_geo: "global"` set explicitly, as `create`'s typed
   parameter (decision 3 (b) of `[DOC r25]`, owner, 2026-11-07; the wire unchanged, byte for byte); no server-side
@@ -454,32 +370,7 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
 4.12 Error codes. Built in S-10 round 2 and S-11 round 2: moved verbatim to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12); JOB_COST_CEILING comes with S-22.
 
 4.14 Testing and CI.
-- Unit: the image matrix (built in S-09, S-38 and S-10: moved verbatim to HISTORY
-  `[DOC r32]` (CLAUDE.md §5 item 12)); title composition (built in S-11: moved verbatim to
-  HISTORY `[DOC r32]` (CLAUDE.md §5 item 12)); the scorers (built in S-04 round 1: tests/unit/test_eval_{scoring, references}.py) and the report
-  (round 2: test_eval_report.py); S-37's statistics (round 1: test_eval_stats.py); S-12 round 1's drafting kit:
-  test_ds_v2_{prepare, guard, drafts}.py (synthetic photos, hook inputs, drafts and logs); round 2's
-  test_ds_v2_{compare, sample, transcripts}.py (synthetic drafts, references, logs and transcripts); r47's
-  test_ds_v2_bulk.py (the classification and the bulk decisions); round 3's test_ds_v2_write.py, test_eval_dataset.py
-  and test_eval_baseline.py (synthetic decisions, references and V2 outputs); round 4's test_extraction_tatweel.py (the
-  tatweel rule); S-14 round 1's cases in test_eval_scoring.py and test_extraction_flags.py; round 2's
-  test_ds_v2_correction.py and test_eval_{ab, costs, named}.py (the corrected dataset, the verdict, the caps, the arms);
-  round 3's pins of v1 in test_extraction_{prompts, schemas}.py;
-  S-15 round 1's test_decision_{gates, choice, extras}.py (every limit met and passed by one, on
-  tests/decision_synthetic.py) and test_eval_blind.py (the sealing, the totals);
-  S-15 round 2's test_words.py and test_sitting_{places, answers, blind, page}.py (the words and the search, the save log
-  and ds@v2.1, the cards' blindness, the page's texts), on tests/sitting_synthetic.py.
-- Integration: Built in S-10 rounds 3 and 4 and S-11 round 2: moved verbatim
-  to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12). Built in S-04 round 2: tests/integration/test_eval_runner.py (S-04's runner and run
-  command on fake_api.py's `RoutedAPI`), with S-37's full plan since S-37 round 1. S-12 round 2:
-  tests/integration/test_ds_v2_page.py (the comparison page through its WSGI app on synthetic data); r47's
-  test_ds_v2_review.py (the bulk acceptance and class B's table); round 3's test_eval_ds_v2_runs.py (the named plan,
-  ds@v2's scores and rescore on `RoutedAPI`); S-14 round 1's test_ds_v2_reopen.py (`reopen`,
-  its units on the page, `write` after them); round 2's test_eval_ab_runs.py (the A/B, stopped in each way and gone on
-  from); S-15 round 1's test_eval_blind_runs.py (the blind run, stopped in each way, and its follow-ups) and
-  test_decision_command.py (the scoring after a stand-in for the sitting, the masked mode), both on blind_world.py;
-  S-15 round 2's test_sitting.py (the commands, the page, all that they print and save) and test_sitting_scoring.py (the
-  scoring after real answers, ds@v2.1, either reading), both on sitting_world.py.
+- Unit and integration tests as built, file by file (S-04 to S-15): moved verbatim to HISTORY `[DOC r61]` (CLAUDE.md §5 item 12).
 - Live: Built in S-10 round 5 and S-11
   round 3: moved verbatim to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12).
 - CI: Built in S-07: `.github/workflows/ci.yml` with
