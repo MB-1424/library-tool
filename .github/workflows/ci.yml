@@ -70,6 +70,11 @@ jobs:
           python -m pip install --disable-pip-version-check --require-hashes --only-binary :all: --no-deps -r uv-bootstrap.txt
           python -m venv --without-pip .venv
           uv sync --locked
+      - name: The prompt files kept their LF line ends (I-62)
+        run: |
+          git ls-files --eol -- backend/libtool/extraction/prompts | tee "$RUNNER_TEMP/eol.txt"
+          test -s "$RUNNER_TEMP/eol.txt"
+          if grep -v "w/lf " "$RUNNER_TEMP/eol.txt"; then exit 1; fi
       - name: Unit tests
         working-directory: backend
         run: .venv/Scripts/python -X warn_default_encoding -m pytest tests/unit

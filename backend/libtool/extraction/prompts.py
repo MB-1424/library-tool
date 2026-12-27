@@ -12,7 +12,8 @@ trial of one rule carries its name after the version it changes: v0-year is v0 w
 
 v1 was frozen in S-14 ([DOC r54]), each file a byte copy of the text that was measured: metadata.v1 of v0-year, whose
 rule S-14's A/B kept, and abstract_page.v1 of v0, as S-37's run sent it. A change to either is a new version, measured
-before it is current (R-21); a test pins both.
+before it is current (R-21); a test pins both. Since S-18 the loader itself knows every file's SHA-256 and refuses any
+other bytes (I-62): a Windows checkout can turn the line ends into CRLF, which .gitattributes prevents.
 """
 
 import re
@@ -25,6 +26,14 @@ PROMPTS_DIR = Path(__file__).with_name("prompts")
 PromptName = Literal["metadata", "abstract_page"]
 # The versions the service sends, frozen in S-14.
 CURRENT: dict[PromptName, str] = {"metadata": "v1", "abstract_page": "v1"}
+# Every version's SHA-256, of the exact bytes that are sent. A new version adds its own row; a row never changes.
+KNOWN_SHA256: dict[tuple[PromptName, str], str] = {
+    ("metadata", "v0"): "930425155f8b0b336d8cb54aec7316e4d135126904e6e49ddf80fde76c3d82b2",
+    ("metadata", "v0-year"): "b5fabedaa5ee5854736b32fdaf2ad15b6f1d040fe062e73f2a55023a806bf5ef",
+    ("metadata", "v1"): "b5fabedaa5ee5854736b32fdaf2ad15b6f1d040fe062e73f2a55023a806bf5ef",
+    ("abstract_page", "v0"): "cd96ebcf54d8ce66b08b23e2f36e19abe314068b77848e58648a63c6cb841cf9",
+    ("abstract_page", "v1"): "cd96ebcf54d8ce66b08b23e2f36e19abe314068b77848e58648a63c6cb841cf9",
+}
 _VERSION = re.compile(r"v[0-9]+(-[a-z]+)?")
 
 
@@ -39,9 +48,14 @@ class Prompt:
 
 
 def load_prompt(name: PromptName, version: str | None = None) -> Prompt:
-    """The prompt `name` at `version` (the current one by default); a malformed or missing version raises."""
+    """The prompt `name` at `version` (the current one by default); a malformed or missing version raises, and so does
+    a file whose bytes are not the ones KNOWN_SHA256 holds for it."""
     chosen = CURRENT[name] if version is None else version
     if not _VERSION.fullmatch(chosen):
         raise ValueError("a prompt version is v and digits, such as v0, with a trial's name after it, such as v0-year")
-    raw = (PROMPTS_DIR / f"{name}.{chosen}.md").read_bytes()
-    return Prompt(name, chosen, raw.decode("utf-8"), sha256(raw).hexdigest())
+    file = PROMPTS_DIR / f"{name}.{chosen}.md"
+    raw = file.read_bytes()
+    found = sha256(raw).hexdigest()
+    if found != KNOWN_SHA256.get((name, chosen)):
+        raise ValueError(f"{file.name} does not hold the text known for this version; CRLF line ends are one cause")
+    return Prompt(name, chosen, raw.decode("utf-8"), found)

@@ -4,6 +4,8 @@ gets back the logging and warnings state it changes (the autouse `logging_state`
 filter, since pytest turns every warning into an error."""
 
 import asyncio
+import errno
+import io
 import json
 import logging
 import math
@@ -25,7 +27,7 @@ from libtool.images.decode import decode_image
 from libtool.images.errors import ImageError, ImageErrorCode
 from libtool.images.normalize import ImageRole, normalize_image_async
 from libtool.observability.logs import JsonFormatter, configure_logging, reset_logging, write_startup_error
-from libtool.settings import ImageSettings, LoggingSettings, Settings, SettingsError, load_settings
+from libtool.settings import ImageSettings, Settings, SettingsError, load_settings
 
 BACKEND = Path(__file__).resolve().parents[2]
 COMMITTED = load_settings(BACKEND / "settings.toml", None, {})
@@ -55,7 +57,7 @@ def logging_state() -> Iterator[None]:
 
 
 def _settings(level: str = "INFO") -> Settings:
-    return COMMITTED.model_copy(update={"logging": LoggingSettings.model_validate({"level": level})})
+    return COMMITTED.model_copy(update={"logging": COMMITTED.logging.model_copy(update={"level": level})})
 
 
 def _no_constant(name: str) -> object:
@@ -133,6 +135,23 @@ def test_the_exception_holds_its_chain_and_notes_redacted_never_a_cached_exc_tex
     assert record.exc_text == "a stale text that another formatter cached"  # never read, never written
 
 
+def test_a_home_folder_never_reaches_a_line(tmp_path: Path) -> None:
+    # I-50: a traceback's frames, a stack and a warning's source name files under the account's home folder.
+    source = "C:\\Users\\Synthetic Person\\libtool\\app.py"
+    code = compile("raise ValueError('synthetic')", source, "exec")
+    try:
+        exec(code)  # noqa: S102 - the one way to give a frame another system's path
+    except ValueError:
+        record = logging.LogRecord("libtool.synthetic", logging.ERROR, source, 1, "failed", None, sys.exc_info())
+    record.stack_info = f'Stack (most recent call last):\n  File "{source}", line 1'
+    record.__dict__["file"] = Path("/home/synthetic/data").as_posix()
+    line = json.loads(JsonFormatter().format(record))
+    assert 'File "~\\libtool\\app.py", line 1' in line["exception"]
+    assert line["stack"] == 'Stack (most recent call last):\n  File "~\\libtool\\app.py", line 1'
+    assert line["fields"] == {"file": "~/data"}
+    assert "ynthetic Person" not in json.dumps(line)
+
+
 def test_non_finite_floats_other_objects_and_a_cycle_give_a_line(capsys: pytest.CaptureFixture[str]) -> None:
     loop: dict[str, object] = {}
     loop["self"] = loop
@@ -199,6 +218,33 @@ def test_every_value_passes_the_redaction_with_the_loaded_key(
         "image": "[redacted: 64 bytes]",
         "detail": "Cookie: [redacted]\nnext",
     }
+
+
+# --- S-18: a line that cannot be written (I-83) ----------------------------------------------------------------------
+
+
+class _FullDisk(io.StringIO):
+    """A stream whose disk is full."""
+
+    def write(self, text: str) -> int:
+        raise OSError(errno.ENOSPC, f"No space left on device, while writing {text}")
+
+
+def test_a_line_that_cannot_be_written_leaves_a_fixed_line_never_the_message(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    configure_logging(_settings(), stream=_FullDisk())
+    logging.getLogger("thirdparty").warning("sending %s", f"Bearer {FAKE_KEY}", extra={"abstract": ARABIC})
+    [line] = _lines(capsys)  # one JSON line and nothing else: no traceback, no message, no argument
+    assert (line["level"], line["logger"]) == ("ERROR", "libtool.observability.logs")
+    assert line["event"] == "a log line could not be written"
+    assert line["fields"] == {"error": "OSError", "errno": errno.ENOSPC}
+
+
+def test_a_line_that_stderr_itself_refuses_stops_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sys, "stderr", _FullDisk())
+    configure_logging(_settings())
+    logging.getLogger("libtool.synthetic").error("synthetic event")  # raises nothing
 
 
 # --- AC-5: warnings ------------------------------------------------------------------------------------------------

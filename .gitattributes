@@ -1,0 +1,4 @@
+# The loader and the migrations check these files byte for byte, and Git on Windows writes text files with CRLF line
+# ends unless told otherwise (I-62): they keep LF on every system.
+backend/libtool/extraction/prompts/*.md text eol=lf
+backend/libtool/db/**/*.sql text eol=lf

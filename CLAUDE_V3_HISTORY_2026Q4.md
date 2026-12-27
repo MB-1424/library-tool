@@ -9142,3 +9142,135 @@ anthropic 2.3.0 (installed, S-10 round 1, by the 7-day rule:
 - The 2-point margin trades a little abstract accuracy for removing V2's whole server failure class; the owner accepted
   it explicitly (Q1 (a) of `[DOC r53]`, 2026-12-24).
 ```
+
+## [I-50 CLOSED] 2026-12-27 — A home folder's path becomes `~` in every log line
+
+Row at closing:
+| I-50 | risk | M | Absolute file paths in log lines (traceback frames, a `py.warnings` line's source) carry the OS account name; no redaction class covers a home-directory path (`[DOC r19]`, `[DOC r20]`) | S-18, round 1: a home folder's path becomes `~` in every log line | — |
+
+Answer (S-18 round 1, `[DOC r66]`): the redaction turns a home folder's path of macOS, Linux and Windows, with either slash and
+doubled backslashes, into `~`, in values, keys, messages, tracebacks and stacks. Guarded by
+test_a_home_folder_becomes_a_tilde_in_values_keys_and_text (15 paths), test_other_paths_stay (test_redact.py) and
+test_a_home_folder_never_reaches_a_line (test_logs.py). What stays: the second word of a Windows account name with a space,
+when the path ends an unquoted text.
+
+## [I-71 CLOSED] 2026-12-27 — A key with anything but printable ASCII is refused at the start
+
+Row at closing:
+| I-71 | bug | L | A key with a line break inside, set in the process environment (which R-11 forbids), is accepted; each call then fails without a code, and a full traceback would show the part after the break (F7; settings.py `_key_is_trimmed`). A line of backend/.env cannot hold one | B: S-18: refused at the start. | — |
+
+Answer (S-18 round 1, `[DOC r66]`): the key may hold printable ASCII characters only, so a line break, an invisible character or
+a letter of another script stops the start with CONFIG_INVALID, which names the setting and never the value. Guarded by three
+cases of test_refusals_name_the_setting_never_the_value (test_settings.py).
+
+## [I-76 CLOSED] 2026-12-27 — A settings file that is not UTF-8, or a comment behind a value in .env, is refused by name
+
+Row at closing:
+| I-76 | bug | L | backend/.env or settings.toml saved as UTF-16 (a Notepad choice) stops the start with a raw error, not CONFIG_INVALID; a comment behind a value in .env becomes part of the value (F12; settings.py) | B: S-18, before anyone but the owner installs. | — |
+
+Answer (S-18 round 1, `[DOC r66]`): both files are named with the way out ("save the file as UTF-8"), and Python's own error, which
+carries the file's bytes, is neither quoted nor chained; a comment behind a value is refused with its line number. A `#` inside a
+value (`one#two`) or inside quotes stays part of it. Guarded by test_a_file_that_is_not_utf_8_is_refused_by_name (6 cases),
+four cases of test_refusals_name_the_setting_never_the_value and test_a_hash_that_starts_no_comment_stays_in_the_value.
+
+## [I-77 CLOSED] 2026-12-27 — A CA file in settings.toml is refused
+
+Row at closing:
+| I-77 | bug | L | `provider_ca_file` in settings.toml is accepted, though that file's comment says it never goes there (F13; settings.py:40) | B: S-18. | — |
+
+Answer (S-18 round 1, `[DOC r66]`): `provider_ca_file` is refused there like the key and the proxy, with its own reason, a path
+of one machine; DATA_DIR gets the same rule. Guarded by two cases of test_refusals_name_the_setting_never_the_value.
+
+## [I-82 CLOSED] 2026-12-27 — Every boundary that an import can break has a test
+
+Row at closing:
+| I-82 | debt | L | Only the SDK's import is guarded by a test. A planted import of the database in the extraction, and of another module in the domain, left all 1,893 tests green (F18). The boundaries of R-25 and §4.3 hold today | B: S-18, the first step that adds HTTP and the database. | — |
+
+Answer (S-18 round 1, `[DOC r66]`): tests/unit/test_module_boundaries.py holds seven boundaries of R-22, R-25 and §4.3 against the
+source of libtool/, evals/, scripts/ and tests/; the extraction's is followed through other modules. Each forbidden import is planted
+in a synthetic tree and found, in every form Python has. What no import shows is named at the head of the file. The real
+code broke none.
+
+## [I-83 CLOSED] 2026-12-27 — A log line that cannot be written leaves a fixed line, never the message
+
+Row at closing:
+| I-83 | bug | L | If writing a log line fails (a full disk), Python's own handler prints a third party's message and its arguments to stderr, unredacted; the app's own lines do not leak that way (F20; observability/logs.py:50-55) | B: S-18, with the log files. | — |
+
+Answer (S-18 round 1, `[DOC r66]`): the console's and the files' handlers write one fixed JSON line to stderr, with the error's
+type and number, in place of Python's own report; when stderr fails too, nothing is raised. Guarded by
+test_a_line_that_cannot_be_written_leaves_a_fixed_line_never_the_message and test_a_line_that_stderr_itself_refuses_stops_nothing
+(test_logs.py), and test_a_write_that_fails_costs_that_line_only_and_never_shows_it (test_log_files.py).
+
+## [DOC r66] 2026-12-27 — S-18 build round 1 of 4: owner decisions 1 and 2; the server's packages, its settings and log files; seven repairs of the review; I-50, I-71, I-76, I-77, I-82 and I-83 closed
+
+- Kickoff (CLAUDE.md §5 items 0 and 2): branch v3-step-18-backend-app at 0a7e991 (the r65 commit), equal to its origin branch;
+  `git fetch`: `origin/v3` still 48a59a3, so no merged step to record and nothing to archive; no PR for S-18 yet; docs at r65
+  and clean; the doc lint passed. CLAUDE.md, CLAUDE_V3.md and CLAUDE_V3_BUILT.md read in full to their END lines.
+- Owner decisions (the prompt, 2026-12-27), each cited "decision k of `[DOC r66]`":
+  1. Q1 of `[DOC r65]`, (a): WAL as planned; only one connection ever writes, and the others only read.
+  2. Q2 there, (a): one backup a day with 30 kept, one before each database upgrade with 10 kept, and an optional second folder.
+- State changes: S-18 Planned → In progress; I-50, I-71, I-76, I-77, I-82 and I-83 open → closed; I-62 stays open until the Windows
+  CI job shows LF. No decision row changed.
+- The packages (AC-1), read again on PyPI on 2026-12-27 at 07:12 UTC, so nothing uploaded after 2026-12-20 07:12 UTC:
+
+  | Package | Uploaded | Licence | Why it is needed |
+  |---|---|---|---|
+  | fastapi 0.168.3 | 2026-12-17 | MIT | the routes and the check of what they receive (D-08) |
+  | starlette 1.11.2 | 2026-12-19 | BSD-3-Clause | what FastAPI is built on; the middleware uses it directly, so it has its own pin |
+  | uvicorn 0.58.0 | 2026-12-16 | BSD-3-Clause | the web server that opens the port |
+  | click 8.5.1 | 2026-11-06 | BSD-3-Clause | uvicorn needs it |
+  | annotated-doc 0.0.7 | 2026-11-18 | MIT | FastAPI needs it |
+
+  None is withdrawn or has a known vulnerability listed; all are pure Python. Four name Python 3.14 themselves; click names no
+  single version and asks for 3.10 or newer. The lock file gained these five and changed no other package. One lock for the three
+  systems, counted from uv.lock itself: 34 packages on macOS (arm64) and Linux (x86_64), 35 on Windows (colorama only there), each
+  with a wheel for that system and its SHA-256, the shared 34 at the same version. FastAPI answers a request through httpx2's
+  `ASGITransport` with warnings as errors, and loads no OpenTelemetry SDK.
+- Chosen in this round, inside what the spec leaves open:
+  - DATA_DIR must be there already; the server never makes it. A mistyped path, or a disk that is not connected, would otherwise
+    become a new and empty database without a word (R-15). The logs folder inside it is made.
+  - The host is a loopback address, never the name localhost, whose meaning the system decides; the port is 1024 or higher.
+  - A full log file is renamed once, to the UTC time, and not numbered: Python's own numbering renames every older file first, and
+    on Windows, while another program holds the newest one, each new try would push an older one out until none is left.
+  - The boundary test follows the extraction's imports through other modules. For the other boundaries it reads direct imports:
+    a route, for one, reaches the provider through the extraction, as planned.
+- The repairs' tests, run first on the code before them: 32 failed, each for its own fault (I-50, I-62, I-71, I-76, I-77, I-83), and
+  168 of the same files passed. I-82 is a missing test, not a fault: its proof is the planted imports.
+- Checked:
+  - [unit, integration] 2,051 tests pass (1,893 at r65): 59 new in test_settings.py, 10 in test_log_files.py (new), 3 in
+    test_logs.py, 20 in test_redact.py, 62 in test_module_boundaries.py (new), 2 in test_extraction_prompts.py, 1 each in
+    test_environment.py and test_extraction_service.py. The same with the temporary folder under a home folder's path, as on the
+    Windows runner. ruff, format, mypy (196 files) and `uv lock --check` are clean.
+  - [integration, stub] The two requests of a synthetic item are byte for byte those of the untouched tree (SHA-256 a630137b0f6e710c…
+    and c94b2ef890f6b2df…; the headers alike), now pinned by a test: the provider path is untouched (R-28, decision 7 of `[DOC r65]`).
+  - 58 deliberate breaks in scratch copies: 24 in the settings, 15 in the logs, 6 in the home-folder rule, 3 in the prompt files, 9 in
+    the boundaries and 1 on the wire; each caught. The first run caught 52 of 56: 2 had found gaps in the tests, a link to a
+    folder inside V2's data and a package's own file behind a module, which got their cases; 1 had not been applied and 1 was
+    misread by the script. The last run had two breaks more.
+- Found and corrected in this round's own code before its end: a URL of the form file:///Users/… lost its scheme's last letter with
+  the home folder; after a turn-over whose close failed, every later line would have been lost with it; the boundary test let the
+  domain import anything at first, which its planted cases showed.
+- For whoever has a backend/.env: a comment behind a value now stops the start, with the line's number. This session cannot know
+  whether the owner's file has one (it is never read, R-11).
+- Proposed in the report as a new issue row, not added (R-07): risk, M: nothing refuses a DATA_DIR on a network share, which §4.8 rules out; SQLite's
+  WAL needs one machine. A path that names its server is easy to refuse, a mapped drive is not.
+- Corrected in place (not Done; CLAUDE.md §5 item 7): the S-18 spec: Q1 and Q2 moved from "Open for proposal" to Decided, Touches
+  (libtool/server_settings.py and settings_files.py), round 1's count, its STATUS (new); §4.8; §4.15's three pins as installed; §7's owner
+  queue and I-62.
+- Current-truth updates (item 10): CLAUDE_V3_BUILT §4.3 (settings, extraction, observability), §4.11 (the log files, the fixed line, the
+  home folders), §4.14 (tests, `.gitattributes`, CI); CLAUDE_V3 §4.8, §4.11, §4.15.
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §4.8; §4.11; §4.15; §6 (row S-18); §7 the owner queue, I-62, and I-50, I-71,
+  I-76, I-77, I-82, I-83 (moved to their closing entries); §9 S-18 (above). CLAUDE_V3_BUILT: header; the sections above. This
+  file: six closing entries and this one.
+- Checked and left unchanged: R-11, R-23, R-25, R-31 and §4.3's table; §4.12, whose request codes round 4 confirms; I-90.
+- Dismissed:
+  - dismissed: tests/unit/test_provider_imports.py and the new boundary test read imports in two ways — each says what the other
+    guards, and one shared reader would tie R-24's guard to a file that changes with every new module.
+  - dismissed: the console's fixed line repeats for every line that fails — each is a line that is missing, and the console is not kept.
+  - dismissed: fastapi 0.168.5 is newer — uploaded 2026-12-25, inside the 7 days.
+- Documentation domains: pypi.org
+- R-12 (reported, never a stop): code 398 counted lines (new files 124, of which 41 moved from settings.py; changed 274), tests 793 (new
+  files 404, changed 389), docs 220: 1,411 in all, against the estimate of about 550. Two thirds is the proof, as in S-15. The lock
+  file is not counted. At this pace round 2's estimate of about 600 is about 1,500.
+- Size at the end: CLAUDE_V3.md 137,221 bytes and 1,107 lines, CLAUDE_V3_BUILT.md 41,817 bytes and 396 lines and CLAUDE.md 19,914 bytes and 116 lines, against budgets of 125,000 and 40,000 bytes and
+  limits of 135,000, 50,000 and 20,000; inside a step nothing stops for it.

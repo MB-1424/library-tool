@@ -1,5 +1,6 @@
 """Settings refuse bad configuration and never reveal the key (R-11, R-23; S-07 AC-3)."""
 
+import codecs
 import os
 import re
 from collections.abc import Mapping
@@ -8,6 +9,7 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
+from libtool import server_settings
 from libtool.settings import (
     ENV_NAMES,
     PILLOW_WARNING_PIXELS,
@@ -16,6 +18,7 @@ from libtool.settings import (
     SlotTarget,
     load_settings,
     parse_env_file,
+    require_data_dir,
 )
 
 BACKEND = Path(__file__).resolve().parents[2]
@@ -54,6 +57,14 @@ paper_tolerance = 45
 LOGGING = """
 [logging]
 level = "INFO"
+file_max_bytes = 5_000_000
+files_kept = 10
+"""
+# A valid [server] table (S-18), appended after the [extraction] tables.
+SERVER = """
+[server]
+host = "127.0.0.1"
+port = 8000
 """
 # A valid [provider] table (S-10), appended last; one model row is enough here (test_provider_pricing.py reads the
 # committed table).
@@ -110,8 +121,10 @@ def _load(
     logging_table: str = LOGGING,
     provider: str = PROVIDER,
     extraction: str = EXTRACTION,
+    server: str = SERVER,
 ) -> Settings:
-    (tmp_path / "settings.toml").write_text(toml + images + logging_table + provider + extraction, encoding="utf-8")
+    text = toml + images + logging_table + provider + extraction + server
+    (tmp_path / "settings.toml").write_text(text, encoding="utf-8")
     if env is not None:
         (tmp_path / ".env").write_text(env, encoding="utf-8")
     return load_settings(tmp_path / "settings.toml", tmp_path / ".env", environ or {})
@@ -265,10 +278,12 @@ def test_image_settings_refusals_name_the_setting(tmp_path: Path, old: str, new:
 
 
 def test_committed_logging_table_loads() -> None:
-    # S-38 AC-7: the level's starting value (Q2 of [DOC r17], owner, 2026-11-06).
-    assert load_settings(BACKEND / "settings.toml", None, {}).logging.level == "INFO"
+    # S-38 AC-7: the level's starting value (Q2 of [DOC r17], owner, 2026-11-06); the files' size and number (S-18).
+    logging = load_settings(BACKEND / "settings.toml", None, {}).logging
+    assert (logging.level, logging.file_max_bytes, logging.files_kept) == ("INFO", 5_000_000, 10)
 
 
+AT_LEAST, AT_MOST = "Input should be greater than or equal to", "Input should be less than or equal to"
 NOT_A_LEVEL = "logging.level: Input should be 'DEBUG', 'INFO', 'WARNING', 'ERROR' or 'CRITICAL'"
 
 
@@ -276,19 +291,137 @@ NOT_A_LEVEL = "logging.level: Input should be 'DEBUG', 'INFO', 'WARNING', 'ERROR
     ("new", "expected"),
     [
         ("", "logging: Field required"),
-        ("\n[logging]\n", "logging.level: Field required"),
+        (LOGGING.replace('level = "INFO"\n', ""), "logging.level: Field required"),
+        (LOGGING.replace("files_kept = 10\n", ""), "logging.files_kept: Field required"),
         (LOGGING + "format = 'json'\n", "logging.format: Extra inputs are not permitted"),
         (LOGGING.replace('"INFO"', '"info"'), NOT_A_LEVEL),
         (LOGGING.replace('"INFO"', '"TRACE"'), NOT_A_LEVEL),
         (LOGGING.replace('"INFO"', "20"), NOT_A_LEVEL),
+        (LOGGING.replace("5_000_000", "99_999"), f"logging.file_max_bytes: {AT_LEAST} 100000"),
+        (LOGGING.replace("5_000_000", "100_000_001"), f"logging.file_max_bytes: {AT_MOST} 100000000"),
+        (LOGGING.replace("= 10", "= 1"), f"logging.files_kept: {AT_LEAST} 2"),
+        (LOGGING.replace("= 10", "= 101"), f"logging.files_kept: {AT_MOST} 100"),
+        (LOGGING.replace("= 10", "= 10.0"), "logging.files_kept: Input should be a valid integer"),
     ],
-    ids=["missing table", "missing key", "unknown key", "lower case", "TRACE", "a number"],
 )
 def test_logging_settings_refusals_name_the_setting(tmp_path: Path, new: str, expected: str) -> None:
     with pytest.raises(SettingsError) as caught:
         _load(tmp_path, logging_table=new)
     assert caught.value.code == "CONFIG_INVALID"
     assert caught.value.problems == [expected]
+
+
+def test_the_committed_server_table_listens_on_this_machine_only() -> None:
+    server = load_settings(BACKEND / "settings.toml", None, {}).server
+    assert (server.host, server.port) == ("127.0.0.1", 8000)
+
+
+@pytest.mark.parametrize(("host", "port"), [("127.0.0.1", 1024), ("127.0.0.2", 65535), ("::1", 8000)])
+def test_a_loopback_address_and_a_port_without_rights_are_taken(tmp_path: Path, host: str, port: int) -> None:
+    server = _load(tmp_path, server=f"\n[server]\nhost = '{host}'\nport = {port}\n").server
+    assert (server.host, server.port) == (host, port)
+
+
+NOT_LOOPBACK = "server.host: Value error, must be a loopback address such as 127.0.0.1"
+NOT_A_PORT = "server.port: Input should be a valid integer"
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "expected"),
+    [
+        (SERVER, "", "server: Field required"),
+        ('host = "127.0.0.1"\n', "", "server.host: Field required"),
+        ("port = 8000\n", "", "server.port: Field required"),
+        ("port = 8000\n", "port = 8000\nworkers = 2\n", "server.workers: Extra inputs are not permitted"),
+        *(("127.0.0.1", host, NOT_LOOPBACK) for host in ("0.0.0.0", "::", "192.0.2.1", "localhost", "", " 127.0.0.1")),  # noqa: S104 - refused
+        ("127.0.0.1", "127.0.0.1:8000", NOT_LOOPBACK),
+        ('"127.0.0.1"', "2130706433", "server.host: Input should be a valid string"),  # 127.0.0.1 as one number
+        ("8000", "0", f"server.port: {AT_LEAST} 1024"),
+        ("8000", "80", f"server.port: {AT_LEAST} 1024"),
+        ("8000", "65536", f"server.port: {AT_MOST} 65535"),
+        *(("8000", port, NOT_A_PORT) for port in ("'8000'", "8000.0", "true")),
+    ],
+)
+def test_server_settings_refusals_name_the_setting(tmp_path: Path, old: str, new: str, expected: str) -> None:
+    assert SERVER.count(old) == 1
+    with pytest.raises(SettingsError) as caught:
+        _load(tmp_path, server=SERVER.replace(old, new))
+    assert caught.value.problems == [expected]
+
+
+# --- S-18: DATA_DIR -------------------------------------------------------------------------------------------------
+
+
+def test_the_data_folder_comes_from_the_environment_or_the_env_file(tmp_path: Path) -> None:
+    folder = tmp_path / "بيانات تجريبية"  # synthetic: a name with a space, in Arabic
+    folder.mkdir()
+    for settings in (
+        _load(tmp_path, environ={"DATA_DIR": str(folder)}),
+        _load(tmp_path, env=f"DATA_DIR='{folder}'\n"),
+    ):
+        assert require_data_dir(settings) == folder
+
+
+def test_only_the_server_needs_a_data_folder_and_it_must_be_there(tmp_path: Path) -> None:
+    # Both load: the evaluation and the checks need no folder. The server refuses, and makes none (R-15).
+    missing = tmp_path / "missing"
+    for environ, expected in (
+        ({}, "DATA_DIR: required by the server"),
+        ({"DATA_DIR": str(missing)}, "DATA_DIR: must be an existing folder"),
+    ):
+        settings = _load(tmp_path, environ=environ)
+        with pytest.raises(SettingsError, match=expected) as caught:
+            require_data_dir(settings)
+        assert str(tmp_path) not in str(caught.value)
+    assert not missing.exists()
+
+
+V2_DATA_REFUSED = "must not be the repository's data folder, which holds V2's real database (R-10)"
+
+
+@pytest.mark.parametrize(
+    ("value", "rule"),
+    [
+        ("", "must be an absolute path"),
+        ("data", "must be an absolute path"),
+        ("~/libtool", "must be an absolute path"),
+        ("<tmp> ", "must be an absolute path"),
+        ("<tmp>/a-file", "must be a folder"),
+        ("<v2>", V2_DATA_REFUSED),
+        ("<v2>/photos", V2_DATA_REFUSED),
+        ("<v2>/../data", V2_DATA_REFUSED),
+        ("<tmp>/link", V2_DATA_REFUSED),
+        ("<tmp>/link/photos", V2_DATA_REFUSED),
+        ("<tmp>/link-inside", V2_DATA_REFUSED),
+        ("<tmp>/v2/DATA", V2_DATA_REFUSED),
+    ],
+)
+def test_a_data_folder_that_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, value: str, rule: str) -> None:
+    v2_data = tmp_path / "v2" / "data"  # a synthetic stand-in: the real one is never touched, and CI has none
+    (v2_data / "photos").mkdir(parents=True)
+    monkeypatch.setattr(server_settings, "V2_DATA", v2_data)
+    (tmp_path / "a-file").touch()
+    if "link" in value:
+        try:
+            (tmp_path / "link").symlink_to(v2_data, target_is_directory=True)
+            (tmp_path / "link-inside").symlink_to(v2_data / "photos", target_is_directory=True)
+        except OSError:
+            pytest.skip("this Windows account may not make links")
+    if "DATA" in value and not (tmp_path / "v2" / "DATA").exists():
+        pytest.skip("this disk tells upper and lower case apart: another folder")
+    given = value.replace("<tmp>", str(tmp_path)).replace("<v2>", str(v2_data))
+    with pytest.raises(SettingsError) as caught:
+        _load(tmp_path, environ={"DATA_DIR": given})
+    assert caught.value.problems == [f"data_dir: Value error, {rule}"]
+
+
+def test_the_refused_data_folder_is_the_repositorys_own_there_or_not(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert server_settings.V2_DATA == BACKEND.parent / "data"
+    monkeypatch.setattr(server_settings, "V2_DATA", tmp_path / "data")  # a fresh clone has none
+    with pytest.raises(SettingsError, match="V2's real database"):
+        _load(tmp_path, environ={"DATA_DIR": str(tmp_path / "data")})
 
 
 def test_environment_wins_over_env_file(tmp_path: Path) -> None:
@@ -322,6 +455,18 @@ def test_key_never_shows(tmp_path: Path) -> None:
         (V1, "export PROVIDER_API_KEY=<k>\n", {}, "line 1: 'export' is not allowed"),
         (V1, "# comment\n<k>\n", {}, "line 2: expected NAME=value"),
         (V1, "PROVIDER_API_KEY=<k>\nPROVIDER_API_KEY=<k>\n", {}, "line 2: PROVIDER_API_KEY is set twice"),
+        # I-71: a line break inside the key, a zero-width space and a letter outside ASCII, which no HTTP header takes.
+        (V1, None, {"PROVIDER_API_KEY": "<k>\n<k>"}, "provider_api_key: Value error, must hold printable ASCII"),
+        (V1, "PROVIDER_API_KEY=<k>\u200b\n", {}, "provider_api_key: Value error, must hold printable ASCII"),
+        (V1, "PROVIDER_API_KEY=<k>\u0639\n", {}, "provider_api_key: Value error, must hold printable ASCII"),
+        # I-76: a comment behind a value would become part of it.
+        (V1, "PROVIDER_API_KEY=<k> # <k>\n", {}, "line 1: a comment behind the value of PROVIDER_API_KEY"),
+        (V1, "\nPROVIDER_API_KEY='<k>' # it's <k>'\n", {}, "line 2: a comment behind the value of PROVIDER_API_KEY"),
+        (V1, "PROVIDER_API_KEY='<k>'#<k>\n", {}, "line 1: a comment behind the value of PROVIDER_API_KEY"),
+        (V1, "PROVIDER_API_KEY=# <k>\n", {}, "line 1: a comment behind the value of PROVIDER_API_KEY"),
+        # I-77: a path of one machine never goes into the committed file.
+        (V1 + "provider_ca_file = '/<k>'\n", None, {}, "provider_ca_file in settings.toml: a path of this machine"),
+        (V1 + "data_dir = '/<k>'\n", None, {}, "data_dir in settings.toml: a path of this machine"),
     ],
 )
 def test_refusals_name_the_setting_never_the_value(
@@ -340,6 +485,31 @@ def test_refusals_name_the_setting_never_the_value(
     assert FAKE_KEY not in str(error)
     assert FAKE_KEY not in repr(error)
     assert error.__cause__ is None
+
+
+# I-76: Notepad's two UTF-16 choices, each with its mark, and its ANSI on an Arabic Windows.
+NOT_UTF_8 = {"UTF-16 LE": (codecs.BOM_UTF16_LE, "utf-16-le"), "UTF-16 BE": (codecs.BOM_UTF16_BE, "utf-16-be")}
+NOT_UTF_8["ANSI"] = (b"", "cp1256")
+
+
+@pytest.mark.parametrize("choice", NOT_UTF_8)
+@pytest.mark.parametrize("name", ["settings.toml", "backend/.env"])
+def test_a_file_that_is_not_utf_8_is_refused_by_name(tmp_path: Path, name: str, choice: str) -> None:
+    mark, encoding = NOT_UTF_8[choice]
+    settings_file, env_file = tmp_path / "settings.toml", tmp_path / ".env"
+    settings_file.write_text(V1, encoding="utf-8")
+    chosen = env_file if name == "backend/.env" else settings_file
+    chosen.write_bytes(mark + f"# مفتاح\nPROVIDER_API_KEY={FAKE_KEY}\n".encode(encoding))
+    with pytest.raises(SettingsError) as caught:
+        load_settings(settings_file, env_file, {})
+    assert caught.value.problems == [f"{name}: not UTF-8 text; save the file as UTF-8"]
+    # Python's own error carries the file's bytes, the key among them: it is neither quoted nor chained.
+    assert caught.value.__cause__ is None
+    assert caught.value.__context__ is None
+
+
+def test_a_hash_that_starts_no_comment_stays_in_the_value() -> None:
+    assert parse_env_file("A=one#two\nB='three # four'\nC=\"#5\"\n") == {"A": "one#two", "B": "three # four", "C": "#5"}
 
 
 def test_every_problem_is_reported_at_once(tmp_path: Path) -> None:
