@@ -9274,3 +9274,58 @@ test_a_line_that_cannot_be_written_leaves_a_fixed_line_never_the_message and tes
   file is not counted. At this pace round 2's estimate of about 600 is about 1,500.
 - Size at the end: CLAUDE_V3.md 137,221 bytes and 1,107 lines, CLAUDE_V3_BUILT.md 41,817 bytes and 396 lines and CLAUDE.md 19,914 bytes and 116 lines, against budgets of 125,000 and 40,000 bytes and
   limits of 135,000, 50,000 and 20,000; inside a step nothing stops for it.
+
+## [DOC r67] 2026-12-27 — S-18, fix round after round 1: the red Windows CI job; one test timed the machine and not the code; no product code changed
+
+- Before the edits (CLAUDE.md §5 item 2): branch v3-step-18-backend-app at 553211d (round 1's commit), equal to its origin branch
+  and to the head of PR #36 (a Draft, open); docs at r66 and clean; the doc lint passed. CLAUDE.md, CLAUDE_V3.md and
+  CLAUDE_V3_BUILT.md read in full to their END lines. A fix round inside a step: no kickoff, nothing to archive.
+- From the prompt (owner, 2026-12-27): on 553211d backend-linux is green and backend-windows red; the owner's own backend/.env passes
+  the stricter settings check of round 1.
+- What failed (the job's log, read with gh): the step "Unit tests", 1 of 1,813: tests/unit/test_image_timeout.py,
+  `test_slow_work_times_out_within_the_timeout_with_one_log_record`, line 56: `assert ticks >= 5`, `assert 0.0 >= 5`. The error code,
+  the time (0.2 to 1.0 s) and the one log record were right. Every other step and test passed, round 1's own included: the prompt files
+  have LF line ends in the Windows checkout, and a log file turns over while a reader holds it.
+- The cause, in the test and not in the product: to show that the event loop stays free while a photo's decoding hangs, it counted
+  how often a 10 ms timer fired within a real 0.2 s. The 0.2 s begin before the decoding thread is started, and Python waits
+  there until the system has started it. When that takes about 0.2 s, the timeout is due before the timer's first turn: 0 ticks. So it
+  measured the speed of the machine. The test is S-09's (2026-10-31) and had passed in every other of the last 40 CI runs; the
+  runner's speed varies: the same 1,656 tests took it from 40.5 to 74.6 s in five earlier runs.
+- Shown on the Mac, on the unchanged test: with the thread's start delayed by 0.19 s or more it fails with the same line and the same 0.0,
+  by 0.15 s with 4.0, and by 0.05 s or not at all it passes. With 120 test runs at once on 8 cores it failed 60 of 60 times, 25
+  of them with 0.0; 30 failed on its other limit, `elapsed < 1.0`: the same fault. What the log cannot show is which step in
+  those 0.2 s was slow on the runner; the thread's start is the only one that waits for the system.
+- The product is right: `normalize_image_async` gave the right error in every such run. Its real timeout is 20 s.
+- The repair (tests/unit/test_image_timeout.py alone): the test sets the event loop's clock itself (`loop.time`), so the timeout is due when the
+  test says so, and it checks an order: the loop answers a call from the hung thread; at 0.18 s nothing has ended; at 0.2 s the error is
+  there, while the thread still hangs. It runs once more with each thread started 0.3 s late, which the old one fails. A pause of the
+  function's own on the loop, which the old upper limit could notice, has a test of its own: the shortest of five tries, under 0.5 s.
+- Not looser, shown with 14 planted faults in scratch copies: the new tests catch all 14, the old one 11. It missed a timeout one and a half
+  times or four times too long, and a pause of 0.6 s. A first version of the repair missed the pause of 1 s that the old one
+  caught; the test of the shortest try closes that.
+- Checked: [unit, integration] 2,053 tests pass (2,051 at r66: one test became two, and one of them runs twice); ruff, format, mypy (196 files) and
+  `uv lock --check` clean; the new tests 60 of 60 under the load above, with one stall of 9 s, and with a clock step of 15.6 ms,
+  as Windows had it. Only CI can show them on Windows.
+- Rounds 2 to 4: the same fault can hide where a test waits: AC-7 (a held file), AC-8 (a second process), AC-9 (a day passes) and most of all AC-11
+  (200 ms). The guard stands in the S-18 spec, under "Open for proposal"; how AC-11 counts its 200 ms is asked in the report.
+- Proposed in the report as new issue rows, not added (R-07):
+  - debt, L: test_extraction_flags.py's `< 1.0` for a long page is one try in real time. It takes 0.02 s here, so only a pause of
+    about a second would fail it. Proposed: the shortest of five tries, in round 2.
+  - risk, L: a photo's 20 s include the wait for a free thread. Decodes that hang keep theirs, so when all are taken (12 on the
+    Mac; the number of cores plus 4) a good photo ends as IMAGE_DECODE_TIMEOUT without having been opened; shown with synthetic bytes. For S-20.
+- The other red run of the last 40, on c9f98c7 (2026-11-21, S-12), had another cause: a path's separator in test_ds_v2_prepare.py.
+- State changes: none; S-18 stays In progress. I-62 stays open until the Windows job is green.
+- Corrected in place (not Done; CLAUDE.md §5 item 7): the S-18 spec: "Open for proposal" (the tests that wait), the rounds table (this round), the
+  STATUS (CI, this round, what is not verified); §7's owner queue and I-62.
+- Current-truth updates (item 10): CLAUDE_V3_BUILT §4.14.
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §7 the owner queue and I-62; §9 S-18 (above). CLAUDE_V3_BUILT: header; §4.14. This
+  file: this entry.
+- Checked and left unchanged: R-28, R-32; §4.4 and BUILT §4.4 (the decode timeout); AC-11's text; test_logs.py's test of the same timeout, which
+  asks for no speed.
+- Dismissed:
+  - dismissed: fewer ticks, a longer timeout or another try on Windows — each leaves the test measuring the machine.
+  - dismissed: skipping the test on Windows, or marking it as expected to fail there — it fails on a busy Mac too.
+- Documentation domains: none read this round
+- R-12 (reported, never a stop): tests 46 counted lines, docs 71, code 0: 117 in all.
+- Size at the end: CLAUDE_V3.md 138,260 bytes and 1,114 lines, CLAUDE_V3_BUILT.md 42,041 bytes and 398 lines and CLAUDE.md 19,914 bytes
+  and 116 lines; over the budgets of the first two, as at r66: the next kickoff's compaction.

@@ -1,6 +1,6 @@
 # CLAUDE_V3.md — Library Tool V3 · Plan of record
 
-Doc set revision: r66 · 2026-12-27 · Now: S-18 (In progress) · Next: S-19
+Doc set revision: r67 · 2026-12-27 · Now: S-18 (In progress) · Next: S-19
 Rules: CLAUDE.md (auto-loaded) · Current truth: CLAUDE_V3_BUILT.md · Full records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md · Frozen: CLAUDE_V2.md, CLAUDE_V1.md
 
 ## §0 How to use this file
@@ -808,7 +808,7 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
 
 ## §7 Open-issue register
 
-Owner queue, in order: the r66 commit (S-18's round 1), then its Draft PR · S-18's rounds 2 to 4, each in a prompt of its own · now that
+Owner queue, in order: the r67 commit (the red Windows job's fix), then both CI jobs green on PR #36 · S-18's rounds 2 to 4, each in a prompt of its own · now that
 P1 has ended, the doc copies in the claude.ai Project replaced (§0) · I-07 before S-19, I-08 before S-20, I-10 and I-46 before S-23 · later, before S-30:
 S-40, Opus 5.6 against S-15's pick, its repairs first (I-61, I-64), and the holdout with I-19, until which D-36 stays provisional
 (I-35) · kept in view (owner, decision 7 of `[DOC r60]`): the change since November in what the same models return (I-28);
@@ -858,7 +858,7 @@ in the rows as they were, HISTORY `[DOC r65]`. A: before S-40's paid run; B: bef
 | I-53 | question | M | Classification: Midad's classification field must be filled (owner, 2026-11-07); its production is deferred and not designed (no derivation rule, algorithm or prompt; S-11 does not extract it). The scheme for Arabic and English records is unknown: the owner said English records use "MARC 21", which is a record format (its bibliographic format holds a Dewey number in field 082 and an LC call number in field 050; Library of Congress pages, read 2026-11-13), so the scheme itself, likely Dewey or LC, must be confirmed. Owner answers (Q9 (a), Q10 (a) of `[DOC r28]`): no classification field or CSV column now, and not required until the scheme is known | a meeting with the library to learn the scheme for Arabic and English records (owner) | — |
 | I-58 | risk | M | ds@v2's references come from two Claude models, one of them Opus 5.5, an S-15 candidate (the ds@v2 method of `[DOC r41]`): a misreading both drafts share becomes the reference, which favours Opus over Sonnet in S-15 and lowers V2's bar where print is ambiguous (what S-37's run showed of it: HISTORY `[DOC r61]`) | S-15's blind sitting checked it (2026-12-26; how: HISTORY `[DOC r65]`). What stays of the risk is an error that both drafts share | — |
 | I-61 | question | M | Sonnet 5.6 and Opus 5.6 came out on 2026-12-21 at the 5.5 models' prices (`[DOC r51]`), which fired D-31's trigger. The comparison is S-40's: a step of its own, later and before S-30 (owner, 2026-12-27, decision 1 of `[DOC r65]`, in place of Q1 (a) of `[DOC r61]`); what its spec settles: its outline (§6); this row as it stood: HISTORY `[DOC r61]`, `[DOC r65]` | S-40: the winner against its 5.6 twin (owner, 2026-12-24, decision 13 of `[DOC r55]`), Opus 5.5 against Opus 5.6, both at effort low for both parts (D-36), same items, prompts and metrics; another model id is adopted by numbers only (R-21) | S-30, S-34 |
-| I-62 | risk | M | A Windows checkout with git's usual setting can give the prompt files CRLF line ends, and the loader would then send another text than the frozen one (seen on a CRLF copy, `[DOC r54]`); every paid run so far was on the Mac, and CI sends nothing. The prompt files only: the CSV export is CRLF on purpose (owner, 2026-12-24, decisions 2 and 8 of `[DOC r55]`) | Built in S-18's round 1: `.gitattributes` keeps the files at LF, the loader refuses any bytes but the ones it knows, and the Windows CI job shows `git ls-files --eol`; closed when that job is green | — |
+| I-62 | risk | M | A Windows checkout with git's usual setting can give the prompt files CRLF line ends, and the loader would then send another text than the frozen one (seen on a CRLF copy, `[DOC r54]`); every paid run so far was on the Mac, and CI sends nothing. The prompt files only: the CSV export is CRLF on purpose (owner, 2026-12-24, decisions 2 and 8 of `[DOC r55]`) | Built in S-18's round 1: `.gitattributes` keeps the files at LF, the loader refuses any bytes but the ones it knows, and the Windows CI job shows `git ls-files --eol`; closed when that job is green (on round 1's commit this step passed and one test failed, `[DOC r67]`) | — |
 | I-63 | bug | M | A call that waits until the attempt timeout is recorded as PROVIDER_UNREACHABLE (`tls`) and not as PROVIDER_TIMEOUT: over TLS such a wait carries Python's `SSLWantReadError`, and libtool/provider/classify.py looks for `ssl.SSLError` before it looks for a timeout (`[DOC r59]`; shown on loopback, no call; 3 of S-15's 4 attempts without an answer). Retries, costs and S-15's numbers stay right, since both outcomes are tried once more and count as infrastructure; the attempt log, the health view and the Arabic message (§4.12) would blame the network for an answer that came too late | before S-22 (owner, decision 4 (a) of `[DOC r60]`): a test over TLS on loopback that fails first (R-28), then the fix; a real handshake or certificate failure stays `tls` | S-22 |
 | I-64 | bug | M | The evaluation sends its own output cap: `MAX_TOKENS` 16,000 in evals/runner.py, set when the attempt timeout was derived from it (decision 20 of `[DOC r4]`), and scripts/smoke.py has the same, while the app has sent 4,000 since `[DOC r60]` (D-36). That is an eval-only value (R-22). Under today's timeout of 130 s an answer that ran on to 16,000 tokens, about 150 s, would count as a timeout, which is infrastructure and tried again, and not as cut off, which is the model's failure (D-34, §3.4). No answer came near it: the longest of S-15's 564 had 1,845 tokens | before the measuring tools' next paid run, in S-40's first build round, which makes no call (owner, 2026-12-26 and 2026-12-27, Q2 (a) of `[DOC r61]`, decisions 2 and 7 of `[DOC r65]`): both take settings.toml's cap, a test failing first (R-28). The plan id holds the cap, so the fix must keep a finished plan refused: its id changes, and the dry run would offer it as new | S-40's paid run |
 | I-65 | bug | L | An answer whose body cannot be unpacked (damaged gzip) gets no code: provider/adapter.py raises the SDK's own error, the attempt has no log line, and the item's other paid answers are lost with it (F1). | B: S-22, with I-63, the damaged body as the test that fails first. | S-22 |
@@ -993,6 +993,10 @@ Decided (binding: R-10, R-11, R-15, R-16, R-23, R-25 to R-32; D-08, D-09, D-19, 
   MF-29, MF-30, MF-36 (its headers and bind), MF-38, VC-14, VC-32; V2's test_records_table_untouched_by_auth is replaced by AC-5.
 Open for proposal:
 - The modules (R-31): libtool/main.py, libtool/api/, libtool/db/; settings.py, at 396 lines, gets its new tables from files of their own.
+- Tests that wait, in rounds 2 to 4 (`[DOC r67]`): each waits for an event, with a long limit, or sets the clock itself, and checks an
+  order; none needs a fast machine. AC-7: the other program holds the file until DB_BUSY is back. AC-8: the second process starts on
+  the first one's word. AC-9: the day is passed in. AC-11: backup and write stay open until /api/health has answered; how its 200 ms
+  count is the owner's decision before round 4. Each such test also runs with slowed thread starts and under load.
 Out of scope (home): accounts, sessions, CSRF, TrustedHost (S-19; I-78; V2's other storage tests, K-104, K-105) · uploads, the body limit,
   /api/config/public (S-20; the image part of I-74) · jobs (S-21) · the attempt log, usage, budget, key expiry, the last provider result
   in readiness (S-22; MF-26, MF-31; I-63, I-65, I-66, I-68 to I-70, I-73, I-75) · records, revisions, CSV, duplicates (S-23; K-94, K-95,
@@ -1033,13 +1037,14 @@ Rounds (R-12; counted lines, tests and docs included; S-15's two build rounds ca
   | Round | What it builds | ACs | Estimate |
   |---|---|---|---|
   | 1 | packages, settings, log files, the review's repairs | 1 to 4 | about 550; counted: 1,411 |
+  | 1, fix | the one test that failed on the Windows job | 13 | not planned; counted: 117 |
   | 2 | the database: lock, one writer, migrations, the check on a copy of V2's real database | 5 to 8 | about 600 |
   | 3 | backups and restore | 9 | about 400 |
   | 4 | the app: start, middleware, envelope, health; STATUS In review | 10 to 12 | about 600 |
 
   Between them the owner commits each round, opens the Draft PR after round 1 and merges on green after round 4.
 
-STATUS · written 2026-12-27 on v3-step-18-backend-app · round 1 of 4, In progress
+STATUS · written 2026-12-27 on v3-step-18-backend-app · round 1 of 4 and its fix round, In progress
 Merged: —
 Result: r1 the server's packages, its settings (DATA_DIR, host, port), its log files and seven repairs of the review are built; nothing starts yet, and no call was made
 Evidence: - r1 [static] AC-1 five packages added, none moved, each 7 days old or more, MIT or BSD, no known vulnerability; one lock: 34 packages on macOS and Linux, 35 on Windows
@@ -1047,7 +1052,9 @@ Evidence: - r1 [static] AC-1 five packages added, none moved, each 7 days old or
   - r1 the repairs' tests on the code before them: 32 failed, each for its own fault; 58 deliberate breaks in scratch copies, each caught
   - r1 [integration, stub] the two requests on the wire are byte for byte those of 0a7e991, pinned by a test
   - r1 [static] AC-13 ruff, format, mypy (196 files), pytest 2,051 passed (1,893 before), `uv lock --check`, doc lint PASS
-Not verified: AC-5 to AC-12 (rounds 2 to 4); anything on Windows until the PR's CI runs: LF in the checkout (I-62), a log file turned over while another program reads it; CI on r1's commit
+  - r1 [manual] CI on 553211d, the owner's report: backend-linux green, backend-windows red; its log: 1 of 1,813 tests failed, the LF step passed
+  - r1 fix [unit] that test timed the machine, not the code; it now sets the clock itself: under heavy load 60 of 60 pass, of the old one none; it catches 14 of 14 planted faults, the old one 11; pytest 2,053 passed
+Not verified: AC-5 to AC-12 (rounds 2 to 4); the new test on Windows and a green Windows job (I-62), until CI runs on the fix round's commit
 Deviations from spec: none in what it asks · r1: one more file, libtool/settings_files.py, so that settings.py stays under 400 lines (R-31)
 Scope proof: `git status --short` and the untracked files → the Touches and the docs; untouched: libtool/provider/, the prompt files, schemas.py, evals/, eval/, data/, the V2 runtime, tools/; backend/.env never read
 Current-truth updates: BUILT §4.3, §4.11, §4.14; CLAUDE_V3 §4.8, §4.11, §4.15     Rules/decisions: none     Follow-ups: closed I-50, I-71, I-76, I-77, I-82, I-83; I-62 waits for CI
