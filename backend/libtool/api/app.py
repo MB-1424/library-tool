@@ -1,0 +1,61 @@
+"""The app (S-18; CLAUDE_V3.md 4.1, 4.9): its routes, what surrounds them, and what it does on its own while it runs.
+libtool/main.py starts it; a test calls it without a port."""
+
+import asyncio
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from datetime import UTC, datetime
+
+from fastapi import FastAPI
+from starlette.middleware import Middleware
+
+from libtool.api.errors import HANDLERS, ErrorCode
+from libtool.api.health import health_routes
+from libtool.api.middleware import LastCatch, RequestLine, SecurityHeaders
+from libtool.db.database import Database
+from libtool.observability.faults import fault
+from libtool.settings import Settings
+
+logger = logging.getLogger(__name__)
+
+
+def create_app(settings: Settings, database: Database) -> FastAPI:
+    @asynccontextmanager
+    async def running(_: FastAPI) -> AsyncIterator[None]:
+        looking = asyncio.create_task(_keep_backing_up(database, settings.server.backup_check_minutes))
+        try:
+            yield
+        finally:
+            looking.cancel()
+            await asyncio.gather(looking, return_exceptions=True)
+
+    app = FastAPI(
+        title="Library Tool",
+        lifespan=running,
+        openapi_url=None,  # no schema, and so neither of the documentation pages that show it
+        redirect_slashes=False,
+        # Said outright: a variable in the environment (FASTAPI_OTEL_AUTO_CONFIGURE) would switch some of it on (4.11).
+        telemetry={
+            "tracing": False,
+            "metrics": False,
+            "logs": False,
+            "operation_spans": False,
+            "auto_configure": False,
+        },
+        exception_handlers=HANDLERS,
+        middleware=[Middleware(LastCatch), Middleware(RequestLine), Middleware(SecurityHeaders)],
+    )
+    app.include_router(health_routes(settings, database))
+    return app
+
+
+async def _keep_backing_up(database: Database, every_minutes: int) -> None:
+    """The start has made today's backup; this makes the next day's when nobody restarts the program."""
+    while True:
+        await asyncio.sleep(every_minutes * 60)
+        try:
+            await asyncio.to_thread(database.back_up_daily, datetime.now(UTC))
+        except Exception as error:  # a fault of this program, and tomorrow's backup must come all the same
+            told = {"code": ErrorCode.INTERNAL, "fault": fault(error)}
+            logger.error("the look at today's backup failed by a fault of this program", extra=told)

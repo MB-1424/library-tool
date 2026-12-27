@@ -12,12 +12,14 @@ V2_DATA = Path(__file__).resolve().parents[2] / "data"
 
 
 class ServerSettings(BaseModel):
-    """The [server] table: where the app listens. Both are required; neither has a code default (R-23)."""
+    """The [server] table: where the app listens and what it does on its own while it runs. No code default (R-23)."""
 
     model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
 
     host: str
     port: int = Field(ge=1024, le=65535)  # a port below 1024 can need administrator rights
+    # How often the running app looks whether today's backup is there (4.8).
+    backup_check_minutes: int = Field(ge=1, le=1440)
 
     @field_validator("host")
     @classmethod

@@ -347,6 +347,8 @@ def load_settings(settings_file: Path, env_file: Path | None, environ: Mapping[s
             problems.extend(error.problems)
         except UnicodeDecodeError:  # it holds the file's bytes, the key among them: named, never quoted or chained
             problems.append(f"backend/.env: {NOT_UTF_8}")
+        except OSError as error:
+            problems.append(f"backend/.env: cannot be read ({type(error).__name__})")
     problems += refused_names(dotenv, "backend/.env") + refused_names(environ, "the environment")
     unknown = [name for name in dotenv if name not in ENV_NAMES and not _refused(name)]
     problems += [f"{name} in backend/.env: unknown setting" for name in unknown]

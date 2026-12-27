@@ -104,8 +104,9 @@ def upgrade(
     except BaseException as error:
         if connection.in_transaction:
             connection.execute("ROLLBACK")
-        if isinstance(error, sqlite3.Error | OSError) and not is_busy(error):
-            raise _unusable(f"{doing} ({error_name(error)})") from error
+        if isinstance(error, sqlite3.Error | OSError):
+            code = DatabaseErrorCode.BUSY if is_busy(error) else DatabaseErrorCode.UNUSABLE
+            raise DatabaseError(code, f"{doing} ({error_name(error)})") from error
         raise
     return backup
 

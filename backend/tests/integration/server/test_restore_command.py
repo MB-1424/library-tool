@@ -3,10 +3,24 @@ and that it prints no path and no value. `main` is called without an env file, s
 
 import re
 from pathlib import Path
+from typing import Any
 
 import pytest
-from database_world import DAY, add_records, child, database_file, everything, everything_in, heard, started, v2_file
+from database_world import (
+    DAY,
+    MAY_BE,
+    Clock,
+    add_records,
+    child,
+    database_file,
+    everything,
+    everything_in,
+    heard,
+    started,
+    v2_file,
+)
 
+from libtool.db import waiting
 from libtool.db.backup import backups_in
 from scripts.restore import main
 
@@ -55,6 +69,26 @@ def test_without_a_name_it_lists_the_backups_and_says_which_are_damaged(
     assert everything_in(folders[0].parent) == before
 
 
+def test_the_list_waits_once_for_all_the_files_that_are_in_use(
+    folders: tuple[Path, Path], capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real = Path.open
+
+    def refuses(self: Path, *arguments: Any, **keywords: Any) -> Any:
+        if self.name.startswith("library-"):
+            raise PermissionError(13, "synthetic")
+        return real(self, *arguments, **keywords)
+
+    clock = Clock(monkeypatch)
+    monkeypatch.setattr(waiting, "ON_WINDOWS", True)
+    monkeypatch.setattr(Path, "open", refuses)
+    assert _run(folders) == 0
+    unread = f"cannot be read (PermissionError: {MAY_BE})"
+    states = [line.split("  ")[-1] for line in _said(capsys, folders)[:-1]]
+    assert states == [f"DATA_DIR: {unread}, BACKUP_DIR: {unread}"] * 2
+    assert 5 <= clock.now < 5.5  # as long as settings.toml says, for four files
+
+
 @pytest.mark.parametrize("how", ["name", "path", "name, damaged here"])
 def test_it_brings_one_back_by_its_name_or_its_path(
     folders: tuple[Path, Path], capsys: pytest.CaptureFixture[str], how: str
@@ -74,7 +108,7 @@ def test_it_brings_one_back_by_its_name_or_its_path(
 
 
 def test_what_it_cannot_do_it_says_and_changes_nothing(
-    folders: tuple[Path, Path], capsys: pytest.CaptureFixture[str]
+    folders: tuple[Path, Path], capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     [daily] = backups_in(folders[0] / "backups", "daily")
     for backup in (daily, folders[1] / daily.name):
@@ -88,6 +122,7 @@ def test_what_it_cannot_do_it_says_and_changes_nothing(
     assert everything_in(folders[0]) == before
     with child("start", folders[0]) as process:
         assert heard(process) == "runs with 11"
+        Clock(monkeypatch)  # it waits for as long as settings.toml says, on the test's own clock
         assert _run(folders, daily.name) == 1
         [said] = _said(capsys, folders)
         assert said == "not restored: INSTANCE_LOCKED: the program already runs on this DATA_DIR"

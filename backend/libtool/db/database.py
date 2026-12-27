@@ -6,6 +6,7 @@ the same instant, and Python 3.14 brings 3.50.4 (decision 1 of CLAUDE_V3_HISTORY
 so async code calls it in a worker thread (R-32)."""
 
 import logging
+import os
 import sqlite3
 import threading
 from collections.abc import Iterator, Sequence
@@ -15,7 +16,7 @@ from pathlib import Path
 
 from libtool.db.backup import BACKUPS_FOLDER, Backups, backups_in
 from libtool.db.connection import connect
-from libtool.db.errors import DatabaseError, DatabaseErrorCode, coded
+from libtool.db.errors import DatabaseError, DatabaseErrorCode, coded, error_name
 from libtool.db.instance import InstanceLock
 from libtool.db.migrations import Migration, checked_version, load_migrations, upgrade
 from libtool.db.waiting import is_in_use, until_free
@@ -26,8 +27,11 @@ logger = logging.getLogger(__name__)
 
 
 class Database:
-    def __init__(self, path: Path, writer: sqlite3.Connection, busy_timeout_ms: int, backups: Backups) -> None:
+    def __init__(
+        self, path: Path, writer: sqlite3.Connection, busy_timeout_ms: int, backups: Backups, version: int
+    ) -> None:
         self.backups = backups
+        self._version = version
         self._path = path
         self._writer = writer
         self._turn = threading.Lock()
@@ -63,6 +67,11 @@ class Database:
             finally:
                 connection.close()
 
+    def is_current(self) -> bool:
+        """Whether the file, read anew from the disk, still has the version that this program brought it to."""
+        with self.reading() as connection:
+            return bool(connection.execute("PRAGMA user_version").fetchone() == (self._version,))
+
     def back_up_daily(self, now: datetime) -> None:
         """Today's backup (`now` in UTC), unless it is there: at the start and then again and again as long as the app
         runs. It holds up no write and never raises for a disk or a database that fails: `backups.problem` says so."""
@@ -86,12 +95,13 @@ def open_database(
         raise ValueError("the instance lock is not held")
     path = lock.data_dir / DATABASE_FILE
     _refuse_to_begin_anew(path, backup_dir)
-    _refuse_what_is_not_ours(path)
+    _refuse_what_is_not_ours(path, settings.busy_timeout_ms)
     backups = Backups(lock.data_dir, settings, backup_dir)
     known = load_migrations() if migrations is None else migrations
     with coded(DatabaseErrorCode.UNUSABLE, "the file cannot be used"):
-        connection, version = _first_look(path, known, settings.busy_timeout_ms)
+        connection = connect(path, "rwc", settings.busy_timeout_ms)
         try:
+            version = checked_version(connection, known)  # nothing has changed the file yet
             if version != known[-1].number:
                 backup = upgrade(connection, version, known, lambda: backups.before_upgrade(connection))
                 names = {"from_version": version, "to_version": known[-1].number, "backup": backup and backup.name}
@@ -100,31 +110,12 @@ def open_database(
             mode = connection.execute("PRAGMA journal_mode = WAL").fetchone()[0]
             if mode != "wal":
                 raise DatabaseError(DatabaseErrorCode.UNUSABLE, f"its disk cannot use WAL, only {mode}")
+            # Opens the WAL, before any reader does: the last one to use it then is the writer, who takes it away.
+            connection.execute("SELECT count(*) FROM sqlite_schema").fetchone()
         except BaseException:
             connection.close()
             raise
-    return Database(path, connection, settings.busy_timeout_ms, backups)
-
-
-def _first_look(path: Path, known: Sequence[Migration], busy_timeout_ms: int) -> tuple[sqlite3.Connection, int | None]:
-    """The connection that will write, and the version of its file, which nothing has changed yet. After a crash Windows
-    may keep library.db-shm in use for a moment: the database is then busy, not unusable."""
-
-    def look() -> tuple[sqlite3.Connection, int | None]:
-        connection = connect(path, "rwc", busy_timeout_ms)
-        try:
-            return connection, checked_version(connection, known)
-        except BaseException:
-            connection.close()
-            raise
-
-    try:
-        return until_free(look, busy_timeout_ms)
-    except sqlite3.Error as error:
-        if not is_in_use(error):
-            raise
-        detail = f"another program still uses {path.name}-shm (SQLITE_IOERR_TRUNCATE)"
-        raise DatabaseError(DatabaseErrorCode.BUSY, detail) from error
+    return Database(path, connection, settings.busy_timeout_ms, backups, known[-1].number)
 
 
 def _refuse_to_begin_anew(path: Path, backup_dir: Path | None) -> None:
@@ -141,21 +132,23 @@ def _refuse_to_begin_anew(path: Path, backup_dir: Path | None) -> None:
         raise DatabaseError(DatabaseErrorCode.UNUSABLE, f"{detail}; {command}")
 
 
-def _refuse_what_is_not_ours(path: Path) -> None:
+def _refuse_what_is_not_ours(path: Path, busy_timeout_ms: int) -> None:
     """V2's own file is never upgraded where it lies (R-10), and a link would lead there or anywhere else."""
     v2 = V2_DATA / DATABASE_FILE
     if path.is_symlink() or (path.exists() and v2.exists() and path.samefile(v2)):
         raise DatabaseError(DatabaseErrorCode.UNUSABLE, f"{DATABASE_FILE} must be a file of its own, not a link")
     if not path.exists():
         return
+    # SQLite opens a file it may not write without a word and fails at the first save. Before SQLite has it open:
+    # closing a file would drop SQLite's own locks on it.
+    problem = f"{DATABASE_FILE} cannot be written"
+    if not os.access(path, os.W_OK):  # on Windows this sees the file's read-only mark, which no wait would take away
+        raise DatabaseError(DatabaseErrorCode.UNUSABLE, f"{problem} (PermissionError)")
     try:
-        # SQLite opens a file it may not write without a word and fails at the first save. Before SQLite has it open:
-        # closing a file would drop SQLite's own locks on it.
-        with path.open("r+b") as file:
-            uses_wal = file.read(20)[18:] == b"\x02\x02"
+        uses_wal = until_free(lambda: _uses_wal(path), busy_timeout_ms)
     except OSError as error:
-        detail = f"{DATABASE_FILE} cannot be written ({type(error).__name__})"
-        raise DatabaseError(DatabaseErrorCode.UNUSABLE, detail) from None
+        code = DatabaseErrorCode.BUSY if is_in_use(error) else DatabaseErrorCode.UNUSABLE
+        raise DatabaseError(code, f"{problem} ({error_name(error)})") from None
     # A crash leaves the last writes in the WAL beside the file. When a file that never used one is then copied to this
     # name, as V2's is, SQLite would write the old tables over it without a word.
     wal = path.with_name(f"{DATABASE_FILE}-wal")
@@ -163,3 +156,8 @@ def _refuse_what_is_not_ours(path: Path) -> None:
         detail = f"{wal.name} belongs to another database than {DATABASE_FILE}"
         ways = "bring a backup back with: python -m scripts.restore; for a V2 file use an empty DATA_DIR"
         raise DatabaseError(DatabaseErrorCode.UNUSABLE, f"{detail}; {ways}")
+
+
+def _uses_wal(path: Path) -> bool:
+    with path.open("r+b") as file:
+        return file.read(20)[18:] == b"\x02\x02"

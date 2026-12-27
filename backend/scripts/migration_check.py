@@ -58,7 +58,7 @@ def main(arguments: Sequence[str]) -> int:
 def _check(copy: Path) -> bool:
     v2 = _values(copy)
     settings = DatabaseSettings(busy_timeout_ms=5_000, daily_backups_kept=1, upgrade_backups_kept=1)
-    with InstanceLock(copy.parent) as lock:
+    with InstanceLock(copy.parent, settings.busy_timeout_ms) as lock:
         open_database(lock, settings).close()
         upgraded = hashlib.sha256(copy.read_bytes()).hexdigest()
         v3 = _values(copy)
@@ -76,7 +76,7 @@ def _check(copy: Path) -> bool:
         sound = file.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
     rights = f"accounts with role admin: {admins}; records with an owner: {owned}"
     print(f"now version {version}; {rights}; sound: {_yes(sound)}")
-    with InstanceLock(copy.parent) as lock:
+    with InstanceLock(copy.parent, settings.busy_timeout_ms) as lock:
         restore(lock, backups, settings.busy_timeout_ms, datetime.now(UTC))
     restored = _values(copy) == v2
     print(f"that backup, restored over the upgraded copy, gives the same values: {_yes(restored)}")

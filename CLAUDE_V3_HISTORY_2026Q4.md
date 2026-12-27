@@ -9670,3 +9670,147 @@ WAL into a file that is refused, on any system.
 - R-12 (reported, never a stop): code 1 counted line, tests 14, docs 104: 119 in all; the round was not planned.
 - Size at the end: CLAUDE_V3.md 141,387 bytes and 1,134 lines, CLAUDE_V3_BUILT.md 50,306 bytes and 457 lines and CLAUDE.md 19,914 bytes and 116 lines;
   CLAUDE_V3.md over its limit, as at r70, and CLAUDE_V3_BUILT.md now too: allowed inside a step, the next kickoff's compaction (§5 item 12).
+
+## [CORRECTION r72] 2026-12-27 — the lines of libtool/db that gave up at once were nine, not six
+
+Was (`[DOC r71]`, A): "Six lines give up at once: the lock; opening instance.lock; opening library.db to write at the start
+(it is then called unusable); copying a backup, two; reading one". Is: nine. The quick try had not counted SQLite's own
+opening of a file (connection.py) and the making of two folders, `backups` (backup.py) and the replaced files' (restore.py).
+Source: `[DOC r72]`. What follows: all nine wait now, and so does the opening of the log files, which lies outside
+libtool/db.
+
+## [DOC r72] 2026-12-27 — S-18, build round 4 of 4: one command starts the program, with two status pages; every file operation waits for Windows; In review
+
+- Before the edits (CLAUDE.md §5 item 2): branch v3-step-18-backend-app at 1016cbe (round 3's fix), equal to its origin
+  branch and to the head of PR #36 (a Draft, open); `git fetch`: `origin/v3` still 48a59a3; docs at r71 and clean; the doc
+  lint passed. A round inside a step: no kickoff, nothing to archive.
+- CI on 1016cbe: backend-linux and backend-windows green (the owner's report, read again with gh). So on Windows too a
+  killed program is gone when a test goes on: the open point of `[DOC r71]` is closed.
+- Decided by the owner (2026-12-27, in the prompt):
+  1. Decision 1 (a), asked in `[DOC r71]`: all six lines wait up to 5 seconds when Windows says that a file is in use or the
+     lock is still held, and way A tests it, built first. After the wait the message must be true: a file that is only in
+     use is never called unusable or damaged.
+  2. Decision 2 (a), asked in the report on `[DOC r70]`: the refused start also covers backups found in BACKUP_DIR.
+  3. Decision 3 (a), asked there: R-29 stays as written, and the exception for a brand-new database stays in the plan.
+- Way A, built first (test_files_in_use.py, 38 tests). A hook sees every file that Python opens, renames, deletes or locks,
+  every folder it makes and every database it has SQLite open, and refuses one of them as Windows would, for a moment or for
+  good. On the code of 1016cbe:
+  - 69 operations in seven situations; 47 gave up at once, at nine lines: the six known and three more (`[CORRECTION r72]`).
+    8 of its then 15 tests failed.
+  - No data was lost at any. But the words were untrue: a start said DATABASE_UNUSABLE, a restore "the backup is damaged or
+    was renamed", the list DAMAGED, and instance.lock was called a wrong setting (CONFIG_INVALID).
+- What each line does now, after waiting up to `busy_timeout_ms` (5 s):
+  - Opening instance.lock: DB_BUSY. The lock itself, on every system: INSTANCE_LOCKED, "the program already runs on this
+    DATA_DIR".
+  - Opening library.db at the start, and SQLite's opening of any file: DB_BUSY. A file marked read-only is refused at once,
+    as unusable, since no wait takes the mark away.
+  - Copying a backup (two lines, which begin again as a whole): when it was the second copy, the program goes on, with a log
+    line and in readiness; a restore says DB_BUSY, "the backup cannot be copied now".
+  - Reading a backup: the daily look makes another one; a restore takes the good one of the other folder, or says DB_BUSY,
+    "cannot be read"; the list says "cannot be read", after one wait for the whole list.
+  - The three more: SQLite's opening as above; a folder that cannot be made fails its backup or its restore, as DB_BUSY.
+  - Each text ends "another program may be using it, or this account may have no right to it", since Windows gives one
+    answer for both.
+  - An eighth situation came to light while the start was built: the opening of the log files, outside libtool/db, gave up
+    at once too. It waits now. In all 72 operations, none gives up at once, and the same thing done again later ends well.
+- Built, the app (libtool/main.py, libtool/api/, libtool/observability/faults.py): the start in the spec's order, the two
+  status pages, the error envelope, the request line, the headers, the last catch (CLAUDE_V3_BUILT §4.1, §4.9 to §4.12).
+- Chosen in this round, inside what the spec leaves open:
+  - Readiness has three answers: `not_ready` (503) when the database, its version or the settings fail; `attention` (200)
+    when the app works but has no key or a backup failed; else `ready` (200). A missing key stops no start, so it must not
+    look like a program that is down.
+  - The running app looks for today's backup every 60 minutes (`[server] backup_check_minutes`).
+  - SIGTERM and, on Windows, Ctrl-Break end the program as Ctrl-C does. A port that an ending program still has is waited
+    for, like the lock.
+  - REQUEST_INVALID names at most 20 fields with the rule each breaks, and never a name that the client made up.
+  - For readiness the settings are checked again from memory: backend/.env is not read a second time.
+- Found by running the real program on a synthetic folder, and repaired, each with a test that fails without the repair:
+  - After a run that only read, an empty `library.db-wal` and a `-shm` stayed (`[DOC r70]` had let that be): the last to let
+    go was a reader, which cannot take them away. The writer now opens the WAL first and lets go of it last.
+  - An error in the app's own start would have stood in the log with its whole text, through uvicorn.
+  - "The program runs" was logged before it did.
+  - A settings.toml or backend/.env that is there but cannot be read ended the start with a traceback; now CONFIG_INVALID
+    names it.
+- The proof that an error answer holds no path, no key and no record [integration]. A synthetic path, a key and an Arabic
+  title were put in twelve places: an error's text and its cause's, a refusal's own text, a record that the database
+  refuses, an error of the start, an address, a part of one, a query (two ways), a body's values, its names, a body that is
+  no JSON, and the headers. None of the three, nor the first word of one, is in the answer, its headers or the log, and no
+  traceback.
+- /api/health during a backup and a write, both open until the twentieth answer had come (AC-11):
+  - In the test, without a port, the highest of three runs: the middle answer 0.3 ms, the slowest 2.4 ms.
+  - The real program on a port, a synthetic database of 623 MB, the backup it makes itself (4.3 s) and a write that another
+    connection holds: 0.4 ms and 5.0 ms; over the whole backup 185 answers, 0.8 ms and 5.0 ms; with nothing else to do
+    0.3 ms and, its very first answer, 10.5 ms.
+  - It also answers while 40 questions to /api/health/ready hang in all 40 worker threads.
+- Found while measuring, outside this step, so a new issue (I-94): the program writes its console lines from its event loop,
+  so a console that takes no text holds up everything.
+  - The measuring script had left the program's console, a pipe, unread. After 65,536 bytes the program stood still for
+    60 s, until the script gave up; then it went on and ended cleanly. It was a repeat, slowed by other programs on the Mac;
+    AC-11's numbers above come from the run before it, on the same code, whose console text never filled the pipe.
+  - In a real terminal: after Ctrl-S the seventh question to /api/health had no answer, and after Ctrl-Q the next one had,
+    at once.
+  - On Windows a click into a classic console window stops its output by design (the console's own team, microsoft/terminal,
+    issue 34). Home: S-32.
+- The guard (decision 3 of `[DOC r68]`), test by test: no test waits for a time.
+  - Way A, the list's one wait, the read-only file: the test's own clock, which only a wait moves.
+  - Real open files, the real lock, the taken port: whoever holds it lets go at the program's first wait.
+  - AC-11: the backup and the write each say that they are open, and stay so until the twentieth answer; the one bound in
+    real time is the middle of 20 under 200 ms (decision 1 of `[DOC r68]`), which was 0.3 ms at most.
+  - The 40 hanging questions: each says that it is inside, and all are let go after the answer.
+  - The hourly look: its sleep is taken away, and the test ends at the third look.
+  - The whole program in a second process: the test goes on at its line "the program runs"; a second start is refused while
+    the first one holds the lock; the end comes by the signal that the test names; the log file is read once the program has
+    ended.
+  - Run as decided, all 249 server tests: with every thread started 0.3 s and 1 s late, and in 64 whole runs, 32 at once on
+    8 cores: all pass. The first 64 found a fault in the last of these tests, 4 of 64: it read the log file while the
+    program was still writing the line that its console already showed. A lag of 0.1 s put there on purpose fails the test
+    as it was, twice of twice, and passes the repaired one; then the 64 again.
+- Checked, on the final code:
+  - [unit, integration] 2,341 tests pass (2,231 at r71), 2,103 of them in the set that the Windows job runs (1,993), 249 of
+    them server tests (149); ruff, format, mypy (230 files) and `uv lock --check` are clean; no package was added; the two
+    requests on the wire keep their exact bytes.
+  - 251 deliberate breaks in scratch copies, each caught: the 141 of `[DOC r70]`, 24 of them pointed at today's lines, and
+    110 new: 23 in the waits (way A), 26 in the start, 12 in the app, 15 in the error answers, 18 around a request, 13 in
+    readiness and 3 in the settings. A first run missed six: four gaps in the tests, now closed; a switch of FastAPI without
+    effect, now gone; and one that a scratch copy could not show, which has a test of its own now.
+  - AC-6 again: V2's real database on a copy, everything equal, the same two fingerprints as in `[DOC r68]`; the original's
+    SHA-256, size and time unchanged.
+  - AC-12 rehearsed [manual, by Claude Code], in a scratch copy without a .env, typed into a real terminal: the documented
+    command, both pages, a second start refused after 5.2 s with exit code 1, Ctrl-C with exit code 0. Once on `::1` too,
+    ended by SIGTERM.
+- What only the Windows job can show, part by part:
+  - Files that a program really has open (instance.lock, library.db, its WAL and shm, a backup) or mapped are refused there
+    with the numbers that the code expects, and the wait ends when they are let go.
+  - The lock of a program that is ending comes free within the wait. A folder in the log file's place reads as in use.
+  - A taken port is refused by the number that the code knows, and the port is free again right after a stop.
+  - The whole program in a second process: answers over a port, a refused second start, an end by Ctrl-C's signal and by
+    SIGTERM that leaves no WAL.
+- Not verified: anything on Windows, until CI runs on this round's commit; Ctrl-Break itself, which no test sends; a real
+  virus scanner; AC-12, which is the owner's; a real network share, a power cut.
+- Limits: what is no HTTP at all gets uvicorn's own 400 in plain text, without the envelope. A start that is refused by the
+  lock writes its line on its own console only, since the log files belong to the program that runs. A brand-new database
+  has no backup, so its DATA_DIR has no `backups` yet.
+- State changes: S-18 In progress → In review (round 4 of 4). I-94 is new. No D- row or rule changed.
+- Corrected in place (not Done; CLAUDE.md §5 item 7): the S-18 spec: Decided (decisions 1 to 3), "Open for proposal"
+  (nothing left), the rounds table, the STATUS, written again in 15 lines; §4.1, §4.9 to §4.12 (METHOD_NOT_ALLOWED; the
+  pointers to what is built); §6's row; §7's owner queue.
+- Current-truth updates (item 10): CLAUDE_V3_BUILT §4.1 and §4.9 (new), §4.2, §4.3, §4.8, §4.10 to §4.12, §4.14.
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §4.1, §4.9 to §4.12; §6 S-18; §7 S-32's outline and the owner queue;
+  I-94 (new); §9 S-18 (above). CLAUDE_V3_BUILT: header; the sections above. This file: `[CORRECTION r72]`, this entry.
+- Checked and left unchanged: R-15, R-16, R-29, R-30, R-32; the acceptance criteria as written: nothing in the spec failed
+  to work.
+- Dismissed:
+  - dismissed: 503 for a missing key or a failed backup — the app works, and what restarts a program on a 503 would restart
+    it for nothing.
+  - dismissed: the port asked for first, to refuse a taken one sooner — the spec's order stands; the upgrade before it has
+    its backup.
+  - dismissed: an exclusive port on Windows by a socket option — Python sets none there that would share it, so a taken port
+    is refused.
+  - dismissed: the log files left as they were, being outside libtool/db — the same moment would stop the same start.
+  - dismissed: `nosniff` on every answer — §4.9 gives it to the images, which come with S-20.
+- Documentation domains: github.com
+- R-12 (reported, never a stop): code 645 counted lines, tests 1,372, docs 244: 2,261 in all, against
+  the estimate of about 600.
+- Size at the end: CLAUDE_V3.md 142,276 bytes and 1,141 lines, CLAUDE_V3_BUILT.md 56,174 bytes and 513 lines and
+  CLAUDE.md 19,914 bytes and 116 lines; the first two over their limits, as at r71: allowed inside a step, the next
+  kickoff's compaction (§5 item 12).

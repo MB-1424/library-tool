@@ -11,9 +11,10 @@ import pytest
 from database_world import (
     DAY,
     NOW,
+    PATIENT,
     REFUSES_TO_START,
     REPLACED,
-    WAIT_MS,
+    SHORT,
     add_records,
     changed_later_and_crashed,
     child,
@@ -119,7 +120,7 @@ def test_a_backup_copied_by_hand_beside_the_wal_of_a_crash_is_refused(tmp_path: 
 # --- stopped, refused, damaged --------------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("stop_at", range(5))
+@pytest.mark.parametrize("stop_at", range(6))
 def test_a_restore_killed_at_any_point_mixes_nothing_and_the_same_command_ends_it(tmp_path: Path, stop_at: int) -> None:
     data_dir = tmp_path / "data-dir"
     data_dir.mkdir()
@@ -131,7 +132,7 @@ def test_a_restore_killed_at_any_point_mixes_nothing_and_the_same_command_ends_i
         assert heard(process) == "stopped"
         process.kill()
         process.wait()
-    if stop_at < 2:  # the old database still has its name, whole: it starts as if nothing had happened
+    if stop_at < 3:  # the old database still has its name, whole: it starts as if nothing had happened
         assert left(data_dir) == digests
         with started(data_dir):
             pass
@@ -148,22 +149,22 @@ def test_a_restore_killed_at_any_point_mixes_nothing_and_the_same_command_ends_i
     assert everything(database_file(data_dir)) == everything(backup)
     [folder] = data_dir.glob("replac*")  # one, and the old database is whole in it, wherever the first try stopped
     assert with_its_wal(folder / "library.db", tmp_path / "after") == old
-    assert done.replaced == (folder if stop_at < 4 else None)
+    assert done.replaced == (folder if stop_at < 5 else None)
     assert not (data_dir / "library.restoring").exists()
 
 
-def test_the_other_process_makes_five_changes(tmp_path: Path) -> None:
-    """So the five points above are all there are."""
+def test_the_other_process_makes_six_changes(tmp_path: Path) -> None:
+    """So the six points above are all there are."""
     backup = daily_backup(tmp_path)
     changed_later_and_crashed(tmp_path)
     with child("restore", tmp_path, str(backup), "-1") as process:
-        assert heard(process) == "restored after 5"
+        assert heard(process) == "restored after 6"
 
 
 def test_a_file_put_there_after_a_stopped_restore_is_kept_as_well(tmp_path: Path) -> None:
     backup = daily_backup(tmp_path)
     first = sha256(database_file(tmp_path))
-    with child("restore", tmp_path, str(backup), "2") as process:
+    with child("restore", tmp_path, str(backup), "3") as process:
         assert heard(process) == "stopped"
         process.kill()
         process.wait()
@@ -182,13 +183,13 @@ def test_no_restore_while_the_program_runs(tmp_path: Path) -> None:
         assert heard(process) == "runs with 10"
         before = everything_in(tmp_path)
         with pytest.raises(DatabaseError) as refused:
-            restored(tmp_path, backup)
+            restored(tmp_path, backup, wait_ms=SHORT.busy_timeout_ms)
         assert refused.value.code == "INSTANCE_LOCKED"
         assert everything_in(tmp_path) == before
-    let_go = InstanceLock(tmp_path)
+    let_go = InstanceLock(tmp_path, PATIENT.busy_timeout_ms)
     let_go.release()
     with pytest.raises(ValueError, match="the instance lock is not held"):
-        restore(let_go, [backup], WAIT_MS, NOW)
+        restore(let_go, [backup], PATIENT.busy_timeout_ms, NOW)
 
 
 def _a_letter(backup: Path) -> None:

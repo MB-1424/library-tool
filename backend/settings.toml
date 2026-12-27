@@ -2,10 +2,12 @@
 settings_version = 1
 
 # Where the server listens (S-18; CLAUDE_V3.md 4.1): this machine only. S-24 and S-32 decide whether other machines may
-# reach it. DATA_DIR, the server's data folder, never goes here: it comes from the environment or backend/.env.
+# reach it. DATA_DIR, the server's data folder, never goes here: it comes from the environment or backend/.env. While it
+# runs, it looks this often whether today's backup is there and makes it if not (†), so a day without a restart has one.
 [server]
 host = "127.0.0.1"
 port = 8000
+backup_check_minutes = 60
 
 # The database in DATA_DIR (S-18; CLAUDE_V3.md 4.8): how long a write waits for its turn, or for another program that
 # holds the file, before it fails as DB_BUSY (5 s); and how many backups stay, one a day and one before each upgrade

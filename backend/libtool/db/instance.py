@@ -10,7 +10,8 @@ from pathlib import Path
 from types import TracebackType
 from typing import Self
 
-from libtool.db.errors import DatabaseError, DatabaseErrorCode
+from libtool.db.errors import DatabaseError, DatabaseErrorCode, error_name
+from libtool.db.waiting import is_in_use, until_free
 from libtool.settings_files import SettingsError
 
 LOCK_FILE = "instance.lock"
@@ -34,21 +35,29 @@ else:
         fcntl.flock(file, fcntl.LOCK_UN)
 
 
-class InstanceLock:
-    """Held from its creation to `release`, or raises INSTANCE_LOCKED at once. `open_database` takes it as its proof."""
+def _is_held(error: BaseException) -> bool:
+    return isinstance(error, OSError) and error.errno in (errno.EAGAIN, errno.EACCES, errno.EDEADLK)
 
-    def __init__(self, data_dir: Path) -> None:
+
+class InstanceLock:
+    """Held from its creation to `release`. INSTANCE_LOCKED when another process holds it for all of `timeout_ms`: one
+    that was stopped or killed a moment ago may be ending. `open_database` takes the lock as its proof."""
+
+    def __init__(self, data_dir: Path, timeout_ms: int) -> None:
         self.data_dir = data_dir
         self._file: int | None = None
         try:
-            file = os.open(data_dir / LOCK_FILE, os.O_RDWR | os.O_CREAT, 0o600)
+            file = until_free(lambda: os.open(data_dir / LOCK_FILE, os.O_RDWR | os.O_CREAT, 0o600), timeout_ms)
         except OSError as error:  # its own text holds the path
-            raise SettingsError([f"DATA_DIR: its {LOCK_FILE} cannot be opened ({type(error).__name__})"]) from None
+            problem = f"DATA_DIR: its {LOCK_FILE} cannot be opened ({error_name(error)})"
+            if is_in_use(error):
+                raise DatabaseError(DatabaseErrorCode.BUSY, problem) from None
+            raise SettingsError([problem]) from None
         try:
-            _lock(file)
+            until_free(lambda: _lock(file), timeout_ms, _is_held)
         except OSError as error:
             os.close(file)
-            if error.errno in (errno.EAGAIN, errno.EACCES, errno.EDEADLK):
+            if _is_held(error):
                 detail = "the program already runs on this DATA_DIR"
                 raise DatabaseError(DatabaseErrorCode.INSTANCE_LOCKED, detail) from None
             raise SettingsError([f"DATA_DIR: its disk cannot lock a file ({type(error).__name__})"]) from None

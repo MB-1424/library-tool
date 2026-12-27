@@ -4,6 +4,8 @@ import sqlite3
 from pathlib import Path
 from typing import Literal
 
+from libtool.db.waiting import until_free
+
 # Read and write, made when it is missing; only read; only read, by a promise that no program writes to it, so SQLite
 # puts no file of its own beside it.
 Mode = Literal["rwc", "ro", "ro&immutable=1"]
@@ -12,7 +14,11 @@ Mode = Literal["rwc", "ro", "ro&immutable=1"]
 def connect(path: Path, mode: Mode, busy_timeout_ms: int) -> sqlite3.Connection:
     """No transaction begins or ends by itself (`autocommit`), and any thread may use the connection, one at a time.
     Closing it never writes a WAL back into the file, unless its owner turns that on: `open_database`'s writer, once
-    the file is known to be ours."""
+    the file is known to be ours. Opening it waits while Windows has one of its files in use."""
+    return until_free(lambda: _connected(path, mode, busy_timeout_ms), busy_timeout_ms)
+
+
+def _connected(path: Path, mode: Mode, busy_timeout_ms: int) -> sqlite3.Connection:
     connection = sqlite3.connect(
         database=f"{path.absolute().as_uri()}?mode={mode}",
         uri=True,

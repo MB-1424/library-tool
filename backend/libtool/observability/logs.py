@@ -5,8 +5,8 @@ warnings included.
 stacks one) and calls `logging.captureWarnings(True)`, so a warning becomes a `py.warnings` record at WARNING;
 `reset_logging()` undoes both, so `warnings.showwarning` is the original again. `write_startup_error` writes the
 CONFIG_INVALID line without any configured level, since an invalid configuration has none (R-23). `open_log_files`
-(S-18) writes every line to DATA_DIR/logs as well, in files that turn over at their size. The app's start, S-18's last
-round, calls them; this module has no entry point.
+(S-18) writes every line to DATA_DIR/logs as well, in files that turn over at their size. libtool/main.py, the app's
+start, calls them; this module has no entry point.
 
 A line that cannot be written, on a full disk for one, leaves UNWRITTEN_EVENT on stderr, with the error's type and
 number: never the record, which Python's own handlers would print there unredacted (I-83).
@@ -31,6 +31,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import TextIO
 
+from libtool.db.errors import DatabaseError, DatabaseErrorCode, error_name
+from libtool.db.waiting import is_in_use, until_free
 from libtool.observability.redact import Redacted, redact, redact_fields, redact_text
 from libtool.settings import Settings, SettingsError
 
@@ -112,15 +114,20 @@ def configure_logging(settings: Settings, *, stream: TextIO | None = None) -> No
 def open_log_files(settings: Settings, data_dir: Path) -> None:
     """Write every line to `data_dir`/logs as well, redacted as on the console, `files_kept` files of `file_max_bytes`
     each; a second call replaces the first. Called after configure_logging and once the instance lock is held, since
-    two programs must not turn over one file."""
+    two programs must not turn over one file. While Windows has the file in use it waits, as the database does."""
     folder = data_dir / LOGS_FOLDER
-    try:
+    size, others = settings.logging.file_max_bytes, settings.logging.files_kept - 1
+
+    def opened() -> _LogFiles:
         folder.mkdir(exist_ok=True)
-        size, others = settings.logging.file_max_bytes, settings.logging.files_kept - 1
-        handler = _LogFiles(folder / LOG_FILE, maxBytes=size, backupCount=others, encoding="utf-8")
-    except OSError as error:
-        # The error's own text holds the path.
-        problem = f"DATA_DIR: its {LOGS_FOLDER} folder cannot be written ({type(error).__name__})"
+        return _LogFiles(folder / LOG_FILE, maxBytes=size, backupCount=others, encoding="utf-8")
+
+    try:
+        handler = until_free(opened, settings.database.busy_timeout_ms)
+    except OSError as error:  # its own text holds the path
+        problem = f"DATA_DIR: its {LOGS_FOLDER} folder cannot be written ({error_name(error)})"
+        if is_in_use(error):
+            raise DatabaseError(DatabaseErrorCode.BUSY, problem) from None
         raise SettingsError([problem]) from None
     root = logging.getLogger()
     _close_log_files(root)

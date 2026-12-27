@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pytest
 from database_world import (
+    MAY_BE,
     PATIENT,
     SHORT,
     V2_RECORDS,
@@ -330,14 +331,15 @@ def test_a_start_after_a_crash_waits_while_a_program_has_the_shared_memory_file_
 ) -> None:
     """The real thing: Windows refuses to empty a file that is mapped, macOS and Linux do not. The map ends only when
     the start has met it and waits, so no speed matters."""
-    before = crashed(tmp_path)
+    data_dir = copy_of_a_crash(tmp_path)
+    before = left(data_dir)
     waits = []
-    with (tmp_path / "library.db-shm").open("rb") as file:
+    with (data_dir / "library.db-shm").open("rb") as file:
         held = mmap.mmap(file.fileno(), 0, access=mmap.ACCESS_READ)
     with held:
         if sys.platform == "win32":
-            assert _refused(tmp_path, settings=SHORT).code is DatabaseErrorCode.BUSY
-            assert left(tmp_path) == before
+            assert _refused(data_dir, settings=SHORT).code is DatabaseErrorCode.BUSY
+            assert left(data_dir) == before
 
         def wait(seconds: float) -> None:
             waits.append(seconds)
@@ -345,7 +347,7 @@ def test_a_start_after_a_crash_waits_while_a_program_has_the_shared_memory_file_
             time.sleep(seconds)
 
         monkeypatch.setattr(waiting, "sleep", wait)
-        with started(tmp_path) as opened, opened.reading() as connection:
+        with started(data_dir) as opened, opened.reading() as connection:
             assert connection.execute("SELECT count(*) FROM records").fetchone() == (1,)
     assert bool(waits) == (sys.platform == "win32")
 
@@ -372,6 +374,7 @@ def _windows_refuses(
 
     real = sqlite3.connect
     monkeypatch.setattr("libtool.db.connection.sqlite3.connect", lambda **how: real(**how, factory=Refused))
+    monkeypatch.setattr(waiting, "ON_WINDOWS", True)
     return tries
 
 
@@ -396,7 +399,7 @@ def test_a_start_that_windows_refuses_throughout_is_busy_and_keeps_every_byte(
     tries = _windows_refuses(monkeypatch, 10_000)
     error = _refused(data_dir)
     assert error.code is DatabaseErrorCode.BUSY
-    assert error.detail == "another program still uses library.db-shm (SQLITE_IOERR_TRUNCATE)"
+    assert error.detail == f"the file is not free now (SQLITE_IOERR_TRUNCATE: {MAY_BE})"
     assert clock.now == pytest.approx(PATIENT.busy_timeout_ms / 1000, rel=0.05)
     assert len(tries) == len(clock.waits) + 1
     assert left(data_dir) == before
@@ -445,12 +448,18 @@ def test_v2s_own_file_and_any_link_are_refused(tmp_path: Path, monkeypatch: pyte
     assert sha256(database_file(v2)) == before
 
 
-def test_a_file_that_cannot_be_written_ends_the_start_and_not_the_first_save(tmp_path: Path) -> None:
+@pytest.mark.parametrize("on_windows", [True, False])
+def test_a_file_that_cannot_be_written_ends_the_start_and_not_the_first_save(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, on_windows: bool
+) -> None:
     file = database_file(tmp_path)
     _this_version(file)
+    clock = Clock(monkeypatch)
+    monkeypatch.setattr(waiting, "ON_WINDOWS", on_windows)
     file.chmod(0o400)
     try:
         assert _refused(tmp_path).detail == "library.db cannot be written (PermissionError)"
+        assert clock.waits == []  # marked read-only, which no wait takes away
     finally:
         file.chmod(0o600)
 
@@ -473,7 +482,7 @@ def test_a_file_that_another_program_holds_at_the_start_is_busy(tmp_path: Path, 
 
 
 def test_the_database_opens_only_with_the_lock_held(tmp_path: Path) -> None:
-    lock = InstanceLock(tmp_path)
+    lock = InstanceLock(tmp_path, PATIENT.busy_timeout_ms)
     lock.release()
     with pytest.raises(ValueError, match="not held"):
         database.open_database(lock, PATIENT)

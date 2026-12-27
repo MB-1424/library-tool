@@ -66,6 +66,7 @@ SERVER = """
 [server]
 host = "127.0.0.1"
 port = 8000
+backup_check_minutes = 60
 """
 # A valid [database] table (S-18 round 2), appended after it.
 DATABASE = """
@@ -324,12 +325,12 @@ def test_logging_settings_refusals_name_the_setting(tmp_path: Path, new: str, ex
 
 def test_the_committed_server_table_listens_on_this_machine_only() -> None:
     server = load_settings(BACKEND / "settings.toml", None, {}).server
-    assert (server.host, server.port) == ("127.0.0.1", 8000)
+    assert (server.host, server.port, server.backup_check_minutes) == ("127.0.0.1", 8000, 60)
 
 
 @pytest.mark.parametrize(("host", "port"), [("127.0.0.1", 1024), ("127.0.0.2", 65535), ("::1", 8000)])
 def test_a_loopback_address_and_a_port_without_rights_are_taken(tmp_path: Path, host: str, port: int) -> None:
-    server = _load(tmp_path, server=f"\n[server]\nhost = '{host}'\nport = {port}\n").server
+    server = _load(tmp_path, server=SERVER.replace("127.0.0.1", host).replace("8000", str(port))).server
     assert (server.host, server.port) == (host, port)
 
 
@@ -351,6 +352,9 @@ NOT_A_PORT = "server.port: Input should be a valid integer"
         ("8000", "80", f"server.port: {AT_LEAST} 1024"),
         ("8000", "65536", f"server.port: {AT_MOST} 65535"),
         *(("8000", port, NOT_A_PORT) for port in ("'8000'", "8000.0", "true")),
+        ("backup_check_minutes = 60\n", "", "server.backup_check_minutes: Field required"),
+        ("60", "0", f"server.backup_check_minutes: {AT_LEAST} 1"),
+        ("60", "1_441", f"server.backup_check_minutes: {AT_MOST} 1440"),
     ],
 )
 def test_server_settings_refusals_name_the_setting(tmp_path: Path, old: str, new: str, expected: str) -> None:
@@ -604,6 +608,17 @@ def test_a_file_that_is_not_utf_8_is_refused_by_name(tmp_path: Path, name: str, 
 
 def test_a_hash_that_starts_no_comment_stays_in_the_value() -> None:
     assert parse_env_file("A=one#two\nB='three # four'\nC=\"#5\"\n") == {"A": "one#two", "B": "three # four", "C": "#5"}
+
+
+@pytest.mark.parametrize("name", ["settings.toml", "backend/.env"])
+def test_a_file_that_is_there_and_cannot_be_read_is_named_without_its_path(tmp_path: Path, name: str) -> None:
+    files = {"settings.toml": BACKEND / "settings.toml", "backend/.env": tmp_path / "none"}
+    files[name] = tmp_path / "settings.toml"
+    files[name].mkdir()  # a folder in its place cannot be read, whatever rights the account has
+    with pytest.raises(SettingsError) as caught:
+        load_settings(files["settings.toml"], files["backend/.env"], {})
+    [problem] = caught.value.problems
+    assert re.fullmatch(re.escape(name) + r": cannot be read \((IsADirectory|Permission)Error\)", problem)
 
 
 def test_every_problem_is_reported_at_once(tmp_path: Path) -> None:

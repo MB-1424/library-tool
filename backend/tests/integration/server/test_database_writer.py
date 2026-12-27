@@ -8,10 +8,11 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
-from database_world import LIMIT_S, SHORT, child, heard, started, tell
+from database_world import LIMIT_S, SHORT, child, heard, names, started, tell
 
-from libtool.db.database import Database
+from libtool.db.database import DATABASE_FILE, Database
 from libtool.db.errors import DatabaseError, DatabaseErrorCode
+from libtool.db.instance import LOCK_FILE
 
 ADD = "INSERT INTO records (extracted_json, final_json, status) VALUES (?, ?, 'extracted')"
 COUNT = "SELECT count(*) FROM records"
@@ -143,6 +144,14 @@ def test_a_write_that_fails_stores_nothing_and_the_next_one_works(database: Data
     with database.writing() as connection:
         connection.execute(ADD, ("{}", "{}"))
     assert _count(database) == 1
+
+
+def test_a_run_that_only_read_leaves_no_wal_behind(tmp_path: Path) -> None:
+    """A WAL that stays after the end says that the program crashed. A reader cannot take it away, so the writer must be
+    the first to open it and the last to let go."""
+    with started(tmp_path) as database:
+        assert _count(database) == 0
+    assert names(tmp_path) == {LOCK_FILE, DATABASE_FILE}
 
 
 def test_a_reader_cannot_write_and_every_connection_has_the_plans_settings(database: Database) -> None:

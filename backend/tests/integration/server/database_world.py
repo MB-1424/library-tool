@@ -6,6 +6,7 @@ each waits for a word from the other side, never for a time; the limit only ends
 
 import hashlib
 import os
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -18,7 +19,7 @@ from pathlib import Path
 import pytest
 
 from libtool.db import waiting
-from libtool.db.backup import backups_in
+from libtool.db.backup import backups_in, is_whole
 from libtool.db.connection import connect
 from libtool.db.database import DATABASE_FILE, Database, open_database
 from libtool.db.instance import LOCK_FILE, InstanceLock
@@ -31,13 +32,13 @@ BACKEND = Path(__file__).resolve().parents[3]
 KEPT = {"daily_backups_kept": 30, "upgrade_backups_kept": 10}
 # A wait that should end well: the limit only ends a test that hangs.
 PATIENT = DatabaseSettings(busy_timeout_ms=60_000, **KEPT)
-# Only where a test expects DB_BUSY: the file is held until it has come.
+# Only where a test expects DB_BUSY or INSTANCE_LOCKED: the file is held until it has come.
 SHORT = DatabaseSettings(busy_timeout_ms=50, **KEPT)
 
 DAY = datetime(2027, 3, 1, 7, 30, tzinfo=UTC)
 NOW = datetime(2027, 3, 2, 8, 0, tzinfo=UTC)
 REPLACED = "replaced-20270302T080000000000Z"
-WAIT_MS = 5_000
+MAY_BE = "another program may be using it, or this account may have no right to it"
 REFUSES_TO_START = (
     "library.db is missing, but DATA_DIR holds its backups or what a stopped restore left; bring one back"
 )
@@ -121,7 +122,7 @@ def started(
     backup_dir: Path | None = None,
 ) -> Iterator[Database]:
     """The start as far as the database goes, and the end."""
-    with InstanceLock(data_dir) as lock:
+    with InstanceLock(data_dir, settings.busy_timeout_ms) as lock:
         database = open_database(lock, settings, migrations, backup_dir)
         try:
             yield database
@@ -181,14 +182,19 @@ def left(data_dir: Path) -> tuple[str, str]:
 
 
 def copy_of_a_crash(folder: Path) -> Path:
-    """A DATA_DIR with those two files alone: no program ever had them open, so only the test decides who holds what."""
-    original, copy = folder / "crashed", folder / "copy"
+    original = folder / "crashed"
     original.mkdir()
-    copy.mkdir()
     before = crashed(original)
-    for name in ("library.db", "library.db-wal"):
-        (copy / name).write_bytes((original / name).read_bytes())
+    copy = never_opened(original, folder / "copy")
     assert left(copy) == before
+    return copy
+
+
+def never_opened(crashed: Path, copy: Path) -> Path:
+    """The same files after a crash, but no program ever had them open, so only the test decides who holds what. No
+    start reads the shm of a crash, so this one is empty of sense."""
+    shutil.copytree(crashed, copy, ignore=shutil.ignore_patterns(LOCK_FILE, "library.db-shm"))
+    (copy / "library.db-shm").write_bytes(bytes(32_768))
     return copy
 
 
@@ -264,9 +270,13 @@ def windows_says_in_use(monkeypatch: pytest.MonkeyPatch, name: str, times: int, 
     return tries
 
 
-def restored(data_dir: Path, *places: Path, now: datetime = NOW) -> Restored:
-    with InstanceLock(data_dir) as lock:
-        return restore(lock, places, WAIT_MS, now)
+def restored(data_dir: Path, *places: Path, now: datetime = NOW, wait_ms: int = PATIENT.busy_timeout_ms) -> Restored:
+    with InstanceLock(data_dir, wait_ms) as lock:
+        return restore(lock, places, wait_ms, now)
+
+
+def whole(backup: Path) -> bool:
+    return is_whole(backup, PATIENT.busy_timeout_ms)
 
 
 def daily_backup(data_dir: Path, records: int = 9) -> Path:

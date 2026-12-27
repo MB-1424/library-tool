@@ -62,6 +62,8 @@ def read_settings_file(path: Path, problems: list[str]) -> dict[str, object]:
         return tomllib.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
         problems.append(f"{path.name}: file not found")
+    except OSError as error:  # its own text holds the path
+        problems.append(f"{path.name}: cannot be read ({type(error).__name__})")
     except UnicodeDecodeError:
         problems.append(f"{path.name}: {NOT_UTF_8}")
     except tomllib.TOMLDecodeError as error:

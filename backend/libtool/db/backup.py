@@ -14,7 +14,7 @@ import shutil
 import sqlite3
 from collections.abc import Callable
 from contextlib import AbstractContextManager, suppress
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Literal
 
@@ -41,26 +41,32 @@ def made_at(backup: Path) -> datetime:
     return datetime.strptime(backup.name.split("-")[1], _TIME).replace(tzinfo=UTC)
 
 
-def is_whole(backup: Path) -> bool:
-    """Whether the file is there with every byte as it was made, by the digits in its name."""
+def is_whole(backup: Path, timeout_ms: int) -> bool:
+    """Whether the file is there with every byte as it was made, by the digits in its name. Raises OSError when it
+    cannot be read: nobody knows then, so nobody may call it damaged."""
     match = _NAME.fullmatch(backup.name)
     try:
-        return match is not None and _digits(backup) == match[3]
-    except OSError:
+        return match is not None and _digits(backup, timeout_ms) == match[3]
+    except FileNotFoundError:
         return False
 
 
-def copy_whole(backup: Path, target: Path) -> None:
-    """Copy it byte for byte, onto the disk, and read it back; raises OSError."""
-    shutil.copyfile(backup, target)
-    with target.open("r+b") as file:
-        os.fsync(file.fileno())
-    if not backup.name.endswith(f"-{_digits(target)}.db"):
+def copy_whole(backup: Path, target: Path, timeout_ms: int) -> None:
+    """Copy it byte for byte, onto the disk, and read it back; raises OSError. While one of the two is in use it begins
+    again."""
+
+    def copy() -> None:
+        shutil.copyfile(backup, target)
+        with target.open("r+b") as file:
+            os.fsync(file.fileno())
+
+    until_free(copy, timeout_ms)
+    if not backup.name.endswith(f"-{_digits(target, timeout_ms)}.db"):
         raise OSError("the copy is not the backup")
 
 
 class Backups:
-    """Those of one DATA_DIR. `problem` says why the last one failed or has no second copy, for readiness (round 4)."""
+    """Those of one DATA_DIR. `problem` says why the last one failed or has no second copy; readiness shows it."""
 
     def __init__(self, data_dir: Path, settings: DatabaseSettings, second: Path | None) -> None:
         self._folder = data_dir / BACKUPS_FOLDER
@@ -84,8 +90,7 @@ class Backups:
         """The backup of `now`'s day (UTC), unless a good one is there; a missing second copy is made up for each time.
         A failure stops nothing: it is logged and stands in `problem` until a later call succeeds."""
         try:
-            days = [path for path in backups_in(self._folder, "daily") if made_at(path).date() == now.date()]
-            backup = next((path for path in reversed(days) if is_whole(path)), None)
+            backup = self._good_one_of(now.date())
             if backup is None:
                 with reading() as source:
                     if _is_new(source):
@@ -98,13 +103,21 @@ class Backups:
         self.problem = None
         self._copy_to_second(backup, "daily")
 
+    def _good_one_of(self, day: date) -> Path | None:
+        """One that cannot be read does not count, so another one is made."""
+        for path in reversed(backups_in(self._folder, "daily")):
+            with suppress(OSError):
+                if made_at(path).date() == day and is_whole(path, self._timeout_ms):
+                    return path
+        return None
+
     def _made(self, source: sqlite3.Connection, kind: Kind, now: datetime) -> Path:
         """`source` has begun to read: otherwise Python tries again without end while another program holds the file."""
-        self._folder.mkdir(exist_ok=True)
+        until_free(lambda: self._folder.mkdir(exist_ok=True), self._timeout_ms)
         self._clear()
         unfinished = self._folder / _UNFINISHED
         try:
-            target = connect(unfinished, "rwc", 0)
+            target = connect(unfinished, "rwc", self._timeout_ms)
             try:
                 source.backup(target)
                 # Without the mark of a file that uses a WAL. Whoever copies it by hand to the name library.db beside
@@ -112,13 +125,13 @@ class Backups:
                 target.execute("PRAGMA journal_mode = DELETE")
             finally:
                 target.close()
-            copy = connect(unfinished, "ro&immutable=1", 0)  # from the disk again, as a restore would read it
+            copy = connect(unfinished, "ro&immutable=1", self._timeout_ms)  # from the disk, as a restore would read it
             try:
                 if copy.execute("PRAGMA quick_check").fetchall() != [("ok",)] or _contents(copy) != _contents(source):
                     raise sqlite3.DatabaseError("the copy is not the database")
             finally:
                 copy.close()
-            backup = self._folder / f"library-{now:{_TIME}}-{kind}-{_digits(unfinished)}.db"
+            backup = self._folder / f"library-{now:{_TIME}}-{kind}-{_digits(unfinished, self._timeout_ms)}.db"
             until_free(lambda: unfinished.rename(backup), self._timeout_ms)
         except BaseException:
             with suppress(OSError):
@@ -141,11 +154,13 @@ class Backups:
     def _copy_to_second(self, backup: Path, kind: Kind) -> None:
         """Byte for byte, so BACKUP_DIR may be on a network share, where SQLite must not open a database. A missing
         BACKUP_DIR is not made: it may be a disk that is not connected."""
-        if self._second is None or is_whole(self._second / backup.name):
+        if self._second is None:
             return
         unfinished, copy = self._second / _UNFINISHED, self._second / backup.name
         try:
-            copy_whole(backup, unfinished)
+            if is_whole(copy, self._timeout_ms):
+                return
+            copy_whole(backup, unfinished, self._timeout_ms)
             until_free(lambda: unfinished.replace(copy), self._timeout_ms)
         except OSError as error:
             self.problem = f"the second copy of a backup failed ({error_name(error)})"
@@ -154,9 +169,12 @@ class Backups:
         self._turn_over(copy, kind)
 
 
-def _digits(path: Path) -> str:
-    with path.open("rb") as file:
-        return hashlib.file_digest(file, "sha256").hexdigest()[:16]
+def _digits(path: Path, timeout_ms: int) -> str:
+    def read() -> str:
+        with path.open("rb") as file:
+            return hashlib.file_digest(file, "sha256").hexdigest()[:16]
+
+    return until_free(read, timeout_ms)
 
 
 def _is_new(source: sqlite3.Connection) -> bool:

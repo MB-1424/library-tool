@@ -16,6 +16,7 @@ import pytest
 from database_world import (
     ACCOUNT,
     DAY,
+    MAY_BE,
     PATIENT,
     Clock,
     add_records,
@@ -24,10 +25,11 @@ from database_world import (
     names,
     started,
     v2_file,
+    whole,
     windows_says_in_use,
 )
 
-from libtool.db.backup import backups_in, is_whole, made_at
+from libtool.db.backup import backups_in, made_at
 from libtool.db.connection import Mode, connect
 from libtool.observability.logs import JsonFormatter
 
@@ -73,7 +75,7 @@ def test_a_backup_holds_every_value_and_no_file_is_left_beside_it(tmp_path: Path
     assert everything(daily) == everything(database_file(tmp_path))
     assert (_records(upgrade), _records(daily)) == (9, 11)
     for backup in (upgrade, daily):
-        assert is_whole(backup)
+        assert whole(backup)
         assert backup.read_bytes()[18:20] == b"\1\1"  # without the mark of a file that uses a WAL
     assert names(tmp_path / "backups") == {upgrade.name, daily.name}
 
@@ -130,7 +132,7 @@ def test_thirty_days_stay_and_only_the_oldest_daily_ones_go(tmp_path: Path) -> N
     assert [made_at(backup) for backup in daily] == [DAY + timedelta(days=number) for number in range(5, 35)]
     # Day n's backup holds V2's one record and those of the n days before: each is its own day's, and each is whole.
     assert [_records(backup) for backup in daily] == list(range(6, 36))
-    assert all(is_whole(backup) for backup in daily)
+    assert all(whole(backup) for backup in daily)
     assert len(backups_in(tmp_path / "backups", "before-upgrade")) == 1  # the oldest of all by content, not of its kind
     assert all((tmp_path / "backups" / name).read_text(encoding="utf-8") == "someone else's" for name in others)
 
@@ -159,7 +161,7 @@ def test_a_clock_set_back_never_costs_the_newest_backup(tmp_path: Path) -> None:
             add_records(database, f"written in {year}")
             database.back_up_daily(DAY.replace(year=year))
             [newest] = [backup for backup in _in(tmp_path) if made_at(backup).year == year]
-            assert (is_whole(newest), _records(newest)) == (True, 9 + year - 2014)
+            assert (whole(newest), _records(newest)) == (True, 9 + year - 2014)
             assert len(_in(tmp_path)) == 3
 
 
@@ -202,7 +204,7 @@ def test_a_backup_that_fails_deletes_nothing_is_logged_and_stops_nothing(
                 _full_disk(broken)
             database.back_up_daily(DAY + timedelta(days=3))
         assert names(tmp_path / "backups") == before  # nothing half made is left, and nothing went
-        assert is_whole(good)
+        assert whole(good)
         [line] = [json.loads(JsonFormatter().format(record)) for record in caplog.records]
         assert (line["level"], line["event"]) == ("ERROR", "the daily backup failed")
         assert database.backups.problem == f"the daily backup failed ({line['fields']['error']})"
@@ -212,7 +214,7 @@ def test_a_backup_that_fails_deletes_nothing_is_logged_and_stops_nothing(
         database.back_up_daily(DAY + timedelta(days=3))  # the next try, an hour later, finds the disk in order
         newest = _in(tmp_path)[-1] if "daily" in _in(tmp_path)[-1].name else _in(tmp_path)[-2]
     assert database.backups.problem is None
-    assert (is_whole(newest), _records(newest)) == (True, 10)
+    assert (whole(newest), _records(newest)) == (True, 10)
 
 
 def test_a_backup_of_today_that_went_bad_is_made_again(tmp_path: Path) -> None:
@@ -223,7 +225,7 @@ def test_a_backup_of_today_that_went_bad_is_made_again(tmp_path: Path) -> None:
         _damage(bad)
         database.back_up_daily(DAY + timedelta(hours=1))
         database.back_up_daily(DAY + timedelta(hours=2))
-    assert [is_whole(backup) for backup in backups_in(tmp_path / "backups", "daily")] == [False, True]
+    assert [whole(backup) for backup in backups_in(tmp_path / "backups", "daily")] == [False, True]
 
 
 def test_what_a_crash_left_of_a_backup_is_taken_away_and_never_counts(tmp_path: Path) -> None:
@@ -282,10 +284,10 @@ def test_a_second_folder_that_is_not_there_stops_nothing_and_gets_todays_copy_la
         database.back_up_daily(DAY + timedelta(hours=1))
         assert database.backups.problem is None
         [copy] = backups_in(second)
-        assert (copy.name, is_whole(copy)) == (backups_in(data_dir / "backups", "daily")[0].name, True)
+        assert (copy.name, whole(copy)) == (backups_in(data_dir / "backups", "daily")[0].name, True)
         _damage(copy)
         database.back_up_daily(DAY + timedelta(hours=2))
-        assert is_whole(copy)
+        assert whole(copy)
 
 
 def test_a_second_copy_that_fails_deletes_no_older_one(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -305,7 +307,7 @@ def test_a_second_copy_that_fails_deletes_no_older_one(tmp_path: Path, monkeypat
         database.back_up_daily(DAY + timedelta(days=1))
         assert database.backups.problem == "the second copy of a backup failed (OSError)"
     assert names(second) - {"library.partial"} == before
-    assert all(is_whole(backup) for backup in backups_in(second))
+    assert all(whole(backup) for backup in backups_in(second))
 
 
 # --- files in use, as Windows has it --------------------------------------------------------------------------------
@@ -321,7 +323,7 @@ def test_a_backup_waits_while_windows_has_its_file_in_use(tmp_path: Path, monkey
         assert database.backups.problem is None
         windows_says_in_use(monkeypatch, "library.partial", 10_000)
         database.back_up_daily(DAY + timedelta(days=1))
-        assert database.backups.problem == "the daily backup failed (PermissionError)"
+        assert database.backups.problem == f"the daily backup failed (PermissionError: {MAY_BE})"
         assert clock.now >= PATIENT.busy_timeout_ms / 1000
     assert [made_at(backup) for backup in backups_in(tmp_path / "backups", "daily")] == [DAY]
 
@@ -348,7 +350,7 @@ def test_a_backup_that_is_not_as_it_was_made_is_told_from_a_good_one(tmp_path: P
         add_records(database, "a synthetic title")
     [backup] = _in(tmp_path)
     data = backup.read_bytes()
-    assert is_whole(backup)
+    assert whole(backup)
     changed = {
         "a letter": data.replace("عنوان".encode(), "عنوار".encode(), 1),
         "the first byte": b"s" + data[1:],
@@ -362,4 +364,4 @@ def test_a_backup_that_is_not_as_it_was_made_is_told_from_a_good_one(tmp_path: P
     if harm == "renamed":
         backup = backup.rename(backup.with_name("library-of-monday.db"))
     backup.write_bytes(changed)
-    assert not is_whole(backup)
+    assert not whole(backup)

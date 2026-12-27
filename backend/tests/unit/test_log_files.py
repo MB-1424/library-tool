@@ -7,6 +7,7 @@ import io
 import json
 import logging
 import re
+import sys
 import warnings
 from collections.abc import Iterator
 from pathlib import Path
@@ -14,6 +15,7 @@ from typing import Any
 
 import pytest
 
+from libtool.db.errors import DatabaseError
 from libtool.observability import logs
 from libtool.observability.logs import configure_logging, open_log_files, reset_logging
 from libtool.settings import Settings, SettingsError, load_settings
@@ -197,16 +199,26 @@ def test_a_full_file_that_cannot_be_closed_costs_one_line(tmp_path: Path, capsys
     assert line["fields"] == {"error": "OSError", "errno": errno.ENOSPC}
 
 
-@pytest.mark.parametrize("in_the_way", ["logs", "logs/libtool.log"])
-def test_a_logs_folder_that_cannot_be_written_is_a_configuration_problem(tmp_path: Path, in_the_way: str) -> None:
+MAY_BE = "another program may be using it, or this account may have no right to it"
+# Windows gives a folder where the file belongs the same number as a file in use, so there it waits first.
+IN_USE = f"DB_BUSY: {{}} (PermissionError: {MAY_BE})"
+NO_FILE = IN_USE if sys.platform == "win32" else "CONFIG_INVALID: {} (IsADirectoryError)"
+
+
+@pytest.mark.parametrize(
+    ("in_the_way", "says"), [("logs", "CONFIG_INVALID: {} (FileExistsError)"), ("logs/libtool.log", NO_FILE)]
+)
+def test_a_logs_folder_that_cannot_be_written_is_named_without_its_path(
+    tmp_path: Path, in_the_way: str, says: str
+) -> None:
     if in_the_way == "logs":
         (tmp_path / "logs").touch()  # a file where the folder belongs
     else:
         (tmp_path / in_the_way).mkdir(parents=True)  # a folder where the file belongs
-    configure_logging(_settings(), stream=io.StringIO())
-    with pytest.raises(SettingsError) as caught:
-        open_log_files(_settings(), tmp_path)
-    [problem] = caught.value.problems
-    assert problem.startswith("DATA_DIR: its logs folder cannot be written (")
-    assert str(tmp_path) not in problem
+    settings = _settings()
+    short = settings.model_copy(update={"database": settings.database.model_copy(update={"busy_timeout_ms": 1})})
+    configure_logging(short, stream=io.StringIO())
+    with pytest.raises((SettingsError, DatabaseError)) as caught:
+        open_log_files(short, tmp_path)
+    assert str(caught.value) == says.format("DATA_DIR: its logs folder cannot be written")
     assert caught.value.__cause__ is None

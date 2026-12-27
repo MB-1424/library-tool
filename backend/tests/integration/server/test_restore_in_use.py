@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 from database_world import (
+    PATIENT,
     REFUSES_TO_START,
-    WAIT_MS,
     Clock,
     changed_later_and_crashed,
     copy_of_a_crash,
@@ -16,16 +16,30 @@ from database_world import (
     database_file,
     everything,
     everything_in,
+    never_opened,
     restored,
     started,
     windows_says_in_use,
     with_its_wal,
 )
 
+from libtool.db.backup import backups_in
 from libtool.db.errors import DatabaseError
 
 # What the restore renames or deletes, in its order.
 CHANGES = ("library.db-shm", "library.db", "library.db-wal", "replacing", "library.restoring")
+WAIT_S = PATIENT.busy_timeout_ms / 1000
+
+
+def _after_a_crash(folder: Path) -> tuple[Path, Path]:
+    """A DATA_DIR and the backup in it. A test that sets the clock itself needs files and a lock that no killed program
+    may still hold: its waits take no time."""
+    original = folder / "original"
+    original.mkdir()
+    daily_backup(original)
+    changed_later_and_crashed(original)
+    data_dir = never_opened(original, folder / "data-dir")
+    return data_dir, backups_in(data_dir / "backups", "daily")[0]
 
 
 @pytest.mark.parametrize("winerror", [5, 32, 33, 1224])
@@ -33,24 +47,20 @@ CHANGES = ("library.db-shm", "library.db", "library.db-wal", "replacing", "libra
 def test_a_restore_waits_while_windows_has_a_file_in_use(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str, winerror: int
 ) -> None:
-    backup = daily_backup(tmp_path)
-    changed_later_and_crashed(tmp_path)
+    data_dir, backup = _after_a_crash(tmp_path)
     clock = Clock(monkeypatch)
     tries = windows_says_in_use(monkeypatch, name, 3, winerror)
-    assert restored(tmp_path, backup).records == 9
+    assert restored(data_dir, backup).records == 9
     assert tries[:4] == ["refused"] * 3 + ["done"]
     assert len(clock.waits) == 3
-    assert everything(database_file(tmp_path)) == everything(backup)
+    assert everything(database_file(data_dir)) == everything(backup)
 
 
 @pytest.mark.parametrize("name", CHANGES)
 def test_a_file_that_stays_in_use_ends_the_restore_and_no_data_is_lost(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str
 ) -> None:
-    data_dir = tmp_path / "data-dir"
-    data_dir.mkdir()
-    backup = daily_backup(data_dir)
-    changed_later_and_crashed(data_dir)
+    data_dir, backup = _after_a_crash(tmp_path)
     old = with_its_wal(database_file(data_dir), tmp_path / "before")
     before = everything_in(data_dir)
     with monkeypatch.context() as windows:
@@ -58,7 +68,7 @@ def test_a_file_that_stays_in_use_ends_the_restore_and_no_data_is_lost(
         windows_says_in_use(windows, name, 10_000)
         with pytest.raises(DatabaseError) as refused:
             restored(data_dir, backup)
-        assert WAIT_MS / 1000 <= clock.now < WAIT_MS / 1000 * 1.1
+        assert WAIT_S <= clock.now < WAIT_S * 1.1
     assert refused.value.code == "DB_BUSY"
     if name in ("library.db-shm", "library.db"):
         assert str(refused.value).endswith("nothing was changed")
@@ -91,7 +101,6 @@ def test_a_restore_waits_for_a_program_that_really_has_the_file_open(
     """The real thing, for CI's Windows job: there an open file is refused until the first wait lets it go; macOS and
     Linux refuse nothing."""
     data_dir = copy_of_a_crash(tmp_path)
-    (data_dir / "library.db-shm").write_bytes(bytes(32_768))
     source = tmp_path / "source"
     source.mkdir()
     backup = daily_backup(source)
@@ -111,12 +120,10 @@ def test_a_restore_waits_for_a_program_that_really_has_the_file_open(
 def test_a_restore_ends_well_beside_a_mapped_shm_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """As a killed program that is still ending has it on Windows: in its memory, though no handle is open any more."""
     data_dir = copy_of_a_crash(tmp_path)
-    shm = data_dir / "library.db-shm"
-    shm.write_bytes(bytes(32_768))
     source = tmp_path / "source"
     source.mkdir()
     backup = daily_backup(source)
-    with shm.open("r+b") as file:
+    with (data_dir / "library.db-shm").open("r+b") as file:
         mapped = mmap.mmap(file.fileno(), 0)
     monkeypatch.setattr("libtool.db.waiting.sleep", lambda seconds: mapped.close())
     assert restored(data_dir, backup).records == 9
