@@ -10,7 +10,9 @@ Mode = Literal["rwc", "ro", "ro&immutable=1"]
 
 
 def connect(path: Path, mode: Mode, busy_timeout_ms: int) -> sqlite3.Connection:
-    """No transaction begins or ends by itself (`autocommit`), and any thread may use the connection, one at a time."""
+    """No transaction begins or ends by itself (`autocommit`), and any thread may use the connection, one at a time.
+    Closing it never writes a WAL back into the file, unless its owner turns that on: `open_database`'s writer, once
+    the file is known to be ours."""
     connection = sqlite3.connect(
         database=f"{path.absolute().as_uri()}?mode={mode}",
         uri=True,
@@ -19,6 +21,9 @@ def connect(path: Path, mode: Mode, busy_timeout_ms: int) -> sqlite3.Connection:
         check_same_thread=False,
     )
     try:
+        # First: `synchronous` reads the tables, which opens the WAL that a crash left. If that failed, closing would
+        # write the WAL into a file that is then refused, and delete it.
+        connection.setconfig(sqlite3.SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE, True)
         connection.execute("PRAGMA foreign_keys = ON")
         connection.execute("PRAGMA synchronous = FULL")
     except BaseException:

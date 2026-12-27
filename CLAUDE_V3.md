@@ -1,6 +1,6 @@
 # CLAUDE_V3.md — Library Tool V3 · Plan of record
 
-Doc set revision: r68 · 2026-12-27 · Now: S-18 (In progress) · Next: S-19
+Doc set revision: r69 · 2026-12-27 · Now: S-18 (In progress) · Next: S-19
 Rules: CLAUDE.md (auto-loaded) · Current truth: CLAUDE_V3_BUILT.md · Full records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md · Frozen: CLAUDE_V2.md, CLAUDE_V1.md
 
 ## §0 How to use this file
@@ -810,7 +810,7 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
 
 ## §7 Open-issue register
 
-Owner queue, in order: the r68 commit (S-18's round 2), then both CI jobs green on PR #36 · S-18's rounds 3 and 4, each in a prompt of its own · now that
+Owner queue, in order: the r69 commit (the red Windows job's fix), then both CI jobs green on PR #36 · S-18's rounds 3 and 4, each in a prompt of its own · now that
 P1 has ended, the doc copies in the claude.ai Project replaced (§0) · I-07 before S-19, I-08 before S-20, I-10 and I-46 before S-23 · later, before S-30:
 S-40, Opus 5.6 against S-15's pick, its repairs first (I-61, I-64), and the holdout with I-19, until which D-36 stays provisional
 (I-35) · kept in view (owner, decision 7 of `[DOC r60]`): the change since November in what the same models return (I-28);
@@ -1004,6 +1004,9 @@ Open for proposal:
 - Round 3 (found in round 2, `[DOC r68]`): the restore removes `library.db-wal` and `library.db-shm` of the file it replaces, which SQLite
   would else write over the restored one; and a DATA_DIR that holds backups but no library.db starts with a new, empty database
   today, without a word: refuse it and name the restore command (proposed), or only warn; the owner's answer before round 3.
+- Round 3 (`[DOC r69]`): Windows can refuse for a moment to remove those side files too, so the restore waits as the start does.
+- Round 4 (`[DOC r69]`): Windows may free the lock of a program that died a little later, so a restart right after a crash could say
+  INSTANCE_LOCKED though nothing runs (never seen): try the lock for a short time before refusing (proposed), or leave it as it is.
 Out of scope (home): accounts, sessions, CSRF, TrustedHost (S-19; I-78; V2's other storage tests, K-104, K-105) · uploads, the body limit,
   /api/config/public (S-20; the image part of I-74) · jobs (S-21) · the attempt log, usage, budget, key expiry, the last provider result
   in readiness (S-22; MF-26, MF-31; I-63, I-65, I-66, I-68 to I-70, I-73, I-75) · records, revisions, CSV, duplicates (S-23; K-94, K-95,
@@ -1047,25 +1050,26 @@ Rounds (R-12; counted lines, tests and docs included; S-15's two build rounds ca
   | 1 | packages, settings, log files, the review's repairs | 1 to 4 | about 550; counted: 1,411 |
   | 1, fix | the one test that failed on the Windows job | 13 | not planned; counted: 117 |
   | 2 | the database: lock, one writer, migrations, the check on a copy of V2's real database | 5 to 8 | about 600; counted: 1,460 |
+  | 2, fix | the start right after a crash, which Windows refused | 5, 13 | not planned; counted: 244 |
   | 3 | backups and restore | 9 | about 400 |
   | 4 | the app: start, middleware, envelope, health; STATUS In review | 10 to 12 | about 600 |
 
   Between them the owner commits each round, opens the Draft PR after round 1 and merges on green after round 4.
 
-STATUS · written 2026-12-27 on v3-step-18-backend-app · rounds 1 and 2 of 4 and round 1's fix round, In progress
+STATUS · written 2026-12-27 on v3-step-18-backend-app · rounds 1 and 2 of 4, each with a fix round, In progress
 Merged: —
 Result: r1 the packages, the server's settings and log files, seven repairs of the review · r2 the database: upgrades behind a checked backup, one writer, one process per DATA_DIR · no app starts yet (r4); no call made
 Evidence: - r1 [static] AC-1 five packages added, none moved, each 7 days old or more, MIT or BSD, no known vulnerability; one lock: 34 packages on macOS and Linux, 35 on Windows
   - r1 [unit] AC-2 59 new cases in test_settings.py · AC-3 10 in test_log_files.py, 3 in test_logs.py, 20 in test_redact.py · AC-4 62 in test_module_boundaries.py, 2 for the prompt files
   - r1 the repairs' tests on the code before them: 32 failed; 58 deliberate breaks, each caught; the two requests on the wire byte for byte those of 0a7e991, pinned by a test [integration, stub]
-  - r1 and its fix [manual] CI: on 553211d the Windows job red, one test that timed the machine; on ce0ac8b both jobs green, the LF step's output read
-  - r2 [integration] AC-5 36 tests in test_database_start.py · AC-7 7 in test_database_writer.py · AC-8 3 in test_instance_lock.py, with real processes, one of them killed
+  - r1 and its fix [manual] CI: on 553211d the Windows job red, one test that timed the machine; on ce0ac8b both jobs green, the LF step's output read; on f256a63 the Windows job red, one test
+  - r2 [integration] AC-5 40 tests in test_database_start.py (4 from the fix) · AC-7 7 in test_database_writer.py · AC-8 3 in test_instance_lock.py, with real processes, one of them killed
   - r2 [integration, by hand] AC-6 a copy of V2's real database: 9 records and 1 account before and after, 12 of 12 V2 columns equal, both JSON columns byte for byte; the original's SHA-256 unchanged
-  - r2 70 deliberate breaks, each caught; the 52 tests with every thread 1 s late, and 64 whole runs, 32 at once: all pass
-  - r2 [static] AC-13 ruff, format, mypy (210 files), pytest 2,117 passed (2,053 before), `uv lock --check`, doc lint PASS
-Not verified: AC-9 to AC-12 (rounds 3 and 4); round 2 on Windows, until CI runs on its commit (the lock, a held file, a killed process); the SQLite bug, which nothing here reproduces
+  - r2 fix: that test had found a fault in the product: a start right after a crash called the database unusable where Windows only asks to wait; 3 of the 4 new tests fail on the code before
+  - r2 and its fix [static] AC-13 ruff, format, mypy, lock, doc lint PASS; pytest 2,121 (2,053 before) · 78 deliberate breaks, each caught; the 56 tests with threads 1 s late and in 64 runs under load: all pass
+Not verified: AC-9 to AC-12 (rounds 3 and 4); the fix on Windows, until CI runs on its commit; the SQLite bug, which nothing here reproduces
 Deviations from spec: none in what it asks · r1: one more file, libtool/settings_files.py, so that settings.py stays under 400 lines (R-31) · r2: a new database gets no backup, for nothing is there to copy (R-29)
-Scope proof: `git status --short` and untracked files → Touches and docs; untouched: libtool/provider/, the prompt files, schemas.py, evals/, eval/, data/, V2's runtime, tools/; backend/.env never opened (`[DOC r68]`)
+Scope proof: `git status --short` and untracked files → Touches and docs; untouched: libtool/provider/, the prompt files, schemas.py, evals/, eval/, data/, V2's runtime, tools/; backend/.env never opened (`[DOC r69]`)
 Current-truth updates: BUILT §4.2, §4.3, §4.8, §4.11, §4.12, §4.14; CLAUDE_V3 §4.8, §4.11, §4.12, §4.15 · Rules/decisions: none · Follow-ups: closed I-50, I-62, I-71, I-76, I-77, I-82, I-83, I-91; new I-92, I-93
 
 ## Appendix A — Templates

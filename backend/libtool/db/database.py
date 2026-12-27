@@ -11,6 +11,7 @@ import threading
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
+from time import monotonic, sleep
 
 from libtool.db.backup import back_up
 from libtool.db.connection import connect
@@ -77,11 +78,8 @@ def open_database(
     _refuse_what_is_not_ours(path)
     known = load_migrations() if migrations is None else migrations
     with coded(DatabaseErrorCode.UNUSABLE, "the file cannot be used"):
-        connection = connect(path, "rwc", settings.busy_timeout_ms)
+        connection, version = _first_look(path, known, settings.busy_timeout_ms)
         try:
-            # Until the file is known to be ours, closing it must not write into it what a crash left in its WAL.
-            connection.setconfig(sqlite3.SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE, True)
-            version = checked_version(connection, known)
             if version != known[-1].number:
                 backup = upgrade(connection, version, known, lambda: back_up(connection, lock.data_dir))
                 names = {"from_version": version, "to_version": known[-1].number, "backup": backup and backup.name}
@@ -94,6 +92,30 @@ def open_database(
             connection.close()
             raise
     return Database(path, connection, settings.busy_timeout_ms)
+
+
+def _first_look(path: Path, known: Sequence[Migration], busy_timeout_ms: int) -> tuple[sqlite3.Connection, int | None]:
+    """The connection that will write, and the version of its file, which nothing has changed yet.
+
+    After a crash SQLite first empties library.db-shm, and Windows refuses that while any program has this file mapped
+    into its memory: a virus scanner may, or for a moment the ended program itself. SQLite 3.50.4 tries again when it
+    cannot open, read, write or delete a file, but not here. So the start tries again, for as long as a write would
+    wait: the database is in use, not unusable."""
+    end = monotonic() + busy_timeout_ms / 1000
+    while True:
+        connection = None
+        try:
+            connection = connect(path, "rwc", busy_timeout_ms)
+            return connection, checked_version(connection, known)
+        except BaseException as error:
+            if connection is not None:
+                connection.close()
+            if getattr(error, "sqlite_errorcode", None) != sqlite3.SQLITE_IOERR_TRUNCATE:
+                raise
+            if monotonic() >= end:
+                detail = f"another program still uses {path.name}-shm (SQLITE_IOERR_TRUNCATE)"
+                raise DatabaseError(DatabaseErrorCode.BUSY, detail) from error
+        sleep(busy_timeout_ms / 1000 / 100)
 
 
 def _refuse_what_is_not_ours(path: Path) -> None:

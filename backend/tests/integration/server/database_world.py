@@ -22,7 +22,8 @@ from libtool.server_settings import DatabaseSettings
 
 LIMIT_S = 60.0
 BACKEND = Path(__file__).resolve().parents[3]
-SETTINGS = DatabaseSettings(busy_timeout_ms=50)  # short: where a test expects DB_BUSY, the file is held until it came
+PATIENT = DatabaseSettings(busy_timeout_ms=60_000)  # a wait that should end well: the limit only ends a test that hangs
+SHORT = DatabaseSettings(busy_timeout_ms=50)  # only where a test expects DB_BUSY: the file is held until it has come
 
 # core/database.py at `v2-final`, its two statements word for word: not read from the migration, which must match them.
 V2_RECORDS = """
@@ -97,7 +98,7 @@ def names(folder: Path) -> set[str]:
 
 @contextmanager
 def started(
-    data_dir: Path, migrations: Sequence[Migration] | None = None, settings: DatabaseSettings = SETTINGS
+    data_dir: Path, migrations: Sequence[Migration] | None = None, settings: DatabaseSettings = PATIENT
 ) -> Iterator[Database]:
     """The start as far as the database goes, and the end."""
     with InstanceLock(data_dir) as lock:

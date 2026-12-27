@@ -9426,3 +9426,68 @@ new one passes; with the rule itself made that slow, both fail.
   the estimate of about 600 and the 1,500 or so that `[DOC r66]` expected.
 - Size at the end: CLAUDE_V3.md 139,816 bytes and 1,123 lines, CLAUDE_V3_BUILT.md 46,304 bytes and 430 lines and CLAUDE.md 19,914 bytes and 116 lines;
   over the budgets of the first two, as at r67: the next kickoff's compaction.
+
+## [DOC r69] 2026-12-27 — S-18, round 2's fix round: a start right after a crash waits until Windows lets go of the database's shared-memory file
+
+- Before the edits (CLAUDE.md §5 item 2): branch v3-step-18-backend-app at f256a63 (round 2's commit), equal to its origin branch and to
+  the head of PR #36 (a Draft, open); `git fetch`: `origin/v3` still 48a59a3; docs at r68 and clean; the doc lint passed. A round inside
+  a step: no kickoff, nothing to archive.
+- From the prompt (owner, 2026-12-27): a fix round for the red Windows job only; no work of round 3, no paid call; no test skipped,
+  loosened or expected to fail on Windows without the owner's choice. None was.
+- CI on f256a63 (read with gh): backend-linux green. backend-windows: the line-end step passed, naming 2 SQL and 5 prompt
+  files with LF; of the 1,879 tests one failed, test_what_a_crash_left_beside_a_refused_file_stays_too: the start should have
+  said "from a newer program" and said "the file cannot be used (SQLITE_IOERR_TRUNCATE)", DATABASE_UNUSABLE. The lock, a file that another
+  program holds, the killed upgrade and the restart after a kill passed there, for the first time on Windows.
+- The cause is a fault in the product, in two parts:
+  1. The first program that opens a WAL database after a crash empties `library.db-shm`, a helper file that SQLite keeps mapped into memory.
+     Windows refuses to shorten a file while any program has it mapped (Microsoft's pages on SetEndOfFile and on system error 1224); macOS
+     and Linux do not. The test kills the first program and starts again within milliseconds. SQLite 3.50.4 tries again when Windows
+     refuses to open, read, write or delete a file, not when it refuses this step (its os_win.c). So the start called a sound database
+     unusable. The log does not say who still had the file mapped: most likely the ended program, whose end Windows completes a moment
+     after the kill; a virus scanner is possible.
+  2. Found while looking, and so on every system: `connect` turned off the write-back at closing only after its first statements. When one
+     of these failed, closing wrote the crash's WAL into the file and deleted it, although a refused file keeps every byte (CLAUDE_V3_BUILT
+     §4.8). Shown on the Mac with the failure made by hand. The failing test would have met it at its next line.
+- What it would have meant for a librarian: no data lost by either part, since the WAL's records either stay in it or are written into the
+  database. Locked out for one start, right after a crash, by a message that sounds final; the next try works, or, if a scanner held the
+  file, the first try after it let go. Nobody was affected: no app starts yet (round 4).
+- The repair (libtool/db/connection.py, database.py):
+  - The start's first look at the file is tried again when, and only when, SQLite reports SQLITE_IOERR_TRUNCATE, for as long as a write
+    would wait (`busy_timeout_ms`, 5 s), with a hundredth of that between two tries. After that it ends as DB_BUSY: the file is in use, not
+    unusable. No new setting, no new code.
+  - Closing never writes a WAL back unless `open_database` has found the file to be ours; set before the first statement.
+- Tests (R-28): 4 new in test_database_start.py; the one that failed keeps what it asserts.
+  - One holds a real mapping of `library.db-shm`. On Windows the start must first end as DB_BUSY with every byte kept, then wait, and go on
+    with the record once the mapping is gone. On macOS and Linux it only shows that nothing waits: Windows alone can prove it.
+  - Three act the refusal out on every system, with a clock of their own: refused for a moment, refused throughout, another failure of the
+    disk (not waited for). On f256a63's code all three fail, the first with CI's error line word for word.
+  - The guard (decision 3 of `[DOC r68]`): tests that expect a good end now wait up to 60 s, a limit that only ends one that hangs; the short
+    wait of 50 ms stays only where DB_BUSY is expected and the file is held until it has come. This includes the test that failed.
+- Checked, on the final code:
+  - [unit, integration] 2,121 tests pass (2,117 at r68), 1,883 of them in the set that the Windows job runs; ruff, format, mypy (210 files) and
+    `uv lock --check` are clean; the two requests on the wire keep their exact bytes.
+  - All 56 tests of tests/integration/server with every thread started 0.3 s and 1 s late, and 64 whole runs, 32 at once: all pass.
+  - 76 deliberate breaks in scratch copies, each caught: 68 of round 2's 70 again and 8 new ones for this repair.
+  - AC-6 again, since the start changed: V2's real database on a copy, everything equal, the same two fingerprints as in `[DOC r68]`; the
+    original's SHA-256, size and time unchanged.
+- Not verified: anything on Windows, until CI runs on this round's commit.
+- For later rounds (the S-18 spec, "Open for proposal"): the restore removes the same side files, and Windows can refuse that for a moment
+  too (round 3); Microsoft's page on LockFileEx says that the lock of a program that died may be freed a little later, so a restart right
+  after a crash could once say INSTANCE_LOCKED though nothing runs (round 4). This has not been seen; the test for it passed on Windows.
+- State changes: none. S-18 stays In progress. No decision row, rule or issue row changed.
+- Still open from the report on `[DOC r68]`: a DATA_DIR with backups but no library.db (needed before round 3), and whether a new
+  database gets a backup.
+- Corrected in place (not Done; CLAUDE.md §5 item 7): the S-18 spec: "Open for proposal", the rounds table, the STATUS; §7's owner queue.
+- Current-truth updates (item 10): CLAUDE_V3_BUILT §4.8, §4.12, §4.14.
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §7 the owner queue; §9 S-18 (above). CLAUDE_V3_BUILT: header; the sections above. This
+  file: this entry.
+- Dismissed:
+  - dismissed: a pause or a second try in the test alone — the start would still turn a librarian away after a crash.
+  - dismissed: the test skipped or expected to fail on Windows — it had found a fault.
+  - dismissed: every disk error tried again — a failing disk would be met 5 s later and called busy.
+  - dismissed: `library.db-shm` deleted by the start — Windows refuses that too while it is mapped, and SQLite owns the file.
+  - dismissed: mypy's one error for Windows in evals/stored.py (`fcntl`) — a tool for the Mac only, not of this round; CI's type check runs on Linux.
+- Documentation domains: raw.githubusercontent.com, learn.microsoft.com
+- R-12 (reported, never a stop): code 29 counted lines, tests 130, docs 85: 244 in all; the round was not planned.
+- Size at the end: CLAUDE_V3.md 140,498 bytes and 1,127 lines, CLAUDE_V3_BUILT.md 46,965 bytes and 434 lines and CLAUDE.md 19,914 bytes and 116 lines;
+  over the budgets of the first two, as at r68: the next kickoff's compaction.

@@ -8,11 +8,10 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
-from database_world import LIMIT_S, child, heard, started, tell
+from database_world import LIMIT_S, SHORT, child, heard, started, tell
 
 from libtool.db.database import Database
 from libtool.db.errors import DatabaseError, DatabaseErrorCode
-from libtool.server_settings import DatabaseSettings
 
 ADD = "INSERT INTO records (extracted_json, final_json, status) VALUES (?, ?, 'extracted')"
 COUNT = "SELECT count(*) FROM records"
@@ -20,7 +19,7 @@ COUNT = "SELECT count(*) FROM records"
 
 @pytest.fixture
 def database(tmp_path: Path) -> Iterator[Database]:
-    with started(tmp_path) as opened:
+    with started(tmp_path, settings=SHORT) as opened:
         yield opened
 
 
@@ -55,9 +54,8 @@ def test_eight_threads_that_write_while_others_read_lose_nothing_and_never_overl
                 seen = count
         return seen
 
-    # Each thread's 25 writes may have to wait for the other 175: here the limit only ends a test that would hang.
-    settings = DatabaseSettings(busy_timeout_ms=60_000)
-    with started(tmp_path, settings=settings) as shared, ThreadPoolExecutor(12) as pool:
+    # Each thread's 25 writes may have to wait for the other 175.
+    with started(tmp_path) as shared, ThreadPoolExecutor(12) as pool:
         try:
             readers = [pool.submit(read) for _ in range(4)]
             for writer in [pool.submit(write, who) for who in range(8)]:
@@ -95,7 +93,7 @@ def test_a_second_write_begins_only_after_the_first_has_ended(tmp_path: Path) ->
         with shared.writing():
             order.append("the second begins")
 
-    with started(tmp_path, settings=DatabaseSettings(busy_timeout_ms=60_000)) as shared:
+    with started(tmp_path) as shared:
         with ThreadPoolExecutor(1) as pool, shared.writing():
             waiting = pool.submit(second)
             assert comes.wait(LIMIT_S)
@@ -106,7 +104,7 @@ def test_a_second_write_begins_only_after_the_first_has_ended(tmp_path: Path) ->
 
 
 def test_a_file_that_another_program_holds_gives_db_busy_and_reads_go_on(tmp_path: Path) -> None:
-    with started(tmp_path) as database:
+    with started(tmp_path, settings=SHORT) as database:
         with database.writing() as connection:
             connection.execute(ADD, ("{}", "{}"))
         with child("hold", tmp_path) as other:

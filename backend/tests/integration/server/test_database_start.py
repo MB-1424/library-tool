@@ -3,14 +3,19 @@ changes nothing, and a file that is refused, or whose upgrade fails or is cut of
 
 import json
 import logging
+import mmap
 import re
 import sqlite3
+import sys
+import time
 from collections.abc import Callable
 from contextlib import closing
 from pathlib import Path
 
 import pytest
 from database_world import (
+    PATIENT,
+    SHORT,
     V2_RECORDS,
     V2_USERS,
     child,
@@ -53,8 +58,10 @@ def _rows(path: Path, query: str) -> list[tuple[object, ...]]:
         return file.execute(query).fetchall()
 
 
-def _refused(data_dir: Path, migrations: list[Migration] | None = None) -> DatabaseError:
-    with pytest.raises(DatabaseError) as caught, started(data_dir, migrations):
+def _refused(
+    data_dir: Path, migrations: list[Migration] | None = None, settings: DatabaseSettings = PATIENT
+) -> DatabaseError:
+    with pytest.raises(DatabaseError) as caught, started(data_dir, migrations, settings):
         pass
     assert str(data_dir) not in str(caught.value)
     return caught.value
@@ -307,25 +314,147 @@ def test_a_file_of_ours_that_was_changed_is_refused_and_keeps_every_byte(tmp_pat
     assert not _backups(tmp_path)
 
 
-def test_what_a_crash_left_beside_a_refused_file_stays_too(tmp_path: Path) -> None:
-    file, wal = database_file(tmp_path), tmp_path / "library.db-wal"
-    with child("start", tmp_path) as process:
+def _crashed(data_dir: Path) -> tuple[str, str]:
+    """Leave what a killed program leaves, with its last record in the WAL only; the SHA-256 of the file and the WAL."""
+    with child("start", data_dir) as process:
         assert heard(process) == "runs with 1"
         process.kill()
         process.wait()
-    before = sha256(file), sha256(wal)
-    assert wal.stat().st_size > 0
+    assert (data_dir / "library.db-wal").stat().st_size > 0
+    return _left(data_dir)
+
+
+def _left(data_dir: Path) -> tuple[str, str]:
+    return sha256(database_file(data_dir)), sha256(data_dir / "library.db-wal")
+
+
+def _copy_of_a_crash(folder: Path) -> Path:
+    """A DATA_DIR with those two files alone: no program ever had them open, so only the test decides who holds what."""
+    crashed, copy = folder / "crashed", folder / "copy"
+    crashed.mkdir()
+    copy.mkdir()
+    before = _crashed(crashed)
+    for name in ("library.db", "library.db-wal"):
+        (copy / name).write_bytes((crashed / name).read_bytes())
+    assert _left(copy) == before
+    return copy
+
+
+def test_what_a_crash_left_beside_a_refused_file_stays_too(tmp_path: Path) -> None:
+    before = _crashed(tmp_path)
     newer = load_migrations()[:1]  # to a program that knows only the first migration, this file is from a newer one
+    # Windows may still hold the killed program's library.db-shm for a moment, so this start may have to wait.
     assert "from a newer program" in _refused(tmp_path, list(newer)).detail
-    assert (sha256(file), sha256(wal)) == before
+    assert _left(tmp_path) == before
+
+
+def test_a_start_after_a_crash_waits_while_a_program_has_the_shared_memory_file_mapped(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The real thing: Windows refuses to empty a file that is mapped, macOS and Linux do not. The map ends only when
+    the start has met it and waits, so no speed matters."""
+    before = _crashed(tmp_path)
+    waits = []
+    with (tmp_path / "library.db-shm").open("rb") as file:
+        held = mmap.mmap(file.fileno(), 0, access=mmap.ACCESS_READ)
+    with held:
+        if sys.platform == "win32":
+            assert _refused(tmp_path, settings=SHORT).code is DatabaseErrorCode.BUSY
+            assert _left(tmp_path) == before
+
+        def wait(seconds: float) -> None:
+            waits.append(seconds)
+            held.close()
+            time.sleep(seconds)
+
+        monkeypatch.setattr(database, "sleep", wait)
+        with started(tmp_path) as opened, opened.reading() as connection:
+            assert connection.execute("SELECT count(*) FROM records").fetchone() == (1,)
+    assert bool(waits) == (sys.platform == "win32")
+
+
+class _Clock:
+    """The time as the test says it: only a wait moves it."""
+
+    def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        self.now = 0.0
+        self.waits: list[float] = []
+        monkeypatch.setattr(database, "monotonic", lambda: self.now)
+        monkeypatch.setattr(database, "sleep", self._wait)
+
+    def _wait(self, seconds: float) -> None:
+        self.waits.append(seconds)
+        self.now += seconds
+
+
+def _windows_refuses(
+    monkeypatch: pytest.MonkeyPatch, times: int, name: str = "SQLITE_IOERR_TRUNCATE", first_opens: bool = True
+) -> list[str]:
+    """As on Windows, whatever this system is: `times` tries fail at the statement that opens the WAL. The first of them
+    has really opened it (`first_opens`), so closing could write it back; the rest touch no file, so nothing on this
+    machine has a say. The list tells which tries failed."""
+    tries: list[str] = []
+
+    class Refused(sqlite3.Connection):
+        def execute(self, sql: str, *values: object) -> sqlite3.Cursor:
+            if sql == "PRAGMA synchronous = FULL":
+                tries.append("failed" if len(tries) < times else "opened")
+                if tries[-1] == "failed":
+                    if first_opens and len(tries) == 1:
+                        super().execute(sql)
+                    error = sqlite3.OperationalError("disk I/O error")
+                    error.sqlite_errorname, error.sqlite_errorcode = name, getattr(sqlite3, name)
+                    raise error
+            return super().execute(sql, *values)  # type: ignore[arg-type]
+
+    real = sqlite3.connect
+    monkeypatch.setattr("libtool.db.connection.sqlite3.connect", lambda **how: real(**how, factory=Refused))
+    return tries
+
+
+def test_a_start_that_windows_refuses_for_a_moment_goes_on_and_has_every_record(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data_dir = _copy_of_a_crash(tmp_path)
+    clock = _Clock(monkeypatch)
+    tries = _windows_refuses(monkeypatch, 3, first_opens=False)
+    with started(data_dir) as opened:
+        assert (tries, len(clock.waits)) == (["failed"] * 3 + ["opened"], 3)
+        with opened.reading() as connection:
+            assert connection.execute("SELECT count(*) FROM records").fetchone() == (1,)
+
+
+def test_a_start_that_windows_refuses_throughout_is_busy_and_keeps_every_byte(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data_dir = _copy_of_a_crash(tmp_path)
+    before = _left(data_dir)
+    clock = _Clock(monkeypatch)
+    tries = _windows_refuses(monkeypatch, 10_000)
+    error = _refused(data_dir)
+    assert error.code is DatabaseErrorCode.BUSY
+    assert error.detail == "another program still uses library.db-shm (SQLITE_IOERR_TRUNCATE)"
+    assert clock.now == pytest.approx(PATIENT.busy_timeout_ms / 1000, rel=0.05)
+    assert len(tries) == len(clock.waits) + 1
+    assert _left(data_dir) == before
+
+
+def test_another_failure_of_the_disk_is_not_waited_for_and_keeps_every_byte(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data_dir = _copy_of_a_crash(tmp_path)
+    before = _left(data_dir)
+    clock = _Clock(monkeypatch)
+    tries = _windows_refuses(monkeypatch, 10_000, "SQLITE_IOERR_READ")
+    error = _refused(data_dir)
+    assert (error.code, error.detail) == (DatabaseErrorCode.UNUSABLE, "the file cannot be used (SQLITE_IOERR_READ)")
+    assert (tries, clock.waits) == (["failed"], [])
+    assert _left(data_dir) == before
 
 
 def test_v2s_file_copied_beside_the_wal_of_a_crashed_one_is_refused(tmp_path: Path) -> None:
     file = database_file(tmp_path)
-    with child("start", tmp_path) as process:
-        assert heard(process) == "runs with 1"
-        process.kill()
-        process.wait()
+    _crashed(tmp_path)
     file.unlink()
     v2_file(tmp_path / "v2.db")
     (tmp_path / "v2.db").rename(file)
@@ -370,7 +499,9 @@ def test_a_file_that_another_program_holds_at_the_start_is_busy(tmp_path: Path, 
     before, values = sha256(file), v2_values(file)
     with child(job, tmp_path) as other:
         assert heard(other) == "holds it"
-        assert _refused(tmp_path).code is DatabaseErrorCode.BUSY  # it holds the file until this has come
+        assert (
+            _refused(tmp_path, settings=SHORT).code is DatabaseErrorCode.BUSY
+        )  # it holds the file until this has come
         tell(other, "go on")
         assert heard(other) == "let go"
     assert sha256(file) == before
@@ -382,7 +513,7 @@ def test_the_database_opens_only_with_the_lock_held(tmp_path: Path) -> None:
     lock = InstanceLock(tmp_path)
     lock.release()
     with pytest.raises(ValueError, match="not held"):
-        database.open_database(lock, DatabaseSettings(busy_timeout_ms=50))
+        database.open_database(lock, PATIENT)
     assert not database_file(tmp_path).exists()
 
 
