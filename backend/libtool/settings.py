@@ -26,7 +26,7 @@ from pydantic import (
 )
 
 from libtool.extraction.settings import ExtractionSettings
-from libtool.server_settings import ServerSettings, checked_data_dir
+from libtool.server_settings import DatabaseSettings, ServerSettings, checked_data_dir
 from libtool.settings_files import NOT_UTF_8, read_settings_file
 from libtool.settings_files import SettingsError as SettingsError  # the rest of the app takes both from here
 from libtool.settings_files import parse_env_file as parse_env_file
@@ -217,6 +217,7 @@ class Settings(BaseModel):
 
     settings_version: Literal[1]
     server: ServerSettings
+    database: DatabaseSettings
     images: ImageSettings
     logging: LoggingSettings
     provider: ProviderSettings

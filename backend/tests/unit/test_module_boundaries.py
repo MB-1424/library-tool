@@ -45,6 +45,8 @@ BOUNDARIES = {
     "only the start and the routes speak HTTP to a browser (R-25)": Boundary(
         ("libtool",), SERVER, free=("libtool.main", "libtool.api")
     ),
+    # So that nothing can open a second connection that writes (decision 1 of CLAUDE_V3_HISTORY_2026Q4.md [DOC r66]).
+    "only the database package opens SQLite (§4.3, §4.8)": Boundary(("libtool",), ("sqlite3",), free=("libtool.db",)),
     "the app never imports its tooling (R-22)": Boundary(("libtool",), ("evals", "scripts", "tests")),
     "V2 is reference only (R-25)": Boundary(SCANNED, V2),
 }
@@ -168,7 +170,8 @@ def test_a_forbidden_import_behind_other_modules_is_found(tmp_path: Path) -> Non
         "libtool/images/store.py": "import sqlite3\n",
     }
     _plant(tmp_path, chain)
-    assert broken(tmp_path) == {(SERVICE, "libtool.extraction.service", "sqlite3")}
+    found = {(name, module, taken) for name, module, taken in broken(tmp_path) if name == SERVICE}
+    assert found == {(SERVICE, "libtool.extraction.service", "sqlite3")}
     # And one that only a package's own file brings, which Python runs before the module inside it.
     chain |= {"libtool/images/__init__.py": "import fastapi\n", "libtool/images/store.py": ""}
     _plant(tmp_path, chain | {"libtool/extraction/service.py": "from libtool.images.normalize import save\n"})

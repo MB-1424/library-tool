@@ -9329,3 +9329,100 @@ test_a_line_that_cannot_be_written_leaves_a_fixed_line_never_the_message and tes
 - R-12 (reported, never a stop): tests 46 counted lines, docs 71, code 0: 117 in all.
 - Size at the end: CLAUDE_V3.md 138,260 bytes and 1,114 lines, CLAUDE_V3_BUILT.md 42,041 bytes and 398 lines and CLAUDE.md 19,914 bytes
   and 116 lines; over the budgets of the first two, as at r66: the next kickoff's compaction.
+
+## [I-62 CLOSED] 2026-12-27 — The prompt files keep their LF line ends in a Windows checkout
+
+Row at closing:
+| I-62 | risk | M | A Windows checkout with git's usual setting can give the prompt files CRLF line ends, and the loader would then send another text than the frozen one (seen on a CRLF copy, `[DOC r54]`); every paid run so far was on the Mac, and CI sends nothing. The prompt files only: the CSV export is CRLF on purpose (owner, 2026-12-24, decisions 2 and 8 of `[DOC r55]`) | Built in S-18's round 1: `.gitattributes` keeps the files at LF, the loader refuses any bytes but the ones it knows, and the Windows CI job shows `git ls-files --eol`; closed when that job is green (on round 1's commit this step passed and one test failed, `[DOC r67]`) | — |
+
+Answer (S-18, `[DOC r68]`): on ce0ac8b both CI jobs are green, and the Windows job's own output was read before this was closed: the step
+"The prompt files kept their LF line ends (I-62)" ran and lists the five prompt files, each `i/lf w/lf attr/text eol=lf`. Guarded by
+`.gitattributes`, by that step, which fails on any other line end or when it finds no file, and by the loader, which refuses a prompt
+whose SHA-256 it does not know. Since round 2 all three hold for the migrations' SQL files too.
+
+## [I-91 CLOSED] 2026-12-27 — A limit in real seconds no longer rests on one try
+
+Row at closing (added and closed in the same round; owner, 2026-12-27, decision 2 of `[DOC r68]`):
+| I-91 | debt | L | test_extraction_flags.py times the loop rule on a long page once, in real time, against 1 s. The rule takes 0.02 s on the Mac, so only a pause of the machine of about a second would fail it: the fault of `[DOC r67]` in small | S-18, round 2: the shortest of five tries | — |
+
+Answer (S-18 round 2, `[DOC r68]`): the test counts the shortest of five tries. With the first try held up for 1.2 s the old test fails and the
+new one passes; with the rule itself made that slow, both fail.
+
+## [DOC r68] 2026-12-27 — S-18 build round 2 of 4: the database, its upgrades, one writer, one process per data folder; owner decisions 1 to 5; I-62 and I-91 closed; I-92 and I-93 added
+
+- Before the edits (CLAUDE.md §5 item 2): branch v3-step-18-backend-app at ce0ac8b (the fix round's commit), equal to its origin branch
+  and to the head of PR #36 (a Draft, open); `git fetch`: `origin/v3` still 48a59a3; docs at r67 and clean; the doc lint passed. A
+  round inside a step: no kickoff, nothing to archive.
+- From the prompt (owner, 2026-12-27): both CI jobs are green on ce0ac8b (read with gh: so they are), and the owner's own backend/.env
+  passes the stricter settings check, which also answers what `[DOC r66]` could not know.
+- Owner decisions (the prompt, 2026-12-27), each cited "decision k of `[DOC r68]`":
+  1. AC-11, (a): the backup and the write stay open until /api/health has answered; of 20 answers the middle value is under 200 ms, and the
+     slowest is reported.
+  2. Both points of `[DOC r67]` become issue rows: the test limit (I-91), repaired in this round, and the wait for a free thread (I-92), S-20's.
+  3. The guard for tests that wait is accepted for rounds 2 to 4.
+  4. The point of `[DOC r66]` becomes a row (I-93), and this round refuses a DATA_DIR given as a network path; mapped drives stay for S-32.
+  5. I-62 closes on the green Windows job, once its output shows that the line-end check ran.
+- State changes: I-62 open → closed; I-91 new → closed; I-92 and I-93 new, open. S-18 stays In progress. No decision row changed.
+- AC-6, the proof on V2's real database (by hand on the Mac, on a copy in a temporary folder, twice; the second time on the final code):
+  records 9 before and 9 after, all 7 of V2's columns equal in type and bytes, `extracted_json` 9 of 9 and `final_json` 9 of 9 byte for byte;
+  users 1 and 1, 5 of 5 columns; whole-table fingerprints a65b0d766a9193d4 and 9b86e362a8cc7b4e, the same before and after; the backup made
+  before the upgrade holds the same values; a second start changed no byte; 1 account with the role admin, which owns all 9 records;
+  `integrity_check` ok. The original: SHA-256 c265d3bd144d04fd9ba214d5140bbd8352acf05c70c3b14a080c4fd59f46158d, its size, time and folder the
+  same before and after. The script opens it only as bytes, never with SQLite. The copy is deleted.
+- AC-5, a failed upgrade (synthetic files): a third migration adds a column, overwrites every record's JSON, deletes the account and then
+  fails; another breaks a reference, which only the end of the transaction notices. Each on V2's file and on this version's: the
+  file's SHA-256 is the one before, the backup beside it holds the same values, and the program starts on it afterwards. An upgrade
+  killed after it had already written into the file is undone by the next start.
+- Chosen in this round, inside what the spec leaves open:
+  - A new database gets no backup: nothing is there to copy. R-29 says "each preceded by an automatic backup"; the report names this.
+  - All missing migrations run in one transaction, so there is no state between two of them; the backup is made inside it, so nothing
+    can change between the copy and the upgrade.
+  - The file keeps V2's name, library.db. V3's columns are nullable. V2's rows keep NULL in `created_at_utc` and `updated_at_utc`.
+  - A file with no account or with several gives nobody a role or a record. V2 made exactly one; if a file with none ever comes, S-19's
+    setup decides who owns its records.
+  - The backup before an upgrade is built here, since AC-5 needs it; the daily one, the numbers kept, BACKUP_DIR and the restore are
+    round 3's. A start that meets a program about to write makes its backup and then ends as DB_BUSY; round 3's turn-over limits these.
+- Found while building, not in the spec, and closed here:
+  - SQLite replays the `library.db-wal` of a crashed database over another file that was copied to the same name, without a word: a V2
+    file put there would have been overwritten by the old tables. The start refuses it (tested). For two V3 files it cannot tell:
+    noted for round 3's restore.
+  - SQLite opens a file it may not write without an error, and would fail at the first save. The start asks first.
+  - Python's backup call tries again without end while another program holds the file. The start begins to read first, so it ends as DB_BUSY.
+- The guard (decision 3), test by test: every wait is for a line from the other process, an event, or a thread's result, with a limit of 60 s
+  that only ends a test that would hang; no test sleeps or measures a time.
+  - DB_BUSY: the other program holds the file until the test tells it to let go, after the error has come; the 50 ms wait may end late.
+  - The second start: the first one says "runs" while it holds the lock, and is killed only after the second one has said INSTANCE_LOCKED.
+  - Turns: the first write ends after the second thread has said that it comes; the order is checked, not a time.
+  - Eight writers, four readers: how many are inside a write is counted inside it; the readers stop on an event.
+  - The killed upgrade: it says "halfway" from inside the migration's SQL and is killed there.
+  - Run as decided, all 52 tests: with every thread started 0.3 s and 1 s late, and 64 whole runs, 32 at once on 8 cores: all pass. An
+    earlier set of 32 had one run without a result: pytest's own clearing of the temporary folder that all 32 shared; each has its own since.
+- Checked:
+  - [unit, integration] 2,117 tests pass (2,053 at r67): 52 in tests/integration/server (36 the start, 7 the writer, 3 the lock, 6 the check's
+    script on synthetic files), 11 new in test_settings.py, 1 in test_module_boundaries.py. ruff, format, mypy (210 files) and
+    `uv lock --check` are clean; no package was added; the two requests on the wire keep their exact bytes.
+  - The repairs before them: the 5 network paths were accepted by the code of r67 and are refused now (R-28); I-91, above.
+  - 70 deliberate breaks in scratch copies, each caught: 5 in the lock, 22 in the open database, 17 in the checks and the upgrade, 4 in the
+    backup, 4 in how a connection is opened, 2 in the failures, 3 in the settings, 7 in the migrations' SQL, 4 in the check's script, 1 at
+    the boundary and 1 against the time limit (I-91). A first run caught 62 of 67: one had hit a check that nothing needed, now removed,
+    and four had found gaps in the tests, now closed.
+  - The whole suite failed once before the end: a log call chose between two messages, against S-38's rule of one literal message. It has one
+    now, and a test of its own: the versions and the backup's name, never a path.
+- One slip, without harm: a copy of backend/ into this session's private scratch folder took backend/.env along; the same command deleted
+  it there again. It was not opened or printed. Copies are made from git's own file list since.
+- Asked in the report, before round 3: a DATA_DIR that holds backups but no library.db (the S-18 spec, "Open for proposal").
+- Corrected in place (not Done; CLAUDE.md §5 item 7): the S-18 spec: the guard from "Open for proposal" to Decided, the network path, round 3's two
+  points, AC-11, the rounds table, the STATUS; the outlines of S-20 and S-32; §4.8's pointer; §4.12; §7's owner queue.
+- Current-truth updates (item 10): CLAUDE_V3_BUILT §4.2, §4.3, §4.8 (new), §4.12, §4.14; CLAUDE_V3 §4.8, §4.12.
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §4.8; §4.12; §6 (outlines S-20, S-32); §7 the owner queue, I-62 (moved to its closing
+  entry), I-92, I-93; §9 S-18 (above). CLAUDE_V3_BUILT: header; the sections above. This file: two closing entries and this one.
+- Checked and left unchanged: R-15, R-29, R-32; §4.1 (the lock), §4.3's table; D-19; AC-5 to AC-8 as written: nothing in the spec failed to work.
+- Dismissed:
+  - dismissed: V2's columns retyped or its local times turned into UTC — R-17 and R-29; a guess would look like a fact.
+  - dismissed: a lock file that is deleted at the end — two processes could then lock two different files.
+  - dismissed: a separate check of the references after an upgrade — the end of the transaction refuses a broken one by itself.
+- Documentation domains: none read this round
+- R-12 (reported, never a stop): code 527 counted lines (libtool/db/ 403, the check's script 98, changed 26), tests 777, docs 156: 1,460 in all, against
+  the estimate of about 600 and the 1,500 or so that `[DOC r66]` expected.
+- Size at the end: CLAUDE_V3.md 139,816 bytes and 1,123 lines, CLAUDE_V3_BUILT.md 46,304 bytes and 430 lines and CLAUDE.md 19,914 bytes and 116 lines;
+  over the budgets of the first two, as at r67: the next kickoff's compaction.

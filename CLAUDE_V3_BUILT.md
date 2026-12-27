@@ -1,6 +1,6 @@
 # CLAUDE_V3_BUILT.md — Library Tool V3 · As built (current truth)
 
-Doc set revision: r67 · 2026-12-27 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
+Doc set revision: r68 · 2026-12-27 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
 
 What the steps built, measured or proved live, under CLAUDE_V3.md's section numbers (D-35); a bare "§N" here means
 CLAUDE_V3 §N, as the moved text was written there. Read at every kickoff after CLAUDE_V3.md, to the END line. Binding (CLAUDE.md §0), below CLAUDE_V3.md in precedence: targets, decisions, steps and
@@ -186,18 +186,22 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   gitignored raw/ is needed) and `.venv/bin/python -X warn_default_encoding -m evals.baseline`; `--step S-14` on either
   names the new run's id, and either takes `--dataset ds@v2.1`
 - ds@v2 kit (S-12; it ran, and its `write` refuses now): commands moved verbatim to HISTORY `[DOC r61]` (CLAUDE.md §5 item 12).
+- Migration check (S-18 round 2, AC-6; the Mac only, by hand, never CI; no call, no key), in `backend/`:
+  `.venv/bin/python -X warn_default_encoding -m scripts.migration_check ../data/library.db` copies the V2 database into a temporary
+  folder, runs the program's own upgrade on the copy, compares every V2 value and deletes the copy; it prints counts and fingerprints only
 
 4.3 Backend modules.
 
 | Module | Built |
 |---|---|
-| settings | S-11: the `[extraction]` table (libtool/extraction/settings.py: each call's model, effort, thinking mode and output cap, §2's share, the flags' thresholds), each model checked against the price table; built in S-07: `load_settings` reads settings.toml, named environment variables and backend/.env and raises CONFIG_INVALID listing every problem; S-38: the `[logging]` table (`level`); S-10: the `[provider]` table (base URL, deadlines, the dated price table), `PROVIDER_BASE_URL`, `PROVIDER_PROXY_URL` and `PROVIDER_CA_FILE`, every name starting `ANTHROPIC_` refused (`refused_names`, which the provider client's factory also applies to the process environment, S-10 round 3), and `require_provider_key` for the provider client's factory; S-18 round 1: the `[server]` table (host, a loopback address, never a name; port, 1024 or higher), `DATA_DIR` (libtool/server_settings.py: absolute, a folder, never the repository's data/ or anything inside it, links and another spelling seen through) with `require_data_dir` for the server alone, which wants the folder to exist and never makes it; the files' size and number in `[logging]`; the two files read in libtool/settings_files.py: one that is not UTF-8, a comment behind a value in .env, a key with anything but printable ASCII, and a CA file or DATA_DIR in settings.toml are refused by name, never by value |
+| settings | S-11: the `[extraction]` table (libtool/extraction/settings.py: each call's model, effort, thinking mode and output cap, §2's share, the flags' thresholds), each model checked against the price table; built in S-07: `load_settings` reads settings.toml, named environment variables and backend/.env and raises CONFIG_INVALID listing every problem; S-38: the `[logging]` table (`level`); S-10: the `[provider]` table (base URL, deadlines, the dated price table), `PROVIDER_BASE_URL`, `PROVIDER_PROXY_URL` and `PROVIDER_CA_FILE`, every name starting `ANTHROPIC_` refused (`refused_names`, which the provider client's factory also applies to the process environment, S-10 round 3), and `require_provider_key` for the provider client's factory; S-18 round 1: the `[server]` table (host, a loopback address, never a name; port, 1024 or higher), `DATA_DIR` (libtool/server_settings.py: absolute, a folder, never the repository's data/ or anything inside it, links and another spelling seen through) with `require_data_dir` for the server alone, which wants the folder to exist and never makes it; the files' size and number in `[logging]`; the two files read in libtool/settings_files.py: one that is not UTF-8, a comment behind a value in .env, a key with anything but printable ASCII, and a CA file or DATA_DIR in settings.toml are refused by name, never by value; S-18 round 2: the `[database]` table (`busy_timeout_ms`), and a DATA_DIR given as a network path (`\\server\...`) refused before the disk is asked (I-93) |
 | extraction | built in S-08: §2's language rule (`derive_language`) and metadata validation (`validate_metadata`); S-11 round 1: the draft schemas (MetadataV1, AbstractPageV1), the shape of their output (`validate_metadata`, `validate_page`), the flags (`metadata_flags`, `page_flags`, `is_suspect`) and the compositions (`compose_title`, `compose_year`, `choose_form`, `compose_metadata`, `compose_abstract`); round 2: the prompt files and their loader (`load_prompt`) and the service (`ExtractionService.extract` → `ItemResult`); round 3: two_languages_on_page (`holds_two_languages`) and the `language` passed in kept as the fallback (decisions 1 and 2 of `[DOC r30]`); proved live on both models (scripts/smoke.py, `[DOC r30]`); round 4: the catalogued fields composed without tashkeel (`strip_tashkeel`, the tashkeel rule (a) of `[DOC r31]`); S-12 round 4: title, author, supervisors, college and department without tatweel, a Hijri marker's in a title kept (`strip_tatweel`, field-contract@v2, `[DOC r50]`); S-14 round 1: the loop rule and the keywords' flag (§4.4); round 2: a trial's prompt version, its suffix after the number; round 3: prompts and schemas v1 frozen (§4.4); S-18 round 1: the loader knows each prompt file's SHA-256 (`KNOWN_SHA256`) and refuses any other bytes; a new version adds its row |
 | provider | built in S-10 round 1: the cost of a call (`cost_micro_usd`); round 2, on plain data, no SDK import: the request contract (`build_arguments`) and the outcome classifier (`read_envelope`, `wants_schema_check`, `classify_response`, `classify_failure`); round 3: the retry policy (`second_attempt_wait`), the client (`build_client`, `ProviderClient.send`, `output_schema`: the one module that imports the SDK, public names only, decision 1 (b) of `[DOC r24]`) and the adapter (`Adapter.call` → `CallResult`, one log line per attempt); round 5: proved live on both models (scripts/live_check.py, `[DOC r26]`) |
 | images | built in S-09: `sniff_format` and `decode_image` (pixel limit, orientation, 8-bit RGB, no metadata), `normalize_image` (Claude's size per slot, JPEG, thumbnail), `decide_crop` (the page crop, each side at a verified page edge), `normalize_image_async` (the decode timeout) |
 | records | built in S-08: duplicates and the CSV export, pure |
 | auth | built in S-08: password hashing (`passwords`) |
 | domain | built in S-08: Levenshtein and 1 − CER (`edit_distance`) |
+| db | built in S-18 round 2 (§4.8): the lock (`InstanceLock`), how a connection is opened (`connect`), the migrations (`load_migrations`, `checked_version`, `upgrade`; db/sql/), the backup before an upgrade (`back_up`), the open database (`open_database` → `Database.writing()`, `.reading()`, `.close()`) and its failures (`DatabaseError`); it knows nothing of HTTP |
 | observability | built in S-38: the redaction, pure (`redact`, `redact_fields`, `redact_text`), and the console log (`configure_logging`, `reset_logging`, `write_startup_error`; §4.11); S-18 round 1: the log files (`open_log_files`), the fixed line for a line that cannot be written, a home folder's path as `~` (§4.11) |
 
 4.4 Extraction pipeline.
@@ -355,6 +359,28 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   enforces these relations; the eval uses the same times (its cap: 4.5). What ends at the job's deadline: not
   built yet (CLAUDE_V3 §4.7, S-21).
 
+4.8 Data model. Built in S-18 round 2 (libtool/db/); the app's start calls it in round 4, the daily backup and the restore come in round 3.
+- The file is DATA_DIR/library.db, V2's own name, so a V2 file is copied there as it is. V2's real file is refused where it lies,
+  a hard link to it too, and library.db may not be a symbolic link.
+- One process per DATA_DIR: the system's lock on DATA_DIR/instance.lock, held as long as the process runs and gone when it ends,
+  however it ends; the file stays. A second start ends with INSTANCE_LOCKED at once and does not open the database.
+- The start checks before it changes anything: `quick_check`, the version (`user_version`), every table and index by its text, and the
+  migrations' SHA-256 in `schema_meta`. A file that is damaged, foreign, changed, from a newer program or not writable is refused
+  (DATABASE_UNUSABLE) and keeps every byte, its `-wal` too.
+- The upgrade: every missing migration in one transaction, after a backup made inside it and checked (sound; the same version, tables
+  and row counts). A failure or a kill at any point leaves the file as it was, and the error names the backup. A new file has no backup:
+  nothing was there. Migrations: 0001_v2_tables.sql (V2's two tables, word for word), 0002_v3_columns.sql (`schema_meta`, `users`' three
+  and `records`' four new columns, all nullable). A merged migration file never changes; a new one is a file and a row of `KNOWN_SHA256`.
+- V2's rows: a file with exactly one account makes it admin and the owner of every record; with none or several, nobody gets a right or
+  a record by guess. Their `created_at_utc` stays NULL: V2 stored its machine's clock without a time zone.
+- `writing()`: the one writing connection, a turn at a time; everything inside is stored together or not at all. DB_BUSY when no turn
+  comes, or another program holds the file, within `busy_timeout_ms`; else DB_ERROR with SQLite's name for the error. `reading()`: a
+  read-only connection that sees one state throughout and is never held up by a write.
+- SQLite replays a `library.db-wal` that a crash left behind over whatever file has the name library.db. The start refuses that for a file
+  that never used WAL, as V2's; for two V3 files it cannot tell, so round 3's restore removes the side files.
+- Measured (2026-12-27, the Mac): V2's real database, on a copy, twice: 9 records and 1 account before and after, 12 of 12 V2 columns equal in type
+  and bytes, both JSON columns 9 of 9 byte for byte, the original's SHA-256 unchanged (`[DOC r68]`).
+
 4.10 Accounts and security. Built in S-08: the hashing at that cost (libtool/auth/passwords.py; V2's n=2^14 hashes
   still verify); rehash on login and the throttle come with S-19.
 
@@ -379,6 +405,8 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   eval/local/smoke/).
 
 4.12 Error codes. Built in S-10 round 2 and S-11 round 2: moved verbatim to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12); JOB_COST_CEILING comes with S-22.
+- S-18 round 2: DB_BUSY, DB_ERROR, DATABASE_UNUSABLE and INSTANCE_LOCKED (`DatabaseErrorCode`, libtool/db/errors.py). Their details are safe
+  English: a rule, a version, a backup's name or SQLite's name for the error, never a path or a value.
 
 4.14 Testing and CI.
 - Unit and integration tests as built, file by file (S-04 to S-15): moved verbatim to HISTORY `[DOC r61]` (CLAUDE.md §5 item 12).
@@ -390,9 +418,13 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   new values there) and that the server's packages answer through httpx2's `ASGITransport` (test_environment.py).
 - S-18's fix round (`[DOC r67]`): test_image_timeout.py sets the event loop's clock itself and checks the order of events; its one
   limit in real seconds counts the shortest of five tries, so a busy machine cannot fail it.
+- S-18 round 2: tests/integration/server/, on synthetic files and with real second processes: test_database_start.py, test_database_writer.py,
+  test_instance_lock.py, test_migration_check.py; database_world.py and database_child.py serve them. Who waits there waits for the other
+  side's word (decision 3 of `[DOC r68]`). An eighth boundary: only libtool/db opens SQLite. The one-try limit of
+  test_extraction_flags.py counts the shortest of five tries (I-91).
 - `.gitattributes` (S-18 round 1; I-62): the prompt files and the migrations' SQL files keep LF line ends on every system.
 - CI: Built in S-07: `.github/workflows/ci.yml` with
   the jobs backend-linux and backend-windows of S-07's CI item; since S-18 round 1 the Windows job also fails when a prompt file has
-  other line ends than LF; the frontend, contract and E2E jobs come with S-25.
+  other line ends than LF, since round 2 a migration's SQL file too, and it runs tests/integration/server beside the unit tests; the frontend, contract and E2E jobs come with S-25.
 
 END OF CLAUDE_V3_BUILT.md

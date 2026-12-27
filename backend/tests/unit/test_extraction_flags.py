@@ -210,9 +210,14 @@ def test_the_loop_rule_is_its_plain_definition_on_random_texts() -> None:
 def test_a_long_page_without_a_loop_is_read_in_under_a_second() -> None:
     draw = random.Random(8_000)  # noqa: S311 - synthetic words, nothing secret
     text = " ".join(draw.choices("abc", k=8_000))  # three words over and over: a match at every third place
-    started = time.perf_counter()
-    assert not _looped(text)
-    assert time.perf_counter() - started < 1.0  # it runs on the event loop (R-32)
+
+    def seconds() -> float:
+        started = time.perf_counter()
+        assert not _looped(text)
+        return time.perf_counter() - started
+
+    # It runs on the event loop (R-32). Slow code is slow in every try, a busy machine is not (I-91).
+    assert min(seconds() for _ in range(5)) < 1.0
 
 
 def _two_scripts(arabic: int, english: int) -> str:

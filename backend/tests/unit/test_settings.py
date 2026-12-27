@@ -66,6 +66,11 @@ SERVER = """
 host = "127.0.0.1"
 port = 8000
 """
+# A valid [database] table (S-18 round 2), appended after it.
+DATABASE = """
+[database]
+busy_timeout_ms = 5_000
+"""
 # A valid [provider] table (S-10), appended last; one model row is enough here (test_provider_pricing.py reads the
 # committed table).
 PROVIDER = """
@@ -122,8 +127,9 @@ def _load(
     provider: str = PROVIDER,
     extraction: str = EXTRACTION,
     server: str = SERVER,
+    database: str = DATABASE,
 ) -> Settings:
-    text = toml + images + logging_table + provider + extraction + server
+    text = toml + images + logging_table + provider + extraction + server + database
     (tmp_path / "settings.toml").write_text(text, encoding="utf-8")
     if env is not None:
         (tmp_path / ".env").write_text(env, encoding="utf-8")
@@ -134,6 +140,7 @@ def test_committed_settings_file_loads() -> None:
     settings = load_settings(BACKEND / "settings.toml", None, {})
     assert settings.settings_version == 1
     assert settings.provider_api_key is None
+    assert settings.database.busy_timeout_ms == 5_000  # §4.8
     images = settings.images
     assert (images.max_pixels, images.jpeg_quality, images.thumbnail_long_edge_px) == (64_000_000, 90, 480)
     # One setting per slot (D-33), all three starting at Claude's tier (Q3 of [DOC r11]).
@@ -349,6 +356,23 @@ def test_server_settings_refusals_name_the_setting(tmp_path: Path, old: str, new
     assert caught.value.problems == [expected]
 
 
+@pytest.mark.parametrize(
+    ("table", "expected"),
+    [
+        ("", "database: Field required"),
+        ("[database]\n", "database.busy_timeout_ms: Field required"),
+        ("[database]\nbusy_timeout_ms = 0\n", f"database.busy_timeout_ms: {AT_LEAST} 1"),
+        ("[database]\nbusy_timeout_ms = 60_001\n", f"database.busy_timeout_ms: {AT_MOST} 60000"),
+        ("[database]\nbusy_timeout_ms = 5.0\n", "database.busy_timeout_ms: Input should be a valid integer"),
+        (DATABASE + "path = 'x'\n", "database.path: Extra inputs are not permitted"),
+    ],
+)
+def test_database_settings_refusals_name_the_setting(tmp_path: Path, table: str, expected: str) -> None:
+    with pytest.raises(SettingsError) as caught:
+        _load(tmp_path, database=table)
+    assert caught.value.problems == [expected]
+
+
 # --- S-18: DATA_DIR -------------------------------------------------------------------------------------------------
 
 
@@ -376,6 +400,7 @@ def test_only_the_server_needs_a_data_folder_and_it_must_be_there(tmp_path: Path
     assert not missing.exists()
 
 
+NETWORK_REFUSED = "must be on a disk of this machine, not a network path"
 V2_DATA_REFUSED = "must not be the repository's data folder, which holds V2's real database (R-10)"
 
 
@@ -387,6 +412,11 @@ V2_DATA_REFUSED = "must not be the repository's data folder, which holds V2's re
         ("~/libtool", "must be an absolute path"),
         ("<tmp> ", "must be an absolute path"),
         ("<tmp>/a-file", "must be a folder"),
+        (r"\\server\share\library", NETWORK_REFUSED),
+        (r"\\server\share", NETWORK_REFUSED),
+        ("//server/share/library", NETWORK_REFUSED),
+        (r"\/server/share", NETWORK_REFUSED),
+        (r"\\?\UNC\server\share\library", NETWORK_REFUSED),
         ("<v2>", V2_DATA_REFUSED),
         ("<v2>/photos", V2_DATA_REFUSED),
         ("<v2>/../data", V2_DATA_REFUSED),
