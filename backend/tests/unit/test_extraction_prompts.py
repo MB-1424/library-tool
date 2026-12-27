@@ -6,11 +6,16 @@ prompts/abstract_prompt.txt (c8b65913...) at v2-final, compared with their white
 for byte."""
 
 import hashlib
+import io
 import re
+import subprocess
+import tarfile
+from pathlib import Path
 
 import pydantic
 import pytest
 
+from libtool.extraction import prompts
 from libtool.extraction.prompts import CURRENT, PROMPTS_DIR, Prompt, PromptName, load_prompt
 from libtool.extraction.schemas import AbstractPageV1, MetadataV1
 
@@ -117,8 +122,7 @@ def test_v1_is_the_measured_text_byte_for_byte(name: PromptName) -> None:
     measured, sha256 = FROZEN[name]
     frozen = (PROMPTS_DIR / f"{name}.v1.md").read_bytes()
     assert frozen == (PROMPTS_DIR / f"{name}.{measured}.md").read_bytes()
-    # A Windows checkout may give the files CRLF line ends (no .gitattributes says otherwise): not another text.
-    assert hashlib.sha256(frozen.replace(b"\r\n", b"\n")).hexdigest() == sha256
+    assert hashlib.sha256(frozen).hexdigest() == sha256
 
 
 @pytest.mark.parametrize(
@@ -127,6 +131,39 @@ def test_v1_is_the_measured_text_byte_for_byte(name: PromptName) -> None:
 def test_a_missing_or_malformed_version_is_refused(version: str) -> None:
     with pytest.raises((FileNotFoundError, ValueError)):
         load_prompt("metadata", version)
+
+
+def test_a_prompt_whose_bytes_are_not_the_known_ones_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # I-62: the CRLF line ends of a Windows checkout, one changed letter, a file nobody pinned.
+    good = (PROMPTS_DIR / "metadata.v1.md").read_bytes()
+    monkeypatch.setattr(prompts, "PROMPTS_DIR", tmp_path)
+    for version, raw in {"v1": good.replace(b"\n", b"\r\n"), "v0": good, "v2": good}.items():
+        (tmp_path / f"metadata.{version}.md").write_bytes(raw)
+        with pytest.raises(ValueError, match=rf"metadata\.{version}\.md"):
+            load_prompt("metadata", version)
+    (tmp_path / "metadata.v1.md").write_bytes(good)
+    assert load_prompt("metadata").text.encode("utf-8") == good
+
+
+def test_a_windows_checkout_keeps_the_prompts_at_lf() -> None:
+    # I-62: git writes the files as a Windows checkout would (core.autocrlf), under this tree's .gitattributes.
+    command = [
+        "git",
+        "-c",
+        "core.autocrlf=true",
+        "archive",
+        "--worktree-attributes",
+        "HEAD",
+        "backend/libtool/extraction",
+    ]
+    done = subprocess.run(command, cwd=PROMPTS_DIR.parents[3], capture_output=True, check=True)  # noqa: S603
+    with tarfile.open(fileobj=io.BytesIO(done.stdout)) as tar:
+        files = {name: tar.extractfile(name) for name in tar.getnames() if name.endswith(".md")}
+        assert len(files) >= len(FROZEN)
+        assert [name for name, file in files.items() if file is None or b"\r" in file.read()] == []
+    assert [path.name for path in PROMPTS_DIR.glob("*.md") if b"\r" in path.read_bytes()] == []
 
 
 def _parts(version: str) -> list[str]:

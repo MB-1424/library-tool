@@ -70,6 +70,12 @@ jobs:
           python -m pip install --disable-pip-version-check --require-hashes --only-binary :all: --no-deps -r uv-bootstrap.txt
           python -m venv --without-pip .venv
           uv sync --locked
-      - name: Unit tests
+      - name: The prompt and SQL files kept their LF line ends (I-62)
+        run: |
+          git ls-files --eol -- backend/libtool/extraction/prompts 'backend/libtool/db/*.sql' | tee "$RUNNER_TEMP/eol.txt"
+          grep -q '\.md$' "$RUNNER_TEMP/eol.txt"
+          grep -q '\.sql$' "$RUNNER_TEMP/eol.txt"
+          if grep -v "w/lf " "$RUNNER_TEMP/eol.txt"; then exit 1; fi
+      - name: Unit tests, and the server's integration tests (files, locks and processes differ on Windows)
         working-directory: backend
-        run: .venv/Scripts/python -X warn_default_encoding -m pytest tests/unit
+        run: .venv/Scripts/python -X warn_default_encoding -m pytest tests/unit tests/integration/server

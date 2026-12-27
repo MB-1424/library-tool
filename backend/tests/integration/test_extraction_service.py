@@ -5,6 +5,7 @@ requests each scenario needs, a cancel, and nothing extracted in the log even at
 
 import asyncio
 import base64
+import hashlib
 import io
 import json
 import logging
@@ -14,7 +15,7 @@ from typing import Any
 
 import httpx2
 import pytest
-from fake_api import KEY, RoutedAPI, Scripted, Sleeps, error, ok, provider_settings, seeded_rng
+from fake_api import KEY, RoutedAPI, Scripted, Sleeps, at_debug, error, ok, provider_settings, seeded_rng
 from PIL import Image
 
 from libtool.extraction.compose import AbstractResult
@@ -31,12 +32,13 @@ from libtool.extraction.service import (
     ItemResult,
     ResultCode,
 )
-from libtool.images.normalize import ImageRole, NormalizedImage, normalize_image
+from libtool.images.crop import CropDecision
+from libtool.images.normalize import EncodedImage, ImageRole, NormalizedImage, normalize_image
 from libtool.observability.logs import configure_logging, reset_logging
 from libtool.provider.adapter import Adapter
 from libtool.provider.client import build_client, output_schema
 from libtool.provider.types import Code
-from libtool.settings import LoggingSettings, Settings
+from libtool.settings import Settings
 
 SETTINGS = provider_settings()
 # What a call records of the schema it sent, frozen as v1 in S-14 (AC-13; test_extraction_schemas.py pins the schemas).
@@ -407,9 +409,34 @@ def test_a_cancel_stops_every_call() -> None:
     assert fake.counts() == {"Title page": 1, "Abstract page 1": 1, "Abstract page 2": 1}  # and no retry after it
 
 
+# The exact bytes of both requests for the synthetic item below, as they were before S-18 (measured at 0a7e991). A step
+# that means to change a request (its prompt, schema, model, effort, limit or images) measures it first (R-21) and
+# writes the new values here.
+WIRE_SHA256 = {
+    "Title page": "a630137b0f6e710c7a49fec1f40d48c53fcc5312739052d8e7b220c7c5e80033",
+    "Abstract page 1": "c94b2ef890f6b2df2ffacfe6a53ed9ae21feb82541896569ddf25d31cf0344d4",
+}
+
+
+def test_the_requests_on_the_wire_are_byte_for_byte_the_measured_ones() -> None:
+    # Fixed bytes, not a real image: how Pillow encodes one is another test's business and could differ by system.
+    def fixed(role: ImageRole, text: bytes) -> NormalizedImage:
+        image = EncodedImage(b"\xff\xd8\xff" + text, 28, 28)
+        whole = CropDecision(None, None, (), "synthetic")
+        return NormalizedImage(role, whole, image, 1, image, "JPEG", 28, 28, len(image.jpeg), "0" * 64, 0.0, 0.0)
+
+    item = ItemImages(
+        title_page=fixed(ImageRole.TITLE_PAGE, b"synthetic title"),
+        cover=fixed(ImageRole.COVER, b"synthetic cover"),
+        abstract_pages={0: fixed(ImageRole.ABSTRACT_PAGE, b"synthetic page")},
+    )
+    _, fake = run_item(routes(None, [answer(PAGE_0)]), item)
+    assert {label: hashlib.sha256(raw).hexdigest() for label, raw in fake.raw.items()} == WIRE_SHA256
+
+
 def test_nothing_extracted_reaches_the_log_even_at_debug() -> None:
     stream = io.StringIO()
-    debug = SETTINGS.model_copy(update={"logging": LoggingSettings(level="DEBUG")})
+    debug = at_debug(SETTINGS)
     configure_logging(debug, stream=stream)
     try:
         run_item(routes(), settings=debug)

@@ -130,12 +130,14 @@ class RoutedAPI:
     routes: dict[str, list[Scripted]]
     together: int = 0
     requests: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
+    raw: dict[str, bytes] = field(default_factory=dict)  # each label's last request, as its exact bytes
     _all_in: asyncio.Event = field(default_factory=asyncio.Event)
 
     async def handle(self, request: httpx2.Request) -> httpx2.Response:
         body: dict[str, Any] = json.loads(request.content)
         label = str(body["messages"][0]["content"][0]["text"])
         self.requests.append((label, body))
+        self.raw[label] = request.content
         if len(self.requests) >= self.together:
             self._all_in.set()
         await self._all_in.wait()
@@ -212,6 +214,10 @@ def seeded_rng() -> random.Random:
 
 def provider_settings(**environ: str) -> Settings:
     return load_settings(BACKEND / "settings.toml", None, {"PROVIDER_API_KEY": KEY, **environ})
+
+
+def at_debug(settings: Settings) -> Settings:
+    return settings.model_copy(update={"logging": settings.logging.model_copy(update={"level": "DEBUG"})})
 
 
 def run_call(

@@ -26,6 +26,7 @@ from fake_api import (
     Scripted,
     Sleeps,
     SyntheticOutput,
+    at_debug,
     error,
     message,
     ok,
@@ -39,7 +40,7 @@ from libtool.provider.adapter import Adapter, CallResult
 from libtool.provider.client import build_client, build_transport, output_schema, transport_options
 from libtool.provider.contract import build_arguments
 from libtool.provider.types import Code, Outcome
-from libtool.settings import LoggingSettings, SettingsError, load_settings
+from libtool.settings import SettingsError, load_settings
 
 # --- AC-3, the wire ---------------------------------------------------------------------------------------------------
 
@@ -280,7 +281,7 @@ def test_a_body_that_is_not_the_apis_error_is_logged_by_status_and_kind_only(nam
     # (I-50's concern: a proxy's page can name an account), at DEBUG too, the SDK's and httpx2's lines included.
     page = NOT_THE_APIS[name]
     stream = io.StringIO()
-    settings = provider_settings().model_copy(update={"logging": LoggingSettings(level="DEBUG")})
+    settings = at_debug(provider_settings())
     configure_logging(settings, stream=stream)
     try:
         run_call([page, ok()], settings)
@@ -313,7 +314,7 @@ def test_the_apis_own_error_body_is_still_logged() -> None:
 
 def test_one_redacted_line_per_attempt_and_nothing_secret_even_at_debug() -> None:
     stream = io.StringIO()
-    settings = provider_settings().model_copy(update={"logging": LoggingSettings(level="DEBUG")})
+    settings = at_debug(provider_settings())
     configure_logging(settings, stream=stream)
     try:
         run_call([error(529, "overloaded_error"), ok()], settings)
@@ -356,7 +357,7 @@ def test_the_thinking_count_reaches_the_attempt_and_its_line_never_the_thinking(
         "usage": {**USAGE, "output_tokens_details": {"thinking_tokens": 150}},
     }
     stream = io.StringIO()
-    settings = provider_settings().model_copy(update={"logging": LoggingSettings(level="DEBUG")})
+    settings = at_debug(provider_settings())
     configure_logging(settings, stream=stream)
     try:
         result, _, _ = run_call([httpx2.Response(200, json=body, headers={"request-id": "req_synthetic_1"})], settings)

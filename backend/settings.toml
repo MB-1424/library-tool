@@ -1,6 +1,22 @@
 # Library Tool V3 backend settings (R-23): committed and versioned. Secrets never go here (R-11).
 settings_version = 1
 
+# Where the server listens (S-18; CLAUDE_V3.md 4.1): this machine only. S-24 and S-32 decide whether other machines may
+# reach it. DATA_DIR, the server's data folder, never goes here: it comes from the environment or backend/.env. While it
+# runs, it looks this often whether today's backup is there and makes it if not (†), so a day without a restart has one.
+[server]
+host = "127.0.0.1"
+port = 8000
+backup_check_minutes = 60
+
+# The database in DATA_DIR (S-18; CLAUDE_V3.md 4.8): how long a write waits for its turn, or for another program that
+# holds the file, before it fails as DB_BUSY (5 s); and how many backups stay, one a day and one before each upgrade
+# (owner, 2026-12-27, decision 2 of CLAUDE_V3_HISTORY_2026Q4.md [DOC r66]).
+[database]
+busy_timeout_ms = 5_000
+daily_backups_kept = 30
+upgrade_backups_kept = 10
+
 # Image normalization (S-09; CLAUDE_V3.md 4.4). The values are the plan's starting points (†), to be re-measured.
 [images]
 # The most pixels accepted (64 MP), counted from the file header before any pixel data is decoded.
@@ -40,10 +56,14 @@ max_outside_texture = 0.45 # above this share of edges just outside an edge, it 
 min_paper_light = 120     # the page's surface (the plain middle third) at least this light is paper, else a cover board
 paper_tolerance = 45      # on paper, how many grey levels darker than its surface the band inside an edge may be
 
-# The console log (S-38; CLAUDE_V3.md 4.11): one redacted JSON line per record at this level or above. One of DEBUG,
-# INFO, WARNING, ERROR or CRITICAL, in capitals; INFO is the plan's starting point (†).
+# The log (S-38, S-18; CLAUDE_V3.md 4.11): one redacted JSON line per record at this level or above. One of DEBUG,
+# INFO, WARNING, ERROR or CRITICAL, in capitals; INFO is the plan's starting point (†). The server writes each line to
+# the console and to DATA_DIR/logs: a full file gets the time as its name and a new one starts, and only the newest
+# files stay (†: 10 of 5 MB, 50 MB at most).
 [logging]
 level = "INFO"
+file_max_bytes = 5_000_000
+files_kept = 10
 
 # The Anthropic provider (S-10; CLAUDE_V3.md 4.5, 4.6). The key, a proxy URL and a CA file never go here; they come
 # only from the environment or backend/.env as PROVIDER_API_KEY, PROVIDER_PROXY_URL and PROVIDER_CA_FILE (R-11).

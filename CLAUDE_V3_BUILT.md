@@ -1,6 +1,6 @@
 # CLAUDE_V3_BUILT.md — Library Tool V3 · As built (current truth)
 
-Doc set revision: r64 · 2026-12-27 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
+Doc set revision: r72 · 2026-12-27 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
 
 What the steps built, measured or proved live, under CLAUDE_V3.md's section numbers (D-35); a bare "§N" here means
 CLAUDE_V3 §N, as the moved text was written there. Read at every kickoff after CLAUDE_V3.md, to the END line. Binding (CLAUDE.md §0), below CLAUDE_V3.md in precedence: targets, decisions, steps and
@@ -63,7 +63,7 @@ apart; B_abs, B_abs_ar and B_meta with their denominators, and what has no outpu
   96.2% pooled over 17 pages and B_abs_ar 92.3% over the 8 Arabic ones (abstract_acc@v3); B_meta 48/72 (67%)
   field_lenient@v1 and 41/72 (57%) field_strict@v3 over 12 items: title 9, author 9, supervisors 3, year 7, college 10
   and department 10 of 12, the language, apart, 11. Left out: 07 (no output), 03 and 12 (metadata all null). One page
-  fails a check of §3.4: item04's, 8 words in a row missing. On ds@v2.1 (s15-v2-baseline-20261226T105536Z, `[DOC r59]`)
+  fails a check of §3.4: item04's, 11 words in a row missing (the metric printed 8, I-84). On ds@v2.1 (s15-v2-baseline-20261226T105536Z, `[DOC r59]`)
   each of these numbers is the same, so §3.4's bars are too.
 - Of the 24 lenient misses, 13 hold the right words in V2's older form: a rank or label kept in 7 supervisors and 2
   authors, the printed month kept in 2 years, a space before the calendar markers of 2 years (09, 15). The other 11: 4
@@ -147,6 +147,20 @@ moved verbatim to HISTORY `[DOC r61]` (CLAUDE.md §5 item 12).
 
 ## §4 Architecture (as built)
 
+4.1 Shape. Built in S-18 round 4 (libtool/main.py, libtool/api/app.py).
+- One command (§4.2) starts the program, in this order: settings, console log, DATA_DIR, instance lock, log files, the
+  database (checked, backed up, upgraded), today's backup and, last, the port. What fails on the way ends it with exit code
+  1 and one CRITICAL line with a code of §4.12; whatever was open by then is closed, the lock last.
+- "the program runs; stop it with Ctrl-C", with its address, is logged only once it answers. Ctrl-C, SIGTERM and, on
+  Windows, Ctrl-Break all end it the same way, during the start too: a backup under way is waited for, the database is
+  closed, exit code 0.
+- The program opens the port itself, so that a refusal has a code (CONFIG_INVALID, `server.port`). One that an ending
+  program still has is waited for, up to `busy_timeout_ms`.
+- uvicorn is told what it would else take from the environment: one worker, asyncio, h11, no websockets, no access log, no
+  Server header, no trust in proxy headers.
+- While it runs, the app looks every `backup_check_minutes` (60†) whether today's backup is there and makes it when it is
+  not.
+
 4.2 Repo layout.
 Built in S-07 to S-10, file by file: moved verbatim to HISTORY `[DOC r27]` (CLAUDE.md §5 item 12).
 Built in S-11, file by file: moved verbatim to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12).
@@ -175,36 +189,49 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   their plan, paid with `--confirm <plan id>`; then, without a call or a key, `... -m evals.decision --step S-15` scores and
   chooses (it refuses until every card of the sitting is answered), and `... -m evals.decision --masked <run id>` takes a
   run that was scored before through it under random codes, counts only
-- S-15's blind sitting (S-15 round 2; the Mac only, never CI; no call, no key), in `backend/`, once nothing is owed:
+- S-15's blind sitting (S-15 round 2; the Mac only, never CI; no call, no key), in `backend/`, once nothing is owed. S-15's is over since
+  2026-12-26: for it `serve`, `find` and `write` refuse now, and `count` still runs:
   `.venv/bin/python -X warn_default_encoding -m evals.sitting serve --step S-15` makes the cards and serves the page on
   127.0.0.1, port 8765 (`--port`); every answer is saved at once, Ctrl-C stops it and the same command goes on. `... find
   --step S-15` makes the cards and counts them; `... write --step S-15` (`--dry-run`) writes ds@v2.1 when an answer changed
-  a value (it ran on 2026-12-26 and refuses now); `... count --run <run id>` counts what the search finds in a run scored before, numbers alone
+  a value; `... count --run <run id>` counts what the search finds in a run scored before, numbers alone
 - Rescore and the V2 baseline (S-12; the Mac only, never CI; no call, no key), in `backend/`:
   `.venv/bin/python -X warn_default_encoding -m evals.rescore --run <run id> --dataset ds@v2` (or ds@v1; the run's
   gitignored raw/ is needed) and `.venv/bin/python -X warn_default_encoding -m evals.baseline`; `--step S-14` on either
   names the new run's id, and either takes `--dataset ds@v2.1`
 - ds@v2 kit (S-12; it ran, and its `write` refuses now): commands moved verbatim to HISTORY `[DOC r61]` (CLAUDE.md §5 item 12).
+- Start the program (S-18 round 4), in `backend/`: `.venv/bin/python -m libtool.main`, on Windows `.venv\Scripts\python -m libtool.main`.
+  DATA_DIR, an existing folder outside the repository, comes from the environment or backend/.env; no key is needed; Ctrl-C
+  stops it. It listens on 127.0.0.1:8000 and answers /api/health and /api/health/ready (§4.9)
+- Migration check (S-18 round 2, AC-6; the Mac only, by hand, never CI; no call, no key), in `backend/`:
+  `.venv/bin/python -X warn_default_encoding -m scripts.migration_check ../data/library.db` copies the V2 database into a temporary
+  folder, runs the program's own upgrade on the copy, compares every V2 value, restores the upgrade's backup over the copy (round 3),
+  compares again and deletes the copy; it prints counts and fingerprints only
+- Restore a backup (S-18 round 3; by hand, with the program stopped and no other program holding library.db open), in `backend/`:
+  `.venv/bin/python -X warn_default_encoding -m scripts.restore` lists the backups in DATA_DIR/backups and BACKUP_DIR, the newest first, and
+  says which are damaged or cannot be read; with a name from that list it brings that one back and keeps the replaced database in DATA_DIR/replaced-<time>
 
 4.3 Backend modules.
 
 | Module | Built |
 |---|---|
-| settings | S-11: the `[extraction]` table (libtool/extraction/settings.py: each call's model, effort, thinking mode and output cap, §2's share, the flags' thresholds), each model checked against the price table; built in S-07: `load_settings` reads settings.toml, named environment variables and backend/.env and raises CONFIG_INVALID listing every problem; S-38: the `[logging]` table (`level`); S-10: the `[provider]` table (base URL, deadlines, the dated price table), `PROVIDER_BASE_URL`, `PROVIDER_PROXY_URL` and `PROVIDER_CA_FILE`, every name starting `ANTHROPIC_` refused (`refused_names`, which the provider client's factory also applies to the process environment, S-10 round 3), and `require_provider_key` for the provider client's factory |
-| extraction | built in S-08: §2's language rule (`derive_language`) and metadata validation (`validate_metadata`); S-11 round 1: the draft schemas (MetadataV1, AbstractPageV1), the shape of their output (`validate_metadata`, `validate_page`), the flags (`metadata_flags`, `page_flags`, `is_suspect`) and the compositions (`compose_title`, `compose_year`, `choose_form`, `compose_metadata`, `compose_abstract`); round 2: the prompt files and their loader (`load_prompt`) and the service (`ExtractionService.extract` → `ItemResult`); round 3: two_languages_on_page (`holds_two_languages`) and the `language` passed in kept as the fallback (decisions 1 and 2 of `[DOC r30]`); proved live on both models (scripts/smoke.py, `[DOC r30]`); round 4: the catalogued fields composed without tashkeel (`strip_tashkeel`, the tashkeel rule (a) of `[DOC r31]`); S-12 round 4: title, author, supervisors, college and department without tatweel, a Hijri marker's in a title kept (`strip_tatweel`, field-contract@v2, `[DOC r50]`); S-14 round 1: the loop rule and the keywords' flag (§4.4); round 2: a trial's prompt version, its suffix after the number; round 3: prompts and schemas v1 frozen (§4.4) |
+| settings | S-11: the `[extraction]` table (libtool/extraction/settings.py: each call's model, effort, thinking mode and output cap, §2's share, the flags' thresholds), each model checked against the price table; built in S-07: `load_settings` reads settings.toml, named environment variables and backend/.env and raises CONFIG_INVALID listing every problem; S-38: the `[logging]` table (`level`); S-10: the `[provider]` table (base URL, deadlines, the dated price table), `PROVIDER_BASE_URL`, `PROVIDER_PROXY_URL` and `PROVIDER_CA_FILE`, every name starting `ANTHROPIC_` refused (`refused_names`, which the provider client's factory also applies to the process environment, S-10 round 3), and `require_provider_key` for the provider client's factory; S-18 round 1: the `[server]` table (host, a loopback address, never a name; port, 1024 or higher), `DATA_DIR` (libtool/server_settings.py: absolute, a folder, never the repository's data/ or anything inside it, links and another spelling seen through) with `require_data_dir` for the server alone, which wants the folder to exist and never makes it; the files' size and number in `[logging]`; the two files read in libtool/settings_files.py: one that is not UTF-8, a comment behind a value in .env, a key with anything but printable ASCII, and a CA file or DATA_DIR in settings.toml are refused by name, never by value; S-18 round 2: the `[database]` table (`busy_timeout_ms`), and a DATA_DIR given as a network path (`\\server\...`) refused before the disk is asked (I-93); round 3: `daily_backups_kept` and `upgrade_backups_kept` (30 and 10; 1 to 1,000), and `BACKUP_DIR`: optional, absolute, outside DATA_DIR and the repository's data/, a network path or a missing folder allowed, never from settings.toml; round 4: `backup_check_minutes` in `[server]` (60; 1 to 1,440), and a settings.toml or .env that is there but cannot be read refused by name |
+| api | built in S-18 round 4 (§4.9 to §4.12): the app (`create_app`; api/app.py), what surrounds every request (`LastCatch`, `RequestLine`, `SecurityHeaders`; api/middleware.py), the error answers (`ErrorCode`, `error_answer`; api/errors.py) and the two status pages (api/health.py) |
+| extraction | built in S-08: §2's language rule (`derive_language`) and metadata validation (`validate_metadata`); S-11 round 1: the draft schemas (MetadataV1, AbstractPageV1), the shape of their output (`validate_metadata`, `validate_page`), the flags (`metadata_flags`, `page_flags`, `is_suspect`) and the compositions (`compose_title`, `compose_year`, `choose_form`, `compose_metadata`, `compose_abstract`); round 2: the prompt files and their loader (`load_prompt`) and the service (`ExtractionService.extract` → `ItemResult`); round 3: two_languages_on_page (`holds_two_languages`) and the `language` passed in kept as the fallback (decisions 1 and 2 of `[DOC r30]`); proved live on both models (scripts/smoke.py, `[DOC r30]`); round 4: the catalogued fields composed without tashkeel (`strip_tashkeel`, the tashkeel rule (a) of `[DOC r31]`); S-12 round 4: title, author, supervisors, college and department without tatweel, a Hijri marker's in a title kept (`strip_tatweel`, field-contract@v2, `[DOC r50]`); S-14 round 1: the loop rule and the keywords' flag (§4.4); round 2: a trial's prompt version, its suffix after the number; round 3: prompts and schemas v1 frozen (§4.4); S-18 round 1: the loader knows each prompt file's SHA-256 (`KNOWN_SHA256`) and refuses any other bytes; a new version adds its row |
 | provider | built in S-10 round 1: the cost of a call (`cost_micro_usd`); round 2, on plain data, no SDK import: the request contract (`build_arguments`) and the outcome classifier (`read_envelope`, `wants_schema_check`, `classify_response`, `classify_failure`); round 3: the retry policy (`second_attempt_wait`), the client (`build_client`, `ProviderClient.send`, `output_schema`: the one module that imports the SDK, public names only, decision 1 (b) of `[DOC r24]`) and the adapter (`Adapter.call` → `CallResult`, one log line per attempt); round 5: proved live on both models (scripts/live_check.py, `[DOC r26]`) |
 | images | built in S-09: `sniff_format` and `decode_image` (pixel limit, orientation, 8-bit RGB, no metadata), `normalize_image` (Claude's size per slot, JPEG, thumbnail), `decide_crop` (the page crop, each side at a verified page edge), `normalize_image_async` (the decode timeout) |
 | records | built in S-08: duplicates and the CSV export, pure |
 | auth | built in S-08: password hashing (`passwords`) |
 | domain | built in S-08: Levenshtein and 1 − CER (`edit_distance`) |
-| observability | built in S-38: the redaction, pure (`redact`, `redact_fields`, `redact_text`), and the console log (`configure_logging`, `reset_logging`, `write_startup_error`; §4.11) |
+| db | built in S-18 round 2 (§4.8): the lock (`InstanceLock`), how a connection is opened (`connect`), the migrations (`load_migrations`, `checked_version`, `upgrade`; db/sql/), the open database (`open_database` → `Database.writing()`, `.reading()`, `.back_up_daily()`, `.close()`) and its failures (`DatabaseError`); round 3: the backups (`Backups`, `backups_in`, `is_whole`; db/backup.py), the restore (`restore`; db/restore.py) and the wait for a file that Windows says is in use (`until_free`; db/waiting.py); round 4: every file operation there waits, and `Database.is_current()` for readiness; it knows nothing of HTTP |
+| observability | built in S-38: the redaction, pure (`redact`, `redact_fields`, `redact_text`), and the console log (`configure_logging`, `reset_logging`, `write_startup_error`; §4.11); S-18 round 1: the log files (`open_log_files`), the fixed line for a line that cannot be written, a home folder's path as `~` (§4.11); round 4: what a log line says about an error nobody expected (`fault`; observability/faults.py) |
 
 4.4 Extraction pipeline.
 - Image normalization per slot (pure functions; parameters in settings; blocking work off the event loop, R-32):
   1. Detect by content: JPEG, MPO, PNG, WEBP, and HEIF through the decoder of D-28; anything else is rejected. Pixel
      limits are checked at open, before decoding (about 64 MP†); the decoder's own security limits stay on. Decoding
      has an await timeout; a breach is logged (a running thread cannot be stopped).
-  2. Request body cap at the API.
+  2. The request body cap is not built yet (CLAUDE_V3 §4.4, S-20).
   3. Apply EXIF orientation, then strip all metadata (EXIF, GPS, XMP). Convert to 8-bit RGB (alpha flattened on white).
   4. Crop to the page† (automatic, per side, with a margin; a side keeps the border when unsure; Pillow only, no crop
      library: S-09 Q2), then resize, never enlarging, so that the long edge ≤ 2576 px and ⌈w/28⌉ × ⌈h/28⌉ ≤ 4,784
@@ -213,8 +240,8 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
      base64-encoded, as the API counts it (about 7.5 MB of JPEG bytes).
   Built in S-09 round 1: moved verbatim to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12).
   5. No enhancement by default; CLAHE or sharpening only as a measured A/B option (V2: it cost OCR accuracy).
-  6. Encode JPEG (quality 85–90†); keep the normalized file and a thumbnail of about 480 px; delete the original after
-     success, keeping its SHA-256, format, byte size and dimensions.
+  6. Encode JPEG (quality 85–90†); return the normalized image, a thumbnail of about 480 px and the original's
+     SHA-256, format, byte size and dimensions. Storing the two and deleting the original: not built yet (CLAUDE_V3 §4.4, S-20).
   Built in S-09 round 2: moved verbatim to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12).
   Built in S-09 rounds 3 to 5 (the decode timeout; the crop per side at verified page edges, D-33): moved verbatim to
   HISTORY `[DOC r27]` (CLAUDE.md §5 item 12).
@@ -293,7 +320,7 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
 - Explicit `max_tokens` (it includes thinking tokens): 4,000 for both calls since 2026-12-26 (decision 2 (a) of
   `[DOC r60]`), over twice the longest output of S-15: 1,843 tokens on the chosen setup, 1,845 on all. The evaluation
   still sends its own 16,000 (evals/runner.py; below the SDK's non-streaming ceiling of about 21,333), to be
-  repaired before the next paid run (I-64).
+  repaired before the measuring tools' next paid run (I-64).
 - No `cache_control` (caching off), confirmed by `cache_creation_input_tokens == 0` and `cache_read_input_tokens == 0`
   in the live smoke; `service_tier: "standard_only"`; `inference_geo: "global"` set explicitly, as `create`'s typed
   parameter (decision 3 (b) of `[DOC r25]`, owner, 2026-11-07; the wire unchanged, byte for byte); no server-side
@@ -330,10 +357,10 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   `retry-after`, schema_invalid, empty. Never retried automatically, when the API itself answers: 400 (the spend-limit and credit-balance messages
   included), 401, 402, 403, 404, 409, 413, a 429 without `retry-after` (the tier's monthly spend cap), refused,
   truncated (with the cap at about 2 × p99, hitting it usually means a loop), and anything not listed. One classifier
-  maps the status, `error.type`, `error.details.error_code` and message prefixes to the §4.12 codes, tested on recorded
-  fixtures (a second 504 or timeout → PROVIDER_TIMEOUT). Backoff: honour `retry-after` up to 20 s (longer → no automatic
+  maps the status, `error.type`, `error.details.error_code` and message prefixes to the §4.12 codes (an image refusal by the word
+  "image" anywhere in the message, on purpose: `[DOC r26]`), tested on recorded fixtures (a second 504 or timeout → PROVIDER_TIMEOUT). Backoff: honour `retry-after` up to 20 s (longer → no automatic
   retry; the outcome is shown as retryable), otherwise 2–4 s with jitter. Every attempt is logged and may be billed (no
-  idempotency key was found for the Messages API); the UI says "retried once".
+  idempotency key was found for the Messages API).
 - Deadlines: attempt_timeout = the measured time to first token + `max_tokens` ÷ the slowest measured output speed,
   plus a margin†, so that a call that thinks until the cap ends as truncated (a model failure), never as a timeout (an
   infrastructure failure) (owner, 2026-10-23); the S-04 smoke measures the speed and S-15 recalibrates with the
@@ -351,16 +378,97 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   280 s, job deadline 310 s.
   call_deadline = 2 × attempt_timeout + maximum backoff; job_deadline = call_deadline + 30 s (components run
   concurrently). A timeout is retried only if the remaining call deadline ≥ attempt_timeout. Settings validation
-  enforces these relations; the eval uses the same times (its cap: 4.5). On breach the unfinished component fails
-  (JOB_DEADLINE_EXCEEDED) and finished components keep their results.
+  enforces these relations; the eval uses the same times (its cap: 4.5). What ends at the job's deadline: not
+  built yet (CLAUDE_V3 §4.7, S-21).
+
+4.8 Data model. Built in S-18 rounds 2 to 4 (libtool/db/).
+- The file is DATA_DIR/library.db, V2's own name, so a V2 file is copied there as it is. V2's real file is refused where it lies,
+  a hard link to it too, and library.db may not be a symbolic link.
+- One process per DATA_DIR: the system's lock on DATA_DIR/instance.lock, held as long as the process runs and gone when it ends,
+  however it ends; the file stays. A second start waits up to `busy_timeout_ms`, since the first one may be ending, then says
+  INSTANCE_LOCKED and ends; it opens neither the log files nor the database. On Windows a virtual
+  environment's python.exe is only a starter and the program its child: when the starter is killed, the program holds the lock a moment longer.
+- The start checks before it changes anything: `quick_check`, the version (`user_version`), every table and index by its text, and the
+  migrations' SHA-256 in `schema_meta`. A file that is damaged, foreign, changed, from a newer program or not writable is refused
+  (DATABASE_UNUSABLE) and keeps every byte, its `-wal` too: closing a connection writes a WAL back only once the file is known to be ours.
+- After a crash the first start empties `library.db-shm`. Windows refuses that while any program has it mapped into memory (a virus
+  scanner, or a killed program that is still ending); macOS and Linux do not. The start tries again for up to `busy_timeout_ms`, then
+  ends as DB_BUSY with nothing changed. SQLite itself does not try again there (SQLITE_IOERR_TRUNCATE; `[DOC r69]`).
+- Every other operation on a file waits in the same way (db/waiting.py; decision 1 of `[DOC r72]`): opening, locking,
+  copying, reading, renaming, deleting, making a folder, the log files' opening too. Only an old backup in use is left for
+  the next turn. After the wait the message says "another program may be using it, or this account may have no right to it",
+  since Windows gives one answer for both, and never damaged or unusable. Then: a start or a restore ends as DB_BUSY with
+  nothing changed; a daily backup that cannot be read is made again; a restore takes the good copy of the other folder; the
+  list says "cannot be read". A read-only library.db is refused at once.
+- The writer opens the WAL before any reader and lets go of it last, so after a clean end library.db stands alone.
+- The upgrade: every missing migration in one transaction, after a backup made inside it and checked (sound; the same version, tables
+  and row counts). A failure or a kill at any point leaves the file as it was, and the error names the backup. A new file has no backup:
+  nothing was there. Migrations: 0001_v2_tables.sql (V2's two tables, word for word), 0002_v3_columns.sql (`schema_meta`, `users`' three
+  and `records`' four new columns, all nullable). A merged migration file never changes; a new one is a file and a row of `KNOWN_SHA256`.
+- V2's rows: a file with exactly one account makes it admin and the owner of every record; with none or several, nobody gets a right or
+  a record by guess. Their `created_at_utc` stays NULL: V2 stored its machine's clock without a time zone.
+- `writing()`: the one writing connection, a turn at a time; everything inside is stored together or not at all. DB_BUSY when no turn
+  comes, or another program holds the file, within `busy_timeout_ms`; else DB_ERROR with SQLite's name for the error. `reading()`: a
+  read-only connection that sees one state throughout and is never held up by a write.
+- SQLite replays a `library.db-wal` that a crash left behind over whatever file has the name library.db. The start refuses that for a file
+  without the mark of a WAL: V2's, and every backup, which is made without it. The restore moves the side files away.
+- A missing library.db is a new database only where nothing speaks of an older one: with backups in DATA_DIR/backups or BACKUP_DIR, a WAL, a
+  journal or a stopped restore the start refuses (DATABASE_UNUSABLE) and names the restore command (decision 1 of `[DOC r70]`).
+- Backups: `library-<UTC time>-<daily or before-upgrade>-<16 digits of the file's SHA-256>.db` in DATA_DIR/backups, made by SQLite while the
+  file is in use, read back and checked before it gets its name. The digits show a changed letter, which SQLite's check does not. One a day
+  (UTC), none while there is neither an account nor a record (decision 2 there). After each new one the oldest of its kind go, so that 30
+  daily ones and 10 from before an upgrade stay; never the new one, never a file of another name, nothing when the backup failed.
+- BACKUP_DIR gets each backup byte for byte, read back, with the same turn-over; one BACKUP_DIR for each DATA_DIR. A failure there, or of the
+  daily backup, stops nothing: a log line and `backups.problem`, which readiness shows (§4.9); the app's next look makes up for it
+  (§4.1). Without the backup before it no upgrade runs.
+- The restore needs the instance lock. It copies the backup to `library.restoring` and checks it, deletes `library.db-shm`, moves library.db,
+  then its `-wal` and `-journal`, into DATA_DIR/replaced-<UTC time>, and last gives the copy the name library.db. Stopped at any point, the old
+  database starts as before, or the start is refused until the same command has ended it. A damaged, renamed or missing backup, or one from
+  a newer program, changes nothing. The program never deletes a replaced folder.
+- Measured (2026-12-27, the Mac): V2's real database, on a copy, twice: 9 records and 1 account before and after, 12 of 12 V2 columns equal in type
+  and bytes, both JSON columns 9 of 9 byte for byte, the original's SHA-256 unchanged (`[DOC r68]`; again in
+  round 3, and after its backup was restored over the upgraded copy: the same values, `[DOC r70]`).
+
+4.9 API surface. Built in S-18 round 4 (libtool/api/): two routes, and nothing else answers: no documentation page, no
+  schema, no redirect for a slash too many, no CORS, no OpenTelemetry whatever the environment says.
+- GET /api/health: `{"status": "ok"}`. It runs on the event loop and touches nothing, so neither a backup, a long write nor
+  40 worker threads that hang hold it up (tested). Measured on 2026-12-27 on the Mac, the real program with a database of
+  623 MB, 20 answers while a backup and a write were both open: the middle one 0.4 ms, the slowest 5.0 ms (with nothing else
+  to do 0.3 ms and, its very first answer, 10.5 ms).
+- GET /api/health/ready: `status` and five checks, each `ok` with a `problem` in words, never a path or a value: `database`
+  (read anew), `migrations` (its version), `settings` (checked again from memory: the data folder, a CA file),
+  `provider_key` (is there one), `backup` (the last one's problem, and `age_hours` of the newest). `not_ready` with 503 when
+  one of the first three fails; `attention` with 200 when the app works but has no key or a backup failed; else `ready` with
+  200.
+- An error answer is CLAUDE_V3 §4.9's envelope. `detail` is a fixed sentence; for REQUEST_INVALID it names the fields and
+  the rule each breaks, at most 20, a name that the client made up as `?`; INTERNAL has `ref` alone. `ref` is made here,
+  never taken from the client. What is no HTTP at all does not reach the app: uvicorn answers it with a 400 of its own, in
+  plain text.
 
 4.10 Accounts and security. Built in S-08: the hashing at that cost (libtool/auth/passwords.py; V2's n=2^14 hashes
   still verify); rehash on login and the throttle come with S-19.
+- Headers, built in S-18 round 4: `Content-Security-Policy: default-src 'self'; frame-ancestors 'none'` and
+  `Referrer-Policy: no-referrer` on every answer, the errors' too.
 
 4.11 Observability and operations.
 - The per-attempt line, built in S-10 round 3: moved verbatim to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12).
 - Redaction, built in S-38: moved verbatim to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12).
 - Console log, built in S-38 round 2: moved verbatim to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12).
+- The request line, built in S-18 round 4: one INFO line `request` for each HTTP request: `ref`, the method, the route's
+  pattern (null when there is none), the status (null when nobody could be answered) and `ms`; never the address, the query
+  or the body.
+- An error nobody expected, of a request, the start or the hourly look, is logged as `fault`: its type and the places in our
+  own files, with what caused it, at most 10; never its text, which could hold a path, a key or a record.
+- Log files, built in S-18 round 1: each console line, redacted alike, also goes to
+  DATA_DIR/logs/libtool.log. A file that reaches `file_max_bytes` (5 MB†) is renamed to libtool-<UTC time>.log and a new one
+  starts; the newest `files_kept` files (10†) stay. One rename, not the chain of numbered ones in Python's own handler: while
+  another program holds the file open, Windows refuses the rename, the file grows on and the next line tries again; Python's
+  chain would push an older file out at every try. Only files of that exact name are ever deleted.
+- A line that cannot be written (a full disk) leaves one fixed line on stderr, the error's type and number, never the message
+  or its arguments; when stderr fails too, nothing is raised (I-83).
+- A home folder's path (`/Users/<name>`, `/home/<name>`, `C:\Users\<name>`; either slash, or doubled as in a repr) is `~` in every
+  value, key, message, traceback and stack (I-50). What stays: the second word of a Windows account name with a space in it, when
+  the path ends an unquoted text there.
 - Cost from usage fields × a dated price table in settings, built in S-10 round 1 (`cost_micro_usd`: micro-dollars,
   rounded half up; thinking billed as output; a model or geography without a price refused).
 - Scripts: the live check (built in S-10 round 5: scripts/live_check.py, by hand on the Mac, never CI);
@@ -368,12 +476,38 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   eval/local/smoke/).
 
 4.12 Error codes. Built in S-10 round 2 and S-11 round 2: moved verbatim to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12); JOB_COST_CEILING comes with S-22.
+- S-18 round 2: DB_BUSY, DB_ERROR, DATABASE_UNUSABLE and INSTANCE_LOCKED (`DatabaseErrorCode`, libtool/db/errors.py); DB_BUSY can end a start or a restore too. Their details are safe
+  English: a rule, a version, a backup's name or SQLite's name for the error, never a path or a value.
+- S-18 round 4: the codes an answer can hold so far (`ErrorCode`, libtool/api/errors.py): REQUEST_INVALID (422), FORBIDDEN
+  (403), NOT_FOUND (404), METHOD_NOT_ALLOWED (405), PRECONDITION_REQUIRED (428), stage `request`; DB_BUSY (503, the one with
+  `retryable` true) and DB_ERROR (500), stage `database`; INTERNAL (500), stage null. FORBIDDEN and PRECONDITION_REQUIRED
+  have no route yet. Any other 4xx becomes REQUEST_INVALID.
 
 4.14 Testing and CI.
 - Unit and integration tests as built, file by file (S-04 to S-15): moved verbatim to HISTORY `[DOC r61]` (CLAUDE.md §5 item 12).
 - Live: Built in S-10 round 5 and S-11
   round 3: moved verbatim to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12).
+- S-18 round 1: tests/unit/test_module_boundaries.py reads every import of libtool/, evals/, scripts/ and tests/ against R-25 and
+  §4.3, the extraction's through other modules too, and names what no import shows; test_log_files.py; one test each that
+  the requests on the wire keep their exact bytes (test_extraction_service.py: a step that means to change a request writes the
+  new values there) and that the server's packages answer through httpx2's `ASGITransport` (test_environment.py).
+- S-18's fix round (`[DOC r67]`): test_image_timeout.py sets the event loop's clock itself and checks the order of events; its one
+  limit in real seconds counts the shortest of five tries, so a busy machine cannot fail it.
+- S-18 round 2: tests/integration/server/, on synthetic files and with real second processes: test_database_start.py, test_database_writer.py,
+  test_instance_lock.py, test_migration_check.py; database_world.py and database_child.py serve them. Who waits there waits for the other
+  side's word (decision 3 of `[DOC r68]`). Windows' refusal after a crash is acted out on every system; one test holds a real mapping,
+  which only Windows refuses, so only its job proves that wait (`[DOC r69]`). An eighth boundary: only libtool/db opens SQLite. The one-try limit of
+  test_extraction_flags.py counts the shortest of five tries (I-91).
+- S-18 round 3, in the same folder: test_backups.py (the day is passed in), test_restore.py (killed at each of its six changes),
+  test_restore_in_use.py (Windows' refusals acted out; real open files, which only its job refuses), test_restore_command.py.
+- Its fix round (`[DOC r71]`): on Windows `child` (database_world.py) starts the real Python, not the environment's starter, so that a killed
+  program is gone when the test goes on, on which 46 server tests rest; one test checks it.
+- S-18 round 4: test_files_in_use.py refuses every file operation of the start, the daily backup, the restore and the list
+  in turn, for a moment and for good, on every system (way A of `[DOC r71]`); test_app.py, test_app_health.py and
+  test_main.py (the last starts the whole program as a second process, too) with app_world.py; tests/unit/test_faults.py.
+- `.gitattributes` (S-18 round 1; I-62): the prompt files and the migrations' SQL files keep LF line ends on every system.
 - CI: Built in S-07: `.github/workflows/ci.yml` with
-  the jobs backend-linux and backend-windows of S-07's CI item; the frontend, contract and E2E jobs come with S-25.
+  the jobs backend-linux and backend-windows of S-07's CI item; since S-18 round 1 the Windows job also fails when a prompt file has
+  other line ends than LF, since round 2 a migration's SQL file too, and it runs tests/integration/server beside the unit tests; the frontend, contract and E2E jobs come with S-25.
 
 END OF CLAUDE_V3_BUILT.md

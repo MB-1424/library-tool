@@ -8,7 +8,6 @@ rule, never the value.
 
 import re
 import ssl
-import tomllib
 from collections.abc import Iterable, Mapping
 from datetime import date
 from pathlib import Path
@@ -27,6 +26,10 @@ from pydantic import (
 )
 
 from libtool.extraction.settings import ExtractionSettings
+from libtool.server_settings import DatabaseSettings, ServerSettings, checked_backup_dir, checked_data_dir
+from libtool.settings_files import NOT_UTF_8, read_settings_file
+from libtool.settings_files import SettingsError as SettingsError  # the rest of the app takes both from here
+from libtool.settings_files import parse_env_file as parse_env_file
 
 # Environment variable -> setting; a dotted setting is a key inside a table. Only these names are read;
 # backend/.env.example lists the same names (tested).
@@ -35,9 +38,18 @@ ENV_NAMES: Mapping[str, str] = {
     "PROVIDER_BASE_URL": "provider.base_url",
     "PROVIDER_PROXY_URL": "provider_proxy_url",
     "PROVIDER_CA_FILE": "provider_ca_file",
+    "DATA_DIR": "data_dir",
+    "BACKUP_DIR": "backup_dir",
 }
-# Settings that never come from the committed file: the key, and a proxy URL, which may hold credentials (R-11).
-SECRET_SETTINGS = frozenset({"provider_api_key", "provider_proxy_url"})
+# Settings that never come from the committed file, each with its reason: the key, and a proxy URL, which may hold
+# credentials (R-11); paths that belong to one machine (I-77).
+NOT_COMMITTED: Mapping[str, str] = {
+    "provider_api_key": "secrets come",
+    "provider_proxy_url": "secrets come",
+    "provider_ca_file": "a path of this machine comes",
+    "data_dir": "a path of this machine comes",
+    "backup_dir": "a path of this machine comes",
+}
 # Claude Code and the Anthropic SDK read names starting ANTHROPIC_, some of which change requests even when the app
 # passes the key and base URL itself (CLAUDE_V3_HISTORY.md [DOC r21]). Every such name is refused, in any case, so a
 # name the SDK adds later is refused too (Q3, owner, 2026-11-07); the key is only ever PROVIDER_API_KEY (R-11).
@@ -56,18 +68,6 @@ CLAUDE_MAX_VISUAL_TOKENS = 4784
 # Pillow warns above its default MAX_IMAGE_PIXELS and refuses above twice that; a max_pixels at or below it means an
 # accepted image never trips Pillow's own check (tests compare it with PIL.Image.MAX_IMAGE_PIXELS).
 PILLOW_WARNING_PIXELS = 89_478_485
-
-_ENV_LINE = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)")
-
-
-class SettingsError(Exception):
-    """The configuration problems of one load; the message never contains a value."""
-
-    code = "CONFIG_INVALID"
-
-    def __init__(self, problems: list[str]) -> None:
-        self.problems = problems
-        super().__init__(f"{self.code}: " + "; ".join(problems))
 
 
 class SlotTarget(BaseModel):
@@ -115,12 +115,15 @@ class ImageSettings(BaseModel):
 
 
 class LoggingSettings(BaseModel):
-    """The [logging] table (S-38; CLAUDE_V3.md 4.11): the console log's level, required, with no code default."""
+    """The [logging] table (S-38, S-18; CLAUDE_V3.md 4.11): the log's level and its files, required, no code default."""
 
     model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
 
     # Exactly as the logging module spells them: `info`, TRACE or a number is refused, never converted (R-23).
     level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
+    # The lower bounds refuse typos such as 5 for 5 MB, and one file alone, which would have nothing to turn over to.
+    file_max_bytes: int = Field(ge=100_000, le=100_000_000)
+    files_kept: int = Field(ge=2, le=100)
 
 
 class ModelPrices(BaseModel):
@@ -215,6 +218,8 @@ class Settings(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     settings_version: Literal[1]
+    server: ServerSettings
+    database: DatabaseSettings
     images: ImageSettings
     logging: LoggingSettings
     provider: ProviderSettings
@@ -225,6 +230,10 @@ class Settings(BaseModel):
     # when the network needs one, and a CA file, which replaces the OS trust store, only behind TLS inspection.
     provider_proxy_url: SecretStr | None = None
     provider_ca_file: str | None = None
+    # Optional at load; only the server requires it (`require_data_dir`).
+    data_dir: str | None = None
+    # Optional: where a second copy of each backup goes (4.8).
+    backup_dir: str | None = None
 
     @field_validator("extraction")
     @classmethod
@@ -248,6 +257,9 @@ class Settings(BaseModel):
                 raise ValueError("must not be blank")
             if text != text.strip():
                 raise ValueError("must not start or end with whitespace")
+            # Anything else breaks the HTTP header the key travels in, in each call and without a code (I-71).
+            if not (text.isascii() and text.isprintable()):
+                raise ValueError("must hold printable ASCII characters only")
         return value
 
     @field_validator("provider_proxy_url")
@@ -278,6 +290,16 @@ class Settings(BaseModel):
             raise ValueError("must hold at least one CA certificate")
         return value
 
+    @field_validator("data_dir")
+    @classmethod
+    def _data_dir_is_a_folder_of_its_own(cls, value: str | None) -> str | None:
+        return None if value is None else checked_data_dir(value)
+
+    @field_validator("backup_dir")
+    @classmethod
+    def _backup_dir_is_another_folder(cls, value: str | None, info: ValidationInfo) -> str | None:
+        return None if value is None else checked_backup_dir(value, info.data.get("data_dir"))
+
 
 def refused_names(names: Iterable[str], source: str) -> list[str]:
     """One problem per name starting ANTHROPIC_, in any case (Q3, owner, 2026-11-07). The provider client's factory
@@ -299,32 +321,14 @@ def require_provider_key(settings: Settings) -> SecretStr:
     return settings.provider_api_key
 
 
-def parse_env_file(text: str) -> dict[str, str]:
-    """Read NAME=value lines; blank lines, full-line comments, CRLF, a BOM and matching quotes are allowed.
-
-    Problems name the line number, never its content, since a line may hold a secret. os.environ is never touched.
-    """
-    values: dict[str, str] = {}
-    problems: list[str] = []
-    for number, raw in enumerate(text.removeprefix("﻿").splitlines(), start=1):
-        line = raw.strip()
-        if not line or line.startswith("#"):
-            continue
-        match = _ENV_LINE.fullmatch(line)
-        if line.startswith("export "):
-            problems.append(f"backend/.env line {number}: 'export' is not allowed (R-11)")
-        elif match is None:
-            problems.append(f"backend/.env line {number}: expected NAME=value")
-        elif match.group(1) in values:
-            problems.append(f"backend/.env line {number}: {match.group(1)} is set twice")
-        else:
-            value = match.group(2).strip()
-            if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
-                value = value[1:-1]
-            values[match.group(1)] = value
-    if problems:
-        raise SettingsError(problems)
-    return values
+def require_data_dir(settings: Settings) -> Path:
+    """The server's data folder. It must exist: a folder made here would turn a mistyped path, or a disk that is not
+    connected, into a new and empty database without a word (R-15)."""
+    if settings.data_dir is None:
+        raise SettingsError(["DATA_DIR: required by the server; it comes only from backend/.env or the environment"])
+    if not Path(settings.data_dir).is_dir():
+        raise SettingsError(["DATA_DIR: must be an existing folder; create it first"])
+    return Path(settings.data_dir)
 
 
 def load_settings(settings_file: Path, env_file: Path | None, environ: Mapping[str, str]) -> Settings:
@@ -334,18 +338,24 @@ def load_settings(settings_file: Path, env_file: Path | None, environ: Mapping[s
     real environment and never read the real backend/.env (R-11).
     """
     problems: list[str] = []
-    data = _read_settings_file(settings_file, problems)
+    data = read_settings_file(settings_file, problems)
     dotenv: dict[str, str] = {}
     if env_file is not None and env_file.exists():
         try:
             dotenv = parse_env_file(env_file.read_text(encoding="utf-8"))
         except SettingsError as error:
             problems.extend(error.problems)
+        except UnicodeDecodeError:  # it holds the file's bytes, the key among them: named, never quoted or chained
+            problems.append(f"backend/.env: {NOT_UTF_8}")
+        except OSError as error:
+            problems.append(f"backend/.env: cannot be read ({type(error).__name__})")
     problems += refused_names(dotenv, "backend/.env") + refused_names(environ, "the environment")
     unknown = [name for name in dotenv if name not in ENV_NAMES and not _refused(name)]
     problems += [f"{name} in backend/.env: unknown setting" for name in unknown]
-    for key in sorted(SECRET_SETTINGS & data.keys()):
-        problems.append(f"{key} in {settings_file.name}: secrets come only from the environment or backend/.env")
+    for key in sorted(NOT_COMMITTED.keys() & data.keys()):
+        problems.append(
+            f"{key} in {settings_file.name}: {NOT_COMMITTED[key]} only from the environment or backend/.env"
+        )
     for name, key in ENV_NAMES.items():
         if name in environ:
             _set(data, key, environ[name])
@@ -359,16 +369,6 @@ def load_settings(settings_file: Path, env_file: Path | None, environ: Mapping[s
         # "from None": a chained ValidationError would print the input values, the key among them.
         details = error.errors(include_url=False, include_context=False, include_input=False)
         raise SettingsError([f"{'.'.join(map(str, item['loc']))}: {item['msg']}" for item in details]) from None
-
-
-def _read_settings_file(path: Path, problems: list[str]) -> dict[str, object]:
-    try:
-        return tomllib.loads(path.read_text(encoding="utf-8"))
-    except FileNotFoundError:
-        problems.append(f"{path.name}: file not found")
-    except tomllib.TOMLDecodeError as error:
-        problems.append(f"{path.name}: invalid TOML at line {error.lineno}")
-    return {}
 
 
 def _refused(name: str) -> bool:

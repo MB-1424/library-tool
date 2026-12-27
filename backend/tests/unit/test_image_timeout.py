@@ -1,5 +1,9 @@
-"""The decode timeout (S-09 AC-6): work slower than `decode_timeout_s` ends as IMAGE_DECODE_TIMEOUT within the timeout,
-with one log record, while the event loop stays free; work within it returns its result."""
+"""The decode timeout (S-09 AC-6): work that hangs ends as IMAGE_DECODE_TIMEOUT at `decode_timeout_s`, with one log
+record, while the event loop stays free; work within it returns its result.
+
+The test sets the event loop's clock itself and checks the order of events, never how fast the machine was: counting a
+10 ms timer against a real 0.2 s failed on a busy Windows runner that took that long to start the thread.
+"""
 
 import asyncio
 import io
@@ -20,45 +24,62 @@ SETTINGS = load_settings(Path(__file__).resolve().parents[2] / "settings.toml", 
 LOGGER = "libtool.images.normalize"
 
 
-def test_slow_work_times_out_within_the_timeout_with_one_log_record(
-    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
-) -> None:
-    release = threading.Event()
+async def _hung_upload(monkeypatch: pytest.MonkeyPatch) -> tuple[ImageErrorCode, float]:
+    """One upload whose decode hangs, on a clock set here: the error it ends with, and the real seconds it all took."""
+    loop, hanging, now = asyncio.get_running_loop(), asyncio.Event(), 0.0
+    release, ended = threading.Event(), threading.Event()
 
     def stuck(data: bytes, role: ImageRole, settings: ImageSettings) -> None:
-        release.wait(10)  # a decode that hangs; released below so the event loop can close its thread pool
+        loop.call_soon_threadsafe(hanging.set)  # only a free loop can act on this while the work hangs
+        release.wait(30)  # a decode that hangs; only a fault waits this long, since the end below releases it
+        ended.set()
 
     monkeypatch.setattr(normalize, "normalize_image", stuck)
+    monkeypatch.setattr(loop, "time", lambda: now)  # from here on time passes only where `now` is set
     settings = SETTINGS.model_copy(update={"decode_timeout_s": 0.2})
-
-    async def attempt() -> tuple[ImageErrorCode, float, float]:
-        started = time.perf_counter()
-        ticks = 0.0
-
-        async def ticker() -> None:  # proves the event loop keeps running during the wait (R-32)
-            nonlocal ticks
-            while True:
-                await asyncio.sleep(0.01)
-                ticks += 1
-
-        task = asyncio.create_task(ticker())
+    started = time.perf_counter()
+    upload = asyncio.create_task(normalize_image_async(b"synthetic", ImageRole.COVER, settings))
+    try:
+        await asyncio.wait({upload, asyncio.create_task(hanging.wait())}, return_when=asyncio.FIRST_COMPLETED)
+        assert hanging.is_set()
+        assert not ended.is_set()  # the loop answered while the work hung (R-32)
+        now = 0.18
+        for _ in range(10):  # turns of the loop, not time: enough for a timeout that is due to end the upload
+            await asyncio.sleep(0)
+        assert not upload.done()
+        now = 0.2
         with pytest.raises(ImageError) as caught:
-            await normalize_image_async(b"synthetic", ImageRole.COVER, settings)
-        elapsed = time.perf_counter() - started
-        task.cancel()
-        release.set()
-        return caught.value.code, elapsed, ticks
+            await upload
+        assert not ended.is_set()  # it did not wait for the thread, which cannot be stopped
+        return caught.value.code, time.perf_counter() - started
+    finally:
+        release.set()  # so the event loop can close its thread pool
 
+
+@pytest.mark.parametrize("thread_start_s", [0.0, 0.3])  # 0.3: a busy machine, slower to start than the whole timeout
+def test_hung_work_ends_at_the_timeout_with_one_log_record_while_the_loop_is_free(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, thread_start_s: float
+) -> None:
+    start = threading.Thread.start
+
+    def slow_start(thread: threading.Thread) -> None:
+        time.sleep(thread_start_s)
+        start(thread)
+
+    monkeypatch.setattr(threading.Thread, "start", slow_start)
     with caplog.at_level(logging.WARNING, logger=LOGGER):
-        code, elapsed, ticks = asyncio.run(attempt())
+        code, _ = asyncio.run(_hung_upload(monkeypatch))
     assert code is ImageErrorCode.DECODE_TIMEOUT
-    assert 0.2 <= elapsed < 1.0
-    assert ticks >= 5
     records = [record for record in caplog.records if record.name == LOGGER]
     assert len(records) == 1
     assert records[0].levelno == logging.WARNING
     fields = vars(records[0])  # the record's `extra` fields, which LogRecord does not declare
     assert (fields["role"], fields["source_bytes"], fields["timeout_s"]) == ("cover", 9, 0.2)
+
+
+def test_the_function_never_pauses_the_loop_itself(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A pause in the code shows in every try and a busy machine's does not, so the shortest of five counts."""
+    assert min(asyncio.run(_hung_upload(monkeypatch))[1] for _ in range(5)) < 0.5
 
 
 def test_work_within_the_timeout_returns_its_result() -> None:

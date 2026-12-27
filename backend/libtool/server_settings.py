@@ -1,0 +1,87 @@
+"""The settings only the server needs (S-18; CLAUDE_V3.md 4.1, 4.8): the [server] and [database] tables and the rule for
+DATA_DIR. A file of its own, so that settings.py stays small (R-31) and nothing that loads the settings imports the
+server or the database (R-25)."""
+
+import ipaddress
+from pathlib import Path
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+# V2's folder in this repository, which holds its real database: never the server's own (R-10).
+V2_DATA = Path(__file__).resolve().parents[2] / "data"
+
+
+class ServerSettings(BaseModel):
+    """The [server] table: where the app listens and what it does on its own while it runs. No code default (R-23)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
+
+    host: str
+    port: int = Field(ge=1024, le=65535)  # a port below 1024 can need administrator rights
+    # How often the running app looks whether today's backup is there (4.8).
+    backup_check_minutes: int = Field(ge=1, le=1440)
+
+    @field_validator("host")
+    @classmethod
+    def _host_is_this_machine(cls, value: str) -> str:
+        # Loopback only until S-24 and S-32 decide how other machines may reach the app (R-30). An address, not a name:
+        # what a name such as localhost means is the system's choice.
+        try:
+            local = ipaddress.ip_address(value).is_loopback
+        except ValueError:
+            local = False
+        if not local:
+            raise ValueError("must be a loopback address such as 127.0.0.1")
+        return value
+
+
+class DatabaseSettings(BaseModel):
+    """The [database] table (4.8). No code default (R-23)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
+
+    # How long a write waits for its turn, or for another program that holds the file, before DB_BUSY.
+    busy_timeout_ms: int = Field(ge=1, le=60_000)
+    # How many backups stay in DATA_DIR/backups, and as many in BACKUP_DIR; the new one counts.
+    daily_backups_kept: int = Field(ge=1, le=1_000)
+    upgrade_backups_kept: int = Field(ge=1, le=1_000)
+
+
+def checked_data_dir(value: str) -> str:
+    """DATA_DIR as given, or a ValueError with the rule it breaks, never the path."""
+    # Two slashes of either kind name another machine (\\server\share), where SQLite's WAL can damage the file (§4.8).
+    # First, since even asking whether such a folder exists can hang. A mapped drive looks local: S-32 (I-93).
+    if value[:2].replace("\\", "/") == "//":
+        raise ValueError("must be on a disk of this machine, not a network path")
+    path = Path(value)
+    if value != value.strip() or not path.is_absolute():
+        raise ValueError("must be an absolute path")
+    if path.exists() and not path.is_dir():
+        raise ValueError("must be a folder")
+    if _is_inside(path, V2_DATA):
+        raise ValueError("must not be the repository's data folder, which holds V2's real database (R-10)")
+    return value
+
+
+def checked_backup_dir(value: str, data_dir: str | None) -> str:
+    """BACKUP_DIR as given, or a ValueError. It may be a network path, since only whole files are copied there, and it
+    may be missing, as a disk that is not connected: that fails the copy, not the start."""
+    path = Path(value)
+    if value != value.strip() or not path.is_absolute():
+        raise ValueError("must be an absolute path")
+    if path.drive.startswith(r"\\") and not path.drive.startswith(r"\\?"):
+        return (
+            value  # \\server\share, on Windows: not looked at, since a server that does not answer can hang every load
+        )
+    if _is_inside(path, V2_DATA):
+        raise ValueError("must not be the repository's data folder, which holds V2's real database (R-10)")
+    if data_dir is not None and _is_inside(path, Path(data_dir)):
+        raise ValueError("must lie outside DATA_DIR: a second copy in the same folder is lost with it")
+    return value
+
+
+def _is_inside(path: Path, folder: Path) -> bool:
+    # Links are followed; `samefile` also sees through another spelling (macOS and Windows ignore case).
+    resolved, target = path.resolve(), folder.resolve()
+    places = (resolved, *resolved.parents)
+    return target in places or (target.exists() and any(place.exists() and place.samefile(target) for place in places))

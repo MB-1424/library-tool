@@ -8,7 +8,7 @@ The rules apply at any depth of mappings, lists, tuples and sets:
   only its type name, never its str or repr (a subclass of str, int or float, such as a StrEnum, counts as its base);
 - by value, in every string (values, keys, messages and exception texts): an `sk-` key, a Bearer token, a credential
   header written as text (its value up to the line end), a URL's credentials, a base64 run of 256 or more characters
-  and the loaded key become markers.
+  and the loaded key become markers, and a home folder's path becomes `~` (S-18, I-50): it names the account.
 No rule finds a name or an abstract in free text, so messages and exception texts never quote extracted or typed
 values (D-23's safe detail). Headers go in as a mapping, never as pairs or bytes, and a JSON body parsed, so that the
 name rules see their fields; text (a body that is not JSON, a message) gets the value classes only. The classes and the
@@ -56,6 +56,15 @@ URL_CREDENTIALS = re.compile(r"(?i)\b([a-z][a-z0-9+.-]*://)[^\s/?#]*@")
 # Base64 in either alphabet, standard or URL-safe, with its padding.
 BASE64_MIN_RUN = 256
 BASE64_RUN = re.compile(rf"[A-Za-z0-9+/_-]{{{BASE64_MIN_RUN},}}={{0,2}}")
+# A home folder on Windows, macOS and Linux, with either slash, each written once or more (a repr doubles a backslash).
+# The account's name ends at the next slash, at a quote, or else at a space or a mark. Only a Windows name may hold a
+# space, so only there may a slash or a quote further on end it; what stays is the second word of such a name when it
+# ends an unquoted text.
+_NAME = r"""[^\\/\s:*?"'<>|,;()\[\]{}]+"""
+_WINDOWS_NAME = r"""(?:[^\\/\r\n:*?"<>|]+(?=[\\/])|[^\\/\r\n:*?"'<>|]+(?=["'])|""" + _NAME + ")"
+HOME_FOLDER = re.compile(
+    r"(?:(?<![A-Za-z])[A-Za-z]:[\\/]+|\\)(?i:users)[\\/]+" + _WINDOWS_NAME + r"|(?:/Users|/home)[\\/]+" + _NAME
+)
 
 _CONTAINERS = (Mapping, list, tuple, set, frozenset)
 
@@ -99,6 +108,7 @@ def _scrub(text: str, known: tuple[str, ...]) -> str:
     text = CREDENTIAL_LINE.sub(lambda match: f"{match.group(1)}: {REMOVED}", text)
     text = URL_CREDENTIALS.sub(lambda match: f"{match.group(1)}{REMOVED}@", text)
     text = BASE64_RUN.sub(lambda match: f"[redacted: base64, {len(match.group())} characters]", text)
+    text = HOME_FOLDER.sub("~", text)
     # The loaded key last: a pattern above that already holds it goes whole, not split around a marker.
     for secret in known:
         text = text.replace(secret, KEY)

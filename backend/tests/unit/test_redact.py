@@ -329,6 +329,47 @@ def test_redact_fields_keeps_a_mapping_a_mapping() -> None:
     }
 
 
+# --- S-18: a home folder (I-50) --------------------------------------------------------------------------------------
+
+# Text as a log line holds it -> what stays. The account names are synthetic; a repr doubles each backslash.
+HOME_PATHS = {
+    "macOS": ('File "/Users/synthetic/lib/app.py", line 3', 'File "~/lib/app.py", line 3'),
+    "macOS, the data volume": ("/System/Volumes/Data/Users/synthetic/x", "/System/Volumes/Data~/x"),
+    "Linux": ("cannot open /home/synthetic.user/.env", "cannot open ~/.env"),
+    "Windows": ("C:\\Users\\Synthetic\\lib\\app.py:7", "~\\lib\\app.py:7"),
+    "Windows, forward slashes": ("D:/Users/synthetic/app.py", "~/app.py"),
+    "Windows, lower case": ("c:\\users\\synthetic\\app.py", "~\\app.py"),
+    "Windows, a name with a space": ("C:\\Users\\Synthetic Person\\app.py", "~\\app.py"),
+    "Windows, no drive": ("\\\\server\\Users\\synthetic\\app.py", "\\\\server~\\app.py"),
+    "Windows, in a repr": (repr("C:\\Users\\Synthetic Person\\app.py"), "'~\\\\app.py'"),
+    "an Arabic name": ("/Users/تجريبي/app.py", "~/app.py"),
+    "the folder alone": ("DATA_DIR is /home/synthetic, or", "DATA_DIR is ~, or"),
+    "the folder alone, quoted": ("'C:\\Users\\Synthetic Person' is missing", "'~' is missing"),
+    "a file URL": ("file:///Users/synthetic/a", "file://~/a"),
+    "two in one text": ("/home/one/a and /home/two/b", "~/a and ~/b"),
+    "another path behind it": ("/home/one is full, see /tmp/x", "~ is full, see /tmp/x"),
+}
+NO_HOME = [
+    "/api/users/7/photo",
+    "/usr/local/lib/python3.14/x.py",
+    "C:\\Program Files\\x",
+    "home/office",
+    "/homepage/a/b",
+]
+
+
+@pytest.mark.parametrize("name", HOME_PATHS)
+def test_a_home_folder_becomes_a_tilde_in_values_keys_and_text(name: str) -> None:
+    text, kept = HOME_PATHS[name]
+    assert redact_text(text) == kept
+    assert redact({"where": [text], text: 1}) == {"where": [kept], kept: 1}
+
+
+@pytest.mark.parametrize("text", NO_HOME)
+def test_other_paths_stay(text: str) -> None:
+    assert redact_text(text) == text
+
+
 # --- AC-3: what S-10 passes in -------------------------------------------------------------------------------------
 
 COOKIE, SET_COOKIE = "session=" + "c" * 24, "sid=" + "s" * 24 + "; Path=/; HttpOnly"
