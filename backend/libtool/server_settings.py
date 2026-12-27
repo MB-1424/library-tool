@@ -40,6 +40,9 @@ class DatabaseSettings(BaseModel):
 
     # How long a write waits for its turn, or for another program that holds the file, before DB_BUSY.
     busy_timeout_ms: int = Field(ge=1, le=60_000)
+    # How many backups stay in DATA_DIR/backups, and as many in BACKUP_DIR; the new one counts.
+    daily_backups_kept: int = Field(ge=1, le=1_000)
+    upgrade_backups_kept: int = Field(ge=1, le=1_000)
 
 
 def checked_data_dir(value: str) -> str:
@@ -55,6 +58,23 @@ def checked_data_dir(value: str) -> str:
         raise ValueError("must be a folder")
     if _is_inside(path, V2_DATA):
         raise ValueError("must not be the repository's data folder, which holds V2's real database (R-10)")
+    return value
+
+
+def checked_backup_dir(value: str, data_dir: str | None) -> str:
+    """BACKUP_DIR as given, or a ValueError. It may be a network path, since only whole files are copied there, and it
+    may be missing, as a disk that is not connected: that fails the copy, not the start."""
+    path = Path(value)
+    if value != value.strip() or not path.is_absolute():
+        raise ValueError("must be an absolute path")
+    if path.drive.startswith(r"\\") and not path.drive.startswith(r"\\?"):
+        return (
+            value  # \\server\share, on Windows: not looked at, since a server that does not answer can hang every load
+        )
+    if _is_inside(path, V2_DATA):
+        raise ValueError("must not be the repository's data folder, which holds V2's real database (R-10)")
+    if data_dir is not None and _is_inside(path, Path(data_dir)):
+        raise ValueError("must lie outside DATA_DIR: a second copy in the same folder is lost with it")
     return value
 
 

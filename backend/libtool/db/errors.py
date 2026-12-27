@@ -1,6 +1,7 @@
 """The database's failures with the stable codes of CLAUDE_V3.md 4.12. The detail is safe English: it names a rule, a
 version, a backup or SQLite's own name for the error, never a path, a table of a foreign file or a value (R-16)."""
 
+import errno
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -27,6 +28,15 @@ class DatabaseError(Exception):
 def is_busy(error: BaseException) -> bool:
     """Whether another program holds the file; an extended code holds the plain one in its last byte."""
     return isinstance(error, sqlite3.Error) and getattr(error, "sqlite_errorcode", 0) & 0xFF in _LOCKED
+
+
+def error_name(error: BaseException) -> str:
+    """What failed, without the path or the value that the error's own text may hold."""
+    if isinstance(error, DatabaseError):
+        return error.detail
+    if type(error) is OSError and error.errno is not None:  # an error without a type of its own, as a full disk
+        return f"OSError {errno.errorcode.get(error.errno, error.errno)}"
+    return getattr(error, "sqlite_errorname", None) or type(error).__name__
 
 
 @contextmanager

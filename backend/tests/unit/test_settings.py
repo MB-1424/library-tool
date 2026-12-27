@@ -3,6 +3,7 @@
 import codecs
 import os
 import re
+import sys
 from collections.abc import Mapping
 from pathlib import Path
 
@@ -70,6 +71,8 @@ port = 8000
 DATABASE = """
 [database]
 busy_timeout_ms = 5_000
+daily_backups_kept = 30
+upgrade_backups_kept = 10
 """
 # A valid [provider] table (S-10), appended last; one model row is enough here (test_provider_pricing.py reads the
 # committed table).
@@ -140,7 +143,8 @@ def test_committed_settings_file_loads() -> None:
     settings = load_settings(BACKEND / "settings.toml", None, {})
     assert settings.settings_version == 1
     assert settings.provider_api_key is None
-    assert settings.database.busy_timeout_ms == 5_000  # §4.8
+    database = settings.database  # §4.8; the owner's rule for the backups
+    assert (database.busy_timeout_ms, database.daily_backups_kept, database.upgrade_backups_kept) == (5_000, 30, 10)
     images = settings.images
     assert (images.max_pixels, images.jpeg_quality, images.thumbnail_long_edge_px) == (64_000_000, 90, 480)
     # One setting per slot (D-33), all three starting at Claude's tier (Q3 of [DOC r11]).
@@ -357,19 +361,26 @@ def test_server_settings_refusals_name_the_setting(tmp_path: Path, old: str, new
 
 
 @pytest.mark.parametrize(
-    ("table", "expected"),
+    ("old", "new", "expected"),
     [
-        ("", "database: Field required"),
-        ("[database]\n", "database.busy_timeout_ms: Field required"),
-        ("[database]\nbusy_timeout_ms = 0\n", f"database.busy_timeout_ms: {AT_LEAST} 1"),
-        ("[database]\nbusy_timeout_ms = 60_001\n", f"database.busy_timeout_ms: {AT_MOST} 60000"),
-        ("[database]\nbusy_timeout_ms = 5.0\n", "database.busy_timeout_ms: Input should be a valid integer"),
-        (DATABASE + "path = 'x'\n", "database.path: Extra inputs are not permitted"),
+        ("busy_timeout_ms = 5_000\n", "", "database.busy_timeout_ms: Field required"),
+        ("5_000", "0", f"database.busy_timeout_ms: {AT_LEAST} 1"),
+        ("5_000", "60_001", f"database.busy_timeout_ms: {AT_MOST} 60000"),
+        ("5_000", "5.0", "database.busy_timeout_ms: Input should be a valid integer"),
+        ("daily_backups_kept = 30\n", "", "database.daily_backups_kept: Field required"),
+        ("30", "0", f"database.daily_backups_kept: {AT_LEAST} 1"),
+        ("30", "1_001", f"database.daily_backups_kept: {AT_MOST} 1000"),
+        ("upgrade_backups_kept = 10\n", "", "database.upgrade_backups_kept: Field required"),
+        ("10", "0", f"database.upgrade_backups_kept: {AT_LEAST} 1"),
+        ("10", "1_001", f"database.upgrade_backups_kept: {AT_MOST} 1000"),
+        ("[database]", "[database]\npath = 'x'", "database.path: Extra inputs are not permitted"),
+        (DATABASE, "", "database: Field required"),
     ],
 )
-def test_database_settings_refusals_name_the_setting(tmp_path: Path, table: str, expected: str) -> None:
+def test_database_settings_refusals_name_the_setting(tmp_path: Path, old: str, new: str, expected: str) -> None:
+    assert DATABASE.count(old) == 1
     with pytest.raises(SettingsError) as caught:
-        _load(tmp_path, database=table)
+        _load(tmp_path, database=DATABASE.replace(old, new))
     assert caught.value.problems == [expected]
 
 
@@ -401,6 +412,7 @@ def test_only_the_server_needs_a_data_folder_and_it_must_be_there(tmp_path: Path
 
 
 NETWORK_REFUSED = "must be on a disk of this machine, not a network path"
+INSIDE_REFUSED = "must lie outside DATA_DIR: a second copy in the same folder is lost with it"
 V2_DATA_REFUSED = "must not be the repository's data folder, which holds V2's real database (R-10)"
 
 
@@ -454,6 +466,57 @@ def test_the_refused_data_folder_is_the_repositorys_own_there_or_not(
         _load(tmp_path, environ={"DATA_DIR": str(tmp_path / "data")})
 
 
+# --- S-18: BACKUP_DIR -----------------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("value", ["<tmp>/second", "<tmp>/نسخ احتياطية", "//server/share/library"])
+def test_a_second_backup_folder_may_be_missing_or_on_the_network(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, value: str
+) -> None:
+    given = value.replace("<tmp>", str(tmp_path))
+    assert _load(tmp_path).backup_dir is None
+    for data_dir in ({}, {"DATA_DIR": str(tmp_path / "data-dir")}):
+        assert _load(tmp_path, environ={"BACKUP_DIR": given, **data_dir}).backup_dir == given
+    assert _load(tmp_path, env=f"BACKUP_DIR='{given}'\n").backup_dir == given
+    assert not (tmp_path / "second").exists()
+    looked_at: list[Path] = []
+
+    def look(path: Path, folder: Path) -> bool:
+        looked_at.append(path)
+        return False
+
+    monkeypatch.setattr(server_settings, "_is_inside", look)
+    _load(tmp_path, environ={"BACKUP_DIR": given})
+    # Only Windows knows a network path by its two slashes: there no load of the settings waits for the network.
+    assert bool(looked_at) == (sys.platform != "win32" or not value.startswith("//"))
+
+
+@pytest.mark.parametrize(
+    ("value", "rule"),
+    [
+        ("", "must be an absolute path"),
+        ("backups", "must be an absolute path"),
+        ("<tmp>/second ", "must be an absolute path"),
+        ("<v2>/second", V2_DATA_REFUSED),
+        ("<data>", INSIDE_REFUSED),
+        ("<data>/backups", INSIDE_REFUSED),
+        ("<data>/../data-dir/x", INSIDE_REFUSED),
+    ],
+)
+def test_a_second_backup_folder_that_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, value: str, rule: str
+) -> None:
+    v2_data, data_dir = tmp_path / "v2" / "data", tmp_path / "data-dir"
+    v2_data.mkdir(parents=True)
+    data_dir.mkdir()
+    monkeypatch.setattr(server_settings, "V2_DATA", v2_data)
+    given = value.replace("<tmp>", str(tmp_path)).replace("<v2>", str(v2_data)).replace("<data>", str(data_dir))
+    with pytest.raises(SettingsError) as caught:
+        _load(tmp_path, environ={"DATA_DIR": str(data_dir), "BACKUP_DIR": given})
+    assert caught.value.problems == [f"backup_dir: Value error, {rule}"]
+    assert str(tmp_path) not in str(caught.value)
+
+
 def test_environment_wins_over_env_file(tmp_path: Path) -> None:
     from_file = _load(tmp_path, env=f"PROVIDER_API_KEY={FAKE_KEY}\n")
     from_environ = _load(tmp_path, env="PROVIDER_API_KEY=other\n", environ={"PROVIDER_API_KEY": FAKE_KEY})
@@ -497,6 +560,7 @@ def test_key_never_shows(tmp_path: Path) -> None:
         # I-77: a path of one machine never goes into the committed file.
         (V1 + "provider_ca_file = '/<k>'\n", None, {}, "provider_ca_file in settings.toml: a path of this machine"),
         (V1 + "data_dir = '/<k>'\n", None, {}, "data_dir in settings.toml: a path of this machine"),
+        (V1 + "backup_dir = '/<k>'\n", None, {}, "backup_dir in settings.toml: a path of this machine"),
     ],
 )
 def test_refusals_name_the_setting_never_the_value(

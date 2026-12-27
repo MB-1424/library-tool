@@ -1,6 +1,7 @@
 """The upgrade on a copy of a real V2 database (S-18 AC-6; R-29; CLAUDE_V3.md 4.8). Run by hand on the
 owner's Mac, never by CI: it copies the file into a temporary folder, runs the program's own start on the copy, compares
-every value that V2 stored, and deletes the copy.
+every value that V2 stored, brings the backup made before the upgrade back in its place, compares again, and deletes the
+copy.
 
 The original is only read, byte by byte; SQLite never opens it. What is printed: counts, yes or no, and fingerprints of
 whole tables, never a value (R-10). Ends with 0 when everything is equal, else with 1.
@@ -15,6 +16,7 @@ import sys
 import tempfile
 from collections.abc import Sequence
 from contextlib import closing
+from datetime import UTC, datetime
 from pathlib import Path
 
 from libtool.db.backup import BACKUPS_FOLDER
@@ -22,6 +24,7 @@ from libtool.db.connection import connect
 from libtool.db.database import DATABASE_FILE, open_database
 from libtool.db.errors import DatabaseError
 from libtool.db.instance import InstanceLock
+from libtool.db.restore import restore
 from libtool.server_settings import DatabaseSettings
 
 V2_COLUMNS = {
@@ -54,7 +57,7 @@ def main(arguments: Sequence[str]) -> int:
 
 def _check(copy: Path) -> bool:
     v2 = _values(copy)
-    settings = DatabaseSettings(busy_timeout_ms=5_000)
+    settings = DatabaseSettings(busy_timeout_ms=5_000, daily_backups_kept=1, upgrade_backups_kept=1)
     with InstanceLock(copy.parent) as lock:
         open_database(lock, settings).close()
         upgraded = hashlib.sha256(copy.read_bytes()).hexdigest()
@@ -73,7 +76,11 @@ def _check(copy: Path) -> bool:
         sound = file.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
     rights = f"accounts with role admin: {admins}; records with an owner: {owned}"
     print(f"now version {version}; {rights}; sound: {_yes(sound)}")
-    return all(results) and backed_up and same_again and sound
+    with InstanceLock(copy.parent) as lock:
+        restore(lock, backups, settings.busy_timeout_ms, datetime.now(UTC))
+    restored = _values(copy) == v2
+    print(f"that backup, restored over the upgraded copy, gives the same values: {_yes(restored)}")
+    return all(results) and backed_up and same_again and sound and restored
 
 
 def _compared(table: str, v2: Values, v3: Values) -> bool:

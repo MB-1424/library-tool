@@ -8,9 +8,12 @@ host = "127.0.0.1"
 port = 8000
 
 # The database in DATA_DIR (S-18; CLAUDE_V3.md 4.8): how long a write waits for its turn, or for another program that
-# holds the file, before it fails as DB_BUSY (5 s).
+# holds the file, before it fails as DB_BUSY (5 s); and how many backups stay, one a day and one before each upgrade
+# (owner, 2026-12-27, decision 2 of CLAUDE_V3_HISTORY_2026Q4.md [DOC r66]).
 [database]
 busy_timeout_ms = 5_000
+daily_backups_kept = 30
+upgrade_backups_kept = 10
 
 # Image normalization (S-09; CLAUDE_V3.md 4.4). The values are the plan's starting points (†), to be re-measured.
 [images]

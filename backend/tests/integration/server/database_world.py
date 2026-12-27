@@ -12,18 +12,35 @@ import sys
 import threading
 from collections.abc import Iterator, Sequence
 from contextlib import closing, contextmanager
+from datetime import UTC, datetime
 from pathlib import Path
 
+import pytest
+
+from libtool.db import waiting
+from libtool.db.backup import backups_in
 from libtool.db.connection import connect
 from libtool.db.database import DATABASE_FILE, Database, open_database
-from libtool.db.instance import InstanceLock
+from libtool.db.instance import LOCK_FILE, InstanceLock
 from libtool.db.migrations import Migration
+from libtool.db.restore import Restored, restore
 from libtool.server_settings import DatabaseSettings
 
 LIMIT_S = 60.0
 BACKEND = Path(__file__).resolve().parents[3]
-PATIENT = DatabaseSettings(busy_timeout_ms=60_000)  # a wait that should end well: the limit only ends a test that hangs
-SHORT = DatabaseSettings(busy_timeout_ms=50)  # only where a test expects DB_BUSY: the file is held until it has come
+KEPT = {"daily_backups_kept": 30, "upgrade_backups_kept": 10}
+# A wait that should end well: the limit only ends a test that hangs.
+PATIENT = DatabaseSettings(busy_timeout_ms=60_000, **KEPT)
+# Only where a test expects DB_BUSY: the file is held until it has come.
+SHORT = DatabaseSettings(busy_timeout_ms=50, **KEPT)
+
+DAY = datetime(2027, 3, 1, 7, 30, tzinfo=UTC)
+NOW = datetime(2027, 3, 2, 8, 0, tzinfo=UTC)
+REPLACED = "replaced-20270302T080000000000Z"
+WAIT_MS = 5_000
+REFUSES_TO_START = (
+    "library.db is missing, but DATA_DIR holds its backups or what a stopped restore left; bring one back"
+)
 
 # core/database.py at `v2-final`, its two statements word for word: not read from the migration, which must match them.
 V2_RECORDS = """
@@ -98,11 +115,14 @@ def names(folder: Path) -> set[str]:
 
 @contextmanager
 def started(
-    data_dir: Path, migrations: Sequence[Migration] | None = None, settings: DatabaseSettings = PATIENT
+    data_dir: Path,
+    migrations: Sequence[Migration] | None = None,
+    settings: DatabaseSettings = PATIENT,
+    backup_dir: Path | None = None,
 ) -> Iterator[Database]:
     """The start as far as the database goes, and the end."""
     with InstanceLock(data_dir) as lock:
-        database = open_database(lock, settings, migrations)
+        database = open_database(lock, settings, migrations, backup_dir)
         try:
             yield database
         finally:
@@ -110,12 +130,12 @@ def started(
 
 
 @contextmanager
-def child(job: str, data_dir: Path) -> Iterator[subprocess.Popen[str]]:
+def child(job: str, data_dir: Path, *more: str) -> Iterator[subprocess.Popen[str]]:
     """Another process that does one job of database_child.py; it is gone at the end, whatever happens."""
     command = [sys.executable, "-X", "warn_default_encoding", str(Path(__file__).with_name("database_child.py")), job]
     environ = os.environ | {"PYTHONPATH": str(BACKEND), "PYTHONIOENCODING": "utf-8"}
     with subprocess.Popen(  # noqa: S603 - this folder's own program, no shell
-        [*command, str(data_dir)], env=environ, encoding="utf-8", stdin=subprocess.PIPE, stdout=subprocess.PIPE
+        [*command, str(data_dir), *more], env=environ, encoding="utf-8", stdin=subprocess.PIPE, stdout=subprocess.PIPE
     ) as process:
         limit = threading.Timer(LIMIT_S, process.kill)  # a line that never comes then reads as an empty one
         limit.start()
@@ -139,3 +159,129 @@ def tell(process: subprocess.Popen[str], word: str) -> None:
 
 def database_file(data_dir: Path) -> Path:
     return data_dir / DATABASE_FILE
+
+
+def crashed(data_dir: Path) -> tuple[str, str]:
+    """Leave what a killed program leaves, with its last record in the WAL only; the SHA-256 of the file and the WAL."""
+    with child("start", data_dir) as process:
+        assert heard(process) == "runs with 1"
+        process.kill()
+        process.wait()
+    assert (data_dir / "library.db-wal").stat().st_size > 0
+    return left(data_dir)
+
+
+def left(data_dir: Path) -> tuple[str, str]:
+    return sha256(database_file(data_dir)), sha256(data_dir / "library.db-wal")
+
+
+def copy_of_a_crash(folder: Path) -> Path:
+    """A DATA_DIR with those two files alone: no program ever had them open, so only the test decides who holds what."""
+    original, copy = folder / "crashed", folder / "copy"
+    original.mkdir()
+    copy.mkdir()
+    before = crashed(original)
+    for name in ("library.db", "library.db-wal"):
+        (copy / name).write_bytes((original / name).read_bytes())
+    assert left(copy) == before
+    return copy
+
+
+class Clock:
+    """The time as the test says it: only a wait moves it."""
+
+    def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        self.now = 0.0
+        self.waits: list[float] = []
+        monkeypatch.setattr(waiting, "monotonic", lambda: self.now)
+        monkeypatch.setattr(waiting, "sleep", self._wait)
+
+    def _wait(self, seconds: float) -> None:
+        self.waits.append(seconds)
+        self.now += seconds
+
+
+def everything(path: Path) -> dict[str, list[tuple[object, ...]]]:
+    """Each value of each table with its type and its bytes, the last ids given, each table's text, and the version."""
+    with closing(connect(path, "ro&immutable=1", 0)) as file:
+        schema = file.execute("SELECT type, name, tbl_name, sql FROM sqlite_schema ORDER BY name").fetchall()
+        found = {"schema": schema, "version": file.execute("PRAGMA user_version").fetchall()}
+        for table in [name for kind, name, *_ in schema if kind == "table"]:
+            columns = [row[1] for row in file.execute(f"PRAGMA table_info({table})")]
+            parts = ", ".join(f"typeof({column}), CAST({column} AS BLOB)" for column in columns)
+            found[table] = file.execute(f"SELECT {parts} FROM {table} ORDER BY rowid").fetchall()  # noqa: S608 - its own names
+    return found
+
+
+def with_its_wal(file: Path, room: Path) -> dict[str, list[tuple[object, ...]]]:
+    """What a file holds together with the WAL beside it, read on a copy of the two in the new folder `room`."""
+    room.mkdir()
+    for path in file.parent.glob("library.db*"):
+        (room / path.name).write_bytes(path.read_bytes())
+    with closing(sqlite3.connect(database=room / file.name, autocommit=True)) as copy:
+        copy.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    return everything(room / file.name)
+
+
+def add_records(database: Database, *titles: str) -> None:
+    insert = "INSERT INTO records (extracted_json, final_json, status) VALUES (?, ?, 'extracted')"
+    with database.writing() as connection:
+        connection.executemany(insert, [(JSON_TEXTS[1], f'{{"title": "{title}"}}') for title in titles])
+
+
+def everything_in(folder: Path) -> dict[str, str]:
+    """Every file below `folder`, the lock's aside, by its name and its SHA-256."""
+    files = [path for path in folder.rglob("*") if path.is_file() and path.name != LOCK_FILE]
+    return {path.relative_to(folder).as_posix(): sha256(path) for path in files}
+
+
+def windows_says_in_use(monkeypatch: pytest.MonkeyPatch, name: str, times: int, winerror: int = 32) -> list[str]:
+    """As on Windows while another program has `name` open: the first `times` tries to rename or delete it fail; the
+    list says how each went."""
+    tries: list[str] = []
+
+    def refusing(method: str) -> None:
+        real = getattr(Path, method)
+
+        def action(self: Path, *arguments: object, **keywords: object) -> object:
+            if self.name == name:
+                tries.append("refused" if len(tries) < times else "done")
+                if tries[-1] == "refused":
+                    error = PermissionError(13, "synthetic")
+                    error.winerror = winerror  # type: ignore[attr-defined,unused-ignore]
+                    raise error
+            return real(self, *arguments, **keywords)
+
+        monkeypatch.setattr(Path, method, action)
+
+    for method in ("rename", "replace", "unlink"):
+        refusing(method)
+    return tries
+
+
+def restored(data_dir: Path, *places: Path, now: datetime = NOW) -> Restored:
+    with InstanceLock(data_dir) as lock:
+        return restore(lock, places, WAIT_MS, now)
+
+
+def daily_backup(data_dir: Path, records: int = 9) -> Path:
+    """A V2 file upgraded and backed up that day; the backup."""
+    v2_file(database_file(data_dir), records=records)
+    with started(data_dir) as database:
+        database.back_up_daily(DAY)
+    [backup] = backups_in(data_dir / "backups", "daily")
+    return backup
+
+
+def changed_later_and_crashed(data_dir: Path) -> None:
+    """A record changed, one deleted, others added; then one more that a crash left in the WAL alone."""
+    with started(data_dir) as database:
+        add_records(database, "later 1", "later 2")
+        with database.writing() as connection:
+            connection.execute("UPDATE records SET final_json = '{}' WHERE id = 2")
+            connection.execute("DELETE FROM records WHERE id = 1")
+    with child("start", data_dir) as process:
+        assert heard(process) == "runs with 11"
+        process.kill()
+        process.wait()
+    assert (data_dir / "library.db-wal").stat().st_size > 0

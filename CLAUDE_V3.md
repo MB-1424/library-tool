@@ -1,6 +1,6 @@
 # CLAUDE_V3.md — Library Tool V3 · Plan of record
 
-Doc set revision: r69 · 2026-12-27 · Now: S-18 (In progress) · Next: S-19
+Doc set revision: r70 · 2026-12-27 · Now: S-18 (In progress) · Next: S-19
 Rules: CLAUDE.md (auto-loaded) · Current truth: CLAUDE_V3_BUILT.md · Full records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md · Frozen: CLAUDE_V2.md, CLAUDE_V1.md
 
 ## §0 How to use this file
@@ -397,7 +397,7 @@ OUTPUT_INVALID, not retried; 502 and 503 are not retried).
   in UTC ISO-8601.
 - One connection writes, open as long as the app runs and behind one lock; every other one is read-only, so two never write or
   checkpoint at the same instant (owner, 2026-12-27, decision 1 of `[DOC r66]`; the SQLite bug behind it: `[DOC r65]`).
-- Built (the lock, the start's checks, the upgrade, migrations 1 and 2, writing and reading): CLAUDE_V3_BUILT §4.8.
+- Built (the lock, the start's checks, the upgrade, migrations 1 and 2, writing and reading, backups, restore): CLAUDE_V3_BUILT §4.8.
 - Migrations: PRAGMA user_version plus numbered SQL files applied at startup in one transaction, after the instance lock
   (§4.1) and an automatic backup to DATA_DIR/backups. A V2 database (user_version 0; tables `records`, `users`) is
   upgraded additively: new tables and nullable columns only; legacy rows get the single account's `user_id`. V2 and V3
@@ -421,7 +421,8 @@ OUTPUT_INVALID, not retried; 502 and 503 are not retried).
   `version` (optimistic lock); `user_id` on items, jobs, calls and records; legacy `year_converted` keys are ignored.
 - Backups (owner, 2026-12-27, decision 2 of `[DOC r66]`): one a day, 30 kept, and one before each migration, 10 kept, in
   DATA_DIR/backups, each copy checked; with BACKUP_DIR set, a second copy there, whose failure is logged and shown but stops
-  nothing; a tested restore command; `quick_check` at startup.
+  nothing; a tested restore command; `quick_check` at startup. A brand-new database gets none; a DATA_DIR that holds backups but no
+  library.db refuses to start and names the restore command (owner, 2026-12-27, decisions 2 and 1 of `[DOC r70]`).
 
 4.9 API surface. Everything under `/api`, JSON in and out. Every non-GET request carries `X-Requested-With`. Routes open
 without a session: GET /api/health, GET /api/health/ready, GET /api/config/public, GET /api/auth/state, POST
@@ -810,7 +811,7 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
 
 ## §7 Open-issue register
 
-Owner queue, in order: the r69 commit (the red Windows job's fix), then both CI jobs green on PR #36 · S-18's rounds 3 and 4, each in a prompt of its own · now that
+Owner queue, in order: the r70 commit (S-18's round 3), then both CI jobs green on PR #36 · S-18's round 4, in a prompt of its own · now that
 P1 has ended, the doc copies in the claude.ai Project replaced (§0) · I-07 before S-19, I-08 before S-20, I-10 and I-46 before S-23 · later, before S-30:
 S-40, Opus 5.6 against S-15's pick, its repairs first (I-61, I-64), and the holdout with I-19, until which D-36 stays provisional
 (I-35) · kept in view (owner, decision 7 of `[DOC r60]`): the change since November in what the same models return (I-28);
@@ -974,14 +975,18 @@ Decided (binding: R-10, R-11, R-15, R-16, R-23, R-25 to R-32; D-08, D-09, D-19, 
 - The SQLite bug (Q1 (a) of `[DOC r65]`; owner, 2026-12-27, decision 1 of `[DOC r66]`): WAL as planned, with one writing connection,
   open as long as the app runs, behind one lock, and read-only connections beside it, so two can never write or checkpoint at once.
 - Backups (Q2 (a) there; decision 2 of `[DOC r66]`): one a day, 30 kept, and one before each migration, 10 kept, in DATA_DIR/backups,
-  each copy checked; with BACKUP_DIR set, a second copy there, whose failure is logged and shown but stops nothing.
+  each copy checked; with BACKUP_DIR set, a second copy there, whose failure is logged and shown but stops nothing. A brand-new
+  database gets none (owner, 2026-12-27, decision 2 of `[DOC r70]`).
+- A DATA_DIR that holds backups but no library.db refuses to start and names the restore command (decision 1 there). No older data is
+  ever written over a restored file, between two V3 files either, and the restore waits on Windows as the start does (the prompt there).
 - Routes: GET /api/health and GET /api/health/ready (database, migrations, settings, key present, age of the last backup), both open
   (R-30). FastAPI's docs pages and schema route are off, as are CORS, its OpenTelemetry set-up (§4.11), uvicorn's access log, its
   Server header and its trust in proxy headers.
 - Middleware, from the outside in: the last catch for errors, `X-Request-ID` with one log line per request (method, route pattern,
   status, time, never a query or a body), §4.10's headers. S-19's host and CSRF checks and S-20's body limit have their places in it.
 - The envelope of §4.9, with §4.12's request codes confirmed and two new ones: METHOD_NOT_ALLOWED (405) and DATABASE_UNUSABLE (the
-  process ends: damaged, of an unknown shape, newer than the program, or a migration failed). REQUEST_INVALID names fields, no values.
+  process ends: damaged, of an unknown shape, newer than the program, missing beside its backups, or a migration failed).
+  REQUEST_INVALID names fields, no values.
 - Database: §4.8's PRAGMAs; numbered SQL files, each applied whole or not at all, with its number, time and SHA-256 in `schema_meta`.
   Migration 1 is V2's two tables as `v2-final` made them (K-92, K-93, K-100; `[S-05 FINDINGS]` VC-14, VC-32), so a V2 file and a new
   one take the same road; 2 adds `schema_meta`, the V3 columns of `users` (V2's account becomes admin) and `user_id`, `version` and the
@@ -1001,10 +1006,8 @@ Decided (binding: R-10, R-11, R-15, R-16, R-23, R-25 to R-32; D-08, D-09, D-19, 
   MF-29, MF-30, MF-36 (its headers and bind), MF-38, VC-14, VC-32; V2's test_records_table_untouched_by_auth is replaced by AC-5.
 Open for proposal:
 - The modules (R-31): libtool/main.py, libtool/api/, libtool/db/; settings.py, at 396 lines, gets its new tables from files of their own.
-- Round 3 (found in round 2, `[DOC r68]`): the restore removes `library.db-wal` and `library.db-shm` of the file it replaces, which SQLite
-  would else write over the restored one; and a DATA_DIR that holds backups but no library.db starts with a new, empty database
-  today, without a word: refuse it and name the restore command (proposed), or only warn; the owner's answer before round 3.
-- Round 3 (`[DOC r69]`): Windows can refuse for a moment to remove those side files too, so the restore waits as the start does.
+- Round 4 (`[DOC r70]`): the start hands BACKUP_DIR to `open_database` and makes the daily backup, which is tried again every hour while the
+  app runs (proposed), so a day without a restart has one too; readiness shows `backups.problem` and the newest one's age (AC-9).
 - Round 4 (`[DOC r69]`): Windows may free the lock of a program that died a little later, so a restart right after a crash could say
   INSTANCE_LOCKED though nothing runs (never seen): try the lock for a short time before refusing (proposed), or leave it as it is.
 Out of scope (home): accounts, sessions, CSRF, TrustedHost (S-19; I-78; V2's other storage tests, K-104, K-105) · uploads, the body limit,
@@ -1051,25 +1054,25 @@ Rounds (R-12; counted lines, tests and docs included; S-15's two build rounds ca
   | 1, fix | the one test that failed on the Windows job | 13 | not planned; counted: 117 |
   | 2 | the database: lock, one writer, migrations, the check on a copy of V2's real database | 5 to 8 | about 600; counted: 1,460 |
   | 2, fix | the start right after a crash, which Windows refused | 5, 13 | not planned; counted: 244 |
-  | 3 | backups and restore | 9 | about 400 |
+  | 3 | backups and restore | 9 | about 400; counted: 1,559 |
   | 4 | the app: start, middleware, envelope, health; STATUS In review | 10 to 12 | about 600 |
 
   Between them the owner commits each round, opens the Draft PR after round 1 and merges on green after round 4.
 
-STATUS · written 2026-12-27 on v3-step-18-backend-app · rounds 1 and 2 of 4, each with a fix round, In progress
+STATUS · written 2026-12-27 on v3-step-18-backend-app · rounds 1 to 3 of 4, and two fix rounds, In progress
 Merged: —
-Result: r1 the packages, the server's settings and log files, seven repairs of the review · r2 the database: upgrades behind a checked backup, one writer, one process per DATA_DIR · no app starts yet (r4); no call made
+Result: r1 packages, the server's settings, log files, seven repairs · r2 the database: checked upgrades, one writer, one process per DATA_DIR · r3 backups and a restore command · no app starts yet (r4); no call made
 Evidence: - r1 [static] AC-1 five packages added, none moved, each 7 days old or more, MIT or BSD, no known vulnerability; one lock: 34 packages on macOS and Linux, 35 on Windows
   - r1 [unit] AC-2 59 new cases in test_settings.py · AC-3 10 in test_log_files.py, 3 in test_logs.py, 20 in test_redact.py · AC-4 62 in test_module_boundaries.py, 2 for the prompt files
   - r1 the repairs' tests on the code before them: 32 failed; 58 deliberate breaks, each caught; the two requests on the wire byte for byte those of 0a7e991, pinned by a test [integration, stub]
-  - r1 and its fix [manual] CI: on 553211d the Windows job red, one test that timed the machine; on ce0ac8b both jobs green, the LF step's output read; on f256a63 the Windows job red, one test
-  - r2 [integration] AC-5 40 tests in test_database_start.py (4 from the fix) · AC-7 7 in test_database_writer.py · AC-8 3 in test_instance_lock.py, with real processes, one of them killed
-  - r2 [integration, by hand] AC-6 a copy of V2's real database: 9 records and 1 account before and after, 12 of 12 V2 columns equal, both JSON columns byte for byte; the original's SHA-256 unchanged
+  - r1 and its fix [manual] CI: on 553211d the Windows job red, one test that timed the machine; on ce0ac8b both jobs green, the LF step's output read; on f256a63 the Windows job red, one test; on 14f7ca0 both green
+  - r2 [integration] AC-5 40 tests in test_database_start.py · AC-7 7 in test_database_writer.py · AC-8 3 in test_instance_lock.py · AC-6, by hand, again in r3: V2's real database on a copy, every value equal
   - r2 fix: that test had found a fault in the product: a start right after a crash called the database unusable where Windows only asks to wait; 3 of the 4 new tests fail on the code before
-  - r2 and its fix [static] AC-13 ruff, format, mypy, lock, doc lint PASS; pytest 2,121 (2,053 before) · 78 deliberate breaks, each caught; the 56 tests with threads 1 s late and in 64 runs under load: all pass
-Not verified: AC-9 to AC-12 (rounds 3 and 4); the fix on Windows, until CI runs on its commit; the SQLite bug, which nothing here reproduces
-Deviations from spec: none in what it asks · r1: one more file, libtool/settings_files.py, so that settings.py stays under 400 lines (R-31) · r2: a new database gets no backup, for nothing is there to copy (R-29)
-Scope proof: `git status --short` and untracked files → Touches and docs; untouched: libtool/provider/, the prompt files, schemas.py, evals/, eval/, data/, V2's runtime, tools/; backend/.env never opened (`[DOC r69]`)
+  - r3 [integration] AC-9 92 tests in 4 files: the exact rows back, killed at each of 5 points; a damaged backup changes nothing; 35 days leave the newest 30, a failed backup deletes none; in readiness: r4
+  - r3 [static] AC-13 ruff, format, mypy, lock, doc lint PASS; pytest 2,230 · 141 deliberate breaks, each caught; the 148 server tests with threads 1 s late and in 64 runs under load: all pass
+Not verified: AC-10 to AC-12 and AC-9's readiness (r4); r3 on Windows, until CI runs on its commit; a real network share, a power cut; the SQLite bug, which nothing here reproduces
+Deviations from spec: none in what it asks · r1: one more file, libtool/settings_files.py, so that settings.py stays under 400 lines (R-31) · a new database gets no backup (R-29; accepted: decision 2 of `[DOC r70]`)
+Scope proof: `git status --short` and untracked files → Touches and docs; untouched: libtool/provider/, the prompt files, schemas.py, evals/, eval/, data/, V2's runtime, tools/; backend/.env never opened (`[DOC r70]`)
 Current-truth updates: BUILT §4.2, §4.3, §4.8, §4.11, §4.12, §4.14; CLAUDE_V3 §4.8, §4.11, §4.12, §4.15 · Rules/decisions: none · Follow-ups: closed I-50, I-62, I-71, I-76, I-77, I-82, I-83, I-91; new I-92, I-93
 
 ## Appendix A — Templates

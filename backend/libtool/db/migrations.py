@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-from libtool.db.errors import DatabaseError, DatabaseErrorCode, is_busy
+from libtool.db.errors import DatabaseError, DatabaseErrorCode, error_name, is_busy
 
 SQL = Path(__file__).resolve().parent / "sql"
 # Every migration in its order, with the SHA-256 of its exact bytes. A row never changes once it is merged: databases
@@ -105,8 +105,7 @@ def upgrade(
         if connection.in_transaction:
             connection.execute("ROLLBACK")
         if isinstance(error, sqlite3.Error | OSError) and not is_busy(error):
-            name = getattr(error, "sqlite_errorname", type(error).__name__)
-            raise _unusable(f"{doing} ({name})") from error
+            raise _unusable(f"{doing} ({error_name(error)})") from error
         raise
     return backup
 

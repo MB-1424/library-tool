@@ -26,7 +26,7 @@ from pydantic import (
 )
 
 from libtool.extraction.settings import ExtractionSettings
-from libtool.server_settings import DatabaseSettings, ServerSettings, checked_data_dir
+from libtool.server_settings import DatabaseSettings, ServerSettings, checked_backup_dir, checked_data_dir
 from libtool.settings_files import NOT_UTF_8, read_settings_file
 from libtool.settings_files import SettingsError as SettingsError  # the rest of the app takes both from here
 from libtool.settings_files import parse_env_file as parse_env_file
@@ -39,6 +39,7 @@ ENV_NAMES: Mapping[str, str] = {
     "PROVIDER_PROXY_URL": "provider_proxy_url",
     "PROVIDER_CA_FILE": "provider_ca_file",
     "DATA_DIR": "data_dir",
+    "BACKUP_DIR": "backup_dir",
 }
 # Settings that never come from the committed file, each with its reason: the key, and a proxy URL, which may hold
 # credentials (R-11); paths that belong to one machine (I-77).
@@ -47,6 +48,7 @@ NOT_COMMITTED: Mapping[str, str] = {
     "provider_proxy_url": "secrets come",
     "provider_ca_file": "a path of this machine comes",
     "data_dir": "a path of this machine comes",
+    "backup_dir": "a path of this machine comes",
 }
 # Claude Code and the Anthropic SDK read names starting ANTHROPIC_, some of which change requests even when the app
 # passes the key and base URL itself (CLAUDE_V3_HISTORY.md [DOC r21]). Every such name is refused, in any case, so a
@@ -230,6 +232,8 @@ class Settings(BaseModel):
     provider_ca_file: str | None = None
     # Optional at load; only the server requires it (`require_data_dir`).
     data_dir: str | None = None
+    # Optional: where a second copy of each backup goes (4.8).
+    backup_dir: str | None = None
 
     @field_validator("extraction")
     @classmethod
@@ -290,6 +294,11 @@ class Settings(BaseModel):
     @classmethod
     def _data_dir_is_a_folder_of_its_own(cls, value: str | None) -> str | None:
         return None if value is None else checked_data_dir(value)
+
+    @field_validator("backup_dir")
+    @classmethod
+    def _backup_dir_is_another_folder(cls, value: str | None, info: ValidationInfo) -> str | None:
+        return None if value is None else checked_backup_dir(value, info.data.get("data_dir"))
 
 
 def refused_names(names: Iterable[str], source: str) -> list[str]:

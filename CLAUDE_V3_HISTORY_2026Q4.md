@@ -9491,3 +9491,95 @@ new one passes; with the rule itself made that slow, both fail.
 - R-12 (reported, never a stop): code 29 counted lines, tests 130, docs 85: 244 in all; the round was not planned.
 - Size at the end: CLAUDE_V3.md 140,498 bytes and 1,127 lines, CLAUDE_V3_BUILT.md 46,965 bytes and 434 lines and CLAUDE.md 19,914 bytes and 116 lines;
   over the budgets of the first two, as at r68: the next kickoff's compaction.
+
+## [DOC r70] 2026-12-27 — S-18, build round 3 of 4: one backup a day and one before each upgrade, each checked, and a restore command
+
+- Before the edits (CLAUDE.md §5 item 2): branch v3-step-18-backend-app at 14f7ca0 (round 2's fix), equal to its origin branch and to the
+  head of PR #36 (a Draft, open); `git fetch`: `origin/v3` still 48a59a3; docs at r69 and clean; the doc lint passed. A round inside a
+  step: no kickoff, nothing to archive.
+- CI on 14f7ca0 (the owner's report, read again with gh): backend-linux and backend-windows green. So the start's wait after a crash holds on
+  Windows, where a real mapping of `library.db-shm` was refused and then let go: the open point of `[DOC r69]` is closed.
+- Decided by the owner (2026-12-27, in the prompt), on the two questions left open since `[DOC r68]`:
+  1. Decision 1 (a): a DATA_DIR that holds backups but no library.db refuses to start and names the restore command.
+  2. Decision 2 (a): a brand-new database gets no backup.
+- Decision 2 beside R-29 ("each preceded by an automatic backup") and §4.8: named to the owner in the report on `[DOC r68]` and answered. A
+  file that holds something is always backed up before an upgrade; R-29's text stays as it is.
+- The code before this round, tried on synthetic files: with backups but no library.db it started with a new, empty database of 0 records,
+  without a word; a V3 backup copied by hand beside the WAL of a crash had 9 records, and 10 with the later texts after the start, since
+  SQLite wrote the old WAL over it. Both are refused now, every byte kept.
+- Built (libtool/db/backup.py, restore.py, waiting.py; database.py; scripts/restore.py):
+  - A backup is made by SQLite itself, whole even while the file is in use, read back from the disk, checked (`quick_check`; the same
+    version, tables and row counts) and only then named: `library-<UTC time>-<daily or before-upgrade>-<16 digits of its SHA-256>.db`.
+  - An old one goes only after the new one has its name, only of the same kind, only under such a name, and never the new one itself.
+  - BACKUP_DIR gets a copy byte for byte, read back too, with the same turn-over. When that fails, or the daily one does, the program goes on:
+    a log line, and `backups.problem` for readiness (round 4). The next call makes up for it.
+  - The restore, with the program stopped: the backup is copied to `library.restoring` and checked; `library.db-shm` is deleted; library.db,
+    its `-wal` and its `-journal` move, in this order, into a folder of DATA_DIR, `replaced-<UTC time>`; last, the copy gets the name
+    library.db. While there is no library.db the program does not start, so no start sees the restored file beside an old WAL.
+  - `python -m scripts.restore` lists the backups of both folders and says which are damaged; with a name it restores that one, from
+    whichever folder has a good copy. It prints names, times and counts, never a path or a value.
+  - The wait of round 2's fix moved to waiting.py and serves the start, the backup and the restore.
+- Chosen in this round, inside what the spec and the decisions leave open:
+  - Decision 1 also covers a DATA_DIR without library.db where BACKUP_DIR alone holds backups (a new disk), or where a WAL, a journal or a
+    stopped restore is left. The owner is asked to confirm the first in the report.
+  - Decision 2 also holds for the daily backup: none while there is neither an account nor a record.
+  - The digits in the name: SQLite's own check finds nothing wrong with a backup in which one letter changed; the digits do. The price: a
+    renamed backup is refused until it has its name back.
+  - A backup carries no mark of a file that uses a WAL. That is what lets the start refuse one that is copied by hand beside an old WAL.
+  - The replaced files are moved, not copied (no space needed, and it works for a file that can no longer be read), and never deleted by
+    the program: their number has no limit.
+  - A day is a day in UTC. A missing BACKUP_DIR is not made, since it may be a disk that is not connected. It may be a network share, and
+    on Windows its path is not looked up when the settings load, so a server that does not answer cannot hold up every tool.
+- The proof that a restore brings back the exact rows [integration]:
+  - 9 records and 1 account, backed up; then 2 records added, 1 changed, 1 deleted, and 1 more that a killed program left in the WAL alone.
+    After the restore every value of every table is the one before, in type and bytes, and so are the last ids given, the tables' text and the
+    version; the file's SHA-256 is the backup's; the next start changes none of it. The replaced pair is whole, with the WAL's record.
+  - Killed at each of its five changes to a file's name or place: the old database starts as if nothing had happened, or the start is refused and
+    names the command; the same command then ends it, with the same exact rows and the old database whole in one folder.
+  - V2's real database, on a copy (AC-6's check, longer by one line): its backup restored over the upgraded copy gives the same values.
+- What happens to a damaged backup [integration]: one changed letter, one missing byte, an empty file, another name: refused with "nothing was
+  changed", and no byte in DATA_DIR changed. With a good copy in BACKUP_DIR the restore takes that one. Today's damaged one is made again.
+- The proof of the rule [integration]: 35 days leave exactly the newest 30, each with its own day's records, each whole; 13 upgrades leave the
+  newest 10; neither kind counts or deletes the other; four files of other names stay. A backup that fails (disk full, a lost record, a
+  lost page) deletes nothing, also when the newer ones are damaged and the third is the newest good one. With the clock set back by
+  years the new one stays, though its name is the oldest.
+- The guard (decision 3 of `[DOC r68]`), test by test: no test waits for a day or for a time.
+  - The backups: the day is passed in; the backup during a write is made inside that write.
+  - The killed restore: the other process says "stopped" before the change in question and is killed there; one test counts the five changes.
+  - The program that runs: it says "runs with 10", and is stopped only after the restore has been refused.
+  - Windows' refusals: acted out, with a clock that only a wait moves. Those with a real open file let it go at the first wait.
+  - Run as decided, all 148 tests: with every thread started 0.3 s and 1 s late, and 64 whole runs, 32 at once on 8 cores: all pass.
+    After the 64 runs one message got a clearer text and a test helper lost an unused parameter; the late runs were repeated after that.
+- Checked, on the final code:
+  - [unit, integration] 2,230 tests pass (2,121 at r69), 1,992 of them in the set that the Windows job runs; ruff, format, mypy (217 files) and
+    `uv lock --check` are clean; no package was added; the two requests on the wire keep their exact bytes.
+  - 141 deliberate breaks in scratch copies, each caught: 66 new (33 in the backups, 16 in the restore, 6 in the start's refusal, 5 in the
+    command, 3 in the wait, 3 in the settings) and 75 of the 76 before; the 76th changed a backup's old name, which is gone.
+    A first run caught 64 of the 66: two gaps in the tests, now closed.
+  - AC-6 again: V2's real database on a copy, everything equal, the same two fingerprints as in `[DOC r68]`; the original's SHA-256, size and time
+    unchanged.
+- What only the Windows job can show, part by part: a backup's rename and an old one that another program has open (it stays until the next
+  turn); the restore's deletion of `library.db-shm` and its moves of library.db and the WAL while a program really has them open; the move of
+  the folder; a backup beside a write; the killed restore; Windows paths in the settings. On macOS nothing refuses these.
+- Not verified: anything on Windows, until CI runs on this round's commit; a real network share or a second disk that is unplugged (acted out by
+  a missing folder); a power cut in the middle (a killed process was tried); how long Windows waits for a share that does not answer.
+- Limits, for the runbook (S-32): two installations must not share one BACKUP_DIR, since each would delete the other's. On macOS and Linux
+  nothing stops a restore while another program has library.db open, and SQLite there could delete the restored database's WAL: close it first.
+- For round 4 (the S-18 spec, "Open for proposal"): the start hands BACKUP_DIR on, makes the daily backup, makes it again as long as the app runs,
+  and readiness shows `problem` and the newest one's age: AC-9's "shown in readiness" ends there.
+- State changes: none. S-18 stays In progress. No D- row, rule or issue row changed.
+- Corrected in place (not Done; CLAUDE.md §5 item 7): the S-18 spec: Decided (the two decisions, DATABASE_UNUSABLE's further cause), "Open for
+  proposal" (round 3's points gone, round 4's added), the rounds table, the STATUS; §4.8's backups and pointer; §7's owner queue.
+- Current-truth updates (item 10): CLAUDE_V3_BUILT §4.2, §4.3, §4.8, §4.12, §4.14; CLAUDE_V3 §4.8.
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §4.8; §7 the owner queue; §9 S-18 (above). CLAUDE_V3_BUILT: header; the sections above.
+  This file: this entry.
+- Checked and left unchanged: R-15, R-29, R-32; AC-9 as written: nothing in the spec failed to work.
+- Dismissed:
+  - dismissed: the restore writes into library.db in place — a stop halfway would leave neither the old nor the new one.
+  - dismissed: an empty `library.db-wal` that SQLite can leave after a start that only read — it holds nothing, and the next start uses it.
+  - dismissed: the replaced folders turned over too — they may be the only copy of the last day's work; a person deletes them.
+  - dismissed: a restore from inside the running app — it would have to close its own database under its users.
+- Documentation domains: none read this round
+- R-12 (reported, never a stop): code 393 counted lines, tests 1023, docs 143: 1,559 in all, against the estimate of about 400.
+- Size at the end: CLAUDE_V3.md 140,895 bytes and 1,130 lines, CLAUDE_V3_BUILT.md 49,907 bytes and 454 lines and CLAUDE.md 19,914 bytes and 116 lines;
+  over the budgets of the first two, as at r69: the next kickoff's compaction.
