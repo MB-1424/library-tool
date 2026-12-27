@@ -8187,3 +8187,584 @@ git ls-files -z | tr '\0' '\n' | grep -vE '^(CLAUDE\.md|CLAUDE_V3\.md|CLAUDE_V3_
 wc -l "$1"/*.txt
 shasum -a 256 "$1"/*.txt
 ```
+
+## [S-17 FINDINGS] 2026-12-27 — The independent review after P1: 24 findings stand, none severe; D-36 holds; P1's exit criteria are met
+
+The owner's page.
+
+- What was found: three sessions that wrote none of this code read it, tried to break it and counted the model decision again. They
+  listed 27 possible faults. The third session tried to prove each one wrong: 24 are real, 1 is not a fault (it was decided long
+  ago), 2 stay open (one waits for the owner's choice, the other changes nothing). None is severe.
+- What is safe:
+  - The model decision. Every number behind it came out the same when counted by separate code. One caution is not new: on these 15
+    items Opus and Sonnet are level, 8 against 9 characters to fix in 45 readings, so the choice stays provisional until new photos.
+  - The values. In S-15's runs of the chosen setup no year was wrong and nothing was invented.
+  - The key. No fault shows it in normal use. Five of its protections work but have no test that would notice their loss.
+  - The docs. 119 numbers traced, all right; one more, in the text about V2's results, is wrong and decides nothing.
+- What must be repaired, and when:
+  - Before S-40's paid run (8 findings): the measuring tool. Its S-15 rules hang on that step's name, so S-40 would run under others;
+    one check can overlook a dropped line, about 1 in 22 of the 8-word ones; and rules that work have no test.
+  - Before librarians use the app (15 findings), each inside a step already planned: a missed warning for a duplicate with a very
+    long title, network failures counted as free, a calendar mark lost in a rare print, and smaller ones.
+  - Later (2 findings and five sentences of the docs).
+- P1's exit criteria: all five met, the last one by this round, so P1 ends when PR #35 is merged.
+
+1. The 27 findings, attacked. Ratings on AC-8's scale; groups: A before S-40's paid run, B before librarians use the app, C later.
+
+| F | Verdict | Rating: first → final | Group | Row | What the attack showed |
+|---|---|---|---|---|---|
+| F1 | stands | M → L | B, S-22 | I-65 | Reproduced: 3 requests, 2 log lines, no result. A body cut short is classified, and TLS protects the body, so only a device that opens TLS can cause it |
+| F2 | stands | M | B, S-22 | I-66 | A timeout, then an answer: attempts [none, 3,664], call 3,664; two timeouts: 0. The attempts keep "none", so the fact is not lost |
+| F3 | stands | M | B, S-23 | I-67 | 838 of 1,000 synthetic pairs of 200 to 330 characters fall under 0.90, 0 without autojunk; of 1,000 under 200 characters, 0. No real title is that long yet (131; 166) |
+| F4 | stands, narrower | M | B, S-22 | I-68 | "G", the words, a no-break space and a direction mark lose the marker; A.D., C.E., AH and AD keep it. A marker printed before the digits falls: §2 keeps the one printed after them |
+| F5 | stands | M → L | B, S-22 | I-69 | 8 forms without a space unflagged, their spaced forms flagged; none among the 522 names of S-15's runs. A second net only: the reviewer sees the name |
+| F6 | unsure | M | B, S-22 | I-70 | Reproduced, and the code does what §4.4 says; the prompt itself tells the model to answer no_text there. Whether that is wanted is the owner's to say |
+| F7 | stands, narrower | M → L | B, S-18 | I-71 | Only a line break in the process environment, which R-11 forbids; from backend/.env it is refused, and other odd characters give a clean PROVIDER_AUTH. The part shows in a full traceback, not in the error's own text |
+| F8 | stands | M | A | I-72 | 5 faults rebuilt from their description, all 1,893 tests green, each changes what the code does |
+| F9 | stands | M | B, S-22 | I-73 | 3 rebuilt, as F8 |
+| F10 | stands | L | C | I-74 | 7 rebuilt, as F8 |
+| F11 | stands | L | B, S-22 | I-75 | 502 and 503 with `overloaded_error`: 2 attempts; with `api_error`: 1. D-34's accepted table names both statuses as never |
+| F12 | stands | L | B, S-18 | I-76 | UTF-16: a raw UnicodeDecodeError. UTF-8 with a mark at the start is fine |
+| F13 | stands | L | B, S-18 | I-77 | Accepted; the proxy's URL is refused there |
+| F14 | stands | L | B, S-19 | I-78 | 2**70 raises, 2**40, 3, 0 and -1 do not; 11 of 4,000 wrong passwords pass a 1-byte hash; an empty hash fails as it should |
+| F15 | stands as a fact | L | B, S-23 | I-79 | All four signs go out as they are. R-17 and V2 speak for it, Excel against it: the owner's choice |
+| F16 | stands | L | A | I-80 | A second call that hit a bug: exit 4, one line, nothing of the first, paid call |
+| F17 | stands | L | C | I-81 | All five seen |
+| F18 | stands | L | B, S-18 | I-82 | 2 imports planted against R-25: all tests green. No such import today |
+| F19 | falls | L → none | — | — | Decided: 0.90 stays in the module until S-23 (Q8 of `[DOC r8]`, S7 of `[DOC r9]`), the crop's parts are the method's own (`[DOC r14]`), the password length is I-07's |
+| F20 | stands, narrower | L | B, S-18 | I-83 | A third party's `%` argument is printed; the app's own form (`extra=`) is not |
+| F21 | stands | M | A | I-84 | 10 words dropped, 6 reported. Unseen: 37 of 809 cuts of 8 words, 26 of 803 of 10, 16 of 796 of 12. §3.2's letter is kept ("a" shortest alignment), its purpose is not |
+| F22 | stands | M | A | I-85 | 4 planted with F23's 3: all tests green, each changes a result |
+| F23 | stands | L | A | I-86 | as F22 |
+| F24 | stands | M | A | I-87 | Dry runs of both names: caps $10 and $40, a common cap and the "blind" line for S-15 alone; the follow-up refuses S-40. New: both names print the same plan id |
+| F25 | stands | L | A | I-88 | Every key of run.json listed; it does hold the crop, the SDK, the service tier and the geography |
+| F26 | stands | L | A | I-89 | Both seen |
+| F27 | unsure | L → none | — | — | Three readings of the lost script give 39% and 34%, 35% and 29%, 40% and 36%; published 32% and 30%. The second comes nearest, 3 points and 1 point off where chance is 1.2 points at 1,500 draws; none settles it. It decides nothing |
+
+2. The docs traced (AC-7).
+- Numbers: 64 of S-15's runs, both datasets and their manifests (`trace_numbers.py`) and the 55 cells of CLAUDE_V3_BUILT §3.4's table
+  (`trace_table.py`, against round 2's recount run again), 0 different. D-36's row, §3.3's baselines, §3.4's text and §4.6's timeout
+  proposals read beside the reports: all as published but T1. §3.3's 13 misses that "hold the right words" do, by words.
+- Claims of §4: 45 names and classes, 4 frozen hashes and what the tests pin, both schemas, every setting and each of 22 rows of the
+  classifier asked of the code (`trace_claims.py`, `probe_doc.py`); the rest read beside it.
+- Commands: 22 of §4.2 run in the scratch copy (ruff twice, mypy, pytest, the photo check, five dry runs of evals.run, evals.decision
+  twice, evals.sitting five times, evals.rescore three times, evals.baseline twice). The decision, run again, wrote the same scores.json
+  and report. `uv sync --locked --dry-run` would change nothing. Not run, since they pay: the live check, the smoke, any `--confirm`.
+- Wrong, out of date or imprecise:
+
+| T | Where | It says | It is |
+|---|---|---|---|
+| T1 | CLAUDE_V3_BUILT §3.3 | item04's page: 8 words in a row missing | 11 over every best alignment (F21); 8 is what the metric printed. The page fails either way |
+| T2 | CLAUDE_V3_BUILT §4.6; D-34 | no second attempt for 502 and 503 | one when the body says `overloaded_error` (F11) |
+| T3 | CLAUDE_V3_BUILT §4.4 | a title, rank or degree in a name is flagged | not when written without a space (F5) |
+| T4 | CLAUDE_V3_BUILT §4.2 | the sitting's `serve` and `find` as commands to use | both refuse since the scoring; only `write`'s refusal is told |
+| T5 | CLAUDE_V3_BUILT §4.4, §4.6 | the body cap at the API, the original's deletion, JOB_DEADLINE_EXCEEDED, "the UI says" | plan text in the as-built file: no code holds them yet (S-20 to S-22, S-27) |
+| T6 | CLAUDE_V3 §3.5 | a run's folder holds the settings fingerprint | in part (F25) |
+| T7 | CLAUDE_V3 §6, P1's criteria | evidence on ds@v2 | the deciding numbers are on ds@v2.1, ds@v2 corrected, as the S-15 spec fixed before the run |
+| T8 | CLAUDE_V3_BUILT §4.6 | the classifier reads message prefixes | an image refusal is found by the word "image" anywhere in the message, on purpose (`[DOC r26]`) |
+
+3. P1's exit criteria (§6).
+
+| Criterion | Met | Evidence |
+|---|---|---|
+| The indicative evaluation reported | yes | s04-smoke-20261116T064411Z and s37-full-20261117T054335Z, each with its report; `[DOC r35]`, `[DOC r38]` |
+| The setups carried to S-14 recorded | yes | C1 (a) of `[DOC r39]`: all 11 |
+| The model decision record accepted under the pre-registered rule, with [eval, live] evidence on ds@v2 | yes | D-36, accepted on 2026-12-26 (`[DOC r60]`); 564 live calls; the rules committed before the run. The deciding numbers are on ds@v2.1 (T7). On ds@v2 every pairing passes too, but the rules pick a Sonnet one, as D-36's record says |
+| field-contract@v2, prompts v1 and schemas v1 frozen | yes | §2's version line; the four hashes made again and pinned by tests |
+| S-17's findings recorded as I-rows | yes, with this round | I-65 to I-90 |
+
+4. The repairs. Counted lines, tests included, estimated; S-15's two build rounds came out at about two and four times theirs.
+
+| Group | Findings | Where | Rough size |
+|---|---|---|---|
+| A, before S-40's paid run | F8, F16, F21 to F26 | S-40's build without a call, beside I-64 | about 700 lines, two rounds |
+| B, before librarians use the app | F1 to F7, F9, F11 to F15, F18, F20 | inside S-18 (about 200), S-19 (40), S-22 (430), S-23 (70) | about 750 lines, no round of their own |
+| C, later | F10, F17; T1, T4, T5, T7, T8 | with the step that next opens each file; the sentences at the next kickoff | about 200 lines |
+
+5. Not verified: ds@v2 against the photos (none opened; I-58); anything live; how often a librarian will meet F4, F6 or F15, since the
+  15 items hold none; that a TLS-opening device damages a body as F1 needs; CI on this round's commit.
+
+## [DOC r64] 2026-12-27 — S-17 round 3 of 3: every finding attacked, the docs traced, P1's exit criteria; 26 issue rows; S-17 In review
+
+- Kickoff (CLAUDE.md §5 items 0 and 2): branch v3-step-17-p1-review at fa2b1f8 (the r63 commit), equal to its origin branch,
+  clean, docs at r63. `git fetch`: `origin/v3` still 75f75f5, so no merged step to record and nothing to archive. PR #35 open, a
+  Draft; both CI jobs green on fa2b1f8 (read with `gh`).
+- State changes: S-17 In progress → In review. Next stays S-18 by the lint's rule; S-40 is taken by prompt right after S-17.
+- Owner decisions: none new. The prompt fixes the three repair groups and asks for a rough size of each. Conflicts looked for: none.
+- How: a new session on Opus 5.6 that wrote neither the code nor rounds 1 and 2. The scratch copy was `git archive` of fa2b1f8,
+  with the runs' raw/ copied in for §4.2's commands; synthetic data for every probe; V2's database opened read-only for the lengths of its titles; no
+  provider call, no key, no photo opened by eye, backend/.env not read. The untouched suite passed first (1,893). Run again later with
+  §4.2's flag, one test failed on a link to the venv that this session had put into the copy; without the link it passes.
+- Results: `[S-17 FINDINGS]`.
+- Dismissed: F19 — each constant was decided and has its step (`[DOC r8]`, `[DOC r9]`, `[DOC r14]`, I-07, I-10). F27 — it decides
+  nothing, the script is lost, and one reading comes near the published numbers. CLAUDE_V3_BUILT §4.4 naming
+  field-contract@v1 for the schema — §2 says that such a citation still binds. evals.decision's second run in the scratch copy — a
+  check, no new decision. Known already and not counted: I-22, I-23, I-28, I-50, I-58, I-62 to I-64, S-16's leftovers.
+- Questions raised in the report (the owner's answers come with the next prompt):
+  - Q1 Group A's repairs: (a) in S-40's build without a call, two rounds (recommended); (b) a fix step of its own before S-40; (c) only
+    F21 and F24 before the paid run, the rest later.
+  - Q2 F4, a calendar marker the code does not know: (a) keep every marker printed after the year, the words too (recommended); (b)
+    "G" and the invisible marks only, the words dropped but flagged; (c) as it is.
+  - Q3 F6, a page with the keywords alone: (a) a good page: the abstract is shown and the page flagged (recommended); (b) withheld, as now.
+  - Q4 F15, a value that Excel reads as a formula: (a) the value exact, a note for Excel users (recommended); (b) a sign in front of it in
+    the CSV alone.
+  - Q5 The docs' sentences T1, T4, T5, T7 and T8: (a) corrected at the next kickoff (recommended); (b) left.
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §6 row S-17, the S-40 outline; §7 owner queue, I-65 to I-90 added; §9 S-17 STATUS.
+  CLAUDE_V3_BUILT: header. This file: `[S-17 FINDINGS]`, this entry. Current-truth updates: none; the false sentences wait for Q5.
+- AC-10: `git status --short` names the four docs alone. The hash lists before (05:19:34Z) and after are equal, and equal to rounds 1
+  and 2: 423 tracked files (746d2733916f6268…) and 379 of eval/local/, data/ and the runs' raw/ (21a091e8c75a45a0…). The scratch copies
+  and the planted faults are deleted; the scripts' text is below.
+- Documentation domains: none read this round.
+- R-12 (reported, never a stop): docs 201 counted lines (CLAUDE.md 2, CLAUDE_V3.md 61, CLAUDE_V3_BUILT.md 2, this file's two entries 136) of the
+  spec's about 300, and 400 lines of scripts as text, kept because a repair starts
+  from the case that fails (R-28) and round 1's scripts were lost; no code, no test.
+- Size at the end: CLAUDE_V3.md 145,438 bytes and 1,122 lines, over its 125 KB budget and its 135 KB limit (allowed inside a step; the next kickoff
+  resolves it); CLAUDE_V3_BUILT.md 38,892 bytes; CLAUDE.md 19,914 bytes; this file 8,770 lines.
+- Scripts. None holds a value, a name or a title of a thesis; the names in the probes are made up. `[DOC r63]`'s command takes them out
+  again when its heading reads "## [DOC r64]". They need the venv's Python and a `git archive HEAD` unpacked in a scratch folder;
+  `faults3.py` also reads round 2's `faults2.py` beside it (../r2/).
+
+- `probe_app.py` (F1, F2, F4 to F7, F11 to F15, F20; 136 lines; SHA-256 ee31f40c078c7165…)
+
+```python
+"""S-17 round 3: F1 to F20 of [DOC r62] reproduced by a session that did not make them. Synthetic data, no network, no key.
+usage: in <scratch tree>/backend: PYTHONPATH=.:tests/integration python -X warn_default_encoding probe_app.py"""
+import asyncio, gzip, io, json, logging, random, re, sys, tempfile, contextlib
+from decimal import Decimal
+from pathlib import Path
+import httpx2
+from PIL import Image
+import fake_api as fa
+from libtool.extraction.flags import metadata_flags, page_flags, FlagName, is_suspect
+from libtool.extraction.compose import compose_metadata
+from libtool.extraction.service import ExtractionService, ItemImages
+from libtool.extraction.year import compose_year
+from libtool.extraction.validators import validate_metadata, validate_page
+from libtool.images.normalize import ImageRole, normalize_image
+from libtool.observability.logs import configure_logging, reset_logging
+from libtool.provider.adapter import Adapter
+from libtool.provider.client import build_client
+from libtool.settings import load_settings, SettingsError
+def head(x): print(f"\n== {x}")
+def photo(role, s):
+    b = io.BytesIO(); Image.effect_noise((900, 1200), 40).convert("RGB").save(b, format="JPEG"); return normalize_image(b.getvalue(), role, s.images)
+S = fa.provider_settings()
+IM = ItemImages(photo(ImageRole.TITLE_PAGE, S), None, {0: photo(ImageRole.ABSTRACT_PAGE, S), 1: photo(ImageRole.ABSTRACT_PAGE, S)})
+META = json.dumps(dict(title_main="Alpha study", title_separator=None, title_subtitle=None, title_parallel=None, author="Sam Doe", supervisors=["Ann Roe"], date_printed="2024", college_forms=["College of Tests"], department_forms=["Department of Probes"]))
+page = lambda text, kw=None, st="transcribed": json.dumps(dict(page_status=st, header=None, text=text, keywords=kw))
+LONG = " ".join(f"word{i} thing{i}" for i in range(60))
+def service(routes, settings=S):
+    api = fa.RoutedAPI(routes); log = io.StringIO(); configure_logging(settings, stream=log)
+    async def run():
+        c = build_client(settings, transport=api.transport(), environ={})
+        async def nosleep(_): return None
+        try: return await ExtractionService(Adapter(settings, c, rng=fa.seeded_rng(), sleep=nosleep), settings.extraction).extract(IM)
+        finally: await c.close()
+    try: r = asyncio.run(run()); err = None
+    except BaseException as e: r, err = None, e
+    finally: reset_logging()
+    return r, err, [json.loads(x) for x in log.getvalue().splitlines()], api
+def leaves(e): return [y for x in e.exceptions for y in leaves(x)] if isinstance(e, BaseExceptionGroup) else [e]
+
+head("F1 a damaged gzip body")
+def damaged(cut):
+    raw = gzip.compress(json.dumps(fa.message(META)).encode()); raw = raw[:20] + b"\x00\xff\x13" * 9 + raw[47:] if not cut else raw[:len(raw)//2]
+    async def answer(_): return httpx2.Response(200, headers={"content-encoding": "gzip", "content-type": "application/json", "request-id": "req_s"}, stream=Body(raw))
+    return answer
+class Body(httpx2.AsyncByteStream):
+    def __init__(self, b): self.b = b
+    async def __aiter__(self): yield self.b
+for name, cut in (("damaged", False), ("cut short", True)):
+    r, err, log, api = service({"Title page": [damaged(cut)] * 2, "Abstract page 1": [fa.ok(page(LONG))], "Abstract page 2": [fa.ok(page(LONG))]})
+    print(name, "| result", None if r is None else (r.metadata.outcome, r.metadata.code, r.abstract.outcome), "| raised", [type(e).__name__ + " <- " + type(e.__cause__).__name__ for e in leaves(err)] if err else None, "| requests", len(api.requests), "| log lines", len(log), [x["fields"].get("label") for x in log])
+
+head("F2 the cost of a call whose first attempt timed out")
+r, _, _ = fa.run_call([httpx2.ReadTimeout("synthetic"), fa.ok()]); print("attempt costs", [a.cost_micro_usd for a in r.attempts], "call cost", r.cost_micro_usd)
+r, _, _ = fa.run_call([httpx2.ReadTimeout("s"), httpx2.ReadTimeout("s")]); print("both timed out: attempt costs", [a.cost_micro_usd for a in r.attempts], "call cost", r.cost_micro_usd)
+
+head("F4 the year")
+for d in ("1445H - 2024G", "1445هـ - 2024م", "1445 هجري - 2024 ميلادي", "1445 هجرية", "هـ1445", "1445\u200fهـ", "2024 G", "2024 A.D.", "2024 C.E.", "1445 AH / 2024 AD", "1445\u00a0هـ"):
+    y = compose_year(d); f = [x.name.value for x in metadata_flags(validate_metadata(dict(title_main="x", date_printed=d)), rules=S.extraction.flags) if x.field == "year"]; print(ascii(d), "->", ascii(y), f)
+
+head("F5 titles and degrees without a space")
+for a in ("د. محمد", "د.محمد", "د/محمد", "أ.د/محمد", "أ.د. محمد", "Dr. John", "Dr.John", "Prof.Dr. John Smith", "Smith, PhD", "Smith,PhD", "م.محمد", "Smith (PhD)", "Smith,MSc"):
+    m = metadata_flags(validate_metadata(dict(title_main="x", author=a)), rules=S.extraction.flags); print(ascii(a), any(x.name is FlagName.LABEL_LEAK and x.field == "author" for x in m))
+
+head("F6 a second page with keywords alone")
+for st, text in (("transcribed", None), ("no_text", None), ("transcribed", "")):
+    r, err, log, _ = service({"Title page": [fa.ok(META)], "Abstract page 1": [fa.ok(page(LONG))], "Abstract page 2": [fa.ok(page(text, "one, two, three", st))]})
+    print(st, repr(text), "| abstract", r.abstract.outcome, "| pages", [(p.outcome, str(p.code)) for p in r.abstract.pages], "| shown", r.abstract.result is not None)
+
+head("F7 a key that no header can carry")
+def key_case(name, key, env_file):
+    try:
+        if env_file:
+            with tempfile.TemporaryDirectory() as d:
+                p = Path(d, ".env"); p.write_text(f"PROVIDER_API_KEY={key}\n", encoding="utf-8"); s = load_settings(fa.BACKEND / "settings.toml", p, {})
+        else: s = load_settings(fa.BACKEND / "settings.toml", None, {"PROVIDER_API_KEY": key})
+    except SettingsError as e: return print(name, "refused:", e.problems)
+    r, err, log, api = service({"Title page": [fa.ok(META)], "Abstract page 1": [fa.ok(page(LONG))], "Abstract page 2": [fa.ok(page(LONG))]}, s)
+    e = leaves(err)[0] if err else None; text = ""
+    if e is not None:
+        seen, chain = e, []
+        while seen is not None: chain.append(seen); seen = seen.__cause__ or seen.__context__
+        import traceback; text = "".join(traceback.format_exception(e))
+        from libtool.observability.redact import redact_text
+        shown = redact_text(text, known_secrets=(key,)); tail = "TAILPART9"
+        print(name, "| accepted; raised", [type(c).__name__ for c in chain], "| requests", len(api.requests), "| log lines", len(log), "| after the redaction the text still holds the key's last part:", tail in shown)
+    else: print(name, "| accepted; no error", r.metadata.outcome)
+K = "-".join(["sk", "ant", "test", "z" * 24])
+key_case("line break, process environment", K + "\nTAILPART9", False)
+key_case("line break, backend/.env", K + "\nTAILPART9", True)
+key_case("zero-width space at the end, backend/.env", K + "TAILPART9\u200b", True)
+key_case("zero-width space inside, process environment", K[:20] + "\u200b" + "TAILPART9", False)
+key_case("a comment after the key, backend/.env", K + "TAILPART9   # the dev key", True)
+
+head("F11 502 and 503 with overloaded_error")
+for st, ty in ((502, "overloaded_error"), (503, "overloaded_error"), (502, "api_error"), (503, "api_error"), (529, "overloaded_error"), (500, "overloaded_error")):
+    r, f, w = fa.run_call([fa.error(st, ty), fa.ok()]); print(st, ty, "attempts", len(r.attempts))
+
+head("F12 F13 settings files")
+base = (fa.BACKEND / "settings.toml").read_text(encoding="utf-8")
+def load(toml=None, env=None, enc="utf-8"):
+    with tempfile.TemporaryDirectory() as d:
+        t = Path(d, "settings.toml"); t.write_bytes((toml or base).encode(enc if toml else "utf-8")); e = None
+        if env is not None: e = Path(d, ".env"); e.write_bytes(env.encode(enc))
+        try: return load_settings(t, e, {})
+        except BaseException as x: return f"{type(x).__name__}: {str(x)[:90]}"
+print("env utf-16:", load(env=f"PROVIDER_API_KEY={K}\n", enc="utf-16")); print("toml utf-16:", load(toml=base, enc="utf-16")); print("env utf-8 with BOM:", type(load(env=f"\ufeffPROVIDER_API_KEY={K}\n")).__name__)
+s = load(env=f"PROVIDER_API_KEY={K} # note\n"); print("a comment after the value becomes part of the key:", s.provider_api_key.get_secret_value().endswith("# note"))
+with tempfile.NamedTemporaryFile("w", suffix=".pem", encoding="utf-8") as ca:
+    ca.write(fa.SYNTHETIC_CA); ca.flush(); s = load(toml=f'provider_ca_file = "{ca.name}"\n' + base); print("provider_ca_file in settings.toml:", "accepted" if not isinstance(s, str) else s)
+    s = load(toml=f'provider_proxy_url = "http://127.0.0.1:9"\n' + base); print("provider_proxy_url in settings.toml:", "accepted" if not isinstance(s, str) else s)
+
+head("F14 stored hashes")
+import base64, hashlib
+from libtool.auth.passwords import hash_password, verify_password
+h = hash_password("synthetic-pass"); sch, n, r_, p, salt, hh = h.split("$")
+for name, n2 in (("n = 2**40", 2**40), ("n = 2**70", 2**70), ("n = 3", 3), ("n = -1", -1), ("n = 0", 0)):
+    try: print(name, verify_password("synthetic-pass", "$".join([sch, str(n2), r_, p, salt, hh])))
+    except BaseException as e: print(name, "raises", type(e).__name__)
+one = hashlib.scrypt(b"synthetic-pass", salt=base64.b64decode(salt), n=2**4, r=8, p=1, dklen=1); enc = "$".join([sch, "16", "8", "1", salt, base64.b64encode(one).decode()])
+print("1-byte hash: wrong passwords accepted", sum(verify_password(f"wrong-{i}", enc) for i in range(4000)), "of 4000")
+enc0 = "$".join([sch, "16", "8", "1", salt, ""])
+try: print("empty hash part:", verify_password("anything", enc0))
+except BaseException as e: print("empty hash part raises", type(e).__name__)
+
+head("F15 a value that Excel reads as a formula")
+from libtool.records.export_csv import records_to_csv
+print([c for c in records_to_csv([dict(id=1, title="=1+1", author="-x", abstract="@y", year="+2")]).splitlines()[1].split(",") if c[:1] in "=+-@"])
+
+head("F20 a log stream that fails")
+class Broken(io.StringIO):
+    def write(self, *_): raise OSError("disk full")
+err = io.StringIO(); configure_logging(fa.provider_settings(), stream=Broken())
+with contextlib.redirect_stderr(err): logging.getLogger("third.party").warning("sent %s", fa.KEY)
+reset_logging(); print("the made-up key stands in stderr:", fa.KEY in err.getvalue()); err = io.StringIO(); configure_logging(fa.provider_settings(), stream=Broken())
+with contextlib.redirect_stderr(err): logging.getLogger("libtool.provider").info("provider attempt", extra={"note": fa.KEY})
+reset_logging(); print("the app's own form (extra=):", fa.KEY in err.getvalue())
+```
+
+- `probe_more.py` (F3, F7, F16, F18; 90 lines; SHA-256 b82c0a257408c6e6…)
+
+```python
+"""S-17 round 3: F3, F7 on a real loopback transport, F16, F18. Synthetic data; the only server is this process's own on 127.0.0.1.
+usage: as probe_app.py, then the repository's root as the argument (V2's database is opened read-only, immutable: lengths and counts alone)."""
+import ast, asyncio, contextlib, io, json, random, sqlite3, string, sys, tempfile, traceback
+from difflib import SequenceMatcher
+from pathlib import Path
+import fake_api as fa
+from libtool.observability.redact import redact_text
+from libtool.provider.adapter import Adapter
+from libtool.provider.client import build_client
+from libtool.records.duplicates import normalize, similarity
+from libtool.settings import load_settings, SettingsError
+ROOT = Path(sys.argv[1])
+def head(x): print(f"\n== {x}")
+
+head("F3 autojunk")
+rnd = random.Random(3); AR = "ابتثجحخدذرزسشصضطظعغفقكلمنهوي"
+def title(n, letters):
+    out = ""
+    while len(out) < n: out += "".join(rnd.choice(letters) for _ in range(rnd.randint(2, 8))) + " "
+    return out[:n].strip()
+def misread(t, k, letters):
+    c = list(t)
+    for i in rnd.sample([i for i, x in enumerate(c) if x != " "], k): c[i] = rnd.choice(letters)
+    return "".join(c)
+for name, letters in (("Arabic", AR), ("Latin", string.ascii_lowercase)):
+    for lo, hi in ((100, 199), (200, 330)):
+        low = plain = 0; worst = (1, 1)
+        for _ in range(500):
+            a = title(rnd.randint(lo, hi), letters); b = misread(a, rnd.randint(2, 8), letters); x, y = similarity(a, b), SequenceMatcher(None, normalize(a), normalize(b), autojunk=False).ratio()
+            low += x < 0.90; plain += y < 0.90; worst = min(worst, (round(x, 3), round(y, 3)))
+        print(name, f"{lo}-{hi} characters, 500 pairs: under 0.90 as built {low}, without autojunk {plain}; the worst (as built, without)", worst)
+print("identical long titles still match:", all(similarity(t, t) == 1 for t in (title(300, AR) for _ in range(50))))
+db = sqlite3.connect(f"file:{ROOT}/data/library.db?mode=ro&immutable=1", uri=True)
+n = [len(normalize(json.loads(r[0]).get("title") or "")) for r in db.execute("select final_json from records")]; db.close()
+print("V2's database: rows", len(n), "| normalized titles of 200 characters or more", sum(x >= 200 for x in n), "| the longest", max(n))
+t = [len(normalize(json.loads(p.read_text(encoding="utf-8"))["title"] or "")) for p in sorted((ROOT / "eval/ds-v2.1").glob("*/expected.json"))]; print("ds@v2.1: titles", len(t), "| 200 or more", sum(x >= 200 for x in t), "| the longest", max(t))
+
+head("F7 on a real transport")
+async def serve(seen):
+    async def handle(r, w):
+        with contextlib.suppress(Exception):
+            h = await r.readuntil(b"\r\n\r\n"); seen.append(h); size = int(next(x for x in h.lower().split(b"\r\n") if x.startswith(b"content-length")).split(b":")[1]); await r.readexactly(size)
+            b = json.dumps({"type": "error", "error": {"type": "authentication_error", "message": "invalid x-api-key"}}).encode(); w.write(b"HTTP/1.1 401 Unauthorized\r\ncontent-type: application/json\r\ncontent-length: %d\r\n\r\n" % len(b) + b); await w.drain()
+        w.close()
+    return await asyncio.start_server(handle, "127.0.0.1", 0)
+K, TAIL = "-".join(["sk", "ant", "test", "z" * 24]), "TAILPART9"
+def one(name, key, env):
+    async def run():
+        seen = []; server = await serve(seen); url = f"http://127.0.0.1:{server.sockets[0].getsockname()[1]}"
+        try:
+            if env:
+                with tempfile.TemporaryDirectory() as d:
+                    p = Path(d, ".env"); p.write_text(f"PROVIDER_API_KEY={key}\nPROVIDER_BASE_URL={url}\n", encoding="utf-8"); s = load_settings(fa.BACKEND / "settings.toml", p, {})
+            else: s = load_settings(fa.BACKEND / "settings.toml", None, {"PROVIDER_API_KEY": key, "PROVIDER_BASE_URL": url})
+            c = build_client(s, environ={})
+            try: r = await Adapter(s, c, sleep=fa.Sleeps()).call(fa.REQUEST, label="x"); print(name, "|", r.outcome.value, r.code.value, "| requests", len(seen))
+            finally: await c.close()
+        except SettingsError as e: print(name, "| refused:", e.problems)
+        except Exception as e:
+            text = redact_text("".join(traceback.format_exception(e)), known_secrets=(key,)); short = redact_text(str(e), known_secrets=(key,))
+            print(name, "| raised", type(e).__name__, "<-", type(e.__cause__).__name__, "| requests", len(seen), "| the key's last part after the redaction: in the traceback", TAIL in text, ", in str(error)", TAIL in short)
+        finally: server.close()
+    asyncio.run(run())
+one("a plain key", K + TAIL, True); one("line break inside, process environment", K + "\n" + TAIL, False); one("line break inside, short first part", "sk-ant\n" + TAIL * 3, False); one("line break inside, backend/.env", K + "\n" + TAIL, True)
+one("tab inside, backend/.env", K + "\t" + TAIL, True); one("zero-width space inside, backend/.env", K + "\u200b" + TAIL, True); one("a control character inside, backend/.env", K + "\x01" + TAIL, True); one("a comment after it, backend/.env", K + TAIL + " # note", True)
+
+head("F16 a script that stops after a paid call")
+import httpx2, scripts.live_check as lc, scripts.smoke as sm
+def stopped(module, script, name):
+    fake = fa.FakeAPI(script); real = module.build_client; module.build_client = lambda s, **k: real(s, transport=fake.transport(), environ={})
+    ld = module.load_settings; module.load_settings = lambda *a: fa.provider_settings(); out = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(out): code = module.main()
+    finally: module.build_client, module.load_settings = real, ld
+    print(name, "| exit", code, "| requests", len(fake.requests), "| printed:", out.getvalue().strip()[:120])
+card = fa.ok('{"word": "LANTERN"}'); boom = RuntimeError("synthetic bug")
+stopped(lc, [card, boom], "live_check")
+
+head("F18 boundaries")
+def imports(p):
+    for n in ast.walk(ast.parse(p.read_text(encoding="utf-8"))):
+        if isinstance(n, ast.Import): yield from (a.name for a in n.names)
+        elif isinstance(n, ast.ImportFrom) and n.module: yield n.module
+lib = fa.BACKEND / "libtool"; edges = {}
+for p in lib.rglob("*.py"):
+    own = p.relative_to(lib).parts[0].removesuffix(".py")
+    for m in imports(p):
+        if m.startswith("libtool."): edges.setdefault(own, set()).add(m.split(".")[1])
+        elif m.split(".")[0] in ("httpx2", "sqlite3", "fastapi", "starlette", "anthropic", "evals", "scripts", "core"): edges.setdefault(own, set()).add("!" + m)
+for k in sorted(edges): print(k, "->", sorted(edges[k] - {k}))
+```
+
+- `faults3.py` (F8 to F10, F18, F22, F23: the rebuilt faults; 35 lines; SHA-256 7c51bc6d3b17c42e…)
+
+```python
+"""S-17 round 3: round 1's 15 missed faults rebuilt from [DOC r62]'s words, 2 for F18, and round 2's 7; planted together, the whole suite.
+usage: faults3.py <backend of the scratch tree> <venv python> <out dir> <parts> <ids... | r1 | r2 | f18>"""
+import pathlib, re, shutil, subprocess, sys, threading
+F = {
+"R06": ("libtool/extraction/flags.py", '"معالي", ', '', "F10 a rank missing from the labels"),
+"R07": ("libtool/extraction/language.py", "part for part in (college, department) if part", "part for part in (college,) if part", "F10 the department no help for the language"),
+"R08": ("libtool/extraction/service.py", "returned_models[-1] if", "returned_models[0] if", "F9 the first attempt's model recorded"),
+"R10": ("libtool/provider/adapter.py", "            if classification is None:\n                raise\n", "            if classification is None:\n                self._log(label, model, Attempt(number, CANCELLED, self._clock() - began), None)\n                raise asyncio.CancelledError from error\n", "F9 a bug taken for a cancel"),
+"R11": ("libtool/provider/client.py", "follow_redirects=False", "follow_redirects=True", "F8 redirects followed"),
+"R13": ("libtool/provider/classify.py", "httpx2.RemoteProtocolError, ConnectionError)", "httpx2.RemoteProtocolError)", "F9 a bare connection error without a code"),
+"R16": ("libtool/images/decode.py", '        image.info.pop("transparency", None)\n', '', "F10 16-bit transparency kept"),
+"R17": ("libtool/images/normalize.py", "small = _resize_to_max_edge(sized,", "small = _resize_to_max_edge(decoded.image,", "F10 the thumbnail of the uncropped photo"),
+"R18": ("libtool/images/crop.py", "line = math.ceil(edge + margin * size[1])", "line = math.ceil(edge + margin * size[0])", "F10 the bottom margin from the width"),
+"R19": ("libtool/observability/redact.py", "key=len, reverse=True", "key=len", "F8 the shorter secret first"),
+"R20": ("libtool/observability/logs.py", 'redact_text(record.stack_info, known_secrets=known)', 'record.stack_info', "F8 the stack unredacted"),
+"R21": ("libtool/records/duplicates.py", '"NFKC", str(text)', '"NFC", str(text)', "F10 presentation forms not folded"),
+"R22": ("libtool/records/export_csv.py", '"submitted": "مُرسَل",\n    "failed": "فشل"', '"submitted": "فشل",\n    "failed": "مُرسَل"', "F10 sent and failed swapped"),
+"R24": ("scripts/live_check.py", "if not holds_no_key(searched, key):", "if False:", "F8 the live check's key search skipped"),
+"R25": ("scripts/smoke.py", "if not holds_none(lines, log.getvalue(), text, key):", "if False:", "F8 the smoke's key search skipped"),
+"B1": ("libtool/domain/edit_distance.py", "\ndef levenshtein(", "\nimport libtool.observability.redact  # noqa: E402, F401\n\n\ndef levenshtein(", "F18 domain imports another libtool module"),
+"B2": ("libtool/extraction/service.py", "import hashlib\n", "import hashlib\nimport sqlite3  # noqa: F401\n", "F18 extraction imports a database"),
+}
+tree, py, out, n, ids = pathlib.Path(sys.argv[1]), sys.argv[2], pathlib.Path(sys.argv[3]), int(sys.argv[4]), sys.argv[5:]
+r2 = pathlib.Path(__file__).parent.parent / "r2/faults2.py"; text = r2.read_text(encoding="utf-8"); scope = {}; exec(text[text.index("F = ["):text.index("def main")], scope)
+F |= {f[0]: f[1:] for f in scope["F"] if f[0] in ("P15", "P22", "P24", "P26", "P35", "P41", "P45")}
+sets = {"r1": [k for k in F if k[0] == "R"], "r2": [k for k in F if k[0] == "P"], "f18": ["B1", "B2"]}; ids = [i for x in ids for i in sets.get(x, [x])]
+if __name__ == "__main__":
+    shutil.rmtree(out, ignore_errors=True); out.mkdir(); subprocess.run(["cp", "-cR", str(tree.parent), str(out / "all")], check=True); b = out / "all" / "backend"
+    for i in ids:
+        f, old, new, what = F[i]; t = (b / f).read_text(encoding="utf-8")
+        assert t.count(old) == 1, (i, t.count(old)); (b / f).write_text(t.replace(old, new), encoding="utf-8")
+    files = sorted((str(p.relative_to(b)) for p in (b / "tests").rglob("test_*.py")), key=lambda p: -(b / p).stat().st_size); res = {}
+    def part(k): res[k] = subprocess.run([py, "-X", "warn_default_encoding", "-m", "pytest", "-q", "-p", "no:cacheprovider", "--basetemp", str(out / f"t{k}"), *files[k::n]], cwd=b, capture_output=True, text=True, encoding="utf-8", env={"PATH": "/usr/bin:/bin:/opt/homebrew/bin", "HOME": str(out), "PYTHONDONTWRITEBYTECODE": "1"}).stdout
+    ts = [threading.Thread(target=part, args=(k,)) for k in range(n)]; [t.start() for t in ts]; [t.join() for t in ts]
+    print(len(ids), "planted:", *ids); print("passed", sum(int(x) for r in res.values() for x in re.findall(r"(\d+) passed", r)), "| failed:", *(h for r in res.values() for h in re.findall(r"^(?:FAILED|ERROR) (\S+)", r, re.M)))
+```
+
+- `probe_planted.py` (what each rebuilt fault changes; 39 lines; SHA-256 5f3967775f54e63b…)
+
+```python
+"""What round 1's 15 rebuilt faults change: run in a clean and in a planted tree and compare the lines. Synthetic data."""
+import asyncio, contextlib, io, json, logging, os
+import httpx2
+from PIL import Image
+import fake_api as fa
+from libtool.extraction.flags import is_label_word
+from libtool.extraction.language import derive_language
+from libtool.images import crop, decode, normalize
+from libtool.observability.logs import configure_logging, reset_logging
+from libtool.observability.redact import redact_text
+from libtool.provider.client import build_client
+from libtool.records.duplicates import normalize as dup
+from libtool.records.export_csv import STATUS_LABELS
+import scripts.live_check as lc, scripts.smoke as sm
+print("R06", is_label_word("\u0645\u0639\u0627\u0644\u064a"))
+print("R07", derive_language(None, None, "Department of Tests", deciding_share=0.7).language)
+print("R11", build_client(fa.provider_settings(), environ={})._sdk._client.follow_redirects)
+def call(script):
+    try: r, f, w = fa.run_call(script); return r.outcome.value, r.code and r.code.value, len(r.attempts)
+    except BaseException as e: return "raised " + type(e).__name__
+print("R10", call([ValueError("synthetic bug")]))
+from libtool.provider.classify import classify_failure
+print("R13", classify_failure(ConnectionResetError("s"), proxy_configured=False))
+im = Image.new("I;16", (4, 1)); [im.putpixel((x, 0), v) for x, v in enumerate((0, 200, 51200, 65535))]; im.info["transparency"] = 200; print("R16", list(decode._to_rgb(im).getdata()))
+s = fa.provider_settings().images; import crop_scenes
+print("R18", crop._cut_line(crop.Side.BOTTOM, 3000, (1000, 4000), 0.03))
+print("R19", redact_text("key=abcdefgh-LONGER", known_secrets=("abcdefgh", "abcdefgh-LONGER")))
+out = io.StringIO(); configure_logging(fa.provider_settings(), stream=out); logging.getLogger("x").warning("e", stack_info=False, extra={}); r = logging.LogRecord("x", 30, "", 0, "e", None, None); r.stack_info = "stack " + fa.KEY; logging.getLogger("x").handle(r); reset_logging(); print("R20 the key stands in the log:", fa.KEY in out.getvalue())
+print("R21", ascii(dup("\ufefb")), "R22", ascii(STATUS_LABELS["submitted"]))
+def leak(module, script):
+    fake = fa.FakeAPI(script); real, ld, res = module.build_client, module.load_settings, None; module.build_client = lambda s, **k: real(s, transport=fake.transport(), environ={}); module.load_settings = lambda *a: fa.provider_settings(); o = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(o): code = module.main()
+    finally: module.build_client, module.load_settings = real, ld
+    return code, fa.KEY in o.getvalue()
+print("R24 exit and the key printed:", leak(lc, [fa.ok(json.dumps({"word": fa.KEY})), fa.ok('{"word": "LANTERN"}'), fa.error(400, "invalid_request_error", "image too large")]))
+import inspect; print("R25 the smoke's main searches:", "holds_none(lines" in inspect.getsource(sm.main))
+print("R08 the model recorded: attempt", "last" if "returned_models[-1]" in inspect.getsource(__import__("libtool.extraction.service", fromlist=["x"])) else "first")
+print("R17 the thumbnail is made from:", "sized" if "_resize_to_max_edge(sized" in inspect.getsource(normalize.normalize_decoded) else "the whole photo")
+```
+
+- `probe_doc.py` (AC-7: the classifier's rows; 12 lines; SHA-256 a6f0dabf99047c45…)
+
+```python
+"""AC-7: behaviour that CLAUDE_V3_BUILT 4.4 to 4.6 states, asked of the code. Synthetic values only. Run by run.sh."""
+import json
+from pathlib import Path
+from libtool.provider.classify import classify_response
+from libtool.settings import load_settings
+s = load_settings(Path("settings.toml"), None, {})
+print("deadlines", s.provider.attempt_timeout_s, s.provider.call_deadline_s, s.provider.job_deadline_s)
+def ask(status, kind, message="x", headers=None, code=None):
+    body = {"type": "error", "error": {"type": kind, "message": message, **({"details": {"error_code": code}} if code else {})}}
+    c = classify_response(status, headers or {}, body, schema_valid=None, retry_after_max_s=s.provider.retry_after_max_s)
+    print(f"{status} {kind:22} {message[:34]:34} {headers or ''} -> {c.code}, second attempt {c.transient}")
+for a in [(400, "invalid_request_error"), (400, "invalid_request_error", "messages.0: the image is too large"), (400, "invalid_request_error", "tools: imagery not allowed"), (400, "invalid_request_error", "max_tokens: too many for an image model"), (401, "authentication_error"), (402, "billing_error"), (403, "permission_error"), (404, "not_found_error"), (409, "conflict_error"), (413, "request_too_large"), (429, "rate_limit_error"), (429, "rate_limit_error", "x", {"retry-after": "20"}), (429, "rate_limit_error", "x", {"retry-after": "21"}), (500, "api_error"), (500, "timeout_error"), (502, "api_error"), (503, "api_error"), (502, "overloaded_error"), (503, "overloaded_error"), (504, "timeout_error"), (504, "api_error"), (529, "overloaded_error")]: ask(*a)
+```
+
+- `trace_numbers.py` (AC-7: the numbers; 37 lines; SHA-256 b00b5f0377cad964…)
+
+```python
+"""S-17 round 3, AC-7: each number of D-36's row, CLAUDE_V3 3.3/3.4/I-rows and CLAUDE_V3_BUILT 3.1, 3.3 and 3.4 against the stored files. Numbers and ids only.
+usage: python3 trace_numbers.py <repo root>"""
+import collections, hashlib, json, pathlib, re, statistics, sys
+R = pathlib.Path(sys.argv[1]); E = R / "eval"; load = lambda p: json.loads(p.read_text(encoding="utf-8")); rows = []
+def check(what, doc, got, tol=0):
+    ok = (abs(doc - got) <= tol) if tol else doc == got; rows.append(ok); print("ok  " if ok else "DIFF", what, "| doc", doc, "| file", got if not isinstance(got, float) else round(got, 6))
+D = {b["dataset"]: b for b in load(E / "runs/s15-decision-20261226T104718Z/scores.json")}; print("decision file keys", list(D["ds@v2.1"])[:12])
+r1, r2 = (load(E / f"runs/{n}/run.json") for n in ("s15-named-20261224T140514Z", "s15-second-20261224T153135Z"))
+ex = r1["executions"] + r2["executions"]
+calls = lambda x: ([x["metadata"]["call"]] if x.get("metadata") else []) + [p["call"] for p in (x.get("abstract") or {}).get("pages", [])]
+allc = [c for x in ex for c in calls(x)]; att = [a for c in allc for a in c["attempts"]]
+check("item-runs", 522, len(ex)); check("calls", 564, len(allc)); check("cost $", 19.48, sum(c["cost_micro_usd"] for c in allc) / 1e6, .005)
+check("cost of the first run", 16.486446, sum(c["cost_micro_usd"] for x in r1["executions"] for c in calls(x)) / 1e6, 1e-6); check("cost of the second", 2.996008, sum(c["cost_micro_usd"] for x in r2["executions"] for c in calls(x)) / 1e6, 1e-6)
+out = [a["usage"]["output_tokens"] for a in att if a["usage"]]; check("answered calls", 564, len(out)); check("longest output", 1845, max(out))
+low = [a["usage"]["output_tokens"] for x in ex for c in calls(x) for a in c["attempts"] if a["usage"] and c["model"] == "claude-opus-5-5" and c["effort"] == "low"]; check("longest output of the chosen setup", 1843, max(low))
+lost = [a for a in att if not a["usage"]]; check("attempts without an answer", 4, len(lost)); print("     their outcome, kind, seconds:", [(a["outcome"], a["kind"], round(a["duration_s"])) for a in lost])
+check("slowest answered attempt s", 17.3, max(a["duration_s"] for a in att if a["usage"]), .05)
+second = [c["attempts"][1]["duration_s"] for c in allc if len(c["attempts"]) > 1]; print("     second attempts, s:", [round(s, 1) for s in second])
+check("prices' date", "2026-11-07", str(r1.get("prices", {}).get("verified") if isinstance(r1.get("prices"), dict) else r1.get("prices_verified")))
+S1 = collections.defaultdict(list); [S1[x["setup"]].append(x) for x in r1["executions"]]
+S2 = collections.defaultdict(list); [S2[x["setup"]].append(x) for x in r2["executions"]]
+def p95(v): q = sorted(v); k = .95 * (len(q) - 1); i = int(k); return q[i] + (q[min(i + 1, len(q) - 1)] - q[i]) * (k - i)
+DOC = {"metadata opus low": (5.9, 6.2, .0531), "metadata opus medium": (6.4, 7.2, .0535), "metadata sonnet low": (4.9, 5.9, .0266), "metadata sonnet medium": (6.6, 287.5, .0266), "metadata sonnet high": (5.6, 11.8, .0266), "abstract opus low": (13.2, 13.4, .05), "abstract opus medium": (12.6, 13.1, .05), "abstract opus high": (86.3, 294.5, .0501), "abstract sonnet low": (10.4, 10.8, .025), "abstract sonnet medium": (11.0, 12.0, .025), "abstract sonnet high": (10.4, 12.5, .025)}
+for s, (a, b, c) in DOC.items():
+    v = next(v for k, v in S1.items() if k.removesuffix(" v1") == s); sec = [x["seconds"] for x in v]
+    check(f"{s} p95", a, p95(sec), .051); check(f"{s} most", b, max(sec), .051); check(f"{s} $ an item", c, sum(z["cost_micro_usd"] for x in v for z in calls(x)) / 1e6 / len(v), .00006)
+for s, m in (("metadata sonnet medium", 7.9), ("abstract opus high", 13.1)): check(f"{s} again p95", m, p95([x["seconds"] for x in next(v for k, v in S2.items() if k.startswith(s))]), .051)
+P = D["ds@v2.1"]; key = next(k for k in P if isinstance(P[k], list) and P[k] and isinstance(P[k][0], dict)); print("     pairings under", key, "with", list(P[key][0])[:14])
+print("     pick", {k: P[k] for k in P if "pick" in k.lower()} if any("pick" in k.lower() for k in P) else "-")
+for name, folder, sha in (("ds@v2 manifest", "manifest.json", "856e3b6d"), ("ds@v2.1 manifest", "ds-v2.1/manifest.json", "0571f2c7")): check(name, sha, hashlib.sha256((E / folder).read_bytes()).hexdigest()[:8])
+for ds in ("ds-v2", "ds-v2.1"):
+    x = {p.parent.name[4:]: load(p) for p in sorted((E / ds).glob("*/expected.json"))}; pg = [(i, q) for i, d in x.items() for q in d["abstract_pages"]]
+    check(f"{ds} references", 15, len(x)); check(f"{ds} pages", (18, 8, 10), (len(pg), sum(q["lang"] in ("ar", "arabic") for _, q in pg), sum(q["lang"] in ("en", "english") for _, q in pg)))
+    check(f"{ds} keywords on", ["01", "02", "09", "10"], sorted(i for i, d in x.items() if d["keywords"])); check(f"{ds} two supervisors on", ["06", "09"], sorted(i for i, d in x.items() if len(d["supervisors"]) == 2)); check(f"{ds} no supervisors on", ["13", "14", "15"], sorted(i for i, d in x.items() if not d["supervisors"])); check(f"{ds} no college or department", ["13", "14", "15"], sorted(i for i, d in x.items() if not d["college"] and not d["department"])); check(f"{ds} no year on", ["14"], sorted(i for i, d in x.items() if not d["year"])); check(f"{ds} template language's pages", 14, sum(q["lang"][:2] == d["language"][:2] for d in x.values() for q in d["abstract_pages"]))
+for n in ("s14-v2-baseline-20261222T135907Z", "s15-v2-baseline-20261226T105536Z"):
+    b = load(E / f"runs/{n}/scores.json"); print("     baseline", n, json.dumps({k: v for k, v in b.items() if not isinstance(v, (list, dict))})[:500], list(b)[:12])
+print(len(rows), "checked,", rows.count(False), "different")
+```
+
+- `trace_table.py` (AC-7: §3.4's table; 13 lines; SHA-256 47f87c9625834e9c…)
+
+```python
+"""AC-7: every cell of CLAUDE_V3_BUILT 3.4's table of setups against round 2's recount, run again. usage: trace_table.py <repo> <recount output>"""
+import pathlib, re, sys
+built = (pathlib.Path(sys.argv[1]) / "CLAUDE_V3_BUILT.md").read_text(encoding="utf-8"); rec = pathlib.Path(sys.argv[2]).read_text(encoding="utf-8"); n = bad = 0
+def same(what, doc, got):
+    global n, bad; n += 1; ok = doc == got; bad += not ok; None if ok else print("DIFF", what, doc, got)
+def run(kind, setup): return dict(re.findall(r"([\w$]+)=([^\s]+)", m.group(1))) | {"$": re.search(r"\$([\d.]+)", m.group(1)).group(1), "inv": re.search(r"invented (\d+)", m.group(1)).group(1)} if (m := re.search(rf"^{kind} {setup}: (.*)$", rec, re.M)) else None
+for row in re.findall(r"^  \| ((?:metadata|abstract) (?:Opus|Sonnet) \w+) \|(.*)\|$", built, re.M):
+    s = row[0].lower(); c = [x.strip() for x in row[1].split("|")]; a, b = run("first", s), run("second", s)
+    same(s + " G-R", c[0], f"{a['failed']} of {a['n']}")
+    if s.startswith("metadata"): same(s + " G-M", c[1], f"{a['lenient'].replace('/', ' of ')}, {a['wrongyear']}, {a['inv']}")
+    else: same(s + " G-A", c[1], f"{a['acc13']}%, {a['ar']}%, {a['broken']}")
+    same(s + " p95", c[2], f"{a['p95']} ({a['max']}" + (f"; again {b['p95']}" if b else "") + ")"); same(s + " characters", c[3], a["chars"] + (f" (again {b['chars']})" if b else "")); same(s + " $", c[4], a["$"])
+print(n, "cells of the 11 setups,", bad, "different"); v = re.search(r"^  \| V2, July 2026 \|(.*)\|$", built, re.M).group(1); print("V2's row:", v.strip()[:200])
+```
+
+- `trace_claims.py` (AC-7: §4's claims; 30 lines; SHA-256 ea8fd3f16659434f…)
+
+```python
+"""S-17 round 3, AC-7: CLAUDE_V3_BUILT 4.2 to 4.14 against the code. Run in <tree>/backend with the venv's Python (run.sh)."""
+import dataclasses, hashlib, inspect, json, pathlib, re, sys
+import libtool.settings as settings_module
+from libtool.extraction import prompts, schemas
+from libtool.provider import client as client_module, policy, pricing
+B = pathlib.Path.cwd(); src = {str(p.relative_to(B)): p.read_text(encoding="utf-8") for d in ("libtool", "scripts", "evals") for p in (B / d).rglob("*.py")}; bad = []
+def check(what, ok, note=""): print("ok  " if ok else "DIFF", what, note); None if ok else bad.append(what)
+lib = "\n".join(t for k, t in src.items() if k.startswith("libtool"))
+for name in "derive_language validate_metadata validate_page metadata_flags page_flags is_suspect compose_title compose_year choose_form compose_metadata compose_abstract load_prompt holds_two_languages strip_tashkeel strip_tatweel cost_micro_usd build_arguments read_envelope wants_schema_check classify_response classify_failure second_attempt_wait build_client output_schema sniff_format decode_image normalize_image decide_crop normalize_image_async redact redact_fields redact_text configure_logging reset_logging write_startup_error load_settings refused_names require_provider_key".split():
+    check("4.3 " + name, re.search(rf"^(async )?def {name}\b", lib, re.M) is not None)
+for cls, m in (("ExtractionService", "extract"), ("ProviderClient", "send"), ("Adapter", "call"), ("MetadataV1", None), ("AbstractPageV1", None), ("CallResult", None), ("ItemResult", None)): check(f"4.3 class {cls}", re.search(rf"^class {cls}\b", lib, re.M) is not None and (m is None or re.search(rf"^    async def {m}\b", lib, re.M) is not None))
+sdk = [k for k, t in src.items() if re.search(r"^\s*(import anthropic|from anthropic)", t, re.M)]; check("R-24, 4.3 one module imports the SDK", sdk == ["libtool/provider/client.py"], sdk)
+priv = re.findall(r"anthropic\._\w+|from anthropic\.\w+", src["libtool/provider/client.py"]); check("4.5 no private SDK module", not [p for p in priv if "._" in p], priv)
+for k, t in ("metadata.v1", "b5fabeda"), ("abstract_page.v1", "cd96ebcf"): check(f"4.4 {k} hash", hashlib.sha256((B / f"libtool/extraction/prompts/{k}.md").read_bytes()).hexdigest()[:8] == t)
+same = lambda a, b: (B / f"libtool/extraction/prompts/{a}.md").read_bytes() == (B / f"libtool/extraction/prompts/{b}.md").read_bytes()
+check("4.4 metadata.v1 = v0-year", same("metadata.v1", "metadata.v0-year")); check("4.4 abstract_page.v1 = v0", same("abstract_page.v1", "abstract_page.v0"))
+tests = "\n".join(p.read_text(encoding="utf-8") for p in (B / "tests").rglob("*.py")); [check(f"4.4 a test pins {h}", h in tests) for h in ("b5fabeda", "cd96ebcf", "4f41161b", "5451451f")]
+for m in (schemas.MetadataV1, schemas.AbstractPageV1):
+    s = client_module.output_schema(m); text = json.dumps(s); props = s["properties"]; unions = sum("anyOf" in json.dumps(p) or isinstance(p.get("type"), list) for p in props.values())
+    check(f"4.4 {m.__name__}: all required, {unions} unions, no extra keys", s["required"] == list(props) and unions <= 16 and s["additionalProperties"] is False, list(props)); check("     no numeric or length limits", not re.search(r'"(minimum|maximum|minLength|maxLength|maxItems|multipleOf|pattern)"', text) and not re.search(r'"minItems": ([2-9])', text))
+st = settings_module.load_settings(B / "settings.toml", B / "none.env", environ={})
+def flat(o, p=""):
+    for k, v in (o.model_dump() if hasattr(o, "model_dump") else dataclasses.asdict(o)).items(): yield from (flat_d(v, p + k + ".") if isinstance(v, dict) else [(p + k, v)])
+def flat_d(d, p):
+    for k, v in d.items(): yield from (flat_d(v, p + str(k) + ".") if isinstance(v, dict) else [(p + str(k), v)])
+for k, v in flat(st):
+    if not re.search("key|proxy", k): print("     setting", k, "=", v)
+print("     retry policy constants:", {k: v for k, v in vars(policy).items() if k.isupper()}); print("     flags named in code:", sorted(set(re.findall(r'"([a-z]+(?:_[a-z]+)+)"', src["libtool/extraction/flags.py"] + src["libtool/extraction/compose.py"] + src["libtool/extraction/service.py"]))))
+print("     original deleted, body cap in libtool:", [k for k, t in src.items() if k.startswith("libtool") and re.search(r"unlink|os\.remove|content.length|max_body", t, re.I)])
+print(len(bad), "different:", bad)
+```
+
+- `trace_words.py` (AC-7: §3.3's 13 misses; 8 lines; SHA-256 963a2632100e65dc…)
+
+```python
+"""AC-7: CLAUDE_V3_BUILT 3.3's "13 hold the right words": is every word of the reference in V2's stored value? Counts and ids only. usage: trace_words.py <repo>/eval"""
+import json, pathlib, re, sys, unicodedata
+E = pathlib.Path(sys.argv[1]); flat = lambda t: re.sub(r"[\u064B-\u0652\u0640\u200e\u200f]", "", unicodedata.normalize("NFKC", " ".join(t) if isinstance(t, list) else (t or ""))).translate(str.maketrans("أإآ", "ااا"))
+words = lambda t: re.findall(r"[^\W\d_]+|\d+", flat(t)); order = lambda a, b: all(w in iter_b for iter_b in [iter(b)] for w in a)
+ref = {i: json.loads((E / f"ds-v2.1/item{i}/expected.json").read_text(encoding="utf-8")) for i in (f"{k:02}" for k in range(1, 16))}
+v2 = {i: json.loads((E / f"item{i}/actual/ocr.json").read_text(encoding="utf-8"))["result"] for i in ref if (E / f"item{i}/actual/ocr.json").exists()}
+old = {"supervisors": "supervisor"}; say = lambda f, ids: print(f, {i: ("all words, in order" if order(words(ref[i][f]), words(v2[i].get(old.get(f, f)))) else "not all") + f", V2 has {len(words(v2[i].get(old.get(f, f)))) - len(words(ref[i][f])):+} words" for i in ids})
+print("V2's keys:", sorted(k for k in next(iter(v2.values())) if len(k) < 30)); say("supervisors", ["01", "02", "04", "05", "06", "10", "11", "08", "09"]); say("author", ["13", "15", "10"]); say("year", ["05", "11", "09", "15", "04"]); say("title", ["02", "04", "10"])
+```

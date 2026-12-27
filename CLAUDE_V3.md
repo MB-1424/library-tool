@@ -1,6 +1,6 @@
 # CLAUDE_V3.md — Library Tool V3 · Plan of record
 
-Doc set revision: r63 · 2026-12-26 · Now: S-17 (In progress) · Next: S-18
+Doc set revision: r64 · 2026-12-27 · Now: S-17 (In review) · Next: S-18
 Rules: CLAUDE.md (auto-loaded) · Current truth: CLAUDE_V3_BUILT.md · Full records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md · Frozen: CLAUDE_V2.md, CLAUDE_V1.md
 
 ## §0 How to use this file
@@ -712,7 +712,7 @@ depend on S-15, and S-24 once S-06 and IT have answered (D-26), may start; front
 | 14 | S-14 | Develop and freeze prompts v1 on the dev set | measure | P1 | Done | S-12, S-37 | v3-step-14-prompts-v1 | PR #33 · bafc050 · 2026-12-23 |
 | 15 | S-15 | Compare the remaining Sonnet and Opus setups on ds@v2; model decision record | measure | P1 | Done | S-14, I-06 | v3-step-15-model-decision | PR #34 · 75f75f5 · 2026-12-26 |
 | 16 | S-16 | Bounded tuning round (only if no setup passes) | measure | P1 | Dropped (every setup passed S-15, 2026-12-26) | S-15 | v3-step-16-tuning-round | — |
-| 17 | S-17 | Independent review after P1 (read-only) | diagnose | P1 | In progress | S-15 | v3-step-17-p1-review | — |
+| 17 | S-17 | Independent review after P1 (read-only) | diagnose | P1 | In review | S-15 | v3-step-17-p1-review | — |
 | 18 | S-18 | App factory, middleware, database layer, migrations, backups, instance lock | build | P2 | Proposed | S-08 | v3-step-18-app-and-db | — |
 | 19 | S-19 | Accounts, sessions, CSRF, throttling | build | P2 | Proposed | S-18, I-07 | v3-step-19-auth | — |
 | 20 | S-20 | Items and images API: upload, thumbnails, full images, retention | build | P2 | Proposed | S-19, S-09, I-08 | v3-step-20-items-images | — |
@@ -817,15 +817,16 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
   the same 15 items, prompts v1, schemas v1 and metrics (I-61); after S-17 and before the pilot (owner, 2026-12-26,
   decision 1 of `[DOC r61]`); right after S-17, before S-18 (owner, 2026-12-26, Q1 (a) there: `[DOC r62]`).
   A build round without a call first: the output cap (I-64; owner, Q2 (a) there), the price rows, the stop reason
-  `schema_enforcement_failed` in the classifier (§4.6), the metrics' next version (§3.2, the apostrophe). Its spec settles
+  `schema_enforcement_failed` in the classifier (§4.6), the metrics' next version (§3.2, the apostrophe); proposed with them,
+  for the owner to decide: S-17's group A (I-72, I-80, I-84 to I-89), in two rounds. Its spec settles
   Opus 5.6's 30-day data retention (§4.10, I-09), a live check, the budget and its credit cycle (I-39), the rule that
   decides and what of S-15's blind sitting it needs (`[S-15 RECORD]`, `[DOC r61]`); then the paid run [eval, live]. Another
   model id is adopted by numbers only (R-21), by the owner.
 
 ## §7 Open-issue register
 
-Owner queue, in order: the r63 commit (S-17's round 2) · S-17's round 3, in a
-new Claude Code session; at the end a decision on each H and M finding ·
+Owner queue, in order: the r64 commit (S-17's round 3) · a decision on each M finding, above all where the repairs of group A
+go (I-65 to I-90; Q1 to Q5 of `[DOC r64]`) · S-17's PR #35 merged on green, which ends P1 ·
 at P1's exit, S-17 merged, the doc copies in the claude.ai Project replaced (§0) · the Console's usage page may be opened
 again (I-39) · right after S-17, S-40, Opus 5.6 against S-15's pick (I-61), and before its paid run the evaluation's output cap (I-64) ·
 kept in view (owner, decision 7 of `[DOC r60]`): the holdout, not collected now, so D-36 stays provisional: before S-30,
@@ -879,6 +880,32 @@ Closed issues move to HISTORY as `[I-xx CLOSED]`.
 | I-62 | risk | M | A Windows checkout with git's usual setting can give the prompt files CRLF line ends, and the loader would then send another text than the frozen one (seen on a CRLF copy, `[DOC r54]`); every paid run so far was on the Mac, and CI sends nothing. The prompt files only: the CSV export is CRLF on purpose (owner, 2026-12-24, decisions 2 and 8 of `[DOC r55]`) | S-18, before the tool runs on Windows: a `.gitattributes` that keeps libtool/extraction/prompts/ at LF, shown by `git ls-files --eol` on the Windows CI job; the loader verifies the SHA-256 of the exact text it sends | — |
 | I-63 | bug | M | A call that waits until the attempt timeout is recorded as PROVIDER_UNREACHABLE (`tls`) and not as PROVIDER_TIMEOUT: over TLS such a wait carries Python's `SSLWantReadError`, and libtool/provider/classify.py looks for `ssl.SSLError` before it looks for a timeout (`[DOC r59]`; shown on loopback, no call; 3 of S-15's 4 attempts without an answer). Retries, costs and S-15's numbers stay right, since both outcomes are tried once more and count as infrastructure; the attempt log, the health view and the Arabic message (§4.12) would blame the network for an answer that came too late | before S-22 (owner, decision 4 (a) of `[DOC r60]`): a test over TLS on loopback that fails first (R-28), then the fix; a real handshake or certificate failure stays `tls` | S-22 |
 | I-64 | bug | M | The evaluation sends its own output cap: `MAX_TOKENS` 16,000 in evals/runner.py, set when the attempt timeout was derived from it (decision 20 of `[DOC r4]`), and scripts/smoke.py has the same, while the app has sent 4,000 since `[DOC r60]` (D-36). That is an eval-only value (R-22). Under today's timeout of 130 s an answer that ran on to 16,000 tokens, about 150 s, would count as a timeout, which is infrastructure and tried again, and not as cut off, which is the model's failure (D-34, §3.4). No answer came near it: the longest of S-15's 564 had 1,845 tokens | before the next paid run (owner, 2026-12-26, decision 4 of `[DOC r61]`), in S-40's first build round, which makes no call (owner, 2026-12-26, Q2 (a) of `[DOC r61]`): both take settings.toml's cap, a test failing first (R-28). The plan id holds the cap, so the fix must keep a finished plan refused: its id changes, and the dry run would offer it as new | S-40's paid run |
+| I-65 | bug | L | An answer whose body cannot be unpacked (damaged gzip) gets no code: provider/adapter.py raises the SDK's own error, the attempt has no log line, and the item's other paid answers are lost with it (F1). A body merely cut short is classified. TLS protects the body, so only a device that opens TLS on the way can cause it (I-27) | B (before librarians use the app): S-22, with I-63, the damaged body as the test that fails first. Unrepaired: on such a network one bad answer costs the whole item, without a coded message (R-16) | S-22 |
+| I-66 | bug | M | A call's cost counts an attempt that got no answer as 0, though the provider may bill it; the attempt itself keeps "unknown" (F2; provider/adapter.py:58-60). The evaluation counts such an attempt at its worst | B (before librarians use the app): S-22, which builds the budget and the job's ceiling on this number. Unrepaired: both read too low exactly when the network is bad | S-22 |
+| I-67 | bug | M | Python's `SequenceMatcher` ignores frequent letters in texts of 200 characters or more, so a long title with a few misread letters falls far under 0.90 and a real duplicate gets no warning (F3; records/duplicates.py:127, 143). Synthetic titles of 200 to 330 characters: 838 of 1,000 pairs missed, 0 with `autojunk=False`; under 200 none. Identical titles still match. No title so far is that long: at most 131 characters in V2's database, 166 in ds@v2.1 | B (before librarians use the app): S-23, before I-10 measures 0.90 again. Unrepaired: a second record of a long-titled thesis is saved without a warning | S-23 |
+| I-68 | question | M | A calendar marker that extraction/year.py does not know is dropped without a flag: `1445H - 2024G` gives `1445H / 2024` (F4); so are the words هجري and ميلادي, and a marker behind a no-break space or a direction mark. §2 keeps each marker "as printed"; whether the words count, it does not say. None seen in the stored outputs | owner: do the words count as markers? Then B (before librarians use the app): S-22, the stored runs scored again without a call (R-21). Unrepaired: such a year is saved without its calendar, and only the reviewer can see it | S-22 |
+| I-69 | bug | L | A title or degree written without a space is not flagged (label_leak): `د.محمد`, `أ.د/محمد`, `Dr.John`, `Smith,PhD`; with the space it is (F5; extraction/flags.py:53-67). None among the 522 names of S-15's runs | B (before librarians use the app): S-22. Unrepaired: the reviewer sees the name without a warning | S-22 |
+| I-70 | question | M | A second abstract page that holds only the keywords counts as empty, so the whole abstract is withheld, page 1 included (F6; extraction/flags.py:131-133, service.py:211-212). The code follows §4.4's words; no such page among the 15 items | owner: is such a page a good one? Then B (before librarians use the app): S-22 (its message: S-28). Unrepaired: the librarian types an abstract that Claude read correctly | S-22 |
+| I-71 | bug | L | A key with a line break inside, set in the process environment (which R-11 forbids), is accepted; each call then fails without a code, and a full traceback would show the part after the break (F7; settings.py `_key_is_trimmed`). A line of backend/.env cannot hold one | B (before librarians use the app): S-18: refused at the start. Unrepaired: a wrong installation shows no clear message | — |
+| I-72 | debt | M | No test notices the loss of five protections of the key: redirects refused, the longer of two secrets hidden first, a logged stack redacted, the key search in the live check and in the smoke (F8). The code is right today | A (before S-40's paid run): five tests; S-40 changes the smoke and uses the key next. Unrepaired: a later edit can remove one unseen | S-40's paid run |
+| I-73 | debt | M | No test notices three faults in failure handling: a programming error taken for a cancel, a bare connection error left without a code, the first attempt's model recorded in place of the last's (F9). The code is right today | B (before librarians use the app): S-22, with I-63. Unrepaired: S-21 and S-22 build on behaviour that nothing guards | S-22 |
+| I-74 | debt | L | No test notices seven faults in values and images: a rank missing from the labels, a language decided by the department alone, 16-bit transparency, the thumbnail of the uncropped photo, the bottom margin, presentation forms in duplicates, "sent" and "failed" swapped in the CSV (F10). The code is right today | C (later): each with the step that next touches its module (S-20, S-22, S-23). Unrepaired: as I-73, with smaller effects | — |
+| I-75 | bug | L | A 502 or 503 whose body says `overloaded_error` gets a second, paid attempt; D-34 and its table say 502 and 503 never do (F11; provider/classify.py:134) | B (before librarians use the app): S-22, with I-63: the code follows D-34, or the owner amends it. Unrepaired: at most one more attempt a call | S-22 |
+| I-76 | bug | L | backend/.env or settings.toml saved as UTF-16 (a Notepad choice) stops the start with a raw error, not CONFIG_INVALID; a comment behind a value in .env becomes part of the value (F12; settings.py) | B (before librarians use the app): S-18, before anyone but the owner installs. Unrepaired: the operator cannot tell what is wrong (R-16, R-23) | — |
+| I-77 | bug | L | `provider_ca_file` in settings.toml is accepted, though that file's comment says it never goes there (F13; settings.py:40) | B (before librarians use the app): S-18. Unrepaired: a machine's path can reach git | — |
+| I-78 | bug | L | A stored password hash with an enormous cost raises instead of failing the login, and one cut to 1 byte accepts wrong passwords (11 of 4,000). Only a damaged database holds either (F14; auth/passwords.py:145-158) | B (before librarians use the app): S-19. Unrepaired: a damaged row gives an error page or a weak login | — |
+| I-79 | question | L | A value that starts with `=`, `+`, `-` or `@` goes into the CSV as it is, and Excel reads it as a formula (F15; records/export_csv.py:87-100). V2 did the same; R-17 wants the value unchanged | owner, with I-10, B (before librarians use the app): S-23. Unrepaired: such a cell shows wrong in Excel; the saved record stays right | — |
+| I-80 | bug | L | When the live check or the smoke stops on an error, the lines and the cost of the calls already paid are lost (F16; live_check.py:177-179, smoke.py:256-258) | A (before S-40's paid run): S-40 runs a live check. Unrepaired: money spent without a record (R-19) | S-40's paid run |
+| I-81 | debt | L | Five comments describe an earlier state (F17): extraction/__init__.py, extraction/schemas.py:3, images/__init__.py, scripts/__init__.py, images/crop.py:1 | C (later): with the next step that opens each file. Unrepaired: a reader is misled (R-23) | — |
+| I-82 | debt | L | Only the SDK's import is guarded by a test. A planted import of the database in the extraction, and of another module in the domain, left all 1,893 tests green (F18). The boundaries of R-25 and §4.3 hold today | B (before librarians use the app): S-18, the first step that adds HTTP and the database. Unrepaired: P2 can mix the layers unseen | — |
+| I-83 | bug | L | If writing a log line fails (a full disk), Python's own handler prints a third party's message and its arguments to stderr, unredacted; the app's own lines do not leak that way (F20; observability/logs.py:50-55) | B (before librarians use the app): S-18, with the log files. Unrepaired: a library's message could show a secret on the console | — |
+| I-84 | bug | M | `longest_deletion_run` follows one of several equally good alignments, so a dropped line can read shorter than it is and G-A's check on 8 words in a row stays silent: 37 of 809 cuts of 8 words unseen (F21; evals/scoring.py:240-273). The characters are counted right. S-15 is not touched: at most 4 words over every alignment | A (before S-40's paid run): in the metrics' next version (§3.2), the stored runs scored again. Unrepaired: S-40 or S-30 can pass a model that drops lines | S-40's paid run |
+| I-85 | debt | M | No test notices four faults in the deciding rules: the second time measurement used after a pass, a critical error beside a lost part, G-M's bar from V2's strict matches, the margin as 5% of the higher burden (F22). The code is right today, and none could have changed S-15 | A (before S-40's paid run): four tests, `probe_missed.py` of `[DOC r63]` gives the cases. Unrepaired: S-40's edits of these rules can break one unseen | S-40's paid run |
+| I-86 | debt | L | No test notices three more: either draft's reading ignored, an older run without a newer field, an outage that hides a refused key or an empty balance (F23). The code is right today | A (before S-40's paid run), with I-85. Unrepaired: as I-85, with smaller effects | S-40's paid run |
+| I-87 | bug | M | The blind run, the $40 cap, the cap over a step's runs together and the second measurement hang on the name "S-15" (F24; evals/named.py:87-88, costs.py:22, run.py:354). With `--step S-40` the run shows each result at once, has $10 and no common cap, and refuses the second measurement. The plan id does not hold the step's name | A (before S-40's paid run): each a setting of the plan, not of a name. Unrepaired: S-40 runs under other rules than S-15 did, its results in sight while it runs | S-40's paid run |
+| I-88 | bug | L | run.json lacks parts of the fingerprint that §3.5 and §8 promise: the timeouts, the JPEG quality, the crop's margin, the long edge, the base URL and the code's commit (F25; evals/run.py:259-289) | A (before S-40's paid run): a few more keys, needed to compare S-40 with S-15. Unrepaired: how a run was made is known from git alone | S-40's paid run |
+| I-89 | debt | L | Two comments in evals/runner.py (11, 45) still name ds@v1; the runs read ds@v2.1 (F26) | A (before S-40's paid run), with I-64 in the same file. Unrepaired: a reader is misled | — |
+| I-90 | debt | L | Eight sentences of the docs are wrong, out of date or imprecise (T1 to T8 of `[S-17 FINDINGS]`), one number among them: CLAUDE_V3_BUILT §3.3 has 8 words missing in a row on item04's page, and it is 11 | C (later): T1, T4, T5, T7 and T8 corrected at the next kickoff, if the owner agrees; T2, T3 and T6 become true with I-75, I-69 and I-88. Unrepaired: the next step reads them as current truth | — |
 
 ## §8 Glossary
 
@@ -1026,21 +1053,19 @@ Rounds (R-12; docs only, counted lines; S-15's two rounds without code came to 1
 
   Rounds 1 and 2 list their findings (F1, F2, ...) unchallenged in their `[DOC rN]` entries.
 
-STATUS · written 2026-12-26 on v3-step-17-p1-review · round 2 of 3, In progress
+STATUS · written 2026-12-27 on v3-step-17-p1-review · round 3 of 3, In review
 Merged: —
-Result: r1 the app's code read against the plan: 20 findings, unchallenged (H 0, M 9, L 11; F1 to F20 of `[DOC r62]`); none touches D-36's numbers as far as this round can see; nothing repaired
-  - r2 D-36's numbers hold: counted again independently, each deciding number and the pick are the same; 7 findings, unchallenged (H 0, M 3, L 4; F21 to F27 of `[DOC r63]`); nothing repaired
-Evidence: - r1 [static] AC-1 283 tracked files listed: 56 in full, 4 in part, 34 by their test names, 189 not (188 of them round 2's, and uv.lock) · AC-2 25 promises, each with its line and its test or a finding
-  - r1 [unit] AC-3 the untouched suite 1,893 passed; 25 faults listed first, 9 caught, 1 without effect on any result, 15 missed (F8 to F10)
-  - r1 [static] AC-10 `git status --short`: the four docs alone; the SHA-256 of the 423 other tracked files and of the 379 files of eval/local/, data/ and the runs' raw/ unchanged; doc lint PASS
-  - r2 [eval, no call] AC-4 1,778 values of the decision file and 48,600 of item-runs, 0 different; V2's baselines 642, 2 different (F21)
-  - r2 [static] AC-5 hashes, seeds, plan ids and commit times hold · AC-6 14 differences listed, none changes a result of S-15
-  - r2 [unit] AC-3 the untouched suite 1,893 passed; 56 faults listed first, 48 caught, 1 without effect, 7 missed (F22, F23) · AC-1 its 188 files listed · AC-10 as in r1, the same hashes
-Not verified: AC-7 to AC-9 (round 3); every finding until round 3 attacks it; ds@v2 against the photos (none opened; I-58); CI on r2's commit; nothing live (no call by the spec)
-Later evidence (r63): CI green on r1's commit cc2fa11, both jobs (PR #35, a Draft; read with `gh`)
+Result: 27 findings attacked: 24 stand, 1 falls (F19), 2 stay unsure (F6, F27); H 0, M 9. None touches D-36; nothing repaired: I-65 to I-90
+Evidence: - r1 [static, unit] AC-1 283 files listed · AC-2 25 promises · AC-3 25 planted faults, 9 caught, 1 without effect, 15 missed (`[DOC r62]`)
+  - r2 [eval, no call] AC-4 every deciding number and the pick the same · [static] AC-5, AC-6 · [unit] AC-3 56 planted faults, 48 caught, 1 without effect, 7 missed (`[DOC r63]`)
+  - r3 [static] AC-7 119 numbers traced by script, 0 different; 8 sentences wrong, old or loose (T1 to T8), T1 a number; 22 commands of §4.2 run; P1's five exit criteria met
+  - r3 [static, unit] AC-8 each finding attacked with new failing inputs or rebuilt faults; F1, F5 and F7 lowered to L · AC-9 `[S-17 FINDINGS]`, 26 I-rows, two "dismissed" lines, the owner's page
+  - each round [static] AC-10 `git status --short`: the docs alone; the SHA-256 of 423 other tracked files and 379 of eval/local/, data/ and the runs' raw/ unchanged; doc lint PASS
+Not verified: ds@v2 against the photos (none opened; I-58); anything live (no call by the spec): the live check, the smoke, a paid run; the setup of a new venv; CI on round 3's commit
+Later evidence (r63, r64): CI green on cc2fa11 and fa2b1f8, both jobs (PR #35, a Draft; read with `gh`)
 Deviations from spec: none
-Scope proof: AC-10's, each round; the scratch copies, the faults and the probes are deleted, r2's scripts kept as text in `[DOC r63]`
-Current-truth updates: none     Rules/decisions: none     Follow-ups: the I-rows come with round 3
+Scope proof: AC-10's, each round; the scratch copies and planted faults are deleted, the scripts kept as text in `[DOC r63]` and `[DOC r64]`
+Current-truth updates: none (the false sentences wait for the owner, I-90)     Rules/decisions: none     Follow-ups: opened I-65 to I-90
 
 ## Appendix A — Templates
 
