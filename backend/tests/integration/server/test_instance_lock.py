@@ -15,6 +15,12 @@ def _bytes(data_dir: Path) -> tuple[str, str]:
     return sha256(database_file(data_dir)), sha256(data_dir / "library.db-wal")
 
 
+def test_the_process_that_a_test_kills_is_the_program_itself(tmp_path: Path) -> None:
+    """Every test that kills one and goes on at once rests on this (`child`)."""
+    with child("who", tmp_path) as process:
+        assert heard(process) == str(process.pid)
+
+
 def test_a_second_process_is_refused_and_after_a_kill_a_new_one_starts(tmp_path: Path) -> None:
     with child("start", tmp_path) as first:
         assert heard(first) == "runs with 1"  # it holds the lock from here until it is killed, below

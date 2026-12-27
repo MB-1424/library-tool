@@ -1,6 +1,7 @@
 """The other process of the database tests: `python database_child.py <job> <DATA_DIR>`. It says one word per line and
 goes on when a line comes in, so neither side waits for a time."""
 
+import os
 import sqlite3
 import sys
 from collections.abc import Callable
@@ -94,5 +95,6 @@ if __name__ == "__main__":
         "hold-to-write": lambda data_dir: hold(data_dir, "IMMEDIATE"),
         "stop-halfway": stop_halfway,
         "restore": restore,
+        "who": lambda data_dir: say(str(os.getpid())),
     }
     jobs[sys.argv[1]](Path(sys.argv[2]), *sys.argv[3:])

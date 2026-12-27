@@ -1,6 +1,6 @@
 # CLAUDE_V3.md — Library Tool V3 · Plan of record
 
-Doc set revision: r70 · 2026-12-27 · Now: S-18 (In progress) · Next: S-19
+Doc set revision: r71 · 2026-12-27 · Now: S-18 (In progress) · Next: S-19
 Rules: CLAUDE.md (auto-loaded) · Current truth: CLAUDE_V3_BUILT.md · Full records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md · Frozen: CLAUDE_V2.md, CLAUDE_V1.md
 
 ## §0 How to use this file
@@ -811,7 +811,8 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
 
 ## §7 Open-issue register
 
-Owner queue, in order: the r70 commit (S-18's round 3), then both CI jobs green on PR #36 · S-18's round 4, in a prompt of its own · now that
+Owner queue, in order: the r71 commit (the red Windows job's fix), then both CI jobs green on PR #36 · one answer for S-18's round 4 (its spec,
+"Open for proposal"), then that round, in a prompt of its own · now that
 P1 has ended, the doc copies in the claude.ai Project replaced (§0) · I-07 before S-19, I-08 before S-20, I-10 and I-46 before S-23 · later, before S-30:
 S-40, Opus 5.6 against S-15's pick, its repairs first (I-61, I-64), and the holdout with I-19, until which D-36 stays provisional
 (I-35) · kept in view (owner, decision 7 of `[DOC r60]`): the change since November in what the same models return (I-28);
@@ -1008,8 +1009,10 @@ Open for proposal:
 - The modules (R-31): libtool/main.py, libtool/api/, libtool/db/; settings.py, at 396 lines, gets its new tables from files of their own.
 - Round 4 (`[DOC r70]`): the start hands BACKUP_DIR to `open_database` and makes the daily backup, which is tried again every hour while the
   app runs (proposed), so a day without a restart has one too; readiness shows `backups.problem` and the newest one's age (AC-9).
-- Round 4 (`[DOC r69]`): Windows may free the lock of a program that died a little later, so a restart right after a crash could say
-  INSTANCE_LOCKED though nothing runs (never seen): try the lock for a short time before refusing (proposed), or leave it as it is.
+- Round 4 (`[DOC r71]`; the owner's answer first): on Windows a killed program still runs for a moment, and a start or a restore in that
+  moment says INSTANCE_LOCKED and gives up. Five more lines of libtool/db give up at once when Windows says for a moment that a file is in
+  use: opening instance.lock, or library.db at the start, and copying or reading a backup. Proposed: all six wait as the renames do,
+  and one test refuses every file operation in turn, on every system; or only the lock waits; or it all stays.
 Out of scope (home): accounts, sessions, CSRF, TrustedHost (S-19; I-78; V2's other storage tests, K-104, K-105) · uploads, the body limit,
   /api/config/public (S-20; the image part of I-74) · jobs (S-21) · the attempt log, usage, budget, key expiry, the last provider result
   in readiness (S-22; MF-26, MF-31; I-63, I-65, I-66, I-68 to I-70, I-73, I-75) · records, revisions, CSV, duplicates (S-23; K-94, K-95,
@@ -1055,24 +1058,25 @@ Rounds (R-12; counted lines, tests and docs included; S-15's two build rounds ca
   | 2 | the database: lock, one writer, migrations, the check on a copy of V2's real database | 5 to 8 | about 600; counted: 1,460 |
   | 2, fix | the start right after a crash, which Windows refused | 5, 13 | not planned; counted: 244 |
   | 3 | backups and restore | 9 | about 400; counted: 1,559 |
+  | 3, fix | the tests' helper, which on Windows killed the environment's starter, not the program | 9, 13 | not planned; counted: 119 |
   | 4 | the app: start, middleware, envelope, health; STATUS In review | 10 to 12 | about 600 |
 
   Between them the owner commits each round, opens the Draft PR after round 1 and merges on green after round 4.
 
-STATUS · written 2026-12-27 on v3-step-18-backend-app · rounds 1 to 3 of 4, and two fix rounds, In progress
+STATUS · written 2026-12-27 on v3-step-18-backend-app · rounds 1 to 3 of 4, each with a fix round, In progress
 Merged: —
 Result: r1 packages, the server's settings, log files, seven repairs · r2 the database: checked upgrades, one writer, one process per DATA_DIR · r3 backups and a restore command · no app starts yet (r4); no call made
 Evidence: - r1 [static] AC-1 five packages added, none moved, each 7 days old or more, MIT or BSD, no known vulnerability; one lock: 34 packages on macOS and Linux, 35 on Windows
   - r1 [unit] AC-2 59 new cases in test_settings.py · AC-3 10 in test_log_files.py, 3 in test_logs.py, 20 in test_redact.py · AC-4 62 in test_module_boundaries.py, 2 for the prompt files
   - r1 the repairs' tests on the code before them: 32 failed; 58 deliberate breaks, each caught; the two requests on the wire byte for byte those of 0a7e991, pinned by a test [integration, stub]
-  - r1 and its fix [manual] CI: on 553211d the Windows job red, one test that timed the machine; on ce0ac8b both jobs green, the LF step's output read; on f256a63 the Windows job red, one test; on 14f7ca0 both green
-  - r2 [integration] AC-5 40 tests in test_database_start.py · AC-7 7 in test_database_writer.py · AC-8 3 in test_instance_lock.py · AC-6, by hand, again in r3: V2's real database on a copy, every value equal
+  - r1 to r3 [manual] CI: the Windows job red on 553211d, f256a63 and 216facf, one test each (the third by the tests' own helper: `[DOC r71]`); on the fixes ce0ac8b and 14f7ca0 both jobs green; the LF step's output read
+  - r2 [integration] AC-5 40 tests in test_database_start.py · AC-7 7 in test_database_writer.py · AC-8 4 in test_instance_lock.py · AC-6, by hand, again in r3: V2's real database on a copy, every value equal
   - r2 fix: that test had found a fault in the product: a start right after a crash called the database unusable where Windows only asks to wait; 3 of the 4 new tests fail on the code before
   - r3 [integration] AC-9 92 tests in 4 files: the exact rows back, killed at each of 5 points; a damaged backup changes nothing; 35 days leave the newest 30, a failed backup deletes none; in readiness: r4
-  - r3 [static] AC-13 ruff, format, mypy, lock, doc lint PASS; pytest 2,230 · 141 deliberate breaks, each caught; the 148 server tests with threads 1 s late and in 64 runs under load: all pass
-Not verified: AC-10 to AC-12 and AC-9's readiness (r4); r3 on Windows, until CI runs on its commit; a real network share, a power cut; the SQLite bug, which nothing here reproduces
+  - r3 and its fix [static] AC-13 ruff, format, mypy, lock, doc lint PASS; pytest 2,231 · 141 deliberate breaks, each caught; the 149 server tests with threads 1 s late and in 64 runs under load: all pass
+Not verified: AC-10 to AC-12 and AC-9's readiness (r4); r3's fix on Windows, until CI runs on its commit; a real network share, a power cut; the SQLite bug, which nothing here reproduces
 Deviations from spec: none in what it asks · r1: one more file, libtool/settings_files.py, so that settings.py stays under 400 lines (R-31) · a new database gets no backup (R-29; accepted: decision 2 of `[DOC r70]`)
-Scope proof: `git status --short` and untracked files → Touches and docs; untouched: libtool/provider/, the prompt files, schemas.py, evals/, eval/, data/, V2's runtime, tools/; backend/.env never opened (`[DOC r70]`)
+Scope proof: `git status --short` and untracked files → Touches and docs; untouched: libtool/provider/, the prompt files, schemas.py, evals/, eval/, data/, V2's runtime, tools/; backend/.env never opened (`[DOC r71]`)
 Current-truth updates: BUILT §4.2, §4.3, §4.8, §4.11, §4.12, §4.14; CLAUDE_V3 §4.8, §4.11, §4.12, §4.15 · Rules/decisions: none · Follow-ups: closed I-50, I-62, I-71, I-76, I-77, I-82, I-83, I-91; new I-92, I-93
 
 ## Appendix A — Templates

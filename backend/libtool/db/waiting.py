@@ -1,5 +1,5 @@
 """A file that another program uses (S-18; CLAUDE_V3.md 4.8). Windows refuses to empty, rename or delete a file while
-any program has it open or mapped into its memory: a virus scanner may, or for a moment a program that has just ended.
+any program has it open or mapped into its memory: a virus scanner may, or a killed program that is still ending.
 macOS and Linux do not. So whoever changes a file's size or name tries again, for as long as a write would wait."""
 
 import sqlite3

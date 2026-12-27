@@ -1,6 +1,6 @@
 # CLAUDE_V3_BUILT.md — Library Tool V3 · As built (current truth)
 
-Doc set revision: r70 · 2026-12-27 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
+Doc set revision: r71 · 2026-12-27 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
 
 What the steps built, measured or proved live, under CLAUDE_V3.md's section numbers (D-35); a bare "§N" here means
 CLAUDE_V3 §N, as the moved text was written there. Read at every kickoff after CLAUDE_V3.md, to the END line. Binding (CLAUDE.md §0), below CLAUDE_V3.md in precedence: targets, decisions, steps and
@@ -367,12 +367,13 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
 - The file is DATA_DIR/library.db, V2's own name, so a V2 file is copied there as it is. V2's real file is refused where it lies,
   a hard link to it too, and library.db may not be a symbolic link.
 - One process per DATA_DIR: the system's lock on DATA_DIR/instance.lock, held as long as the process runs and gone when it ends,
-  however it ends; the file stays. A second start ends with INSTANCE_LOCKED at once and does not open the database.
+  however it ends; the file stays. A second start ends with INSTANCE_LOCKED at once and does not open the database. On Windows a virtual
+  environment's python.exe is only a starter and the program its child: when the starter is killed, the program holds the lock a moment longer.
 - The start checks before it changes anything: `quick_check`, the version (`user_version`), every table and index by its text, and the
   migrations' SHA-256 in `schema_meta`. A file that is damaged, foreign, changed, from a newer program or not writable is refused
   (DATABASE_UNUSABLE) and keeps every byte, its `-wal` too: closing a connection writes a WAL back only once the file is known to be ours.
 - After a crash the first start empties `library.db-shm`. Windows refuses that while any program has it mapped into memory (a virus
-  scanner, or for a moment the ended program itself); macOS and Linux do not. The start tries again for up to `busy_timeout_ms`, then
+  scanner, or a killed program that is still ending); macOS and Linux do not. The start tries again for up to `busy_timeout_ms`, then
   ends as DB_BUSY with nothing changed. SQLite itself does not try again there (SQLITE_IOERR_TRUNCATE; `[DOC r69]`). A backup and a restore
   wait in the same way for a file that they rename or delete (db/waiting.py).
 - The upgrade: every missing migration in one transaction, after a backup made inside it and checked (sound; the same version, tables
@@ -446,6 +447,8 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   test_extraction_flags.py counts the shortest of five tries (I-91).
 - S-18 round 3, in the same folder: test_backups.py (the day is passed in), test_restore.py (killed at each of its five changes),
   test_restore_in_use.py (Windows' refusals acted out; real open files, which only its job refuses), test_restore_command.py.
+- Its fix round (`[DOC r71]`): on Windows `child` (database_world.py) starts the real Python, not the environment's starter, so that a killed
+  program is gone when the test goes on, on which 46 server tests rest; one test checks it.
 - `.gitattributes` (S-18 round 1; I-62): the prompt files and the migrations' SQL files keep LF line ends on every system.
 - CI: Built in S-07: `.github/workflows/ci.yml` with
   the jobs backend-linux and backend-windows of S-07's CI item; since S-18 round 1 the Windows job also fails when a prompt file has

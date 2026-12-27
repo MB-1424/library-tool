@@ -109,7 +109,7 @@ def test_a_restore_waits_for_a_program_that_really_has_the_file_open(
 
 
 def test_a_restore_ends_well_beside_a_mapped_shm_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """As a program that has just ended may leave it on Windows: in someone's memory, though no handle is open."""
+    """As a killed program that is still ending has it on Windows: in its memory, though no handle is open any more."""
     data_dir = copy_of_a_crash(tmp_path)
     shm = data_dir / "library.db-shm"
     shm.write_bytes(bytes(32_768))

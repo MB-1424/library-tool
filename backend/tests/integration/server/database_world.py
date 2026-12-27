@@ -132,8 +132,13 @@ def started(
 @contextmanager
 def child(job: str, data_dir: Path, *more: str) -> Iterator[subprocess.Popen[str]]:
     """Another process that does one job of database_child.py; it is gone at the end, whatever happens."""
-    command = [sys.executable, "-X", "warn_default_encoding", str(Path(__file__).with_name("database_child.py")), job]
-    environ = os.environ | {"PYTHONPATH": str(BACKEND), "PYTHONIOENCODING": "utf-8"}
+    python, environ = sys.executable, os.environ | {"PYTHONPATH": str(BACKEND), "PYTHONIOENCODING": "utf-8"}
+    if sys.platform == "win32":
+        # A virtual environment's python.exe is only a starter there, and the program is its child: kill the starter
+        # and the program lives a moment longer. So start the real one, as Python's own multiprocessing (bpo-35797).
+        python = sys._base_executable  # type: ignore[attr-defined,unused-ignore]
+        environ["__PYVENV_LAUNCHER__"] = sys.executable
+    command = [python, "-X", "warn_default_encoding", str(Path(__file__).with_name("database_child.py")), job]
     with subprocess.Popen(  # noqa: S603 - this folder's own program, no shell
         [*command, str(data_dir), *more], env=environ, encoding="utf-8", stdin=subprocess.PIPE, stdout=subprocess.PIPE
     ) as process:

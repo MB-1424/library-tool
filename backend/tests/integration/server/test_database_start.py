@@ -321,7 +321,6 @@ def test_a_file_of_ours_that_was_changed_is_refused_and_keeps_every_byte(tmp_pat
 def test_what_a_crash_left_beside_a_refused_file_stays_too(tmp_path: Path) -> None:
     before = crashed(tmp_path)
     newer = load_migrations()[:1]  # to a program that knows only the first migration, this file is from a newer one
-    # Windows may still hold the killed program's library.db-shm for a moment, so this start may have to wait.
     assert "from a newer program" in _refused(tmp_path, list(newer)).detail
     assert left(tmp_path) == before
 

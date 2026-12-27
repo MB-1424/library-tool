@@ -9583,3 +9583,90 @@ new one passes; with the rule itself made that slow, both fail.
 - R-12 (reported, never a stop): code 393 counted lines, tests 1023, docs 143: 1,559 in all, against the estimate of about 400.
 - Size at the end: CLAUDE_V3.md 140,895 bytes and 1,130 lines, CLAUDE_V3_BUILT.md 49,907 bytes and 454 lines and CLAUDE.md 19,914 bytes and 116 lines;
   over the budgets of the first two, as at r69: the next kickoff's compaction.
+
+## [CORRECTION r71] 2026-12-27 — the second red Windows job: the program that still held the file had not ended yet; the test had killed and awaited its starter
+
+Was (`[DOC r69]`, the cause, 1): "The log does not say who still had the file mapped: most likely the ended program, whose end Windows
+completes a moment after the kill; a virus scanner is possible." And, on a dead program's lock, for later rounds: "This has not been seen".
+Is: most likely the program itself, while it was still ending. On Windows the test's helper had killed the virtual environment's starter,
+whose child the program is, and had waited for the starter alone. The lock's case has been seen since, on 216facf, for the same reason.
+Source: `[DOC r71]`.
+What follows: nothing for the code of r69. A virus scanner can hold the file as well, so the wait stays right; and closing must never write a
+WAL into a file that is refused, on any system.
+
+## [DOC r71] 2026-12-27 — S-18, round 3's fix round: on Windows the tests killed the environment's starter, not the program
+
+- Before the edits (CLAUDE.md §5 item 2): branch v3-step-18-backend-app at 216facf (round 3's commit), equal to its origin branch and to
+  the head of PR #36 (a Draft, open); `git fetch`: `origin/v3` still 48a59a3; docs at r70 and clean; the doc lint passed. A round inside
+  a step: no kickoff, nothing to archive.
+- From the prompt (owner, 2026-12-27): a fix round for the red Windows job only; no work of round 4, no paid call; no test skipped,
+  loosened or expected to fail on Windows without the owner's choice. None was.
+- CI on 216facf (read with gh): backend-linux green. backend-windows: the line-end step passed; of the 1,992 tests one failed,
+  test_no_restore_while_the_program_runs, in its second half. The restore had been refused while the other program ran, and no byte had
+  changed; then the test ended that program and took the lock at once, and was told INSTANCE_LOCKED, "the program already runs".
+- The cause is a fault in the tests' helper, `child` in database_world.py, not in the product:
+  - On Windows the python.exe of a virtual environment is a starter: it runs the real Python as its child and waits for it (CPython 3.14.10,
+    PC/venvlauncher.c). Killed, it takes the child with it, but nobody waits for the child. The helper killed the starter and waited for the
+    starter. So at the failing line the program was most likely still ending, held the lock, and "already runs" was true.
+  - Python's own multiprocessing knows this and starts the real Python in its place (bpo-35797). On macOS and Linux the two are one process.
+  - Shown on the Mac with a stand-in for the starter, in scratch only: the code of 216facf fails with CI's line word for word, and of its 148 server
+    tests 33 fail when the program ends right after the starter, 46 when it ends 0.3 s later. On Windows 45 of the 46 passed by luck.
+  - The log holds no process number, so for CI's own run this stays the most likely cause and not a proven one.
+- Windows and the Mac, exactly: on Windows a program that is started from its environment is two processes, and for a moment after the first
+  is killed the second still runs. What that means for a librarian on a Windows desktop:
+  - No backup and no data can be lost by it. The lock is asked before any file is opened or moved, so a start or a restore in that moment
+    changes nothing. It even protects: a restore would otherwise move files that the old program still holds.
+  - Locked out: for that moment only, by a message that sounds final. Trying again helps; something that restarts the program by itself and
+    tries once would stay down. Nobody is affected: no app starts yet (round 4).
+- The repair (tests/integration/server/database_world.py): on Windows `child` starts the real Python for the same environment, in
+  multiprocessing's way. Now "killed" means killed in every test. No test asserts less than before.
+  - The two names this uses are not public ones of Python. Should an upgrade change them, the new test names it.
+- Tests (R-28): 1 new in test_instance_lock.py: the process that a test kills is the program itself. With the stand-in it fails on 216facf's helper
+  and passes on the repaired one; only the Windows job can show it for real.
+- The three red Windows jobs of this step have one thing in common: a moment. Each time a test took something for over that on Windows was
+  not over yet: a thread's start (553211d), a killed program's end (f256a63 and 216facf, the same cause twice). In none did a rename, a
+  move or a deletion fail as feared: those tests passed at their first run. The second job also led to two real faults of the product
+  (`[DOC r69]`).
+- How to see such a fault before a commit, tried in scratch and not built:
+  - A. Every file operation of libtool/db refused in turn on the Mac, for a moment and for good (the owner's example). Tried: 148 lines, 1 s, 40
+    operations in a start with an upgrade, a start after a crash, the daily backup, the restore and the list. Every rename and deletion waits, or
+    its refusal does no harm. Six lines give up at once: the lock; opening instance.lock; opening library.db to write at the start (it is
+    then called unusable); copying a backup, two; reading one (the list then calls it damaged). No data is lost at any. It would have
+    found none of the three red jobs: a clock, a step of SQLite's own, and the helper. Cost: about 120 test lines, and about 40 lines of
+    code for the six.
+  - B. The stand-in starter in between. In less than a minute it finds the tests that were red in the second and the third job. Not needed
+    any more: the helper goes past the starter.
+  - C. A try on CI's Windows machine from a side branch. It would have found all three, as the PR's job did. Cost: about 5 lines in ci.yml,
+    and in each round one more push by the owner and about 4 minutes; a red try needs the same fix round as a red commit.
+  - D. The Windows job runs the server tests three times, so a rare fault shows in the round that brings it. Cost: about 2.5 minutes a run.
+  - Proposed: A, at the start of round 4, together with its six repairs.
+- Asked before round 4 (the S-18 spec, "Open for proposal"): (a) the six lines wait as the renames do, the lock among them, and A checks it
+  (recommended; the price: a real second start is told "already runs" after up to 5 s, not at once); (b) only the lock waits; (c) none.
+- Checked, on the final code:
+  - [unit, integration] 2,231 tests pass (2,230 at r70), 1,993 of them in the set that the Windows job runs; ruff, format, mypy (217 files) and
+    `uv lock --check` are clean; no package was added.
+  - All 149 tests of tests/integration/server with a starter in between, its program ending at once and 0.3 s later: 29 and 47 fail with the
+    helper as it was, none with the repaired one. CPython's own test of a program started this way on Windows passes here.
+  - The guard (decision 3 of `[DOC r68]`): the 149 with every thread started 0.3 s and 1 s late, and in 64 whole runs, 32 at once: all pass.
+  - The 141 deliberate breaks of `[DOC r70]`, again: each caught.
+  - Not repeated: AC-6 on V2's real database, since of the product's code only a comment changed.
+- Not verified: anything on Windows, until CI runs on this round's commit. Microsoft's page on LockFileEx says that the lock of a program that
+  has ended may be freed a little late; if that is so even for one that was waited for, a test that starts right after a kill could fail again, rarely.
+- State changes: none. S-18 stays In progress. No decision row, rule or issue row changed.
+- Still open from the report on `[DOC r70]`: whether decision 1 also covers a new disk where BACKUP_DIR alone holds backups (built so,
+  recommended), and R-29's wording beside decision 2 (recommended: leave it).
+- Corrected in place (not Done; CLAUDE.md §5 item 7): the S-18 spec: "Open for proposal", the rounds table, the STATUS; §7's owner queue.
+- Current-truth updates (item 10): CLAUDE_V3_BUILT §4.8, §4.14.
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §7 the owner queue; §9 S-18 (above). CLAUDE_V3_BUILT: header; the sections above. This
+  file: `[CORRECTION r71]`, this entry.
+- Dismissed:
+  - dismissed: the lock's wait built now, as the repair — the red test had met a program that still ran, so the refusal was right; what a second
+    start is told, and when, is round 4's.
+  - dismissed: a pause or a second try in the red test alone — 45 other tests stood on the same ground.
+  - dismissed: the other program ends itself on a word instead of being killed — it needs no private name, but every test that kills would
+    change, and one that is still running at a test's end would be killed through the starter all the same.
+  - dismissed: CI's environment made without the starter (`--symlinks`) — it would not be the one that people have.
+- Documentation domains: raw.githubusercontent.com, learn.microsoft.com
+- R-12 (reported, never a stop): code 1 counted line, tests 14, docs 104: 119 in all; the round was not planned.
+- Size at the end: CLAUDE_V3.md 141,387 bytes and 1,134 lines, CLAUDE_V3_BUILT.md 50,306 bytes and 457 lines and CLAUDE.md 19,914 bytes and 116 lines;
+  CLAUDE_V3.md over its limit, as at r70, and CLAUDE_V3_BUILT.md now too: allowed inside a step, the next kickoff's compaction (§5 item 12).
