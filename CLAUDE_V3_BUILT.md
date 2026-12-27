@@ -1,6 +1,6 @@
 # CLAUDE_V3_BUILT.md — Library Tool V3 · As built (current truth)
 
-Doc set revision: r64 · 2026-12-27 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
+Doc set revision: r65 · 2026-12-27 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
 
 What the steps built, measured or proved live, under CLAUDE_V3.md's section numbers (D-35); a bare "§N" here means
 CLAUDE_V3 §N, as the moved text was written there. Read at every kickoff after CLAUDE_V3.md, to the END line. Binding (CLAUDE.md §0), below CLAUDE_V3.md in precedence: targets, decisions, steps and
@@ -63,7 +63,7 @@ apart; B_abs, B_abs_ar and B_meta with their denominators, and what has no outpu
   96.2% pooled over 17 pages and B_abs_ar 92.3% over the 8 Arabic ones (abstract_acc@v3); B_meta 48/72 (67%)
   field_lenient@v1 and 41/72 (57%) field_strict@v3 over 12 items: title 9, author 9, supervisors 3, year 7, college 10
   and department 10 of 12, the language, apart, 11. Left out: 07 (no output), 03 and 12 (metadata all null). One page
-  fails a check of §3.4: item04's, 8 words in a row missing. On ds@v2.1 (s15-v2-baseline-20261226T105536Z, `[DOC r59]`)
+  fails a check of §3.4: item04's, 11 words in a row missing (the metric printed 8, I-84). On ds@v2.1 (s15-v2-baseline-20261226T105536Z, `[DOC r59]`)
   each of these numbers is the same, so §3.4's bars are too.
 - Of the 24 lenient misses, 13 hold the right words in V2's older form: a rank or label kept in 7 supervisors and 2
   authors, the printed month kept in 2 years, a space before the calendar markers of 2 years (09, 15). The other 11: 4
@@ -175,11 +175,12 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   their plan, paid with `--confirm <plan id>`; then, without a call or a key, `... -m evals.decision --step S-15` scores and
   chooses (it refuses until every card of the sitting is answered), and `... -m evals.decision --masked <run id>` takes a
   run that was scored before through it under random codes, counts only
-- S-15's blind sitting (S-15 round 2; the Mac only, never CI; no call, no key), in `backend/`, once nothing is owed:
+- S-15's blind sitting (S-15 round 2; the Mac only, never CI; no call, no key), in `backend/`, once nothing is owed. S-15's is over since
+  2026-12-26: for it `serve`, `find` and `write` refuse now, and `count` still runs:
   `.venv/bin/python -X warn_default_encoding -m evals.sitting serve --step S-15` makes the cards and serves the page on
   127.0.0.1, port 8765 (`--port`); every answer is saved at once, Ctrl-C stops it and the same command goes on. `... find
   --step S-15` makes the cards and counts them; `... write --step S-15` (`--dry-run`) writes ds@v2.1 when an answer changed
-  a value (it ran on 2026-12-26 and refuses now); `... count --run <run id>` counts what the search finds in a run scored before, numbers alone
+  a value; `... count --run <run id>` counts what the search finds in a run scored before, numbers alone
 - Rescore and the V2 baseline (S-12; the Mac only, never CI; no call, no key), in `backend/`:
   `.venv/bin/python -X warn_default_encoding -m evals.rescore --run <run id> --dataset ds@v2` (or ds@v1; the run's
   gitignored raw/ is needed) and `.venv/bin/python -X warn_default_encoding -m evals.baseline`; `--step S-14` on either
@@ -204,7 +205,7 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   1. Detect by content: JPEG, MPO, PNG, WEBP, and HEIF through the decoder of D-28; anything else is rejected. Pixel
      limits are checked at open, before decoding (about 64 MP†); the decoder's own security limits stay on. Decoding
      has an await timeout; a breach is logged (a running thread cannot be stopped).
-  2. Request body cap at the API.
+  2. The request body cap is not built yet (CLAUDE_V3 §4.4, S-20).
   3. Apply EXIF orientation, then strip all metadata (EXIF, GPS, XMP). Convert to 8-bit RGB (alpha flattened on white).
   4. Crop to the page† (automatic, per side, with a margin; a side keeps the border when unsure; Pillow only, no crop
      library: S-09 Q2), then resize, never enlarging, so that the long edge ≤ 2576 px and ⌈w/28⌉ × ⌈h/28⌉ ≤ 4,784
@@ -213,8 +214,8 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
      base64-encoded, as the API counts it (about 7.5 MB of JPEG bytes).
   Built in S-09 round 1: moved verbatim to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12).
   5. No enhancement by default; CLAHE or sharpening only as a measured A/B option (V2: it cost OCR accuracy).
-  6. Encode JPEG (quality 85–90†); keep the normalized file and a thumbnail of about 480 px; delete the original after
-     success, keeping its SHA-256, format, byte size and dimensions.
+  6. Encode JPEG (quality 85–90†); return the normalized image, a thumbnail of about 480 px and the original's
+     SHA-256, format, byte size and dimensions. Storing the two and deleting the original: not built yet (CLAUDE_V3 §4.4, S-20).
   Built in S-09 round 2: moved verbatim to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12).
   Built in S-09 rounds 3 to 5 (the decode timeout; the crop per side at verified page edges, D-33): moved verbatim to
   HISTORY `[DOC r27]` (CLAUDE.md §5 item 12).
@@ -293,7 +294,7 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
 - Explicit `max_tokens` (it includes thinking tokens): 4,000 for both calls since 2026-12-26 (decision 2 (a) of
   `[DOC r60]`), over twice the longest output of S-15: 1,843 tokens on the chosen setup, 1,845 on all. The evaluation
   still sends its own 16,000 (evals/runner.py; below the SDK's non-streaming ceiling of about 21,333), to be
-  repaired before the next paid run (I-64).
+  repaired before the measuring tools' next paid run (I-64).
 - No `cache_control` (caching off), confirmed by `cache_creation_input_tokens == 0` and `cache_read_input_tokens == 0`
   in the live smoke; `service_tier: "standard_only"`; `inference_geo: "global"` set explicitly, as `create`'s typed
   parameter (decision 3 (b) of `[DOC r25]`, owner, 2026-11-07; the wire unchanged, byte for byte); no server-side
@@ -330,10 +331,10 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   `retry-after`, schema_invalid, empty. Never retried automatically, when the API itself answers: 400 (the spend-limit and credit-balance messages
   included), 401, 402, 403, 404, 409, 413, a 429 without `retry-after` (the tier's monthly spend cap), refused,
   truncated (with the cap at about 2 × p99, hitting it usually means a loop), and anything not listed. One classifier
-  maps the status, `error.type`, `error.details.error_code` and message prefixes to the §4.12 codes, tested on recorded
-  fixtures (a second 504 or timeout → PROVIDER_TIMEOUT). Backoff: honour `retry-after` up to 20 s (longer → no automatic
+  maps the status, `error.type`, `error.details.error_code` and message prefixes to the §4.12 codes (an image refusal by the word
+  "image" anywhere in the message, on purpose: `[DOC r26]`), tested on recorded fixtures (a second 504 or timeout → PROVIDER_TIMEOUT). Backoff: honour `retry-after` up to 20 s (longer → no automatic
   retry; the outcome is shown as retryable), otherwise 2–4 s with jitter. Every attempt is logged and may be billed (no
-  idempotency key was found for the Messages API); the UI says "retried once".
+  idempotency key was found for the Messages API).
 - Deadlines: attempt_timeout = the measured time to first token + `max_tokens` ÷ the slowest measured output speed,
   plus a margin†, so that a call that thinks until the cap ends as truncated (a model failure), never as a timeout (an
   infrastructure failure) (owner, 2026-10-23); the S-04 smoke measures the speed and S-15 recalibrates with the
@@ -351,8 +352,8 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   280 s, job deadline 310 s.
   call_deadline = 2 × attempt_timeout + maximum backoff; job_deadline = call_deadline + 30 s (components run
   concurrently). A timeout is retried only if the remaining call deadline ≥ attempt_timeout. Settings validation
-  enforces these relations; the eval uses the same times (its cap: 4.5). On breach the unfinished component fails
-  (JOB_DEADLINE_EXCEEDED) and finished components keep their results.
+  enforces these relations; the eval uses the same times (its cap: 4.5). What ends at the job's deadline: not
+  built yet (CLAUDE_V3 §4.7, S-21).
 
 4.10 Accounts and security. Built in S-08: the hashing at that cost (libtool/auth/passwords.py; V2's n=2^14 hashes
   still verify); rehash on login and the throttle come with S-19.
