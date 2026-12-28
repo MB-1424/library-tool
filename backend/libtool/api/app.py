@@ -10,9 +10,12 @@ from datetime import UTC, datetime
 from fastapi import FastAPI
 from starlette.middleware import Middleware
 
+from libtool.api.auth import auth_routes
 from libtool.api.errors import HANDLERS, ErrorCode
+from libtool.api.guards import Clock, LoginNeeded, OwnPage
 from libtool.api.health import health_routes
 from libtool.api.middleware import LastCatch, RequestLine, SecurityHeaders
+from libtool.auth.sessions import Sessions
 from libtool.db.database import Database
 from libtool.observability.faults import fault
 from libtool.settings import Settings
@@ -20,7 +23,14 @@ from libtool.settings import Settings
 logger = logging.getLogger(__name__)
 
 
-def create_app(settings: Settings, database: Database) -> FastAPI:
+def _utc_now() -> datetime:
+    return datetime.now(UTC)
+
+
+def create_app(settings: Settings, database: Database, clock: Clock = _utc_now) -> FastAPI:
+    """`clock` tells the logins and the throttle the time; a test passes its own."""
+    sessions = Sessions(database, settings.login)
+
     @asynccontextmanager
     async def running(_: FastAPI) -> AsyncIterator[None]:
         looking = asyncio.create_task(_keep_backing_up(database, settings.server.backup_check_minutes))
@@ -44,9 +54,16 @@ def create_app(settings: Settings, database: Database) -> FastAPI:
             "auto_configure": False,
         },
         exception_handlers=HANDLERS,
-        middleware=[Middleware(LastCatch), Middleware(RequestLine), Middleware(SecurityHeaders)],
+        middleware=[
+            Middleware(LastCatch),
+            Middleware(RequestLine),
+            Middleware(SecurityHeaders),
+            Middleware(OwnPage, address=settings.server.address),
+            Middleware(LoginNeeded, sessions=sessions, clock=clock),
+        ],
     )
     app.include_router(health_routes(settings, database))
+    app.include_router(auth_routes(settings, database, sessions, clock))
     return app
 
 

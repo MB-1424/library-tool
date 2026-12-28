@@ -7,7 +7,7 @@ import socket
 import sqlite3
 import sys
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -19,6 +19,8 @@ from libtool.db.errors import DatabaseError
 from libtool.db.instance import InstanceLock
 from libtool.db.migrations import Migration, load_migrations
 from libtool.server_settings import DatabaseSettings, ServerSettings
+from libtool.settings import Settings, load_settings
+from scripts import set_password as command
 
 # A wait that should end well, as `PATIENT` in database_world.py.
 SETTINGS = DatabaseSettings(busy_timeout_ms=60_000, daily_backups_kept=30, upgrade_backups_kept=10)
@@ -70,9 +72,28 @@ def stop_halfway(data_dir: Path) -> None:
         return connection
 
     module.connect = small  # type: ignore[attr-defined]
-    stops = Migration(3, "0003_stops.sql", "UPDATE records SET extracted_json = 'lost'; SELECT halfway();")
+    stops = Migration(4, "0004_stops.sql", "UPDATE records SET extracted_json = 'lost'; SELECT halfway();")
     with InstanceLock(data_dir, SETTINGS.busy_timeout_ms) as lock:
         module.open_database(lock, SETTINGS, [*load_migrations(), stops])
+
+
+def stop_before(data_dir: Path, statement: str) -> None:
+    """A start that stops for good just before it runs `statement` for the first time, for the test to kill it there."""
+
+    def stop(running: str) -> None:
+        if running.startswith(statement):
+            say("stopped")
+            sys.stdin.readline()
+
+    def watched(path: Path, mode: Mode, busy_timeout_ms: int) -> sqlite3.Connection:
+        connection = connect(path, mode, busy_timeout_ms)
+        connection.set_trace_callback(stop)
+        return connection
+
+    module.connect = watched  # type: ignore[attr-defined]
+    with InstanceLock(data_dir, SETTINGS.busy_timeout_ms) as lock:
+        module.open_database(lock, SETTINGS)
+    say("never stopped")
 
 
 def restore(data_dir: Path, backup: str, stop_at: str) -> None:
@@ -95,18 +116,33 @@ def restore(data_dir: Path, backup: str, stop_at: str) -> None:
 
 def serve(data_dir: Path, settings_file: str) -> None:
     """The whole program (libtool/main.py) on a port that the system picks, its log on stdout. The line that comes in
-    names the signal that ends it."""
+    names the signal that ends it. Its settings name that port, since it answers to its own address alone."""
+    port = socket.create_server(("127.0.0.1", 0))
 
     def end() -> None:
         signal.raise_signal(getattr(signal, sys.stdin.readline().strip()))
 
     def open_port(server: ServerSettings, timeout_ms: int) -> socket.socket:
         threading.Thread(target=end, daemon=True).start()  # only now: a start that is refused ends with no one waiting
-        return socket.create_server((server.host, 0))
+        return port
+
+    def load(settings_file: Path, env_file: Path | None, environ: Mapping[str, str]) -> Settings:
+        settings = load_settings(settings_file, env_file, environ)
+        there = settings.server.model_copy(update={"port": port.getsockname()[1]})
+        return settings.model_copy(update={"server": there})
 
     program.open_port = open_port
+    program.load_settings = load  # type: ignore[attr-defined]
     sys.stderr = sys.stdout
     sys.exit(program.main(Path(settings_file), None, {"DATA_DIR": str(data_dir)}))
+
+
+def set_password(data_dir: Path, settings_file: str, *answers: str) -> None:
+    """The command for a forgotten password. It is given `answers` in place of what a person types; without any it
+    asks by itself, as at a terminal."""
+    given = list(answers)
+    ask = (lambda prompt: given.pop(0)) if answers else command.hidden
+    sys.exit(command.main([], Path(settings_file), None, {"DATA_DIR": str(data_dir)}, ask))
 
 
 if __name__ == "__main__":
@@ -115,8 +151,10 @@ if __name__ == "__main__":
         "hold": hold,
         "hold-to-write": lambda data_dir: hold(data_dir, "IMMEDIATE"),
         "stop-halfway": stop_halfway,
+        "stop-before": stop_before,
         "restore": restore,
         "serve": serve,
+        "set-password": set_password,
         "who": lambda data_dir: say(str(os.getpid())),
     }
     jobs[sys.argv[1]](Path(sys.argv[2]), *sys.argv[3:])

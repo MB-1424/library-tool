@@ -23,6 +23,7 @@ from libtool.db.waiting import is_in_use, until_free
 from libtool.server_settings import V2_DATA, DatabaseSettings
 
 DATABASE_FILE = "library.db"  # V2's name for it: a V2 file is copied into DATA_DIR as it is
+_LOGINS_SINCE = 3  # the migration that makes the table `sessions`
 logger = logging.getLogger(__name__)
 
 
@@ -106,6 +107,8 @@ def open_database(
                 backup = upgrade(connection, version, known, lambda: backups.before_upgrade(connection))
                 names = {"from_version": version, "to_version": known[-1].number, "backup": backup and backup.name}
                 logger.info("the database was brought to this version", extra=names)  # from None: a new file
+            if (version or 0) >= _LOGINS_SINCE:
+                _end_the_logins_of_a_restored_file(connection)
             connection.setconfig(sqlite3.SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE, False)
             mode = connection.execute("PRAGMA journal_mode = WAL").fetchone()[0]
             if mode != "wal":
@@ -116,6 +119,18 @@ def open_database(
             connection.close()
             raise
     return Database(path, connection, settings.busy_timeout_ms, backups, known[-1].number)
+
+
+def _end_the_logins_of_a_restored_file(connection: sqlite3.Connection) -> None:
+    """A backup holds the logins of its time, and some have ended since: by hand, or by a new password (S-19 AC-4).
+
+    A file without the mark of a WAL was put here, by the restore command or by hand, and has not run since. The mark
+    comes only after this, so a start that is cut off in between does it again."""
+    if connection.execute("PRAGMA journal_mode").fetchone() == ("wal",):
+        return
+    ended = connection.execute("DELETE FROM sessions").rowcount
+    if ended:
+        logger.info("the database was put back, so every login in it has ended", extra={"logins": ended})
 
 
 def _refuse_to_begin_anew(path: Path, backup_dir: Path | None) -> None:

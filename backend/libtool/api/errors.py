@@ -33,6 +33,11 @@ class ErrorCode(StrEnum):
     NOT_FOUND = "NOT_FOUND"
     METHOD_NOT_ALLOWED = "METHOD_NOT_ALLOWED"
     PRECONDITION_REQUIRED = "PRECONDITION_REQUIRED"
+    AUTH_REQUIRED = "AUTH_REQUIRED"
+    AUTH_INVALID_CREDENTIALS = "AUTH_INVALID_CREDENTIALS"
+    AUTH_RATE_LIMITED = "AUTH_RATE_LIMITED"
+    CSRF_REJECTED = "CSRF_REJECTED"
+    HOST_REJECTED = "HOST_REJECTED"
     DB_BUSY = "DB_BUSY"
     DB_ERROR = "DB_ERROR"
     INTERNAL = "INTERNAL"
@@ -52,6 +57,11 @@ _KINDS: Mapping[ErrorCode, _Kind] = {
     ErrorCode.NOT_FOUND: _Kind(404, "request", "there is nothing at this address"),
     ErrorCode.METHOD_NOT_ALLOWED: _Kind(405, "request", "this address does not take this method"),
     ErrorCode.PRECONDITION_REQUIRED: _Kind(428, "request", "the request must name the version it changes (If-Match)"),
+    ErrorCode.AUTH_REQUIRED: _Kind(401, "auth", "this needs a login, and there is none or it has ended"),
+    ErrorCode.AUTH_INVALID_CREDENTIALS: _Kind(401, "auth", "the name or the password is wrong"),
+    ErrorCode.AUTH_RATE_LIMITED: _Kind(429, "auth", "too many wrong tries; Retry-After gives the seconds to wait"),
+    ErrorCode.CSRF_REJECTED: _Kind(403, "auth", "this request does not come from the program's own page"),
+    ErrorCode.HOST_REJECTED: _Kind(400, "auth", "this is not the program's own address; use the one its start names"),
     ErrorCode.DB_BUSY: _Kind(503, "database", "the database is in use; try again in a moment", retryable=True),
     ErrorCode.DB_ERROR: _Kind(500, "database", "the database reported an error"),
     ErrorCode.INTERNAL: _Kind(500, None, None),
@@ -89,7 +99,29 @@ def ref_of(scope: Scope) -> str:
     return str(scope["state"]["ref"])
 
 
-async def _refused(request: Request, error: HTTPException) -> JSONResponse:
+class Refusal(Exception):
+    """A route or a guard refuses the request, by a code of its own."""
+
+    def __init__(self, code: ErrorCode, detail: str | None = None, headers: Mapping[str, str] | None = None) -> None:
+        super().__init__(code)
+        self.code, self.detail, self.headers = code, detail, headers
+
+
+def refused(scope: Scope, refusal: Refusal) -> JSONResponse:
+    ref = ref_of(scope)
+    logger.info("a request was refused", extra={"ref": ref, "code": refusal.code})  # its status alone would not say why
+    return error_answer(refusal.code, ref, refusal.detail, refusal.headers)
+
+
+def database_failed(scope: Scope, error: DatabaseError) -> JSONResponse:
+    if error.code not in (DatabaseErrorCode.BUSY, DatabaseErrorCode.ERROR):
+        raise error  # the other two belong to the start alone
+    ref = ref_of(scope)
+    logger.error("the database failed a request", extra={"ref": ref, "code": error.code, "detail": error.detail})
+    return error_answer(ErrorCode(error.code), ref)
+
+
+async def _by_status(request: Request, error: HTTPException) -> JSONResponse:
     """No route, the wrong method, or a route that refuses by its status. The exception's own text goes no further."""
     if error.status_code >= 500:
         raise error  # a fault like any other: the last catch answers it
@@ -113,16 +145,17 @@ def _field(item: Mapping[str, Any]) -> str:
     return ".".join(str(part) for part in where)
 
 
+async def _by_code(request: Request, refusal: Refusal) -> JSONResponse:
+    return refused(request.scope, refusal)
+
+
 async def _database(request: Request, error: DatabaseError) -> JSONResponse:
-    if error.code not in (DatabaseErrorCode.BUSY, DatabaseErrorCode.ERROR):
-        raise error  # the other two belong to the start alone
-    ref = ref_of(request.scope)
-    logger.error("the database failed a request", extra={"ref": ref, "code": error.code, "detail": error.detail})
-    return error_answer(ErrorCode(error.code), ref)
+    return database_failed(request.scope, error)
 
 
 HANDLERS: dict[int | type[Exception], Callable[[Request, Any], Coroutine[Any, Any, Response]]] = {
-    HTTPException: _refused,
+    HTTPException: _by_status,
+    Refusal: _by_code,
     RequestValidationError: _invalid,
     DatabaseError: _database,
 }

@@ -1,6 +1,6 @@
 # CLAUDE_V3.md — Library Tool V3 · Plan of record
 
-Doc set revision: r72 · 2026-12-27 · Now: S-18 (In review) · Next: S-19
+Doc set revision: r77 · 2026-12-28 · Now: S-19 (In review) · Next: S-20
 Rules: CLAUDE.md (auto-loaded) · Current truth: CLAUDE_V3_BUILT.md · Full records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md · Frozen: CLAUDE_V2.md, CLAUDE_V1.md
 
 ## §0 How to use this file
@@ -79,7 +79,8 @@ and usage view; automatic backups. Anything more needs a decision record.
 
 1.5 Not now [reopen trigger]:
 - Midad automation or any Midad connector [Midad access, I-14]; export stays a module boundary (§4.3).
-- Batch or queue UI [the pilot shows waiting is a top cost]. Multi-user roles and an admin UI [I-07].
+- Batch or queue UI [the pilot shows waiting is a top cost]. Several accounts [the tool goes onto
+  the librarians' PCs, I-95]; roles beyond admin and user, and an admin UI [the owner asks].
 - A second model provider or fallback routing, including Anthropic's server-side `fallbacks` (off everywhere, D-30)
   [D-30 trigger]. Streaming, SSE or WebSocket progress [polling inadequate].
 - The Message Batches API (half price; an eval-only path is barred by R-22), the Files API, server tools, Managed
@@ -261,17 +262,8 @@ pre-registration checklist (A.3) and every deviation from r19's rule.
     reported, and a looped page still fails G-A (decision 7 of `[DOC r55]`; the S-15 spec, definition 4).
   - Cost is reported, never gated (G-C became report-only; owner, 2026-10-19): mean cost per item per configuration; a
     cost bar is revisited before the pilot (I-03).
-- Selection: among passing one-model configurations (decision 9 of `[DOC r55]`) the lower mean edit burden wins if the gap
-  exceeds the noise margin, max(2 × standard error of the paired per-item differences, 5% of the lower burden, 1 character
-  an item). Within the margin the tie-break applies in order, a step deciding only from its number on (owner, 2026-12-24,
-  decision 5 of `[DOC r56]`: accuracy matters, cost does not): fewer critical errors (2 item-runs of 45); more stable
-  across runs (§3.2 stability; 4 items of 15); the lower measured edit burden (any difference); faster (1 second of item
-  wall-clock p50); lower cost; lower effort. One model for both components is true of all of them.
-  None passes → the tuning round (S-16); a failure traced to prompt text returns once to
-  S-14 (new prompt version, full re-run); then the owner applies the exit path recorded before S-15 (D-30). The bar is
-  never lowered silently.
-- Split: metadata and abstract use different models only if each setup passes its component's gates (G-M for metadata,
-  G-A for abstract) and the split configuration beats the best one-model configuration by more than the noise margin.
+- Selection, with the noise margin's definition, and the split rule (S-15, done; D-31 has them in short; S-40 and S-30 need them):
+  moved verbatim to HISTORY `[DOC r73]` (CLAUDE.md §5 item 12).
 - Why the margin is 2 points, and the owner's yes to it: HISTORY `[DOC r65]`.
 - Holdout: scored once with the selected configuration, in S-30, since it is not collected now (decision 13 of
   `[DOC r55]`); until then S-15's decision (D-36) is provisional. Holdout edit burden worse than dev by more than the noise
@@ -397,12 +389,8 @@ OUTPUT_INVALID, not retried; 502 and 503 are not retried).
   in UTC ISO-8601.
 - One connection writes, open as long as the app runs and behind one lock; every other one is read-only, so two never write or
   checkpoint at the same instant (owner, 2026-12-27, decision 1 of `[DOC r66]`; the SQLite bug behind it: `[DOC r65]`).
-- Built (the lock, the start's checks, the upgrade, migrations 1 and 2, writing and reading, backups, restore): CLAUDE_V3_BUILT §4.8.
-- Migrations: PRAGMA user_version plus numbered SQL files applied at startup in one transaction, after the instance lock
-  (§4.1) and an automatic backup to DATA_DIR/backups. A V2 database (user_version 0; tables `records`, `users`) is
-  upgraded additively: new tables and nullable columns only; legacy rows get the single account's `user_id`. V2 and V3
-  never open the same file at the same time. A copy of the real V2 database must migrate losslessly (row counts and
-  JSON byte-equal).
+- Built (the lock, the start's checks, the upgrade, migrations 1 to 3, writing and reading, backups, restore): CLAUDE_V3_BUILT §4.8.
+- Migrations and backups as planned (built in S-18: CLAUDE_V3_BUILT §4.8): moved verbatim to HISTORY `[DOC r73]` (CLAUDE.md §5 item 12).
 - Tables: `users` (V2 columns + role, disabled_at, password_changed_at); `sessions`; `items` (draft, extracted, saved,
   discarded); `item_images` (role, page index, hashes, dimensions, paths, purged_at); `jobs` (state, stages, boot id,
   idempotency key and request fingerprint, deadline, settings fingerprint, result, error code); `provider_calls` = the
@@ -419,14 +407,11 @@ OUTPUT_INVALID, not retried; 502 and 503 are not retried).
   `supervisor` included (R-17), and S-23 reads both shapes (I-46).
 - Invariants: `extracted_json` is immutable; `final_json` changes only through an edit that writes a revision and bumps
   `version` (optimistic lock); `user_id` on items, jobs, calls and records; legacy `year_converted` keys are ignored.
-- Backups (owner, 2026-12-27, decision 2 of `[DOC r66]`): one a day, 30 kept, and one before each migration, 10 kept, in
-  DATA_DIR/backups, each copy checked; with BACKUP_DIR set, a second copy there, whose failure is logged and shown but stops
-  nothing; a tested restore command; `quick_check` at startup. A brand-new database gets none; a DATA_DIR that holds backups but no
-  library.db refuses to start and names the restore command (owner, 2026-12-27, decisions 2 and 1 of `[DOC r70]`).
 
 4.9 API surface. Everything under `/api`, JSON in and out. Every non-GET request carries `X-Requested-With`. Routes open
 without a session: GET /api/health, GET /api/health/ready, GET /api/config/public, GET /api/auth/state, POST
-/api/auth/login, POST /api/auth/setup (single-account mode, no user yet, loopback bind only). Admin routes need role admin.
+/api/auth/login, POST /api/auth/setup (single-account mode, no user yet, loopback bind only). Without a login every other address
+under /api answers AUTH_REQUIRED, one that nobody has too (owner, 2026-12-28, decision 1 of `[DOC r77]`). Admin routes need role admin.
 
 | Endpoint | Purpose |
 |---|---|
@@ -443,7 +428,7 @@ without a session: GET /api/health, GET /api/health/ready, GET /api/config/publi
 | GET /api/records/export.csv | all records: V2's 13 Arabic-headed columns plus keywords, with the supervisors' layout (one column or one per name) decided at S-23 (I-10) and no classification column now (Q9 (a) of `[DOC r28]`, I-53); UTF-8 with BOM, CRLF (V2 format) |
 | GET /api/admin/usage; POST /api/admin/provider-check | calls, failures by code, tokens and cost per day, month-to-date spend, key-expiry days, last backup age; key, model and network check |
 
-Built (the two status pages, the error envelope): CLAUDE_V3_BUILT §4.9.
+Built (the two status pages, the account's routes, the error envelope): CLAUDE_V3_BUILT §4.9.
 
 Every Idempotency-Key (extract and save) is stored with a request fingerprint; a reused key with a different body
 returns 422 IDEMPOTENCY_MISMATCH. Error envelope: `{"error": {"code", "stage", "retryable", "ref", "detail"}}` with the HTTP status; `ref` equals the
@@ -452,17 +437,22 @@ and `nosniff`. The frontend client is generated from the OpenAPI schema with sta
 committed client differs.
 
 4.10 Accounts and security (D-20).
-- Accounts: single-account mode (V2 behaviour: first-run setup, then login) or multi-account mode with an admin script;
-  no self-registration; in single-account mode the one account has role admin (setup creates it so; the migration gives
-  the V2 account role admin); V2's password reset script is ported. Passwords: stdlib scrypt N=2^17, r=8, p=1, maxmem 256 MiB;
-  V2's self-describing hash format; rehash on login when below target; constant-time compare; throttle after 5 failures
-  per username in 15 minutes. Built: CLAUDE_V3_BUILT §4.10.
+- Accounts: single-account mode (V2 behaviour: first-run setup, then login) or multi-account mode with an admin script. V3 starts
+  with one account, the owner's, and S-19 builds for that alone (owner, 2026-12-28, decision 1 of `[DOC r74]`, in place of decision 1 of
+  `[DOC r73]`); several accounts wait for I-95, and nothing built may stand in their way; no self-registration; in single-account mode
+  the one account has role admin (setup creates it so; the migration gives the V2 account role admin); V2's password reset script is
+  ported. Passwords: at least 8 characters and no other rule, V2's existing one working until it is changed (decision 2 of
+  `[DOC r73]`); stdlib scrypt N=2^17, r=8, p=1, maxmem 256 MiB; V2's self-describing hash format; rehash on login when below target;
+  constant-time compare; throttle after 5 failures per username in 15 minutes, which holds up nobody who is logged in and says how
+  long to wait (decision 4 of `[DOC r74]`). Built: CLAUDE_V3_BUILT §4.10.
 - Sessions: server-side table; a 32-byte random token of which only the SHA-256 is stored; cookie HttpOnly,
-  SameSite=Strict, Path=/, Secure over HTTPS; idle and absolute expiry (proposed 8 h and 7 days, I-07); revoked on logout
-  and password change. A page refresh never logs out and never loses a job.
+  SameSite=Strict, Path=/, Secure over HTTPS; a login ends after 8 h without use and after 7 days at the
+  latest, both adjustable (owner, 2026-12-28, decision 3 of `[DOC r73]`); revoked on logout
+  and password change. A page refresh never logs out and never loses a job. Built (all but `Secure`, which waits for HTTPS: S-24, S-32): CLAUDE_V3_BUILT §4.10.
 - Requests: TrustedHost with an exact host list; CSRF = `X-Requested-With` on every non-GET request, multipart included,
   plus rejection of a foreign `Sec-Fetch-Site` or `Origin`; no CORS middleware; body-size limit; uploads stored under
-  random names in DATA_DIR and served only through authenticated routes.
+  random names in DATA_DIR and served only through authenticated routes. Built (all but the size limit and the uploads, S-20):
+  CLAUDE_V3_BUILT §4.10.
 - Headers: CSP `default-src 'self'` with no inline scripts (the pre-paint theme script is a static file loaded in
   `<head>`); `frame-ancestors 'none'`; `Referrer-Policy: no-referrer`; fonts self-hosted; no third-party requests.
   Built: CLAUDE_V3_BUILT §4.10.
@@ -509,7 +499,8 @@ committed client differs.
   component; the job ends partial or failed, §4.7).
 - save: RECORD_REQUIRED_FIELDS (422), RECORD_CONFLICT (412), IDEMPOTENCY_MISMATCH (422), DB_BUSY (503), DB_ERROR (500);
   edits stay on screen.
-- auth: AUTH_REQUIRED, AUTH_INVALID_CREDENTIALS (one unified message), AUTH_RATE_LIMITED, CSRF_REJECTED, HOST_REJECTED.
+- auth (statuses confirmed in S-19): AUTH_REQUIRED (401), AUTH_INVALID_CREDENTIALS (401; one unified message), AUTH_RATE_LIMITED (429; with
+  Retry-After), CSRF_REJECTED (403), HOST_REJECTED (400). Built: CLAUDE_V3_BUILT §4.12.
 - system: INTERNAL (500, ref only); CONFIG_INVALID, INSTANCE_LOCKED and DATABASE_UNUSABLE (the process exits with a clear message).
 
 4.13 Frontend (D-22, D-23).
@@ -670,7 +661,7 @@ it had when written, and later state changes are listed in `[DOC rN]` entries. I
 | D-33 | Accepted (explicit, 2026-10-31; S-09 round 5) | The backend normalizes and sizes every image per slot within Claude's limits (§4.4), as built in S-09 with the crop on (owner, 2026-10-31): decode by content (HEIC on the server), orient, strip metadata, cut each side only at a verified page edge (texture alone never verifies one; on a cover the board stands in for the paper; a margin of 3%† of the photo), a side left uncut staying uncut for safety and the full photo when no side is verified, resize to a long edge ≤ 2576 px and ≤ 4,784 visual tokens, encode JPEG; every image block sets `oversized_image: "error"` | Provider auto-sizing (Claude's silent downscale); one size for all slots; client-side processing | Anthropic changes the image limits or tiers; S-14 or S-16 measurements favour another size or crop; S-04 or S-37 show that crop area or page size affects Claude's reading: then only the rules for the uncut sides are refined, the verified-edge logic staying (owner, 2026-10-31) |
 | D-34 | Accepted (explicit, 2026-11-07; S-10 Q2) | Retry policy and deadlines §4.6, with the classifier table of `[DOC r20]` (owner, 2026-11-07): SDK retries off; at most two attempts per call, the second only for transient outcomes: timeout, unreachable, 500 `api_error`, 504 or any `timeout_error`, 529, a 429 with `retry-after` ≤ 20 s, schema_invalid and empty; never on quota, auth, image, refusal or truncated, nor on 502, 503 or anything unlisted; a 429 without `retry-after` is PROVIDER_QUOTA_EXHAUSTED only with the spend-cap code or message, otherwise PROVIDER_RATE_LIMITED; the attempt timeout (130 s since S-15's decision, decision 2 (a) of `[DOC r60]`; 450 s† until S-04, then 280 s† from S-37 round 1, Q3 (a) of `[DOC r37]`; within 60–600 s) outlasts a call that runs to `max_tokens` at the measured speed, so such a call is a model failure, never a timeout; the call and job deadlines (280 s, 310 s now; 920 s, 950 s, then 580 s, 610 s before) are derived, never set; a body that is not the API's JSON is unreachable whatever its HTTP status (a firewall's HTML 403 or 504 means the network, with one retry), never PROVIDER_AUTH or a timeout (decision 2 (a) of `[DOC r23]`, owner, 2026-11-07) | SDK default retries; no retries at all | A measured transient failure rate above 2% |
 | D-35 | Accepted (explicit, 2026-11-17; S-39 Q1 to Q8) | Docs (owner, 2026-11-17; Q1 to Q8 of `[DOC r40]`): CLAUDE.md the rules, auto-loaded; CLAUDE_V3.md the plan of record (field contract; measurement and architecture targets; decisions, steps, issues); CLAUDE_V3_BUILT.md the current truth, every part of §3 and §4 that a step built, measured or proved live, under CLAUDE_V3's section numbers, a "Built:" line left in CLAUDE_V3; both plan files read in full at every kickoff; HISTORY append-only, a file per quarter, binding where a living doc cites an ID; CLAUDE_V1.md and CLAUDE_V2.md frozen. Precedence: CLAUDE.md > CLAUDE_V3.md > CLAUDE_V3_BUILT.md > code comments > frozen docs. Sizes (lint item 7): CLAUDE.md 200 lines and 20,000 bytes; CLAUDE_V3.md a 125 KB budget and a 135 KB limit; CLAUDE_V3_BUILT.md 40 KB and 50 KB | One growing plan file as in V2; rules inside CLAUDE_V3.md with CLAUDE.md as a pointer; many small files under docs/ (shelved); raising the plan's limits again instead of moving its current truth (Q5 (a) of `[DOC r40]`) | CLAUDE_V3.md or CLAUDE_V3_BUILT.md over its budget after a kickoff's compaction; CLAUDE.md at its 20,000-byte limit with nothing but rules left to move (owner, 2026-11-17, `[DOC r40]`); a second developer |
-| D-36 | Accepted (explicit, 2026-12-26; decision 1 of `[DOC r60]`) | claude-opus-5-5 at effort low reads the metadata and the abstract, with adaptive thinking, prompts v1 and schemas v1 (owner), provisional until S-30's holdout. On the 15 dev items the two models are level: 0.178 against 0.200 characters to fix an item (edit_burden@v3, ds@v2.1, 45 item-runs each), where the rules treat less than 1.0 as chance. Their third step, the lower burden, decided between the models, in the order the owner had fixed before the run (decision 5 of `[DOC r56]`). With it `max_tokens` 4,000 for both calls and an attempt timeout of 130 s (decision 2 (a) of `[DOC r60]`; D-34). Planning proposal (I-11): §1.3's accuracy floors as these gates' bars, 94.34% of a page's text (Arabic 91.14%) and 80% of the fields | claude-sonnet-5-5 at medium (metadata) and high (abstract), level in accuracy at half the price: the owner's order puts the lower burden before the cost; a pairing of both models: none is lower by more than the margin; waiting for the holdout: every frontend step would wait with it (D-29) | The holdout worse than dev by more than the margin (D-25); D-31's triggers, the 5.6 models among them (I-61); a payer for whom the price counts (I-03) |
+| D-36 | Accepted (explicit, 2026-12-26; decision 1 of `[DOC r60]`) | claude-opus-5-5 at effort low reads the metadata and the abstract, with adaptive thinking, prompts v1 and schemas v1 (owner), provisional until S-30's holdout. The numbers: HISTORY `[DOC r73]`. With it `max_tokens` 4,000 for both calls and an attempt timeout of 130 s (decision 2 (a) of `[DOC r60]`; D-34). Planning proposal (I-11): §1.3's accuracy floors as these gates' bars, 94.34% of a page's text (Arabic 91.14%) and 80% of the fields | claude-sonnet-5-5 at medium (metadata) and high (abstract), level in accuracy at half the price: the owner's order puts the lower burden before the cost; a pairing of both models: none is lower by more than the margin; waiting for the holdout: every frontend step would wait with it (D-29) | The holdout worse than dev by more than the margin (D-25); D-31's triggers, the 5.6 models among them (I-61); a payer for whom the price counts (I-03) |
 
 What these lock in, a watch table per decision: moved verbatim to HISTORY `[DOC r27]` (CLAUDE.md §5 item 12).
 
@@ -704,8 +695,8 @@ depend on S-15, and S-24 once S-06 and IT have answered (D-26), may start; front
 | 15 | S-15 | Compare the remaining Sonnet and Opus setups on ds@v2; model decision record | measure | P1 | Done | S-14, I-06 | v3-step-15-model-decision | PR #34 · 75f75f5 · 2026-12-26 |
 | 16 | S-16 | Bounded tuning round (only if no setup passes) | measure | P1 | Dropped (every setup passed S-15, 2026-12-26) | S-15 | v3-step-16-tuning-round | — |
 | 17 | S-17 | Independent review after P1 (read-only) | diagnose | P1 | Done | S-15 | v3-step-17-p1-review | PR #35 · 48a59a3 · 2026-12-27 |
-| 18 | S-18 | App factory, middleware, database layer, migrations, backups, instance lock | build | P2 | In review | S-08 | v3-step-18-backend-app | — |
-| 19 | S-19 | Accounts, sessions, CSRF, throttling | build | P2 | Proposed | S-18, I-07 | v3-step-19-auth | — |
+| 18 | S-18 | App factory, middleware, database layer, migrations, backups, instance lock | build | P2 | Done | S-08 | v3-step-18-backend-app | PR #36 · ea6a30d · 2026-12-27 |
+| 19 | S-19 | Accounts, sessions, CSRF, throttling | build | P2 | In review | S-18, I-07 | v3-step-19-auth | — |
 | 20 | S-20 | Items and images API: upload, thumbnails, full images, retention | build | P2 | Proposed | S-19, S-09, I-08 | v3-step-20-items-images | — |
 | 21 | S-21 | Jobs and worker: states, claiming, recovery, deadlines, cancel | build | P2 | Proposed | S-18 | v3-step-21-jobs-worker | — |
 | 22 | S-22 | Extraction API: idempotency, partial retry, budget, attempt log, usage | build | P2 | Proposed | S-20, S-21, S-15, I-63 | v3-step-22-extraction-api | — |
@@ -730,10 +721,7 @@ depend on S-15, and S-24 once S-06 and IT have answered (D-26), may start; front
 
 Phase exit criteria:
 - P0: met; moved verbatim to HISTORY `[DOC r65]`.
-- P1: the indicative evaluation reported (S-04 smoke, S-37 full run) and the setups carried to S-14 recorded; the
-  model decision record accepted under the pre-registered rule with [eval, live] evidence on ds@v2.1 (ds@v2 corrected, as the
-  S-15 spec fixed before the run), or the owner's exit decision; field-contract@v2, prompts v1 and schemas v1 frozen;
-  S-17 review findings recorded as I-rows.
+- P1: met; moved verbatim to HISTORY `[DOC r73]`.
 - P2: every endpoint green at [integration, stub] (the integration suite stands in for a P2 review); a copy of the real
   V2 database migrated losslessly; one live extraction through HTTP recorded.
 - P3: the full [browser-e2e, stub] suite green on the built SPA, including the one-call test; [browser-e2e, live] on 5
@@ -748,16 +736,12 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
   records the results in §3.1 and its `[DOC rN]` entry.
 - S-16: stays Dropped (owner, 2026-12-26, decision 3 of `[DOC r61]`); its outline: moved verbatim to HISTORY `[DOC r61]`
   (CLAUDE.md §5 item 12).
-- S-19: setup, login, logout, password change, session expiry and revocation, CSRF, TrustedHost, throttle [integration];
-  V2's password reset script ported (it needs the account storage of S-18 and S-19; moved from S-08 by S-05, confirmed by
-  the owner, 2026-10-24); its N=2^17 hashes come from S-08's password port, which raises maxmem in `verify_password`
-  with the cost and tests it (`[S-05 FINDINGS]` C7); a damaged stored hash fails the login (I-78).
 - S-20: the image part of I-74; I-92; upload by role with sniffing and normalization; envelope codes for corrupt, HEIC and oversized files; oriented
   thumbnails and full images; retention purge [integration].
 - S-21: job states, claiming, boot id, heartbeat, deadline sweeper, cancel, restart recovery, second-instance exit
   [integration].
 - S-22: extraction endpoint, idempotency (20 parallel POSTs, one key → one job), single-flight, partial retry, budget
-  and cost ceiling, attempt log, usage endpoint, the key's expiry; fault scenarios [integration, stub]; one live job [integration,
+  and cost ceiling, attempt log, usage endpoint with the check that an admin asks (§4.9), the key's expiry; fault scenarios [integration, stub]; one live job [integration,
   live], after the review's repairs that wait for this step: I-63, I-65, I-66, I-68 (every calendar mark kept), I-69, I-70 (a page
   with keywords alone), I-73 and I-75; I-68 to I-70 score the stored runs again without a call.
 - S-23: save with the field contract's required fields (§2; a required field the item does not print saved empty only
@@ -766,8 +750,8 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
   no classification column (Q9 (a)), per I-10, V2-shaped rows still matching V2's export test vectors [unit]; duplicates;
   correction telemetry [unit]; the duplicate search on long titles (I-67); the CSV gives each value exactly, a leading `=`, `+`, `-` or
   `@` too (owner, 2026-12-27, decision 5 of `[DOC r65]`; I-79).
-- S-24: deployment decision record with IT, addressing key custody, capture path, HTTPS and clipboard, accounts,
-  backups, updates, licences and approvals (§4.16).
+- S-24: deployment decision record with IT, addressing key custody, capture path, HTTPS and clipboard, accounts (one
+  or several, with where the tool runs: I-95), backups, updates, licences and approvals (§4.16).
 - S-25: re-verify §4.15 and decide D-22; Vite toolchain, tokens, fonts, RTL, static pre-paint theme script, shell and
   routing, generated client, Playwright with the fake provider, CI jobs; RTL in both themes, zero console errors
   [browser-e2e, stub].
@@ -798,8 +782,10 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
 - S-31: V2 runtime files deleted from `v3` (the §4.2 list, including the pod-era root scripts: NC-26, V2 review L2);
   README rewritten for the owner and IT; CI green [static].
 - S-32: install on the target from clean (a DATA_DIR on a mapped network drive refused, I-93; no console window that can hold it up, I-94); restart recovery; backup and
-  restore drill; one-page runbook; IT fact sheet
-  generated from §4 [manual], [browser-e2e, live].
+  restore drill; one-page runbook, which says that a library.db moved back by hand keeps its logins (CLAUDE_V3_BUILT §4.8; owner,
+  2026-12-28, decision 2 of `[DOC r76]`); IT fact sheet
+  generated from §4, which names as a known limit that a browser sends the login's cookie to every port of 127.0.0.1 (CLAUDE_V3_BUILT §4.10;
+  owner, 2026-12-28, decision 2 of `[DOC r77]`) [manual], [browser-e2e, live].
 - S-33: a fresh, read-only Opus review of code, docs and the running app; findings become I-rows.
 - S-34: 1–2 librarians for at least one day; items per hour, hands-on minutes, edit burden in the field, failure codes;
   the audit sample (I-21); go or no-go [manual] (pilot telemetry and audit).
@@ -815,9 +801,8 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
 
 ## §7 Open-issue register
 
-Owner queue, in order: the r72 commit (S-18's round 4), both CI jobs green on PR #36, AC-12 by hand, PR #36's last title and
-body, its merge into `v3` · I-07, then S-19 · now that
-P1 has ended, the doc copies in the claude.ai Project replaced (§0) · I-08 before S-20, I-10 and I-46 before S-23 · later, before S-30:
+Owner queue, in order: the r77 commit (S-19's round 3), both CI jobs green on PR #37, AC-13 by hand, PR #37's last title and body, its
+merge into `v3` · now that P1 has ended, the doc copies in the claude.ai Project replaced (§0) · I-08 before S-20, I-10 and I-46 before S-23 · later, before S-30:
 S-40, Opus 5.6 against S-15's pick, its repairs first (I-61, I-64), and the holdout with I-19, until which D-36 stays provisional
 (I-35) · kept in view (owner, decision 7 of `[DOC r60]`): the change since November in what the same models return (I-28);
 Anthropic's deprecations page and release notes for claude-opus-5-5 (§3.6); the Console's usage page may be opened (I-39) · S-06's
@@ -832,7 +817,6 @@ in the rows as they were, HISTORY `[DOC r65]`. A: before S-40's paid run; B: bef
 | ID | Type | Sev | Summary | Next action | Blocks |
 |---|---|---|---|---|---|
 | I-03 | question | H | Anthropic account: development runs on the owner's Max-plan credit (S-03 done; limits in §4.6). Open: who owns and pays for production (pilot vs production; likely a university-owned Console organization, I-40); prod workspace, limits, alerts (recipient kept outside the repo) and key lifetime; a cost bar before the pilot (cost is report-only until then, §3.4) | owner, before S-34 | S-34 |
-| I-07 | question | M | Accounts: single or multiple users; password policy (V2: 6 characters minimum); session idle and absolute expiry | owner | S-19 |
 | I-08 | question | M | Image retention after save (proposed 30 days) and on discard | owner | S-20 |
 | I-09 | question | M | Review and wait UX: processing-location wording (photos sent to Anthropic; retention as in §4.10); a manual-entry path when extraction fails; scope of review flags; real stages on the waiting screen (progressive delivery is decided, §4.13) | owner | S-27, S-28 |
 | I-10 | question | M | Records: V2's 13 CSV columns plus keywords (field-contract@v1), the supervisors' layout (one column, or one per name as Midad has a field per supervisor) and no classification column now (Q9 (a) of `[DOC r28]`, I-53); export-all; the exact Arabic headers and how they match Midad's columns (export-format data in the backend: owner, 2026-10-24, `[I-44 CLOSED]`); re-measure the 0.90 duplicate threshold on V3 data | owner | S-23 |
@@ -867,7 +851,7 @@ in the rows as they were, HISTORY `[DOC r65]`. A: before S-40's paid run; B: bef
 | I-58 | risk | M | ds@v2's references come from two Claude models, one of them Opus 5.5, an S-15 candidate (the ds@v2 method of `[DOC r41]`): a misreading both drafts share becomes the reference, which favours Opus over Sonnet in S-15 and lowers V2's bar where print is ambiguous (what S-37's run showed of it: HISTORY `[DOC r61]`) | S-15's blind sitting checked it (2026-12-26; how: HISTORY `[DOC r65]`). What stays of the risk is an error that both drafts share | — |
 | I-61 | question | M | Sonnet 5.6 and Opus 5.6 came out on 2026-12-21 at the 5.5 models' prices (`[DOC r51]`), which fired D-31's trigger. The comparison is S-40's: a step of its own, later and before S-30 (owner, 2026-12-27, decision 1 of `[DOC r65]`, in place of Q1 (a) of `[DOC r61]`); what its spec settles: its outline (§6); this row as it stood: HISTORY `[DOC r61]`, `[DOC r65]` | S-40: the winner against its 5.6 twin (owner, 2026-12-24, decision 13 of `[DOC r55]`), Opus 5.5 against Opus 5.6, both at effort low for both parts (D-36), same items, prompts and metrics; another model id is adopted by numbers only (R-21) | S-30, S-34 |
 | I-63 | bug | M | A call that waits until the attempt timeout is recorded as PROVIDER_UNREACHABLE (`tls`) and not as PROVIDER_TIMEOUT: over TLS such a wait carries Python's `SSLWantReadError`, and libtool/provider/classify.py looks for `ssl.SSLError` before it looks for a timeout (`[DOC r59]`; shown on loopback, no call; 3 of S-15's 4 attempts without an answer). Retries, costs and S-15's numbers stay right, since both outcomes are tried once more and count as infrastructure; the attempt log, the health view and the Arabic message (§4.12) would blame the network for an answer that came too late | before S-22 (owner, decision 4 (a) of `[DOC r60]`): a test over TLS on loopback that fails first (R-28), then the fix; a real handshake or certificate failure stays `tls` | S-22 |
-| I-64 | bug | M | The evaluation sends its own output cap: `MAX_TOKENS` 16,000 in evals/runner.py, set when the attempt timeout was derived from it (decision 20 of `[DOC r4]`), and scripts/smoke.py has the same, while the app has sent 4,000 since `[DOC r60]` (D-36). That is an eval-only value (R-22). Under today's timeout of 130 s an answer that ran on to 16,000 tokens, about 150 s, would count as a timeout, which is infrastructure and tried again, and not as cut off, which is the model's failure (D-34, §3.4). No answer came near it: the longest of S-15's 564 had 1,845 tokens | before the measuring tools' next paid run, in S-40's first build round, which makes no call (owner, 2026-12-26 and 2026-12-27, Q2 (a) of `[DOC r61]`, decisions 2 and 7 of `[DOC r65]`): both take settings.toml's cap, a test failing first (R-28). The plan id holds the cap, so the fix must keep a finished plan refused: its id changes, and the dry run would offer it as new | S-40's paid run |
+| I-64 | bug | M | The evaluation sends its own output cap: `MAX_TOKENS` 16,000 in evals/runner.py, set when the attempt timeout was derived from it (decision 20 of `[DOC r4]`), and scripts/smoke.py has the same, while the app has sent 4,000 since `[DOC r60]` (D-36). That is an eval-only value (R-22). What it changes: HISTORY `[DOC r73]` | before the measuring tools' next paid run, in S-40's first build round, which makes no call (owner, 2026-12-26 and 2026-12-27, Q2 (a) of `[DOC r61]`, decisions 2 and 7 of `[DOC r65]`): both take settings.toml's cap, a test failing first (R-28). The plan id holds the cap, so the fix must keep a finished plan refused: its id changes, and the dry run would offer it as new | S-40's paid run |
 | I-65 | bug | L | An answer whose body cannot be unpacked (damaged gzip) gets no code: provider/adapter.py raises the SDK's own error, the attempt has no log line, and the item's other paid answers are lost with it (F1). | B: S-22, with I-63, the damaged body as the test that fails first. | S-22 |
 | I-66 | bug | M | A call's cost counts an attempt that got no answer as 0, though the provider may bill it; the attempt itself keeps "unknown" (F2; provider/adapter.py:58-60). | B: S-22, which builds the budget and the job's ceiling on this number. | S-22 |
 | I-67 | bug | M | Python's `SequenceMatcher` ignores frequent letters in texts of 200 characters or more, so a long title with a few misread letters falls far under 0.90 and a real duplicate gets no warning (F3; records/duplicates.py:127, 143). | B: S-23, before I-10 measures 0.90 again. | S-23 |
@@ -878,7 +862,6 @@ in the rows as they were, HISTORY `[DOC r65]`. A: before S-40's paid run; B: bef
 | I-73 | debt | M | No test notices three faults in failure handling: a programming error taken for a cancel, a bare connection error left without a code, the first attempt's model recorded in place of the last's (F9). | B: S-22, with I-63. | S-22 |
 | I-74 | debt | L | No test notices seven faults in values and images: a rank missing from the labels, a language decided by the department alone, 16-bit transparency, the thumbnail of the uncropped photo, the bottom margin, presentation forms in duplicates, "sent" and "failed" swapped in the CSV (F10). | C: each with the step that next touches its module (S-20, S-22, S-23). | — |
 | I-75 | bug | L | A 502 or 503 whose body says `overloaded_error` gets a second, paid attempt; D-34 and its table say 502 and 503 never do (F11; provider/classify.py:134) | B: S-22, with I-63: the code follows D-34, or the owner amends it. | S-22 |
-| I-78 | bug | L | A stored password hash with an enormous cost raises instead of failing the login, and one cut to 1 byte accepts wrong passwords (11 of 4,000). Only a damaged database holds either (F14; auth/passwords.py:145-158) | B: S-19. | — |
 | I-79 | debt | L | A value that starts with `=`, `+`, `-` or `@` goes into the CSV as it is, and Excel reads it as a formula (F15; records/export_csv.py:87-100). V2 did the same; R-17 wants the value unchanged | B: the value stays exact, and Excel users get a note (owner, 2026-12-27, decision 5 of `[DOC r65]`): S-23; the note by the export button: S-29. | — |
 | I-80 | bug | L | When the live check or the smoke stops on an error, the lines and the cost of the calls already paid are lost (F16; live_check.py:177-179, smoke.py:256-258) | A: S-40 runs a live check. | S-40's paid run |
 | I-81 | debt | L | Five comments describe an earlier state (F17): extraction/__init__.py, extraction/schemas.py:3, images/__init__.py, scripts/__init__.py, images/crop.py:1 | C: with the next step that opens each file. | — |
@@ -892,6 +875,7 @@ in the rows as they were, HISTORY `[DOC r65]`. A: before S-40's paid run; B: bef
 | I-92 | risk | L | A photo's 20 s for decoding (§4.4) include its wait for a free thread, and a decode that hangs keeps its thread. When all are taken (12 on the Mac: its cores plus 4), a good photo ends as IMAGE_DECODE_TIMEOUT without having been opened (shown with synthetic bytes, `[DOC r67]`) | S-20, whose spec decides how: the time counts from the moment a thread takes the photo, or the upload is told that the program is busy | — |
 | I-93 | risk | M | SQLite's WAL needs every program on one machine (§4.8), and a DATA_DIR on a network share can damage the database. Since S-18's round 2 a path that names its server (`\\server\...`) is refused; a mapped drive letter, or a link or mount that leads to a share, still looks like a local disk and is accepted | S-32: the installer asks the system what kind of drive it is and refuses a network one (owner, 2026-12-27, decision 4 of `[DOC r68]`) | — |
 | I-94 | risk | M | The program writes each log line to its console from its event loop. While that console takes no text, the whole program stands still at its next line, /api/health too, and goes on when the console does; nothing is lost. Seen on the Mac, with Ctrl-S in a terminal and with a pipe that nobody read (`[DOC r72]`). In Windows' classic console a click into the window stops the output by design (microsoft/terminal, issue 34); this program in such a window: not tried | S-32: on Windows it runs without a console window, or its console lines go through a thread of their own | — |
+| I-95 | question | M | Several accounts. V3 starts with one, the owner's (owner, 2026-12-28, decision 1 of `[DOC r74]`). Taken out of S-19 and waiting here: adding, listing, closing and reopening accounts; names that differ by capitals alone; a last admin who cannot be closed; how one account becomes several (Q1 of `[DOC r73]`: by itself, or by a setting, as §4.1 and §4.10 have it). Ready for it: `user_id`, `role` and `disabled_at` in the tables (§4.8), logins and wrong tries kept by account and by name | S-24 decides it together with where the tool runs (owner, 2026-12-28, decision 1 of `[DOC r76]`; §4.16: one account per PC, or a central server with several); if several, a small step of its own builds it before S-32 | S-32 |
 
 ## §8 Glossary
 
@@ -956,135 +940,148 @@ Checklist (one visit of about an hour, plus three messages):
 Done when: answers, or "asked, waiting", are given to the planning chat; Claude Code records facts in §1.2 and §4.16
 (people by role, never by name: R-10) and questions in their I-rows at its next doc edit.
 
-### S-18 — App factory, middleware, database layer, migrations, backups, instance lock
-Type: build · Phase: P2 · Branch: v3-step-18-backend-app · Depends on: S-08 · Decision output: none
+### S-19 — Accounts, sessions, CSRF, throttling
+Type: build · Phase: P2 · Branch: v3-step-19-auth · Depends on: S-18, I-07 · Decision output: none
 
-Goal: V3 starts as a program for the first time. One command starts it on the owner's Mac; it refuses to run twice on the same
-data, backs its database up, upgrades a V2 database without losing a character, and names every failure by a plain code.
+Goal: the program knows who asks. Nobody reaches the library's data without logging in, a login lasts a working day and ends on the
+server when it should, and a forgotten password is set anew by a command. For one account (r74). No screens yet (S-26).
 Why now:
-- Observed: P1's code runs only inside tests and scripts. S-19 to S-23 need an app to carry their routes and a database to write to.
-- Observed (`[S-17 FINDINGS]`): five faults sit in the parts this step opens (I-71, I-76, I-77, I-82, I-83); I-50 and I-62 wait for it.
-- Observed: Python 3.14.10 brings SQLite 3.50.4. SQLite's page on WAL names a bug in every version from 3.7.0 to 3.51.2, fixed in
-  3.51.3 and 3.50.7: two connections that write or checkpoint at the same instant can, rarely, damage the file. CPython's 3.14
-  branch still brings 3.50.4 (`[DOC r65]`), so an upgrade within 3.14 does not help today.
-- Plausible (unverified): a restore that nobody has tried fails on the day it is needed.
-Decided (binding: R-10, R-11, R-15, R-16, R-23, R-25 to R-32; D-08, D-09, D-19, D-23, D-24, D-27; §4.1, §4.3, §4.8 to §4.12):
-- No provider call and no key needed to start. libtool/provider/ and the prompt files stay byte for byte, and a test shows the same
-  request on the wire, so the provider path is not touched and R-28's live smoke does not apply (decision 7 of `[DOC r65]`).
-- Packages: fastapi, starlette, uvicorn, and what they bring (click, annotated-doc). Exact pins by the 7-day rule, read again at
-  install; on 2026-12-27 it gives 0.168.3, 1.11.2 and 0.58.0. The tests call the app through httpx2's `ASGITransport`: no test package.
-- Start, in this order: settings, console log, DATA_DIR, instance lock, log files, `quick_check`, migrations (a backup first), the
-  daily backup, then the port opens. A failure before that ends the process with one coded line. One process, one worker (D-18).
-- DATA_DIR comes from the environment or backend/.env alone: an absolute path, no default, required by the server only. The
-  repository's data/ folder, which holds V2's real database, is refused (R-10).
-- `[server]` in settings.toml: host and port, 127.0.0.1:8000. S-18 accepts a loopback host only; S-24 and S-32 open it.
-- The SQLite bug (Q1 (a) of `[DOC r65]`; owner, 2026-12-27, decision 1 of `[DOC r66]`): WAL as planned, with one writing connection,
-  open as long as the app runs, behind one lock, and read-only connections beside it, so two can never write or checkpoint at once.
-- Backups (Q2 (a) there; decision 2 of `[DOC r66]`): one a day, 30 kept, and one before each migration, 10 kept, in DATA_DIR/backups,
-  each copy checked; with BACKUP_DIR set, a second copy there, whose failure is logged and shown but stops nothing. A brand-new
-  database gets none (owner, 2026-12-27, decision 2 of `[DOC r70]`).
-- A DATA_DIR that holds backups but no library.db refuses to start and names the restore command (decision 1 there). No older data is
-  ever written over a restored file, between two V3 files either, and the restore waits on Windows as the start does (the prompt there).
-- Routes: GET /api/health and GET /api/health/ready (database, migrations, settings, key present, age of the last backup), both open
-  (R-30). FastAPI's docs pages and schema route are off, as are CORS, its OpenTelemetry set-up (§4.11), uvicorn's access log, its
-  Server header and its trust in proxy headers.
-- Middleware, from the outside in: the last catch for errors, `X-Request-ID` with one log line per request (method, route pattern,
-  status, time, never a query or a body), §4.10's headers. S-19's host and CSRF checks and S-20's body limit have their places in it.
-- The envelope of §4.9, with §4.12's request codes confirmed and two new ones: METHOD_NOT_ALLOWED (405) and DATABASE_UNUSABLE (the
-  process ends: damaged, of an unknown shape, newer than the program, missing beside its backups, or a migration failed).
-  REQUEST_INVALID names fields, no values.
-- Database: §4.8's PRAGMAs; numbered SQL files, each applied whole or not at all, with its number, time and SHA-256 in `schema_meta`.
-  Migration 1 is V2's two tables as `v2-final` made them (K-92, K-93, K-100; `[S-05 FINDINGS]` VC-14, VC-32), so a V2 file and a new
-  one take the same road; 2 adds `schema_meta`, the V3 columns of `users` (V2's account becomes admin) and `user_id`, `version` and the
-  UTC times of `records` (K-96, K-101, K-102). Every later table comes with its own step, as its own migration.
-- A V2 file is never upgraded where it lies: the owner copies it into DATA_DIR. One of another shape is refused, unchanged.
-- The review's repairs, each with a test that fails first (R-28): I-71 a key with anything but printable ASCII refused at the start;
-  I-76 a file that is not UTF-8, or a comment behind a value in .env, refused by name; I-77 a CA file in settings.toml refused; I-82
-  a test for every boundary of R-25 and §4.3; I-83 a log line that cannot be written leaves a fixed line, never the message.
-- Tests that wait, in rounds 2 to 4 (owner, 2026-12-27, decision 3 of `[DOC r68]`): each waits for an event, with a long limit, or sets
-  the clock itself, and checks an order; none needs a fast machine. AC-7: the other program holds the file until DB_BUSY is back. AC-8:
-  the second process starts on the first one's word. AC-9: the day is passed in. AC-11: backup and write stay open until /api/health
-  has answered. Each such test also runs with slowed thread starts and under load before it counts.
-- DATA_DIR given as a network path (`\\server\...`) is refused (I-93; decision 4 there); a mapped drive is S-32's.
-- Every file operation of libtool/db waits up to `busy_timeout_ms` when Windows says that the file is in use or the lock is
-  still held, and one test refuses each in turn, on every system. After the wait the message is true: a file that is only in
-  use is never called unusable or damaged (owner, 2026-12-27, decision 1 of `[DOC r72]`). So a second start (AC-8, AC-12) is
-  refused after about 5 seconds, not at once.
-- The refused start also covers backups found in BACKUP_DIR; R-29 stays as written, and its exception for a brand-new
-  database stays here (decisions 2 and 3 there).
-- I-50: a home folder's path (macOS, Linux, Windows; either slash) becomes `~` in every log line. I-62: `.gitattributes` keeps the prompt
-  and SQL files at LF, and the loader refuses a prompt whose bytes do not match the SHA-256 it knows for that version.
-- Ledger (A.1), applied: K-06, K-92, K-93 and K-100 (the tables), K-96, K-101, K-102, K-163 (the request line), K-171, K-194, L4, MF-16,
-  MF-29, MF-30, MF-36 (its headers and bind), MF-38, VC-14, VC-32; V2's test_records_table_untouched_by_auth is replaced by AC-5.
-Open for proposal: nothing any more. Built as proposed: the modules (libtool/main.py, libtool/api/, libtool/db/; settings.py
-  has its new tables in files of their own, R-31); the start hands BACKUP_DIR to `open_database` and makes the daily backup;
-  the running app looks for it again every `backup_check_minutes` (60†); readiness shows `backups.problem` and the newest
-  one's age (AC-9).
-Out of scope (home): accounts, sessions, CSRF, TrustedHost (S-19; I-78; V2's other storage tests, K-104, K-105) · uploads, the body limit,
-  /api/config/public (S-20; the image part of I-74) · jobs (S-21) · the attempt log, usage, budget, key expiry, the last provider result
-  in readiness (S-22; MF-26, MF-31; I-63, I-65, I-66, I-68 to I-70, I-73, I-75) · records, revisions, CSV, duplicates (S-23; K-94, K-95,
-  K-98; I-67, I-79) · the built frontend (S-25) · timing (S-27; MF-32) · the health view (S-29; MF-27) · installer, start with Windows,
-  keyring (S-32) · group A (S-40) · I-81, with the files it names.
+- Observed: since S-18 the program answers on a port. S-20 to S-23 add photos and records, and each of their routes must know who
+  asks (R-30).
+- Observed (I-78; again on 2026-12-28, on synthetic hashes): a stored hash with a cost of 2^70 raises an error, and one cut to 1 byte took
+  17 of 4,000 wrong passwords.
+- Observed (2026-12-28, the Mac): one hash at §4.10's cost takes 0.26 s and 128 MiB. The app has up to 40 worker threads, so 40 logins at
+  once could ask for 5 GB of the Mac's 8. While one hash runs, other threads pause for 1.3 ms at most.
+- Observed (the same day): a broken Unicode character (half of a surrogate pair) passes FastAPI's check of a body. In a new password it
+  would end as INTERNAL, not as the user's mistake.
+- By design: a backup holds the table of logins as it was, so a restore would bring ended logins back to life.
+- Plausible (unverified): a page of another site, or of another program on the same PC, sends requests to the app (D-20's context).
+- Read (W3C, Fetch Metadata Request Headers, working draft of 2026-09-21, section 3; Secure Contexts, 3.1; 2026-12-28): a browser leaves
+  `Sec-Fetch-Site` out only for a URL that is not potentially trustworthy. https is, and so are 127.0.0.0/8 and ::1, whatever the port. So
+  the app's own address gets it, and any other origin has HTTPS (D-26). It compares scheme, host and port: another port gives `same-site`.
+Decided (binding: R-10, R-11, R-14 to R-16, R-23, R-25, R-28 to R-32; D-18 to D-20, D-23; §4.8 to §4.10, §4.12):
+- One account (owner, 2026-12-28, decision 1 of `[DOC r74]`): V3 starts with the owner's, in §4.10's single-account mode, and nothing is
+  built that only several accounts need (I-95). Nothing is built either that would stand in their way: a login belongs to an account,
+  wrong tries to a name, and a record to its `user_id`.
+- Passwords (decision 2 of `[DOC r73]`): at least 8 characters and no other rule. A V2 password that is shorter works until it is changed.
+  It is taken exactly as typed; only text that is not valid Unicode is refused.
+- The end of a login (decision 3 there): after 8 hours without use and after 7 days at the latest, both in settings.toml. A restart takes
+  up new numbers, for logins that already exist too.
+- No provider call, no key, no new package. libtool/provider/, extraction/ and the prompts stay byte for byte (R-28's smoke does not apply).
+- Routes, §4.9's: GET /api/auth/state; POST /api/auth/setup, /login and /logout; PATCH /api/me; POST /api/me/password. Every /api route but
+  R-30's open ones needs a login; a test reads the app's own list of routes, so a later step cannot forget it. An address under /api that
+  nobody has answers AUTH_REQUIRED without a login too, and NOT_FOUND only with one (owner, decision 1 of `[DOC r77]`).
+- Setup: only while there is no account and the bind is loopback, decided and stored in one transaction, else FORBIDDEN. It makes an admin,
+  logs in at once (K-105), and gives that account the records that have no owner (left to this step by `[DOC r68]`).
+- Sessions (D-20): migration 3 adds the one table `sessions` and changes no other. The cookie alone holds the token, 32 random bytes; the
+  database holds its SHA-256. HttpOnly, SameSite=Strict, Path=/. Logout ends the login; a new password ends all of that account's logins and
+  gives the one who changed it a new one. Closing the browser ends nothing (decision 3 of `[DOC r74]`), so the cookie names the 7 days. A
+  browser sends it to every port of 127.0.0.1: a known limit, for S-32's IT fact sheet; nothing is built for it (decision 2 of `[DOC r77]`).
+- Login: an unknown name, a wrong password and a damaged hash get one and the same answer, after the same work. A hash
+  below §4.10's cost is made anew at the login, and the password stays.
+- The throttle (§4.10): after 5 failures for a name in 15 minutes, AUTH_RATE_LIMITED with Retry-After, the right password included, until the
+  oldest of the five is 15 minutes old. A try counts before it is checked, so tries sent at once cannot slip past.
+  Retry-After gives the seconds that are left, which S-26's screen shows. Only the login is held: whoever is logged in goes on working and may
+  change the password. Wrong current passwords in that form are counted apart, by account, under the same rule, and hold that form
+  alone (decision 4 of `[DOC r74]`). Whoever types the name wrong five times holds it for its owner too; a restart clears it. A right
+  login does not clear the wrong tries before it (decision 2 of `[DOC r77]`).
+- Every request, inside S-18's three layers: the Host is exactly the app's own address and port, else HOST_REJECTED. Every one but GET
+  brings X-Requested-With and, when the browser sends them, its own Origin and `Sec-Fetch-Site: same-origin`, else CSRF_REJECTED. Another
+  port of the same PC counts as foreign.
+- I-78: a hash with other costs than V2's or §4.10's, or of another length, fails the login.
+- The log names an account by its number, never by its name, and holds no password and no token (§4.3).
+- The command is refused while the program runs (decision 2 of `[DOC r74]`; one writer: decision 1 of `[DOC r66]`): stop the program, run it,
+  start again.
+- Tests that wait follow the guard (decision 3 of `[DOC r68]`): each waits for an event, or is told the time, and checks an order. No test
+  waits for 8 hours, 7 days or 15 minutes: the time is passed in. AC-9: the hash says that it runs and stays open until the answers have
+  come. AC-11 and AC-12: the test goes on at the other program's own words. Each such test also runs with slowed thread starts and
+  under load before it counts.
+- What only the Windows CI job can confirm, named again in each round's report. Round 1: the backup before migration 3, and the first start
+  after a restore, on files that Windows really locks. Round 2: nothing; it touches no file and no process of its own. Round 3: the
+  command refused by a lock that another real program holds, and let in once that program itself, not its starter, has ended; a login
+  that outlives a killed program; an Arabic name printed into a pipe under Windows' own code page. What no job can: the hidden
+  password prompt in a real Windows console (S-32, by hand).
+- Ledger (A.1), applied: K-10, K-100 (the account functions), K-103 to K-105, K-107, K-108 (6 characters become 8 by decision 2), K-110
+  and K-186 (replaced by D-20), K-113, K-189, C7, MF-36, OD-09 to OD-11. Of V2's 15 storage tests, 13 come over, adapted; S-18 has the other two.
+Open for proposal:
+- Suggested (non-binding): libtool/auth/{accounts, sessions, throttle}.py, libtool/api/{auth, guards}.py, a `[login]` table.
+  - One password is hashed at a time, and those who wait hold no worker thread. The throttle lives in memory: one process (D-18), and each
+    failure costs a hash, so the list stays short.
+  - The time of the last use is stored at most once a minute, so that reading does not wait for the one writer; a login can then end up to a
+    minute early, never late. When that write fails, the request goes on.
+  - The start after a restore ends every login. It knows such a file by the missing mark of a WAL (CLAUDE_V3_BUILT §4.8), so the
+    restore still brings back the exact bytes.
+  - `python -m scripts.set_password`, V2's reset script (K-107): it names the account, asks for the password twice, hidden, never as an
+    argument, and ends that account's logins. With no account, or with several, it says so and changes nothing.
+Out of scope (home): several accounts and all that belongs to them (I-95) · every screen, the sentence on forgotten passwords, the refresh
+  in a real browser, the honesty scan (S-26; K-106, K-109, K-111, K-112, K-114, K-115; MF-37) · HTTPS, the cookie's `Secure`, a public
+  address, a bind beyond this machine, a flood of logins under many names (S-24, S-32) · the limit on a body, /api/config/public (S-20) ·
+  whose records a person sees and changes (S-23) · the check that an admin asks, with the first admin route (S-22) · the dev server's Host
+  and Origin (S-25) · an admin screen (§1.5).
 Acceptance criteria:
-- AC-1 [static] (r1) the new packages pinned, re-read on PyPI (time, licence, Python 3.14, known vulnerabilities); one lock for macOS,
-  Linux and Windows; no other package moves.
-- AC-2 [unit] (r1) settings: each good and bad DATA_DIR, host and port; I-71, I-76 and I-77's cases, failing before the repair.
-- AC-3 [unit] (r1) logs: the files turn over at their size and keep their number; I-50 on the three systems' paths; I-83 with a made-up
-  key and a stream that fails, failing before the repair; every line in the files is redacted as on the console.
-- AC-4 [unit] (r1) I-62: LF on the Windows job, a CRLF copy refused. I-82: each forbidden import, planted, is found.
-- AC-5 [integration] (r2) migrations: a new file and a V2-shaped one reach the same schema; a second start changes nothing; one that
-  fails halfway leaves the file as it was, its backup beside it; an unknown shape and a newer version are refused, byte for byte equal.
-- AC-6 [integration] (r2; by hand on the Mac, never CI) a copy of V2's real database: 9 records and 1 account before and after, every V2
-  column equal, both JSON columns byte for byte; the original's SHA-256 unchanged; the output holds counts and hashes only (R-10).
-- AC-7 [integration] (r2) one writer: 8 threads that write while others read lose nothing and never overlap in a write; a file that
-  another program holds gives DB_BUSY.
-- AC-8 [integration] (r2) the lock: a second process on the same DATA_DIR ends with INSTANCE_LOCKED and changes no byte of the database;
-  after the first is killed, a new one starts.
-- AC-9 [integration] (r3) backups: before a migration (without one, none runs), daily, turned over, each opened and checked; a failed one is
-  logged and shown in readiness. Restore: exact rows back, the replaced file kept, refused while the app runs or if the backup is damaged.
-- AC-10 [integration] (r4) the app: health; readiness, each check made to fail; the envelope for 404, 405, 422, a busy and a failing
-  database and a bug, `ref` equal to `X-Request-ID`, no traceback, path or value in a body; the headers; no other route answers.
-- AC-11 [integration] (r4) /api/health answers during a backup and a long write, both kept open until it has answered; of 20 answers the
-  middle value is under 200 ms and the slowest is reported (R-32; owner, 2026-12-27, decision 1 of `[DOC r68]`).
-- AC-12 [manual] (r4) the owner starts it by the documented command, opens both pages in the browser, sees a second start refused, stops it.
-- AC-13 [static] (each round) ruff, format, mypy, pytest, `uv lock --check`, doc lint, scope proof (A.2), the R-12 count; [manual] both
-  CI jobs green, the Windows one running the new integration tests too.
-Evidence to show: each AC's command and result; AC-6's counts and hashes; the readiness answer; one request's log line; the failing runs.
-Rollback: revert the PR; V2's database is never touched; a migrated file goes back through its backup and the restore command.
-Stop conditions: a package needs another version of an installed one, or a further package; the request on the wire changes; AC-6 finds
-  one difference; Windows cannot hold the lock or turn a log file over; a decision or a schema beyond this spec is needed. Never R-12.
-Touches: backend/libtool/{main.py, settings.py, server_settings.py, settings_files.py, api/, db/, observability/, extraction/prompts.py},
-  backend/scripts/ (restore, migration check), settings.toml, .env.example, pyproject.toml, uv.lock, .gitattributes, .github/workflows/ci.yml, tests, the docs. Must not
-  touch: libtool/provider/, the prompt files, the schemas, evals/, eval/, data/, V2's runtime, tools/, backend/.env (never read).
-Rounds (R-12; counted lines, tests and docs included; S-15's two build rounds came out at about two and four times their estimate):
+- AC-1 [unit] (r1) passwords: 7 characters refused and 8 accepted, in Arabic, digits or spaces alike; a V2 hash of a 6-character password still
+  verifies and asks to be made anew; I-78's cases and text that is not valid Unicode, each failing before the repair.
+- AC-2 [integration] (r1) migration 3: a new file, V2's and S-18's reach the same tables, a backup first; a second start changes nothing; V2's
+  columns are untouched. By hand on the Mac: S-18's check on a copy of V2's real database again, every value equal (counts and hashes only).
+- AC-3 [integration] (r1) logins, the time passed in: used at 7:59 h it goes on, at 8:00 h it has ended; in constant use it ends at 7 days;
+  logout and a new password each end it at once; the database file holds neither a password nor a token (K-104).
+- AC-4 [integration] (r1) after a restore no login that the backup held works, also when the first start is killed on the way.
+- AC-5 [integration] (r2) the routes: setup, login, state, name, password and logout, each refusal with its code; 20 setups at once make one
+  account; the same cookie works again on the next request.
+- AC-6 [integration] (r2) each route of the app's own list, but R-30's open ones, answers AUTH_REQUIRED without a login; so does a
+  route that the test adds, and an address that nobody has.
+- AC-7 [integration] (r2) a table of foreign hosts, ports, origins and missing headers, a multipart upload among them: each refused before
+  the route runs, with its code, `ref`, log line and headers.
+- AC-8 [integration] (r2) the throttle, the time passed in: the sixth try refused, the right password too; free again after 15 minutes; of 20 wrong
+  ones at once 5 are checked; another name is not held up; a name that does not exist is treated the same; the refusal gives the seconds
+  left; meanwhile a login that exists goes on and changes its password.
+- AC-9 [integration] (r2) of 20 logins at once never two hash together; while one is held open, /api/health answers 20 times, the middle one
+  under 200 ms (R-32), and a route that reads the database answers.
+- AC-10 [integration] (r2) no password, token or login name in a log line or an error answer, by S-18's method of planted texts.
+- AC-11 [integration] (r3) the command: refused with nothing changed while the program runs; the new password works, the old one does not, and
+  every login has ended; it prints no password, and an Arabic name whatever the console's code page.
+- AC-12 [integration] (r3) the whole program as a second process on a real port: setup, a request that needs the login, a kill, a new start: the
+  same cookie still works; after logout it does not.
+- AC-13 [manual] (r3) the owner, in the browser: /api/auth/state says `setup` on an empty folder made for it, and `login` on a folder with a
+  copy of V2's library.db; there the command is refused while the program runs, and sets a new password once it is stopped.
+- AC-14 [static] (each round) ruff, format, mypy, pytest, `uv lock --check`, doc lint, scope proof (A.2), the R-12 count; [manual] both CI
+  jobs green.
+Evidence to show: each AC's command and result; the failing runs before each repair; one refused request's log line; AC-2's counts and hashes.
+Rollback: revert the PR. S-18's program refuses a file with migration 3; its backup from before the upgrade goes back by the restore command.
+Stop conditions: a package is needed; a column of V2's tables would change; the check on V2's real database finds one difference; a route beyond
+  §4.9 or a decision beyond this spec is needed; Windows treats the lock or the kill in another way than S-18 found. Never R-12.
+Touches: backend/libtool/{auth/, api/, db/ (migration 3, the start after a restore), server_settings.py, settings.py, main.py}, backend/scripts/
+  (set_password.py, the text of restore.py), settings.toml, tests, the docs. S-18's tests change in four ways: the client names its port, a request that is
+  not a GET brings the header, the counts of migrations go up by one, and an unknown address under /api says AUTH_REQUIRED. Must not touch: libtool/provider/, extraction/, images/, the
+  prompt files, evals/, eval/, data/, V2's runtime, tools/, backend/.env (never read).
+Rounds (R-12; counted lines). How they are estimated, since S-18's estimates were 2.4 to 3.9 times too low (`[DOC r73]`): the code part by part
+  against S-18's finished files, two lines of test for each line of code, and 200 lines of docs a round:
 
-  | Round | What it builds | ACs | Estimate |
-  |---|---|---|---|
-  | 1 | packages, settings, log files, the review's repairs | 1 to 4 | about 550; counted: 1,411 |
-  | 1, fix | the one test that failed on the Windows job | 13 | not planned; counted: 117 |
-  | 2 | the database: lock, one writer, migrations, the check on a copy of V2's real database | 5 to 8 | about 600; counted: 1,460 |
-  | 2, fix | the start right after a crash, which Windows refused | 5, 13 | not planned; counted: 244 |
-  | 3 | backups and restore | 9 | about 400; counted: 1,559 |
-  | 3, fix | the tests' helper, which on Windows killed the environment's starter, not the program | 9, 13 | not planned; counted: 119 |
-  | 4 | every file operation waits; the app: start, middleware, envelope, health; STATUS In review | 9 (readiness), 10 to 12 | about 600; counted: 2,261 |
+  | Round | What it builds | ACs | Code | Tests | Docs | Estimate |
+  |---|---|---|---|---|---|---|
+  | 1 | the password rules and I-78, migration 3, the account and its logins in the database, the start after a restore | 1 to 4 | 300 | 620 | 200 | about 1,100 (950 to 1,350) |
+  | 2 | the routes, the login check on every route, Host and CSRF, the throttle, one hash at a time | 5 to 10 | 370 | 820 | 200 | about 1,400 (1,150 to 1,700) |
+  | 3 | the command for a forgotten password, the whole program tried as a second process, STATUS In review | 11 to 13 | 75 | 230 | 280 | about 600 (500 to 750) |
+  | fix | a red Windows job after round 1 or 3; S-18 had one after 3 of its 4 rounds | 14 | | | | 120 to 250 each, 0 to 2 of them |
 
-  Between them the owner commits each round, opens the Draft PR after round 1 and merges on green after round 4.
+  Narrowed at r74 from about 3,550 lines to about 3,100. Still three rounds (left to Claude Code, Q4): the third is now as large as R-12
+  aims at, and it holds everything that kills or locks a real second program, which only the Windows job can confirm.
+  Between them the owner commits each round, opens the Draft PR after round 1 and merges on green after round 3.
 
-STATUS · written 2026-12-27 on v3-step-18-backend-app · rounds 1 to 4 of 4, the first three each with a fix round, In review
+STATUS · written 2026-12-28 on v3-step-19-auth · rounds 1 to 3 of 3 and a fix round, In review
 Merged: —
-Result: one command starts V3 for the first time, with two status pages; one program per DATA_DIR, a checked upgrade of a V2 database, daily backups with a restore command; no call made
-Evidence: - r1 [static] AC-1 five packages added, none moved, each 7 days old or more, MIT or BSD, no known vulnerability; one lock: 34 packages on macOS and Linux, 35 on Windows
-  - r1 [unit] AC-2 59 new cases in test_settings.py · AC-3 10 in test_log_files.py, 3 in test_logs.py, 20 in test_redact.py · AC-4 62 in test_module_boundaries.py, 2 for the prompt files · 32 fail on the code before
-  - r1 to r3 [manual] CI: the Windows job red on 553211d, f256a63 and 216facf, one test each (`[DOC r67]`, `[DOC r69]`, `[DOC r71]`); on the fixes ce0ac8b, 14f7ca0 and 1016cbe both jobs green; the LF step's output read
-  - r2 [integration] AC-5 41 tests in test_database_start.py · AC-7 8 in test_database_writer.py · AC-8 4 in test_instance_lock.py · AC-6, by hand, again in r4: V2's real database, a copy, every value equal
-  - r3 [integration] AC-9 94 tests in 4 files: the exact rows back, killed at each point of the restore; a damaged backup changes nothing; 35 days leave the newest 30, a failed backup deletes none
-  - r4 [integration] each file operation refused in turn: 38 tests · AC-9's readiness and AC-10: 40 in test_app.py and test_app_health.py · the start and the whole program: 18 in test_main.py
-  - r4 [integration] AC-11 /api/health, 20 answers during an open backup and write: middle 0.3 ms, slowest 2.4 ms; the real program with a database of 623 MB: 0.4 and 5.0 ms [manual]
-  - r4 [static] AC-13 ruff, format, mypy, lock, doc lint PASS; pytest 2,341 · 251 deliberate breaks, each caught; the 249 server tests with threads 1 s late and in 64 runs under load: all pass; the wire unchanged [stub]
-Not verified: AC-12, the owner's; r4 on Windows, until CI runs on its commit; a real network share, a power cut; the SQLite bug, which nothing here reproduces
-Deviations from spec: none in what it asks · one more file, libtool/settings_files.py (R-31) · a new database gets no backup (accepted: decision 2 of `[DOC r70]`) · the log files' opening waits too
-Scope proof: `git status --short` and untracked files → Touches and docs; untouched: libtool/provider/, the prompt files, schemas.py, evals/, eval/, data/, V2's runtime, tools/; backend/.env never opened
-Current-truth updates: BUILT §4.1 to §4.3, §4.8 to §4.12, §4.14; CLAUDE_V3 §4.1, §4.8 to §4.12, §4.15 · Rules/decisions: none · Follow-ups: closed I-50, I-62, I-71, I-76, I-77, I-82, I-83, I-91; new I-92 to I-94
+Result: the program knows who asks. Setup, login, logout, the shown name and the password change answer over HTTP; every other /api address needs a
+  login; a request for another address or from a foreign page is refused; a command sets a new password for whoever forgot it · no screen yet (S-26); no call made
+Evidence: - r1 [unit] AC-1 45 tests, [integration] AC-2 42, AC-3 and AC-4 42; by hand, a copy of V2's real database: every value equal (`[DOC r74]`)
+  - r2 [integration] AC-5 14 tests in test_auth_routes.py · AC-6 4, AC-7 31 in test_guards.py · AC-8 4, [unit] 6 in test_throttle.py · AC-9 2, no two of 20 hash together · AC-10 1, 0 hits in 285 answers and 444 log lines
+  - r3 [integration] AC-11 20 tests in test_set_password.py, 1 in test_sessions.py, 1 in test_files_in_use.py · AC-12 1 in test_main.py: three starts, two kills
+  - r3 the tests with a second program: threads 0.3 s and 1 s late, 12 runs under load, all pass · deliberate breaks: 21 (r1), 36 (r2), 33 (r3), each caught
+  - r3 by Claude Code: AC-13's steps typed into two real terminals on a synthetic V2 file; the command on a copy of V2's real database: one value differs, the hash
+  - [static] AC-14 ruff, format, mypy (243 files), pytest 2,504 passed (2,481 before), `uv lock --check`, doc lint PASS; [manual] CI: both jobs green on e464695 and 071e089, red once, on eae45f2 (`[DOC r75]`)
+Not verified: AC-13, the owner's; round 3 on Windows, until CI runs on its commit; the hidden question in a real Windows console (S-32); Chrome and Edge on a library PC (S-26)
+Deviations from spec: none left: that an unknown address under /api says AUTH_REQUIRED was accepted (decision 1 of `[DOC r77]`)
+Scope proof: `git status --short` and untracked files → Touches and docs; untouched: libtool/provider/, extraction/, images/, evals/, eval/, data/, V2's runtime, tools/; backend/.env never opened
+Current-truth updates: BUILT §4.2, §4.3, §4.8 to §4.12, §4.14; CLAUDE_V3 §1.5, §4.8 to §4.10, §4.12 · Rules/decisions: none · Follow-ups: closed I-78; new I-95
 
 ## Appendix A — Templates
 
