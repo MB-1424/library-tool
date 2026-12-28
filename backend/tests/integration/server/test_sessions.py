@@ -117,7 +117,9 @@ def test_a_new_password_ends_every_login_of_that_account_and_begins_one(tmp_path
         assert rows(database, "SELECT count(*) FROM sessions WHERE user_id = ?", (other,)) == [(1,)]
 
 
-@pytest.mark.parametrize("token", ["", "x", "x" * 100_000, "نص", "half \ud83d", "' OR 1=1 --"])
+@pytest.mark.parametrize(
+    "token", ["", "x", pytest.param("x" * 100_000, id="100000 letters"), "نص", "half \ud83d", "' OR 1=1 --"]
+)
 def test_a_cookie_that_was_never_given_is_nobodys(tmp_path: Path, token: str) -> None:
     with logins(tmp_path) as (database, sessions):
         add_account(database)

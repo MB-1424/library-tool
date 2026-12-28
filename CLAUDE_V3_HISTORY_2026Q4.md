@@ -10402,3 +10402,46 @@ database has V2's cost and the accepted form (checked on the copy; nothing of it
 - R-12 (reported, never a stop): code 247 counted lines, tests 513, docs 184: 944 in all, against the estimate of about 1,100 (950 to 1,350).
 - Size at the end: CLAUDE_V3.md 140,128 bytes and 1,130 lines, CLAUDE_V3_BUILT.md 42,269 bytes and 404 lines and CLAUDE.md 19,914 bytes and 116 lines;
   the first over its limit and the second over its budget through this step's own text: the next kickoff's compaction (item 12).
+
+## [DOC r75] 2026-12-28 — S-19, fix round after round 1: the red Windows CI job; one test had a name too long for Windows; no product code changed
+
+- Before the edits (CLAUDE.md §5 item 2): branch v3-step-19-auth at eae45f2 (round 1's commit), equal to its origin branch and to the head
+  of PR #37 (a Draft, open); `git fetch`: `origin/v3` still ea6a30d; docs at r74 and clean; the doc lint passed. A round inside a step:
+  no kickoff, nothing to archive.
+- From the prompt (owner, 2026-12-28): a repair round for the red Windows job only; no new feature, no paid call; no test may wait longer or be
+  skipped on Windows. None does. Round 2 waits.
+- CI on eae45f2 (the log read with gh): backend-linux green, 2,408 passed and 1 skipped. backend-windows red: of 2,171 tests 2,170 passed, and one
+  case had an error before it began and another after it, so it never ran: test_sessions.py,
+  test_a_cookie_that_was_never_given_is_nobodys with the token of 100,000 letters. Both say
+  "ValueError: the environment variable is longer than 32767 characters", raised in pytest's `_update_current_test_var`.
+- The cause is a fault in the test, not in the program and not in a helper. The test gave the 100,000 letters to `parametrize` without an `id`, so
+  they became a part of its name (100,090 characters). Before each phase of a test pytest writes the name into the environment
+  variable PYTEST_CURRENT_TEST. Python on Windows refuses more than 32,767 characters there, the variable's name and "=" included
+  (CPython's posixmodule.c, `win32_putenv`; Microsoft's page on environment variables names the same limit); macOS and Linux took it.
+- What a librarian would have seen: nothing. No code of the program sets an environment variable (searched in libtool/ and scripts/).
+- Shown on the Mac: with Python's rule for Windows acted out, an untouched copy of eae45f2 gives the job's own result, 2 errors with the same
+  message, and the other 23 tests of the file pass.
+- test_files_in_use.py could not catch it and was not widened: no file operation failed. What does catch it from now on is a guard of its own:
+  tests/conftest.py fails a test whose name Windows would refuse, on every system and in any part of the suite, with a line that says what to do.
+- The repair: the case has a short `id`; the token keeps its 100,000 letters. In front of eae45f2's test file the guard fails that one case
+  on the Mac; after the repair all 24 pass (R-28). A new test in test_repo_hygiene.py holds the guard to the exact limit.
+- The same cause elsewhere: the names of all 2,409 tests of eae45f2 were measured. The next longest has 511 characters, the longest other one
+  of the files that round 1 changed 234. The whole suite passes with Windows' rule acted out. The one new start of a second program
+  in round 1 passes short arguments only, so a Windows command line, which has a limit too, holds it.
+- Confirmed by the same log, open since `[DOC r74]`: on Windows the backup before migration 3 and the first start after a restore work, killed at
+  each of the three points too (test_database_start.py 42 of 42, the 5 tests of AC-4); 0003_sessions.sql keeps its LF line ends there.
+- Checked: 2,410 tests pass (2,409 at r74); ruff, format, mypy (235 files) and `uv lock --check` are clean; 5 deliberate breaks of the guard in a
+  scratch copy, each caught. One of them had seemed to slip through first: Python's cache had served the file from before the change; with
+  the cache off it is caught.
+- Not verified: the case on Windows itself, until CI runs on this round's commit: expected 2,172 passed.
+- State changes: none. S-19 stays In progress. No decision row, rule or issue row changed.
+- Corrected in place (not Done; CLAUDE.md §5 item 7): the S-19 STATUS; §7's owner queue.
+- Current-truth updates (item 10): CLAUDE_V3_BUILT §4.14.
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §7 the owner queue; §9 S-19 (above). CLAUDE_V3_BUILT: header; §4.14. This file: this entry.
+- Dismissed:
+  - dismissed: a shorter token — its length is what the case tries, and only the name was at fault.
+  - dismissed: an ordinary test over all names in place of the guard — it sees only the tests of its own run, and the suite is also run in parts.
+- Documentation domains: raw.githubusercontent.com, learn.microsoft.com
+- R-12 (reported, never a stop): tests 26 counted lines, docs 50, code 0: 76 in all, against the 120 to 250 that the spec names for a fix round.
+- Size at the end: CLAUDE_V3.md 140,288 bytes and 1,131 lines, CLAUDE_V3_BUILT.md 42,508 bytes and 406 lines and CLAUDE.md 19,914 bytes and 116 lines;
+  the first over its limit and the second over its budget, as at r74: the next kickoff's compaction (item 12).

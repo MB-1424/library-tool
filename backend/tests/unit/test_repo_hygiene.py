@@ -1,9 +1,14 @@
 """MF-47: no file under backend/ or .github/ carries a doc lint item 6 pattern (a key, a quoted api_key value, a pod or
-tunnel host, an IP address with a port). The patterns come from tools/check_docs.py, so they have one definition."""
+tunnel host, an IP address with a port). The patterns come from tools/check_docs.py, so they have one definition.
+And the guard of tests/conftest.py on the tests' names."""
 
 import importlib.util
 from pathlib import Path
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
+from typing import cast
+
+import pytest
+from conftest import pytest_runtest_setup
 
 REPO = Path(__file__).resolve().parents[3]
 SKIPPED_DIRS = {".venv", ".tools", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache"}
@@ -47,3 +52,10 @@ def test_no_item_6_pattern_in_backend_or_github() -> None:
 
 def test_scan_detects_a_seeded_key() -> None:
     assert _findings("key " + "-".join(["sk", "ant", "x" * 24]), _lint()) == ["possible API key"]
+
+
+def test_a_name_that_windows_refuses_fails_its_test_on_every_system() -> None:
+    longest = 32_767 - len("PYTEST_CURRENT_TEST= (teardown)")
+    pytest_runtest_setup(cast(pytest.Item, SimpleNamespace(nodeid="x" * longest)))
+    with pytest.raises(pytest.fail.Exception, match="give the case an id"):
+        pytest_runtest_setup(cast(pytest.Item, SimpleNamespace(nodeid="x" * (longest + 1))))

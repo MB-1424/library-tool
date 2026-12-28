@@ -1,6 +1,6 @@
 # CLAUDE_V3.md — Library Tool V3 · Plan of record
 
-Doc set revision: r74 · 2026-12-28 · Now: S-19 (In progress) · Next: S-20
+Doc set revision: r75 · 2026-12-28 · Now: S-19 (In progress) · Next: S-20
 Rules: CLAUDE.md (auto-loaded) · Current truth: CLAUDE_V3_BUILT.md · Full records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md · Frozen: CLAUDE_V2.md, CLAUDE_V1.md
 
 ## §0 How to use this file
@@ -796,7 +796,7 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
 
 ## §7 Open-issue register
 
-Owner queue, in order: the r74 commit (S-19's round 1), the Draft PR and its two CI jobs · where several accounts belong (I-95) · now that
+Owner queue, in order: the r75 commit (the fix after S-19's round 1), both CI jobs green on PR #37 · where several accounts belong (I-95) · now that
 P1 has ended, the doc copies in the claude.ai Project replaced (§0) · I-08 before S-20, I-10 and I-46 before S-23 · later, before S-30:
 S-40, Opus 5.6 against S-15's pick, its repairs first (I-61, I-64), and the holdout with I-19, until which D-36 stays provisional
 (I-35) · kept in view (owner, decision 7 of `[DOC r60]`): the change since November in what the same models return (I-28);
@@ -1060,7 +1060,7 @@ Rounds (R-12; counted lines). How they are estimated, since S-18's estimates wer
   aims at, and it holds everything that kills or locks a real second program, which only the Windows job can confirm.
   Between them the owner commits each round, opens the Draft PR after round 1 and merges on green after round 3.
 
-STATUS · written 2026-12-28 on v3-step-19-auth · round 1 of 3, In progress
+STATUS · written 2026-12-28 on v3-step-19-auth · round 1 of 3 and its fix round, In progress
 Merged: —
 Result: r1 the program's inner part of the account: the password rules, the table of logins, the first setup, login, logout and the password
   change in the database, and a start that ends every login after a restore · no route uses it yet (r2); no call made
@@ -1070,7 +1070,8 @@ Evidence: - r1 [unit] AC-1 45 tests in test_passwords.py; on the code before the
   - r1 [integration] AC-3 18 tests in test_accounts.py and 24 in test_sessions.py, the time passed in · AC-4 5 of the 24, which failed before the start's repair
   - r1 21 deliberate breaks, each caught; the 6 tests with threads or a second process three times, thread starts slowed and the Mac under load: all pass
   - r1 [static] AC-14 ruff, format, mypy (235 files), pytest 2,409 passed (2,341 before), `uv lock --check`, doc lint PASS
-Not verified: AC-5 to AC-13 (rounds 2 and 3); on Windows, until CI runs on this round's commit: the backup before migration 3 and the first start after a restore
+  - r1's fix (`[DOC r75]`): on eae45f2 Windows red by one test's too long name, its 2,170 others passed, AC-2's and AC-4's too; [unit] tests repaired, 2,410 pass; no product code
+Not verified: AC-5 to AC-13 (rounds 2 and 3); the renamed case on Windows, until CI runs on the fix round's commit
 Deviations from spec: none
 Scope proof: `git status --short` and untracked files → Touches and docs; untouched: libtool/provider/, extraction/, images/, evals/, eval/, data/, V2's runtime, tools/; backend/.env never opened (`[DOC r74]`)
 Current-truth updates: BUILT §4.2, §4.3, §4.8, §4.10, §4.14; CLAUDE_V3 §1.5, §4.8, §4.10 · Rules/decisions: none · Follow-ups: closed I-78; new I-95
