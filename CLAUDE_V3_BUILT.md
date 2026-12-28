@@ -1,6 +1,6 @@
 # CLAUDE_V3_BUILT.md — Library Tool V3 · As built (current truth)
 
-Doc set revision: r76 · 2026-12-28 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
+Doc set revision: r77 · 2026-12-28 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
 
 What the steps built, measured or proved live, under CLAUDE_V3.md's section numbers (D-35); a bare "§N" here means
 CLAUDE_V3 §N, as the moved text was written there. Read at every kickoff after CLAUDE_V3.md, to the END line. Binding (CLAUDE.md §0), below CLAUDE_V3.md in precedence: targets, decisions, steps and
@@ -99,6 +99,8 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   `.venv/bin/python -X warn_default_encoding -m scripts.restore` lists the backups in DATA_DIR/backups and BACKUP_DIR, the newest first, and
   says which are damaged or cannot be read; with a name from that list it brings that one back and keeps the replaced database in DATA_DIR/replaced-<time>;
   the next start ends every login (§4.8)
+- A new password for whoever forgot it (S-19 round 3; by hand, with the program stopped), in `backend/`: `.venv/bin/python -m scripts.set_password`,
+  on Windows `.venv\Scripts\python -m scripts.set_password`. It names the account, asks twice, hidden, and takes no argument (§4.10)
 
 4.3 Backend modules.
 
@@ -110,7 +112,7 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
 | provider | built in S-10: the cost of a call, the request contract, the outcome classifier, the retry policy, the client (the one module that imports the SDK, public names only) and the adapter (`Adapter.call` → `CallResult`, one log line per attempt); round by round: HISTORY `[DOC r73]` |
 | images | built in S-09: `sniff_format` and `decode_image` (pixel limit, orientation, 8-bit RGB, no metadata), `normalize_image` (Claude's size per slot, JPEG, thumbnail), `decide_crop` (the page crop, each side at a verified page edge), `normalize_image_async` (the decode timeout) |
 | records | built in S-08: duplicates and the CSV export, pure |
-| auth | built in S-08: password hashing (`passwords`); S-19 round 1 (§4.10): the account (`Account`, `any_account`, `rename`; auth/accounts.py) and its logins (`Sessions`: `set_up`, `log_in`, `account`, `log_out`, `change_password`; auth/sessions.py); round 2: the throttle (`Throttle`; auth/throttle.py); it knows nothing of HTTP |
+| auth | built in S-08: password hashing (`passwords`); S-19 round 1 (§4.10): the account (`Account`, `any_account`, `rename`; auth/accounts.py) and its logins (`Sessions`: `set_up`, `log_in`, `account`, `log_out`, `change_password`; auth/sessions.py); round 2: the throttle (`Throttle`; auth/throttle.py); round 3: `all_accounts` and `set_password`, which the command alone uses; it knows nothing of HTTP |
 | domain | built in S-08: Levenshtein and 1 − CER (`edit_distance`) |
 | db | built in S-18 round 2 (§4.8): the lock (`InstanceLock`), how a connection is opened (`connect`), the migrations (`load_migrations`, `checked_version`, `upgrade`; db/sql/), the open database (`open_database` → `Database.writing()`, `.reading()`, `.back_up_daily()`, `.close()`) and its failures (`DatabaseError`); round 3: the backups (`Backups`, `backups_in`, `is_whole`; db/backup.py), the restore (`restore`; db/restore.py) and the wait for a file that Windows says is in use (`until_free`; db/waiting.py); round 4: every file operation there waits, and `Database.is_current()` for readiness; it knows nothing of HTTP |
 | observability | built in S-38: the redaction, pure (`redact`, `redact_fields`, `redact_text`), and the console log (`configure_logging`, `reset_logging`, `write_startup_error`; §4.11); S-18 round 1: the log files (`open_log_files`), the fixed line for a line that cannot be written, a home folder's path as `~` (§4.11); round 4: what a log line says about an error nobody expected (`fault`; observability/faults.py) |
@@ -325,8 +327,7 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   never taken from the client. What is no HTTP at all does not reach the app: uvicorn answers it with a 400 of its own, in
   plain text.
 
-4.10 Accounts and security. Built in S-08 (the hashing) and S-19 rounds 1 and 2 (libtool/auth/, libtool/api/), for one account; the command for a
-  forgotten password is S-19 round 3's.
+4.10 Accounts and security. Built in S-08 (the hashing) and S-19 (libtool/auth/, libtool/api/, scripts/set_password.py), for one account.
 - Passwords (auth/passwords.py): a new one has at least 8 characters and is text that UTF-8 can hold; it is taken as typed. V2's
   hashes (n=2^14) still verify, a shorter password of V2 too, and are made anew at the login. A stored hash counts only with V2's cost
   or today's, at 64 bytes and in strict base64; any other is a wrong password (I-78).
@@ -352,6 +353,11 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
     needs `X-Requested-With` and, where sent, its own Origin and `Sec-Fetch-Site: same-origin`, else CSRF_REJECTED.
   - `LoginNeeded`: everything under /api but R-30's six open routes needs a login, by the address and not by the route: a route that a
     later step adds is closed by itself, and an address that nobody has says AUTH_REQUIRED too.
+- A forgotten password (S-19 round 3; scripts/set_password.py): the command takes the instance lock before it asks and holds it to the end, so while
+  the program runs it is refused (INSTANCE_LOCKED, after `busy_timeout_ms`), and no start comes between. It opens the database as a start does: a file
+  of V2 is upgraded first, after its backup. The new hash, its time and the end of all the account's logins are one change. Without a database, without
+  an account or with several it says so and changes no password. It asks only where the typing can be hidden, a terminal, and shows no password; letters that the
+  output's code page lacks are printed as their numbers.
 - The setup is refused (FORBIDDEN) once there is an account, and whenever the program listens beyond this machine.
 - Headers, built in S-18 round 4: `Content-Security-Policy: default-src 'self'; frame-ancestors 'none'` and
   `Referrer-Policy: no-referrer` on every answer, the errors' too.
@@ -422,6 +428,9 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
 - S-19 round 2, in the same folder: test_auth_routes.py (the routes, the throttle, one hash at a time, the search for planted texts) and
   test_guards.py (each route of the app's own list without a login; 30 foreign addresses and pages); tests/unit/test_throttle.py. The app gets its clock
   from the test. The client of app_world.py names the port and sends `X-Requested-With`; `serve` in database_child.py tells the program its real port.
+- S-19 round 3, in the same folder: test_set_password.py (the command against the whole program, stopped and killed; five code pages; a real terminal,
+  which Windows has none of for a test), AC-12 in test_main.py, and the command as a scene of test_files_in_use.py. `Running` in app_world.py asks the program
+  in its second process and reads its log up to each request's line, so its pipe never fills (I-94): 380 bytes unread at most.
 - `.gitattributes` (S-18 round 1; I-62): the prompt files and the migrations' SQL files keep LF line ends on every system.
 - CI: Built in S-07: `.github/workflows/ci.yml` with
   the jobs backend-linux and backend-windows of S-07's CI item; since S-18 round 1 the Windows job also fails when a prompt file has

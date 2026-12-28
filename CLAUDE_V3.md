@@ -1,6 +1,6 @@
 # CLAUDE_V3.md — Library Tool V3 · Plan of record
 
-Doc set revision: r76 · 2026-12-28 · Now: S-19 (In progress) · Next: S-20
+Doc set revision: r77 · 2026-12-28 · Now: S-19 (In review) · Next: S-20
 Rules: CLAUDE.md (auto-loaded) · Current truth: CLAUDE_V3_BUILT.md · Full records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md · Frozen: CLAUDE_V2.md, CLAUDE_V1.md
 
 ## §0 How to use this file
@@ -410,7 +410,8 @@ OUTPUT_INVALID, not retried; 502 and 503 are not retried).
 
 4.9 API surface. Everything under `/api`, JSON in and out. Every non-GET request carries `X-Requested-With`. Routes open
 without a session: GET /api/health, GET /api/health/ready, GET /api/config/public, GET /api/auth/state, POST
-/api/auth/login, POST /api/auth/setup (single-account mode, no user yet, loopback bind only). Admin routes need role admin.
+/api/auth/login, POST /api/auth/setup (single-account mode, no user yet, loopback bind only). Without a login every other address
+under /api answers AUTH_REQUIRED, one that nobody has too (owner, 2026-12-28, decision 1 of `[DOC r77]`). Admin routes need role admin.
 
 | Endpoint | Purpose |
 |---|---|
@@ -443,7 +444,7 @@ committed client differs.
   ported. Passwords: at least 8 characters and no other rule, V2's existing one working until it is changed (decision 2 of
   `[DOC r73]`); stdlib scrypt N=2^17, r=8, p=1, maxmem 256 MiB; V2's self-describing hash format; rehash on login when below target;
   constant-time compare; throttle after 5 failures per username in 15 minutes, which holds up nobody who is logged in and says how
-  long to wait (decision 4 of `[DOC r74]`). Built (all but the script): CLAUDE_V3_BUILT §4.10.
+  long to wait (decision 4 of `[DOC r74]`). Built: CLAUDE_V3_BUILT §4.10.
 - Sessions: server-side table; a 32-byte random token of which only the SHA-256 is stored; cookie HttpOnly,
   SameSite=Strict, Path=/, Secure over HTTPS; a login ends after 8 h without use and after 7 days at the
   latest, both adjustable (owner, 2026-12-28, decision 3 of `[DOC r73]`); revoked on logout
@@ -695,7 +696,7 @@ depend on S-15, and S-24 once S-06 and IT have answered (D-26), may start; front
 | 16 | S-16 | Bounded tuning round (only if no setup passes) | measure | P1 | Dropped (every setup passed S-15, 2026-12-26) | S-15 | v3-step-16-tuning-round | — |
 | 17 | S-17 | Independent review after P1 (read-only) | diagnose | P1 | Done | S-15 | v3-step-17-p1-review | PR #35 · 48a59a3 · 2026-12-27 |
 | 18 | S-18 | App factory, middleware, database layer, migrations, backups, instance lock | build | P2 | Done | S-08 | v3-step-18-backend-app | PR #36 · ea6a30d · 2026-12-27 |
-| 19 | S-19 | Accounts, sessions, CSRF, throttling | build | P2 | In progress | S-18, I-07 | v3-step-19-auth | — |
+| 19 | S-19 | Accounts, sessions, CSRF, throttling | build | P2 | In review | S-18, I-07 | v3-step-19-auth | — |
 | 20 | S-20 | Items and images API: upload, thumbnails, full images, retention | build | P2 | Proposed | S-19, S-09, I-08 | v3-step-20-items-images | — |
 | 21 | S-21 | Jobs and worker: states, claiming, recovery, deadlines, cancel | build | P2 | Proposed | S-18 | v3-step-21-jobs-worker | — |
 | 22 | S-22 | Extraction API: idempotency, partial retry, budget, attempt log, usage | build | P2 | Proposed | S-20, S-21, S-15, I-63 | v3-step-22-extraction-api | — |
@@ -783,7 +784,8 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
 - S-32: install on the target from clean (a DATA_DIR on a mapped network drive refused, I-93; no console window that can hold it up, I-94); restart recovery; backup and
   restore drill; one-page runbook, which says that a library.db moved back by hand keeps its logins (CLAUDE_V3_BUILT §4.8; owner,
   2026-12-28, decision 2 of `[DOC r76]`); IT fact sheet
-  generated from §4 [manual], [browser-e2e, live].
+  generated from §4, which names as a known limit that a browser sends the login's cookie to every port of 127.0.0.1 (CLAUDE_V3_BUILT §4.10;
+  owner, 2026-12-28, decision 2 of `[DOC r77]`) [manual], [browser-e2e, live].
 - S-33: a fresh, read-only Opus review of code, docs and the running app; findings become I-rows.
 - S-34: 1–2 librarians for at least one day; items per hour, hands-on minutes, edit burden in the field, failure codes;
   the audit sample (I-21); go or no-go [manual] (pilot telemetry and audit).
@@ -799,8 +801,8 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
 
 ## §7 Open-issue register
 
-Owner queue, in order: the r76 commit (S-19's round 2), both CI jobs green on PR #37 · now that
-P1 has ended, the doc copies in the claude.ai Project replaced (§0) · I-08 before S-20, I-10 and I-46 before S-23 · later, before S-30:
+Owner queue, in order: the r77 commit (S-19's round 3), both CI jobs green on PR #37, AC-13 by hand, PR #37's last title and body, its
+merge into `v3` · now that P1 has ended, the doc copies in the claude.ai Project replaced (§0) · I-08 before S-20, I-10 and I-46 before S-23 · later, before S-30:
 S-40, Opus 5.6 against S-15's pick, its repairs first (I-61, I-64), and the holdout with I-19, until which D-36 stays provisional
 (I-35) · kept in view (owner, decision 7 of `[DOC r60]`): the change since November in what the same models return (I-28);
 Anthropic's deprecations page and release notes for claude-opus-5-5 (§3.6); the Console's usage page may be opened (I-39) · S-06's
@@ -967,19 +969,22 @@ Decided (binding: R-10, R-11, R-14 to R-16, R-23, R-25, R-28 to R-32; D-18 to D-
   up new numbers, for logins that already exist too.
 - No provider call, no key, no new package. libtool/provider/, extraction/ and the prompts stay byte for byte (R-28's smoke does not apply).
 - Routes, §4.9's: GET /api/auth/state; POST /api/auth/setup, /login and /logout; PATCH /api/me; POST /api/me/password. Every /api route but
-  R-30's open ones needs a login; a test reads the app's own list of routes, so a later step cannot forget it.
+  R-30's open ones needs a login; a test reads the app's own list of routes, so a later step cannot forget it. An address under /api that
+  nobody has answers AUTH_REQUIRED without a login too, and NOT_FOUND only with one (owner, decision 1 of `[DOC r77]`).
 - Setup: only while there is no account and the bind is loopback, decided and stored in one transaction, else FORBIDDEN. It makes an admin,
   logs in at once (K-105), and gives that account the records that have no owner (left to this step by `[DOC r68]`).
 - Sessions (D-20): migration 3 adds the one table `sessions` and changes no other. The cookie alone holds the token, 32 random bytes; the
   database holds its SHA-256. HttpOnly, SameSite=Strict, Path=/. Logout ends the login; a new password ends all of that account's logins and
-  gives the one who changed it a new one. Closing the browser ends nothing (decision 3 of `[DOC r74]`), so the cookie names the 7 days.
+  gives the one who changed it a new one. Closing the browser ends nothing (decision 3 of `[DOC r74]`), so the cookie names the 7 days. A
+  browser sends it to every port of 127.0.0.1: a known limit, for S-32's IT fact sheet; nothing is built for it (decision 2 of `[DOC r77]`).
 - Login: an unknown name, a wrong password and a damaged hash get one and the same answer, after the same work. A hash
   below §4.10's cost is made anew at the login, and the password stays.
 - The throttle (§4.10): after 5 failures for a name in 15 minutes, AUTH_RATE_LIMITED with Retry-After, the right password included, until the
   oldest of the five is 15 minutes old. A try counts before it is checked, so tries sent at once cannot slip past.
   Retry-After gives the seconds that are left, which S-26's screen shows. Only the login is held: whoever is logged in goes on working and may
   change the password. Wrong current passwords in that form are counted apart, by account, under the same rule, and hold that form
-  alone (decision 4 of `[DOC r74]`). Whoever types the name wrong five times holds it for its owner too; a restart clears it.
+  alone (decision 4 of `[DOC r74]`). Whoever types the name wrong five times holds it for its owner too; a restart clears it. A right
+  login does not clear the wrong tries before it (decision 2 of `[DOC r77]`).
 - Every request, inside S-18's three layers: the Host is exactly the app's own address and port, else HOST_REJECTED. Every one but GET
   brings X-Requested-With and, when the browser sends them, its own Origin and `Sec-Fetch-Site: same-origin`, else CSRF_REJECTED. Another
   port of the same PC counts as foreign.
@@ -1024,7 +1029,7 @@ Acceptance criteria:
 - AC-5 [integration] (r2) the routes: setup, login, state, name, password and logout, each refusal with its code; 20 setups at once make one
   account; the same cookie works again on the next request.
 - AC-6 [integration] (r2) each route of the app's own list, but R-30's open ones, answers AUTH_REQUIRED without a login; so does a
-  route that the test adds.
+  route that the test adds, and an address that nobody has.
 - AC-7 [integration] (r2) a table of foreign hosts, ports, origins and missing headers, a multipart upload among them: each refused before
   the route runs, with its code, `ref`, log line and headers.
 - AC-8 [integration] (r2) the throttle, the time passed in: the sixth try refused, the right password too; free again after 15 minutes; of 20 wrong
@@ -1046,8 +1051,8 @@ Rollback: revert the PR. S-18's program refuses a file with migration 3; its bac
 Stop conditions: a package is needed; a column of V2's tables would change; the check on V2's real database finds one difference; a route beyond
   §4.9 or a decision beyond this spec is needed; Windows treats the lock or the kill in another way than S-18 found. Never R-12.
 Touches: backend/libtool/{auth/, api/, db/ (migration 3, the start after a restore), server_settings.py, settings.py, main.py}, backend/scripts/
-  (set_password.py, the text of restore.py), settings.toml, tests, the docs. S-18's tests change in three ways: the client names its port, a request that is
-  not a GET brings the header, and the counts of migrations go up by one. Must not touch: libtool/provider/, extraction/, images/, the
+  (set_password.py, the text of restore.py), settings.toml, tests, the docs. S-18's tests change in four ways: the client names its port, a request that is
+  not a GET brings the header, the counts of migrations go up by one, and an unknown address under /api says AUTH_REQUIRED. Must not touch: libtool/provider/, extraction/, images/, the
   prompt files, evals/, eval/, data/, V2's runtime, tools/, backend/.env (never read).
 Rounds (R-12; counted lines). How they are estimated, since S-18's estimates were 2.4 to 3.9 times too low (`[DOC r73]`): the code part by part
   against S-18's finished files, two lines of test for each line of code, and 200 lines of docs a round:
@@ -1063,19 +1068,19 @@ Rounds (R-12; counted lines). How they are estimated, since S-18's estimates wer
   aims at, and it holds everything that kills or locks a real second program, which only the Windows job can confirm.
   Between them the owner commits each round, opens the Draft PR after round 1 and merges on green after round 3.
 
-STATUS · written 2026-12-28 on v3-step-19-auth · rounds 1 and 2 of 3 and a fix round, In progress
+STATUS · written 2026-12-28 on v3-step-19-auth · rounds 1 to 3 of 3 and a fix round, In review
 Merged: —
-Result: the program knows who asks. The first setup, login, logout, the shown name and the password change answer over HTTP; every other /api route needs a
-  login; a request for another address or from a foreign page is refused · no screen yet (S-26); no call made
-Evidence: - r1 [unit] AC-1 45 tests, [integration] AC-2 42, AC-3 and AC-4 42; by hand, a copy of V2's real database: every value equal (`[DOC r74]`); on Windows too since e464695 (CI: 2,172 passed)
-  - r2 [integration] AC-5 14 tests in test_auth_routes.py · AC-6 4 and AC-7 31 in test_guards.py · AC-8 4, and [unit] 6 in test_throttle.py · AC-9 2 · AC-10 1
-  - r2 AC-9 no two of 20 hash together, /api/health's middle answer 0.4 ms at most in 4 runs; the real program: 129 MiB for one hash, 131 MiB for 20 logins at once
-  - r2 AC-10 10 planted texts, 293 requests: 0 hits in 285 error answers, 0 in 444 log lines
-  - r2 36 deliberate breaks, each caught; by Claude Code in a real Chromium, no [browser-e2e]: the cookie, a page of another port, a 20 MB upload without a login, the throttle
-  - r2 [static] AC-14 ruff, format, mypy (241 files), pytest 2,481 passed (2,410 before), `uv lock --check`, doc lint PASS
-Not verified: AC-11 to AC-13 (round 3); round 2's tests on Windows, until CI runs on its commit; Chrome and Edge on a library PC (S-26)
-Deviations from spec: S-18's tests change in a fourth way: an address under /api that nobody has says AUTH_REQUIRED without a login, no longer NOT_FOUND
-Scope proof: `git status --short` and untracked files → Touches and docs; untouched: libtool/provider/, extraction/, images/, evals/, eval/, data/, V2's runtime, tools/; backend/.env never opened (`[DOC r76]`)
+Result: the program knows who asks. Setup, login, logout, the shown name and the password change answer over HTTP; every other /api address needs a
+  login; a request for another address or from a foreign page is refused; a command sets a new password for whoever forgot it · no screen yet (S-26); no call made
+Evidence: - r1 [unit] AC-1 45 tests, [integration] AC-2 42, AC-3 and AC-4 42; by hand, a copy of V2's real database: every value equal (`[DOC r74]`)
+  - r2 [integration] AC-5 14 tests in test_auth_routes.py · AC-6 4, AC-7 31 in test_guards.py · AC-8 4, [unit] 6 in test_throttle.py · AC-9 2, no two of 20 hash together · AC-10 1, 0 hits in 285 answers and 444 log lines
+  - r3 [integration] AC-11 20 tests in test_set_password.py, 1 in test_sessions.py, 1 in test_files_in_use.py · AC-12 1 in test_main.py: three starts, two kills
+  - r3 the tests with a second program: threads 0.3 s and 1 s late, 12 runs under load, all pass · deliberate breaks: 21 (r1), 36 (r2), 33 (r3), each caught
+  - r3 by Claude Code: AC-13's steps typed into two real terminals on a synthetic V2 file; the command on a copy of V2's real database: one value differs, the hash
+  - [static] AC-14 ruff, format, mypy (243 files), pytest 2,504 passed (2,481 before), `uv lock --check`, doc lint PASS; [manual] CI: both jobs green on e464695 and 071e089, red once, on eae45f2 (`[DOC r75]`)
+Not verified: AC-13, the owner's; round 3 on Windows, until CI runs on its commit; the hidden question in a real Windows console (S-32); Chrome and Edge on a library PC (S-26)
+Deviations from spec: none left: that an unknown address under /api says AUTH_REQUIRED was accepted (decision 1 of `[DOC r77]`)
+Scope proof: `git status --short` and untracked files → Touches and docs; untouched: libtool/provider/, extraction/, images/, evals/, eval/, data/, V2's runtime, tools/; backend/.env never opened
 Current-truth updates: BUILT §4.2, §4.3, §4.8 to §4.12, §4.14; CLAUDE_V3 §1.5, §4.8 to §4.10, §4.12 · Rules/decisions: none · Follow-ups: closed I-78; new I-95
 
 ## Appendix A — Templates

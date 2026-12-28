@@ -5,6 +5,7 @@ The guard for tests that wait (accepted by the owner, 2026-12-27, decision 3 of 
 each waits for a word from the other side, never for a time; the limit only ends a test that would hang."""
 
 import hashlib
+import locale
 import os
 import shutil
 import sqlite3
@@ -131,9 +132,15 @@ def started(
 
 
 @contextmanager
-def child(job: str, data_dir: Path, *more: str) -> Iterator[subprocess.Popen[str]]:
-    """Another process that does one job of database_child.py; it is gone at the end, whatever happens."""
-    python, environ = sys.executable, os.environ | {"PYTHONPATH": str(BACKEND), "PYTHONIOENCODING": "utf-8"}
+def child(
+    job: str, data_dir: Path, *more: str, encoding: str | None = "utf-8", terminal: int | None = None
+) -> Iterator[subprocess.Popen[str]]:
+    """Another process that does one job of database_child.py; it is gone at the end, whatever happens. It writes in
+    `encoding`, or with None in the one that this system gives a pipe; `terminal` takes the place of the pipes."""
+    python, environ = sys.executable, os.environ | {"PYTHONPATH": str(BACKEND)}
+    environ.pop("PYTHONIOENCODING", None)
+    if encoding is not None:
+        environ["PYTHONIOENCODING"] = encoding
     if sys.platform == "win32":
         # A virtual environment's python.exe is only a starter there, and the program is its child: kill the starter
         # and the program lives a moment longer. So start the real one, as Python's own multiprocessing (bpo-35797).
@@ -141,7 +148,13 @@ def child(job: str, data_dir: Path, *more: str) -> Iterator[subprocess.Popen[str
         environ["__PYVENV_LAUNCHER__"] = sys.executable
     command = [python, "-X", "warn_default_encoding", str(Path(__file__).with_name("database_child.py")), job]
     with subprocess.Popen(  # noqa: S603 - this folder's own program, no shell
-        [*command, str(data_dir), *more], env=environ, encoding="utf-8", stdin=subprocess.PIPE, stdout=subprocess.PIPE
+        [*command, str(data_dir), *more],
+        env=environ,
+        encoding=encoding or locale.getencoding(),
+        stdin=subprocess.PIPE if terminal is None else terminal,
+        stdout=subprocess.PIPE if terminal is None else terminal,
+        stderr=terminal,
+        start_new_session=terminal is not None,  # else it would ask at the terminal that the tests were started from
     ) as process:
         limit = threading.Timer(LIMIT_S, process.kill)  # a line that never comes then reads as an empty one
         limit.start()

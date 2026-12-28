@@ -25,6 +25,11 @@ def any_account(database: Database) -> bool:
         return bool(connection.execute("SELECT EXISTS (SELECT 1 FROM users)").fetchone()[0])
 
 
+def all_accounts(database: Database) -> list[Account]:
+    with database.reading() as connection:
+        return [Account(*row) for row in connection.execute(f"SELECT {COLUMNS} FROM users ORDER BY id")]  # noqa: S608 - fixed names
+
+
 def is_valid_display_name(name: str) -> bool:
     return bool(name.strip()) and is_text(name)
 

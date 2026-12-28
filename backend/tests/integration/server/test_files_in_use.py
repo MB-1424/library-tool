@@ -1,7 +1,7 @@
-"""Every file operation of libtool/db, and of the log files' opening, refused in turn, as Windows refuses a file that
-another program uses (S-18; owner, 2026-12-27, decision 1 of CLAUDE_V3_HISTORY_2026Q4.md [DOC r72]). Refused for
-a moment, all goes on as if nothing had been. Refused for good, it waits as long as a write would, then says what
-`SCENES` lists, which is true, and the same thing done again later ends well.
+"""Every file operation of libtool/db, of the log files' opening and of the password command, refused in turn, as
+Windows refuses a file that another program uses (S-18; owner, 2026-12-27, decision 1 of CLAUDE_V3_HISTORY_2026Q4.md
+[DOC r72]). Refused for a moment, all goes on as if nothing had been. Refused for good, it waits as long as a write
+would, then says what `SCENES` lists, which is true, and the same thing done again later ends well.
 
 Python tells an audit hook of each file it opens, renames, deletes or locks, each folder it makes or removes and each
 database it has SQLite open. What SQLite does to a file after that no hook sees: for that, and for Windows' own answers,
@@ -44,12 +44,14 @@ from database_world import (
     whole,
 )
 
+from libtool.auth import sessions
 from libtool.db import waiting
 from libtool.db.backup import backups_in
 from libtool.db.errors import DatabaseError
 from libtool.db.instance import InstanceLock
 from libtool.observability.logs import open_log_files, reset_logging
 from libtool.settings import load_settings
+from scripts import set_password as command
 from scripts.restore import main
 
 ONE_DAY = PATIENT.model_copy(update={"daily_backups_kept": 1, "busy_timeout_ms": 5_000})
@@ -181,6 +183,15 @@ def _list(folder: Path) -> object:
     return [line.split("  ")[-1] for line in said.getvalue().splitlines()[:-1]]
 
 
+def _set_password(folder: Path) -> object:
+    said, environ = io.StringIO(), {"DATA_DIR": str(folder / "data"), "BACKUP_DIR": str(folder / "second")}
+    with pytest.MonkeyPatch.context() as patch, redirect_stdout(said):
+        patch.setattr(sessions, "hash_password", lambda password: "synthetic")  # a real one takes a quarter of a second
+        with windows.watching():
+            command.main([], BACKEND / "settings.toml", None, environ, lambda prompt: "synthetic password")
+    return said.getvalue()
+
+
 def _open_logs(folder: Path) -> object:
     settings = load_settings(BACKEND / "settings.toml", None, {})
     try:
@@ -207,6 +218,10 @@ START: Said = {
     "sqlite data/library.db": "DB_BUSY: the file is not free now ({})",
     "sqlite data/library.db 2": "DB_BUSY: the file is not free now ({})",  # the first read of the running program
 }
+
+
+NO_PASSWORD: Said = {operation: f"no password was changed: {says}\n" for operation, says in START.items()}
+STOP_IT = "stop it first, with Ctrl-C in its window; then run this again\n"
 
 
 def _backup(kind: str, says: str, by_sqlite: str) -> Said:
@@ -295,6 +310,11 @@ SCENES: dict[str, tuple[Callable[[Path], None], Callable[[Path], object], Said]]
             "read data/backups/library-before-upgrade.db": [GOOD, HERE],
             "read second/library-before-upgrade.db": [GOOD, THERE],
         },
+    ),
+    "a new password after a crash": (
+        _crashed,
+        _set_password,
+        {**NO_PASSWORD, "lock data/instance.lock": f"{NO_PASSWORD['lock data/instance.lock']}{STOP_IT}"},
     ),
     "the log files": (
         lambda folder: (folder / "data").mkdir(),

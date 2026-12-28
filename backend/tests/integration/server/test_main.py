@@ -2,11 +2,9 @@
 and the whole program as a process of its own, asked over a real port. backend/.env is never read: `main` gets no such
 file here."""
 
-import json
 import logging
 import signal
 import socket
-import subprocess
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -14,9 +12,8 @@ from typing import Any
 import httpx2
 import pytest
 import uvicorn
-from app_world import KEY, lines
+from app_world import KEY, RUNS, Running, lines, logged, settings_file
 from database_world import (
-    BACKEND,
     LIMIT_S,
     MAY_BE,
     PATIENT,
@@ -29,6 +26,7 @@ from database_world import (
     tell,
     v2_file,
 )
+from login_world import NAME, PASSWORD, SHOWN, cookie
 
 from libtool import main as program
 from libtool.api import app
@@ -39,19 +37,10 @@ from libtool.server_settings import ServerSettings
 from libtool.settings import SettingsError
 
 HIDDEN = "/srv/synthetic folder"
-RUNS, STOPPED = "the program runs; stop it with Ctrl-C", "the program stopped"
+STOPPED = "the program stopped"
+SETUP = {"username": NAME, "password": PASSWORD, "display_name": SHOWN}
 UPGRADED = "the database was brought to this version"
 TAKEN = "server.port: another program uses this port; stop that program or choose another port"
-
-
-def _settings_file(folder: Path, port: int = 8000, wait_ms: int = PATIENT.busy_timeout_ms) -> Path:
-    text = (BACKEND / "settings.toml").read_text(encoding="utf-8")
-    for old, new in (("busy_timeout_ms = 5_000", f"busy_timeout_ms = {wait_ms}"), ("port = 8000", f"port = {port}")):
-        assert text.count(old) == 1
-        text = text.replace(old, new)
-    file = folder / f"settings-{port}-{wait_ms}.toml"
-    file.write_text(text, encoding="utf-8")
-    return file
 
 
 # --- what stops a start ---------------------------------------------------------------------------------------------
@@ -118,9 +107,9 @@ def test_what_stops_a_start_is_one_coded_line_and_nothing_stays_open(
     """The port is taken throughout: a start that a step before it stops never gets that far."""
     breaks, code, why, there = FAILURES[what]
     undo = breaks(data_dir) if breaks is not None else None
-    settings_file = _settings_file(data_dir.parent, taken_port, SHORT.busy_timeout_ms)
+    file = settings_file(data_dir.parent, taken_port, SHORT.busy_timeout_ms)
     before = _shared_state()
-    assert program.main(settings_file, None, {"DATA_DIR": str(data_dir), "PROVIDER_API_KEY": KEY}) == 1
+    assert program.main(file, None, {"DATA_DIR": str(data_dir), "PROVIDER_API_KEY": KEY}) == 1
     out, err = capsys.readouterr()
     *before_it, line = lines(err)
     assert {other["level"] for other in before_it} <= {"INFO"}
@@ -142,10 +131,10 @@ def test_the_second_folder_gets_its_copies_and_its_backups_stop_a_start_without_
     second, empty = data_dir.parent / "second", data_dir.parent / "empty"
     second.mkdir()
     empty.mkdir()
-    settings_file = _settings_file(data_dir.parent, taken_port, SHORT.busy_timeout_ms)
+    file = settings_file(data_dir.parent, taken_port, SHORT.busy_timeout_ms)
     said = []
     for folder in (data_dir, empty):
-        assert program.main(settings_file, None, {"DATA_DIR": str(folder), "BACKUP_DIR": str(second)}) == 1
+        assert program.main(file, None, {"DATA_DIR": str(folder), "BACKUP_DIR": str(second)}) == 1
         said.append(lines(capsys.readouterr().err)[-1]["fields"])
     assert said[0]["code"] == "CONFIG_INVALID"  # the port, after the upgrade's backup and today's
     assert names(second) == names(data_dir / "backups")
@@ -172,7 +161,7 @@ def _shared_state() -> tuple[object, ...]:
 def test_a_start_without_valid_settings_or_a_folder_makes_nothing(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], environ: dict[str, str], problem: str
 ) -> None:
-    file = _settings_file(tmp_path)
+    file = settings_file(tmp_path)
     given = {name: str(tmp_path / value) if name == "DATA_DIR" else value for name, value in environ.items()}
     assert program.main(file, None, given) == 1
     [line] = lines(capsys.readouterr().err)
@@ -188,7 +177,7 @@ def test_a_fault_of_the_program_is_told_by_its_type_and_place(
         raise ends
 
     monkeypatch.setattr(program, "create_app", create_app)
-    assert program.main(_settings_file(data_dir.parent), None, {"DATA_DIR": str(data_dir)}) == 1
+    assert program.main(settings_file(data_dir.parent), None, {"DATA_DIR": str(data_dir)}) == 1
     err = capsys.readouterr().err
     fields = lines(err)[-1]["fields"]
     assert (fields["code"], [told["error"] for told in fields["fault"]]) == ("INTERNAL", [type(ends).__name__])
@@ -204,7 +193,7 @@ def test_a_fault_of_the_apps_own_start_leaves_no_text_in_the_log(
 
     monkeypatch.setattr(app, "_keep_backing_up", fails)
     monkeypatch.setattr(program, "open_port", lambda server, timeout_ms: socket.create_server((server.host, 0)))
-    assert program.main(_settings_file(data_dir.parent), None, {"DATA_DIR": str(data_dir)}) == 1
+    assert program.main(settings_file(data_dir.parent), None, {"DATA_DIR": str(data_dir)}) == 1
     err = capsys.readouterr().err
     told = [line["fields"]["fault"][0]["error"] for line in lines(err) if "fault" in line["fields"]]
     assert told == ["RuntimeError", "SystemExit"]
@@ -228,7 +217,7 @@ def test_the_web_server_is_told_everything_it_would_otherwise_choose_itself(
     monkeypatch.setenv("WEB_CONCURRENCY", "4")  # what uvicorn reads for its number of processes
     monkeypatch.setattr(program, "_Server", Server)
     monkeypatch.setattr(program, "open_port", lambda server, timeout_ms: socket.create_server((server.host, 0)))
-    assert program.main(_settings_file(data_dir.parent), None, {"DATA_DIR": str(data_dir)}) == 0
+    assert program.main(settings_file(data_dir.parent), None, {"DATA_DIR": str(data_dir)}) == 0
     [config] = told
     assert (config.workers, config.loop, config.http, config.ws, config.lifespan) == (1, "asyncio", "h11", "none", "on")
     assert not any((config.access_log, config.server_header, config.proxy_headers, config.reload, config.log_config))
@@ -238,7 +227,7 @@ def test_ctrl_c_during_the_start_ends_it_like_any_other_time(
     data_dir: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(program, "create_app", lambda *_: signal.raise_signal(signal.SIGTERM))
-    assert program.main(_settings_file(data_dir.parent), None, {"DATA_DIR": str(data_dir)}) == 0
+    assert program.main(settings_file(data_dir.parent), None, {"DATA_DIR": str(data_dir)}) == 0
     assert lines(capsys.readouterr().err)[-1]["event"] == STOPPED
     assert names(data_dir) == {LOCK_FILE, "library.db", "logs", "backups"}
 
@@ -286,23 +275,15 @@ def test_an_address_is_opened_as_its_kind_and_another_failure_is_not_waited_for(
 # --- the whole program ----------------------------------------------------------------------------------------------
 
 
-def _fields(process: subprocess.Popen[str], event: str) -> dict[str, Any]:
-    """The fields of the next line of that event; a program that ended without one gives an empty line, no JSON."""
-    while (line := json.loads(heard(process)))["event"] != event:
-        assert line["level"] == "INFO", line
-    fields: dict[str, Any] = line["fields"]
-    return fields
-
-
 def _seen(data_dir: Path) -> tuple[object, ...]:
     return names(data_dir), names(data_dir / "backups"), sha256(database_file(data_dir))
 
 
 @pytest.mark.parametrize("stop", ["SIGINT", "SIGTERM"])
 def test_the_program_answers_refuses_a_second_one_ends_cleanly_and_starts_again(data_dir: Path, stop: str) -> None:
-    file, hasty = _settings_file(data_dir.parent), _settings_file(data_dir.parent, wait_ms=SHORT.busy_timeout_ms)
+    file, hasty = settings_file(data_dir.parent), settings_file(data_dir.parent, wait_ms=SHORT.busy_timeout_ms)
     with child("serve", data_dir, str(file)) as first:
-        address = _fields(first, RUNS)["address"]
+        address = logged(first, RUNS)["address"]
         with httpx2.Client(base_url=address, timeout=LIMIT_S, trust_env=False) as http:
             health = http.get("/api/health")
             assert (health.status_code, health.json()) == (200, {"status": "ok"})
@@ -310,7 +291,7 @@ def test_the_program_answers_refuses_a_second_one_ends_cleanly_and_starts_again(
             ready = http.get("/api/health/ready")
             assert (ready.status_code, ready.json()["status"]) == (200, "attention")  # it has no key
             assert ready.json()["backup"] == {"ok": True, "problem": None, "age_hours": 0.0}
-            asked = [_fields(first, "request") for _ in range(2)]
+            asked = [logged(first, "request") for _ in range(2)]
             assert [line["ref"] for line in asked] == [answer.headers["x-request-id"] for answer in (health, ready)]
             before = _seen(data_dir)
             with child("serve", data_dir, str(hasty)) as second:
@@ -320,11 +301,42 @@ def test_the_program_answers_refuses_a_second_one_ends_cleanly_and_starts_again(
             assert (line["level"], line["fields"]) == ("CRITICAL", told)
             assert _seen(data_dir) == before
         tell(first, stop)
-        assert _fields(first, STOPPED) == {}
+        assert logged(first, STOPPED) == {}
         assert first.wait(LIMIT_S) == 0
     assert names(data_dir) == {LOCK_FILE, "library.db", "backups", "logs"}  # no -wal: it closed the database
     # Read only now: a line is on the console a moment before it is in the file. The second start left nothing there.
     log = lines((data_dir / "logs" / "libtool.log").read_text(encoding="utf-8"))
     assert [line["event"] for line in log] == [UPGRADED, RUNS, "request", "request", STOPPED]
     with child("serve", data_dir, str(file)) as again:
-        assert _fields(again, RUNS)["address"].startswith("http://127.0.0.1:")
+        assert logged(again, RUNS)["address"].startswith("http://127.0.0.1:")
+
+
+def test_a_login_outlives_a_killed_program_and_a_logout_does_too(tmp_path: Path) -> None:
+    """S-19 AC-12. Each kill comes right after an answer, with the last change in the WAL alone."""
+    data_dir, file = tmp_path / "data", settings_file(tmp_path)
+    data_dir.mkdir()
+    renamed = {"state": "logged_in", "account": {"username": NAME, "display_name": "اسم جديد", "role": "admin"}}
+
+    def asked(program: Running, login: dict[str, str] | None) -> tuple[Any, int]:
+        """What it says about this browser, and how it answers a request that needs a login."""
+        state = program.ask("GET", "/api/auth/state", login).json()
+        return state, program.ask("PATCH", "/api/me", login, json={"display_name": "اسم جديد"}).status_code
+
+    with child("serve", data_dir, str(file)) as process:
+        first = Running(process)
+        assert asked(first, None) == ({"state": "setup", "account": None}, 401)
+        login = cookie(first.ask("POST", "/api/auth/setup", json=SETUP))
+        assert asked(first, login)[1] == 200
+        process.kill()
+        process.wait()
+    assert (data_dir / "library.db-wal").stat().st_size > 0
+    with child("serve", data_dir, str(file)) as process:
+        second = Running(process)
+        assert asked(second, login) == (renamed, 200)
+        assert asked(second, None) == ({"state": "login", "account": None}, 401)
+        assert second.ask("POST", "/api/auth/logout", login).status_code == 200
+        assert asked(second, login) == ({"state": "login", "account": None}, 401)
+        process.kill()
+        process.wait()
+    with child("serve", data_dir, str(file)) as process:
+        assert asked(Running(process), login) == ({"state": "login", "account": None}, 401)

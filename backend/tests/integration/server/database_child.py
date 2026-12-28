@@ -20,6 +20,7 @@ from libtool.db.instance import InstanceLock
 from libtool.db.migrations import Migration, load_migrations
 from libtool.server_settings import DatabaseSettings, ServerSettings
 from libtool.settings import Settings, load_settings
+from scripts import set_password as command
 
 # A wait that should end well, as `PATIENT` in database_world.py.
 SETTINGS = DatabaseSettings(busy_timeout_ms=60_000, daily_backups_kept=30, upgrade_backups_kept=10)
@@ -136,6 +137,14 @@ def serve(data_dir: Path, settings_file: str) -> None:
     sys.exit(program.main(Path(settings_file), None, {"DATA_DIR": str(data_dir)}))
 
 
+def set_password(data_dir: Path, settings_file: str, *answers: str) -> None:
+    """The command for a forgotten password. It is given `answers` in place of what a person types; without any it
+    asks by itself, as at a terminal."""
+    given = list(answers)
+    ask = (lambda prompt: given.pop(0)) if answers else command.hidden
+    sys.exit(command.main([], Path(settings_file), None, {"DATA_DIR": str(data_dir)}, ask))
+
+
 if __name__ == "__main__":
     jobs: dict[str, Callable[..., None]] = {
         "start": start,
@@ -145,6 +154,7 @@ if __name__ == "__main__":
         "stop-before": stop_before,
         "restore": restore,
         "serve": serve,
+        "set-password": set_password,
         "who": lambda data_dir: say(str(os.getpid())),
     }
     jobs[sys.argv[1]](Path(sys.argv[2]), *sys.argv[3:])

@@ -118,10 +118,7 @@ class Sessions:
             made = hash_password(new)
             with self._database.writing() as connection:
                 if _replaced(connection, account_id, stored, made):
-                    connection.execute(
-                        "UPDATE users SET password_changed_at = ? WHERE id = ?", (_text(now), account_id)
-                    )
-                    connection.execute("DELETE FROM sessions WHERE user_id = ?", (account_id,))
+                    _end_the_old(connection, account_id, now)
                     return self._begin(connection, account_id, now)
 
     def _hash_of(self, column: str, value: str | int) -> tuple[int | None, str]:
@@ -145,6 +142,23 @@ class Sessions:
                 connection.execute("UPDATE sessions SET last_used_at = ? WHERE token_sha256 = ?", (_text(now), digest))
         except DatabaseError as error:  # the login is good, so the request goes on; the next one tries again
             logger.warning("the last use of a login was not stored", extra={"code": error.code, "detail": error.detail})
+
+
+def set_password(database: Database, account_id: int, new: str, now: datetime) -> None:
+    """For whoever forgot the old one, which is not asked for (K-107): only the command does this, while the program
+    is stopped. It ends every login of the account and begins none. The caller has checked the new one."""
+    if not is_valid_password(new):
+        raise ValueError("not a valid password")
+    made = hash_password(new)
+    with database.writing() as connection:
+        connection.execute("UPDATE users SET password_hash = ? WHERE id = ?", (made, account_id))
+        _end_the_old(connection, account_id, now)
+
+
+def _end_the_old(connection: Connection, account_id: int, now: datetime) -> None:
+    """What a new password ends, whoever set it: every login that the old one had begun."""
+    connection.execute("UPDATE users SET password_changed_at = ? WHERE id = ?", (_text(now), account_id))
+    connection.execute("DELETE FROM sessions WHERE user_id = ?", (account_id,))
 
 
 def _replaced(connection: Connection, account_id: int, stored: str, new: str) -> bool:

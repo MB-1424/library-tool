@@ -10509,3 +10509,72 @@ database has V2's cost and the accepted form (checked on the copy; nothing of it
 - R-12 (reported, never a stop): code 311 counted lines, tests 788, docs 123: 1,222 in all, against the estimate of about 1,400 (1,150 to 1,700).
 - Size at the end: CLAUDE_V3.md 140,703 bytes and 1,133 lines, CLAUDE_V3_BUILT.md 45,871 bytes and 430 lines and CLAUDE.md 19,914 bytes and 116 lines;
   the first over its limit and the second over its budget, as at r75: the next kickoff's compaction (item 12).
+
+## [DOC r77] 2026-12-28 — S-19 build round 3 of 3: the command for a forgotten password; the whole program tried as a second process; In review
+
+- Before the edits (CLAUDE.md §5 item 2): branch v3-step-19-auth at 071e089 (round 2's commit), equal to its origin branch and to the head
+  of PR #37 (a Draft, open), both CI jobs green; `git fetch`: `origin/v3` still ea6a30d; docs at r76 and clean; the doc lint passed. A round
+  inside a step: no kickoff, nothing to archive.
+- Owner decisions (the prompt, 2026-12-28), each cited "decision k of `[DOC r77]`":
+  1. The deviation of round 2 is accepted: without a login an address under /api that nobody has answers AUTH_REQUIRED. The spec, its AC-6
+     and §4.9 say so now.
+  2. Two points of round 2 stay as they are, and nothing is built for either: a right login does not clear earlier wrong tries; a browser sends the
+     login's cookie to every port of 127.0.0.1, a known limit for the IT fact sheet (S-32).
+- State changes: S-19 In progress → In review (round 3 of 3). No issue, decision row or rule changed.
+- Built:
+  - scripts/set_password.py (K-107, V2's scripts/reset_password.py): it names the account, asks for the new password twice, hidden, and ends every
+    login of the account. libtool/auth/sessions.py: `set_password`; libtool/auth/accounts.py: `all_accounts`.
+  - Tests only: app_world.py has the settings file and the reading of a second program's log, moved there from test_main.py, and `Running`;
+    `child` of database_world.py takes an encoding and a terminal; database_child.py has the job `set-password`.
+- Chosen in this round, inside what the spec leaves open:
+  - The lock is taken before the first question and held to the end: nobody types a password for nothing, and no start comes between.
+  - It opens the database as a start does, so a file of V2 is upgraded first, after its backup. With no library.db it makes none.
+  - It asks only at a terminal, and Python's own way out, a warning and then a visible question, counts as a refusal. An argument is refused and not
+    repeated on the screen, since it may be a password.
+  - An Arabic name that the output's code page lacks is printed as the letters' numbers; the login name is always plain letters.
+- Every place of this round where a second program starts, is killed or holds a file, and how it was tried on the Mac:
+
+  | | Where | What happens there | Tried on the Mac |
+  |---|---|---|---|
+  | 1 | test_set_password.py, refused and let in, `SIGTERM` | the whole program holds the lock, library.db, its WAL and its log; the command is refused; the program is told to end and the command goes on at once | a real second program and the system's lock; the command alone waits for the end |
+  | 2 | the same test, `killed` | the same, but the program is killed and nobody waits for it | the same; it leaves a WAL, which the command takes over |
+  | 3 | test_main.py, AC-12 | three starts on one folder, two kills, each right after an answer | real programs on real ports |
+  | 4 | test_set_password.py, five code pages | the command itself is the second program, its output a pipe | real; cp1252, cp1256, ASCII and UTF-8 by name, and the system's own |
+  | 5 | the same file, without a terminal | the same, with a pipe for its keyboard | real; it ends by itself |
+  | 6 | the same file, a real terminal | the same, at a terminal | real; no such terminal on Windows, so skipped there |
+  | 7 | test_files_in_use.py, the new scene | a second program is started and killed to leave a crash; then each file operation of the command is refused, for a moment and for good | Windows' refusals acted out (way A of `[DOC r71]`) |
+  | 8 | scripts/set_password.py | it starts and kills nothing; while it asks it holds the lock and library.db | in the test of V2's file somebody else asks for the lock at each question, and is refused |
+
+  `child` ends whatever is left at the end of each test, and every older test of the server goes through it; all pass.
+- Checked:
+  - [unit, integration] 2,504 tests pass (2,481 at r76), 23 new. ruff, format, mypy (243 files) and `uv lock --check` are clean; no package was added.
+  - The guard for tests that wait: each goes on at the other program's own words, or at the system's lock. The 21 tests of rows 1 to 6 pass with every
+    thread 0.3 s and 1 s late, in the second programs too, and in 12 runs, six at once beside six busy programs on 8 cores.
+  - A program whose output nobody reads stands still (I-94), and nobody measured how little a Windows pipe holds. So `Running` reads the log up
+    to each request's line: at most 380 bytes are unread at a time.
+  - 33 deliberate breaks in scratch copies, each caught; the unchanged copy passed. One slipped through first: a password that every account gets.
+    V2's ported test asks for the other account now.
+  - AC-13 rehearsed by Claude Code: the owner's commands, typed into two real terminals (zsh) in a scratch copy without a .env, on a
+    synthetic V2 file; no password on either screen. The refusal comes after 5.2 s.
+  - The command on a copy of V2's real database, counts only: 1 account, 9 and 9 records, every value of a record equal, 1 value of the account
+    differs, the hash, and the new password logs in. The original's SHA-256 is the one of `[DOC r74]`.
+- Only the Windows job can confirm: rows 1 and 2, the lock that comes free once the program itself has ended, killed or not, and the files that it had
+  open; row 3, a login that outlives a kill there; row 4, the system's own code page; row 5, that the command ends there and does not wait.
+  Expected there: 2,265 passed, 1 skipped (row 6).
+- Confirmed since `[DOC r76]`: round 2's tests pass on Windows (CI on 071e089: 2,243 passed).
+- Not verified: AC-13, which is the owner's; the hidden question in a real Windows console (S-32, by hand).
+- Known and left: while the command waits at its question, a start of the program is refused with "the program already runs on this DATA_DIR", though it is
+  the command that holds it.
+- Corrected in place (not Done; CLAUDE.md §5 item 7): the S-19 spec: Decided (routes, sessions, the throttle), AC-6, Touches; the STATUS, written again;
+  the outline of S-32; §4.9; §4.10's pointer; §7's owner queue.
+- Current-truth updates (item 10): CLAUDE_V3_BUILT §4.2, §4.3, §4.10, §4.14.
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §4.9; §4.10; §6 (row S-19, the outline S-32); §7 the owner queue; §9 S-19 (above). CLAUDE_V3_BUILT:
+  header; the sections above. This file: this entry.
+- Dismissed:
+  - dismissed: another text for a start that the command holds up — it takes two windows and an unanswered question, and the next step is the same: end what
+    holds the folder.
+  - dismissed: the login name typed as an argument, as several accounts will need — there is one (I-95).
+- Documentation domains: none
+- R-12 (reported, never a stop): code 112 counted lines, tests 358, docs 109: 579 in all, against the estimate of about 600 (500 to 750).
+- Size at the end: CLAUDE_V3.md 141,706 bytes and 1,138 lines, CLAUDE_V3_BUILT.md 47,288 bytes and 439 lines and CLAUDE.md 19,914 bytes and 116 lines;
+  the first over its limit and the second over its budget, as at r76: the next kickoff's compaction (item 12).

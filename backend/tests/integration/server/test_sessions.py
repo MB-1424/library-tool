@@ -10,6 +10,7 @@ import pytest
 from database_world import child, database_file, everything, heard, restored, started
 from login_world import HOUR, LIMITS, MINUTE, NAME, PASSWORD, SECOND, T0, add_account, begun, logins, rows
 
+from libtool.auth.sessions import set_password
 from libtool.db.backup import backups_in
 from libtool.db.database import Database
 from libtool.db.errors import DatabaseError, DatabaseErrorCode
@@ -115,6 +116,34 @@ def test_a_new_password_ends_every_login_of_that_account_and_begins_one(tmp_path
         assert [sessions.account(token, T0) for token in old] == [None, None]
         assert sessions.account(new, T0)
         assert rows(database, "SELECT count(*) FROM sessions WHERE user_id = ?", (other,)) == [(1,)]
+
+
+def test_set_password_is_the_admin_reset_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """V2's test of its reset script (tests/test_auth.py), and that the new password and the end of the old one's
+    logins are one change: when the second fails, the first is not there either."""
+
+    def fails(*_: object) -> None:
+        raise RuntimeError("synthetic")
+
+    with logins(tmp_path) as (database, sessions):
+        account, other = add_account(database), add_account(database, "other")
+        token, elsewhere = begun(sessions), sessions.log_in("other", PASSWORD, T0)
+        assert elsewhere is not None
+        with pytest.raises(ValueError, match="not a valid password"):
+            set_password(database, account, "1234567", T0)
+        with monkeypatch.context() as patch:
+            patch.setattr("libtool.auth.sessions._end_the_old", fails)
+            with pytest.raises(RuntimeError, match="synthetic"):
+                set_password(database, account, NEW, T0)
+        assert sessions.account(token, T0)
+        assert sessions.log_in(NAME, NEW, T0) is None
+        set_password(database, account, NEW, T0 + MINUTE)
+        assert (sessions.account(token, T0), bool(sessions.account(elsewhere, T0))) == (None, True)
+        assert rows(database, "SELECT user_id FROM sessions") == [(other,)]  # it begins no login
+        changed = rows(database, "SELECT password_changed_at FROM users WHERE id = ?", (account,))
+        assert changed == [("2027-03-01T08:01:00Z",)]
+        tries = [(NAME, NEW), (NAME, PASSWORD), ("other", NEW), ("other", PASSWORD)]
+        assert [bool(sessions.log_in(*sent, T0)) for sent in tries] == [True, False, False, True]
 
 
 @pytest.mark.parametrize(
