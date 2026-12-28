@@ -47,7 +47,7 @@ def main(arguments: Sequence[str], environ: Mapping[str, str], env_file: Path | 
     print(f"restored: {done.backup.name}, made {_local(done.backup)}, {done.records} records")
     if done.replaced is not None:
         print(f"the database it replaces is kept in DATA_DIR/{done.replaced.name}")
-    print("start the program again as usual")
+    print("start the program again as usual; everyone logs in again")
     return 0
 
 

@@ -1,12 +1,14 @@
 # Ported from V2 core/auth.py at v2-final (4b243bb) in S-08 (R-25). Changed: the scrypt cost N from 2**14 to 2**17 and
 # maxmem from 64 to 256 MiB, with their comments (CLAUDE_V3 §4.10; S-05's finding C7: V2's maxmem refuses a 2**17
 # hash), V3 file names and ruff format's layout; the rest is V2's. V2's storage (core/database.py) is S-18's and
-# S-19's in V3.
+# S-19's in V3. Changed in S-19: 8 characters in place of 6 (owner, decision 2 of CLAUDE_V3_HISTORY_2026Q4.md [DOC
+# r73]); text that UTF-8 cannot hold is refused; a stored hash counts only with a cost and a length that V2 or V3 gave
+# it (I-78), which `_parsed` checks, for `needs_new_hash` too.
 """
 libtool/auth/passwords.py — password hashing and credential rules (V2 Step 23).
 
 PURE functions only: no database access, no Streamlit, no file I/O. Storage is
-core/database.py's job; this module just turns a password into a hash and checks
+accounts.py's and sessions.py's job; this module just turns a password into a hash and checks
 one against it. Keeping it pure is what makes it directly unit-testable (see
 tests/unit/test_passwords.py) and is why it lives apart from the storage layer.
 
@@ -35,8 +37,9 @@ import re
 # here as the single source of truth so the UI and the tests agree.
 # ---------------------------------------------------------------------------
 # Minimum password length. Step 23 explicitly rules out a heavier strength policy
-# ("no password-strength policy beyond a sane minimum") — this is that minimum.
-MIN_PASSWORD_LENGTH = 6
+# ("no password-strength policy beyond a sane minimum") — this is that minimum. It
+# binds a new password only: a shorter one of V2 works until it is changed.
+MIN_PASSWORD_LENGTH = 8
 
 # Usernames are typed at a login box on a shared desktop, so they stay ASCII:
 # letters, digits, dot, underscore, hyphen; 3 characters or more.
@@ -58,6 +61,9 @@ _KEY_BYTES = 64
 # plus a little, so exactly 128 MiB is refused (measured in S-08) and 256 MiB leaves
 # headroom. verify_password uses the same limit, so a hash made here always verifies.
 _MAXMEM = 256 * 1024 * 1024
+# Every cost (n, r, p) that a stored hash can have: V2's and the one above. Any other was
+# not made by this program, and would let a damaged file choose how much work a login is.
+_KNOWN_COSTS = ((2**14, 8, 1), (_SCRYPT_N, _SCRYPT_R, _SCRYPT_P))
 
 # Stored form: "scrypt$n$r$p$<salt_b64>$<hash_b64>" — self-describing, so a hash
 # written by an older parameter set still verifies after the constants change.
@@ -70,8 +76,17 @@ def is_valid_username(username: str | None) -> bool:
 
 
 def is_valid_password(password: str) -> bool:
-    """True if the password meets the minimum length."""
-    return len(password or "") >= MIN_PASSWORD_LENGTH
+    """True if a new password meets the minimum length and is text that can be stored."""
+    return len(password or "") >= MIN_PASSWORD_LENGTH and is_text(password)
+
+
+def is_text(value: str) -> bool:
+    """False for half of a surrogate pair, which a JSON body can hold and UTF-8 cannot."""
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
 
 
 def hash_password(password: str) -> str:
@@ -86,7 +101,7 @@ def hash_password(password: str) -> str:
         password, never a display of one.
 
     Raises:
-        ValueError: If the password is empty.
+        ValueError: If the password is empty or cannot be encoded (see is_text).
     """
     if not password:
         raise ValueError("Password must not be empty.")
@@ -128,19 +143,10 @@ def verify_password(password: str, encoded: str) -> bool:
         returns False rather than raising — a corrupt row must read as "wrong
         password", never as a crash or an accidental pass.
     """
-    if not password or not encoded:
+    parsed = _parsed(encoded)
+    if not password or parsed is None:
         return False
-
-    # Parse the self-describing stored format; anything unexpected fails closed.
-    try:
-        scheme, n_str, r_str, p_str, salt_b64, hash_b64 = encoded.split("$")
-        if scheme != "scrypt":
-            return False
-        n, r, p = int(n_str), int(r_str), int(p_str)
-        salt = base64.b64decode(salt_b64)
-        expected = base64.b64decode(hash_b64)
-    except ValueError, TypeError:
-        return False
+    (n, r, p), salt, expected = parsed
 
     try:
         derived = hashlib.scrypt(
@@ -153,10 +159,35 @@ def verify_password(password: str, encoded: str) -> bool:
             maxmem=_MAXMEM,
         )
     except ValueError:
-        # Stored parameters are unusable on this machine (e.g. absurd n) — treat
-        # as a failed login rather than letting the exception reach the UI.
+        # The typed text cannot be encoded, or this machine refuses the parameters — a
+        # failed login rather than an exception that reaches the UI.
         return False
 
     # compare_digest keeps the comparison constant-time, so a wrong password can't
     # be narrowed down by timing how quickly it was rejected.
     return hmac.compare_digest(derived, expected)
+
+
+def needs_new_hash(encoded: str) -> bool:
+    """True unless the stored hash was made at today's cost: V2's were not, and a damaged one is none.
+
+    So verify_password has done one hash at today's cost exactly when this is False.
+    """
+    parsed = _parsed(encoded)
+    return parsed is None or parsed[0] != _KNOWN_COSTS[-1]
+
+
+def _parsed(encoded: str) -> tuple[tuple[int, int, int], bytes, bytes] | None:
+    """The cost, the salt and the hash in the stored form; None, so a failed login, for
+    anything that this program or V2 did not write."""
+    try:
+        scheme, n_str, r_str, p_str, salt_b64, hash_b64 = (encoded or "").split("$")
+        cost = int(n_str), int(r_str), int(p_str)
+        salt = base64.b64decode(salt_b64, validate=True)
+        expected = base64.b64decode(hash_b64, validate=True)
+    except ValueError, TypeError:
+        return None
+    # A hash cut short would be right for many passwords: at one byte, for one in 256.
+    if scheme != "scrypt" or cost not in _KNOWN_COSTS or len(expected) != _KEY_BYTES:
+        return None
+    return cost, salt, expected

@@ -9,6 +9,7 @@ from libtool.db.waiting import until_free
 # Read and write, made when it is missing; only read; only read, by a promise that no program writes to it, so SQLite
 # puts no file of its own beside it.
 Mode = Literal["rwc", "ro", "ro&immutable=1"]
+Connection = sqlite3.Connection  # for the type hints of who gets one; nobody else imports sqlite3
 
 
 def connect(path: Path, mode: Mode, busy_timeout_ms: int) -> sqlite3.Connection:

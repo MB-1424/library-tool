@@ -1,1 +1,1 @@
-"""Accounts: password hashing and credential rules (S-08); sessions and storage come with S-18 and S-19."""
+"""Accounts: password hashing and credential rules (S-08), the account and its logins (S-19)."""

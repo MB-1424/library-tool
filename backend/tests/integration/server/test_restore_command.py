@@ -101,7 +101,7 @@ def test_it_brings_one_back_by_its_name_or_its_path(
     first, second, last = _said(capsys, folders)
     assert first == f"restored: {daily.name}, made {DAY.astimezone():%Y-%m-%d %H:%M}, 9 records"
     kept = re.fullmatch(r"the database it replaces is kept in DATA_DIR/(replaced-\d{8}T\d{12}Z)", second)
-    assert last == "start the program again as usual"
+    assert last == "start the program again as usual; everyone logs in again"
     assert everything(database_file(folders[0])) == then
     assert kept
     assert len(everything(folders[0] / kept[1] / "library.db")["records"]) == 10

@@ -1,6 +1,6 @@
 # CLAUDE_V3_BUILT.md — Library Tool V3 · As built (current truth)
 
-Doc set revision: r73 · 2026-12-28 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
+Doc set revision: r74 · 2026-12-28 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
 
 What the steps built, measured or proved live, under CLAUDE_V3.md's section numbers (D-35); a bare "§N" here means
 CLAUDE_V3 §N, as the moved text was written there. Read at every kickoff after CLAUDE_V3.md, to the END line. Binding (CLAUDE.md §0), below CLAUDE_V3.md in precedence: targets, decisions, steps and
@@ -97,19 +97,20 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   compares again and deletes the copy; it prints counts and fingerprints only
 - Restore a backup (S-18 round 3; by hand, with the program stopped and no other program holding library.db open), in `backend/`:
   `.venv/bin/python -X warn_default_encoding -m scripts.restore` lists the backups in DATA_DIR/backups and BACKUP_DIR, the newest first, and
-  says which are damaged or cannot be read; with a name from that list it brings that one back and keeps the replaced database in DATA_DIR/replaced-<time>
+  says which are damaged or cannot be read; with a name from that list it brings that one back and keeps the replaced database in DATA_DIR/replaced-<time>;
+  the next start ends every login (§4.8)
 
 4.3 Backend modules.
 
 | Module | Built |
 |---|---|
-| settings | `load_settings` reads settings.toml, named environment variables and backend/.env and raises CONFIG_INVALID listing every problem by name, never by value (settings.py, settings_files.py). The tables: `[server]` (a loopback address, the port, `backup_check_minutes`) and `[database]` (`busy_timeout_ms`, the backups kept), both in server_settings.py, `[images]`, `[logging]`, `[provider]`, `[extraction]`. From the environment or backend/.env alone: the key, a proxy, a CA file, `DATA_DIR` (`require_data_dir`, for the server and the commands on its data) and `BACKUP_DIR`; every name starting `ANTHROPIC_` is refused. Round by round, with each rule: HISTORY `[DOC r73]` |
+| settings | `load_settings` reads settings.toml, named environment variables and backend/.env and raises CONFIG_INVALID listing every problem by name, never by value (settings.py, settings_files.py). The tables: `[server]` (a loopback address, the port, `backup_check_minutes`), `[database]` (`busy_timeout_ms`, the backups kept) and `[login]` (when a login ends; S-19), all three in server_settings.py, `[images]`, `[logging]`, `[provider]`, `[extraction]`. From the environment or backend/.env alone: the key, a proxy, a CA file, `DATA_DIR` (`require_data_dir`, for the server and the commands on its data) and `BACKUP_DIR`; every name starting `ANTHROPIC_` is refused. Round by round, with each rule: HISTORY `[DOC r73]` |
 | api | built in S-18 round 4 (§4.9 to §4.12): the app (`create_app`; api/app.py), what surrounds every request (`LastCatch`, `RequestLine`, `SecurityHeaders`; api/middleware.py), the error answers (`ErrorCode`, `error_answer`; api/errors.py) and the two status pages (api/health.py) |
 | extraction | built in S-08, S-11, S-12, S-14 and S-18: §2's language rule and compositions, the schemas, the flags, the prompt files with their loader, which knows each file's SHA-256 (`KNOWN_SHA256`), and the service (`ExtractionService.extract` → `ItemResult`); round by round: HISTORY `[DOC r73]` |
 | provider | built in S-10: the cost of a call, the request contract, the outcome classifier, the retry policy, the client (the one module that imports the SDK, public names only) and the adapter (`Adapter.call` → `CallResult`, one log line per attempt); round by round: HISTORY `[DOC r73]` |
 | images | built in S-09: `sniff_format` and `decode_image` (pixel limit, orientation, 8-bit RGB, no metadata), `normalize_image` (Claude's size per slot, JPEG, thumbnail), `decide_crop` (the page crop, each side at a verified page edge), `normalize_image_async` (the decode timeout) |
 | records | built in S-08: duplicates and the CSV export, pure |
-| auth | built in S-08: password hashing (`passwords`) |
+| auth | built in S-08: password hashing (`passwords`); S-19 round 1 (§4.10): the account (`Account`, `any_account`, `rename`; auth/accounts.py) and its logins (`Sessions`: `set_up`, `log_in`, `account`, `log_out`, `change_password`; auth/sessions.py); it knows nothing of HTTP |
 | domain | built in S-08: Levenshtein and 1 − CER (`edit_distance`) |
 | db | built in S-18 round 2 (§4.8): the lock (`InstanceLock`), how a connection is opened (`connect`), the migrations (`load_migrations`, `checked_version`, `upgrade`; db/sql/), the open database (`open_database` → `Database.writing()`, `.reading()`, `.back_up_daily()`, `.close()`) and its failures (`DatabaseError`); round 3: the backups (`Backups`, `backups_in`, `is_whole`; db/backup.py), the restore (`restore`; db/restore.py) and the wait for a file that Windows says is in use (`until_free`; db/waiting.py); round 4: every file operation there waits, and `Database.is_current()` for readiness; it knows nothing of HTTP |
 | observability | built in S-38: the redaction, pure (`redact`, `redact_fields`, `redact_text`), and the console log (`configure_logging`, `reset_logging`, `write_startup_error`; §4.11); S-18 round 1: the log files (`open_log_files`), the fixed line for a line that cannot be written, a home folder's path as `~` (§4.11); round 4: what a log line says about an error nobody expected (`fault`; observability/faults.py) |
@@ -279,7 +280,7 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
 - The upgrade: every missing migration in one transaction, after a backup made inside it and checked (sound; the same version, tables
   and row counts). A failure or a kill at any point leaves the file as it was, and the error names the backup. A new file has no backup:
   nothing was there. Migrations: 0001_v2_tables.sql (V2's two tables, word for word), 0002_v3_columns.sql (`schema_meta`, `users`' three
-  and `records`' four new columns, all nullable). A merged migration file never changes; a new one is a file and a row of `KNOWN_SHA256`.
+  and `records`' four new columns, all nullable), 0003_sessions.sql (the table `sessions`; S-19). A merged migration file never changes; a new one is a file and a row of `KNOWN_SHA256`.
 - V2's rows: a file with exactly one account makes it admin and the owner of every record; with none or several, nobody gets a right or
   a record by guess. Their `created_at_utc` stays NULL: V2 stored its machine's clock without a time zone.
 - `writing()`: the one writing connection, a turn at a time; everything inside is stored together or not at all. DB_BUSY when no turn
@@ -300,6 +301,9 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   then its `-wal` and `-journal`, into DATA_DIR/replaced-<UTC time>, and last gives the copy the name library.db. Stopped at any point, the old
   database starts as before, or the start is refused until the same command has ended it. A damaged, renamed or missing backup, or one from
   a newer program, changes nothing. The program never deletes a replaced folder.
+- The start after a restore ends every login that the file holds (S-19 round 1), since some of them had ended by hand or by a new
+  password. It knows the file by the missing mark of a WAL and sets the mark only afterwards, so a killed start does it again. A
+  library.db moved back by hand out of a replaced folder has the mark, and its logins go on until their limits.
 - Measured on a copy of V2's real database, every value equal (`[DOC r68]`, `[DOC r70]`, `[DOC r72]`): moved verbatim to HISTORY `[DOC r73]`.
 
 4.9 API surface. Built in S-18 round 4 (libtool/api/): two routes, and nothing else answers: no documentation page, no
@@ -318,8 +322,20 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   never taken from the client. What is no HTTP at all does not reach the app: uvicorn answers it with a 400 of its own, in
   plain text.
 
-4.10 Accounts and security. Built in S-08: the hashing at that cost (libtool/auth/passwords.py; V2's n=2^14 hashes
-  still verify); rehash on login and the throttle come with S-19.
+4.10 Accounts and security. Built in S-08 (the hashing) and S-19 round 1 (libtool/auth/), for one account and in the database alone:
+  no route uses it yet (S-19 round 2, with the throttle; the command for a forgotten password is round 3's).
+- Passwords (auth/passwords.py): a new one has at least 8 characters and is text that UTF-8 can hold; it is taken as typed. V2's
+  hashes (n=2^14) still verify, a shorter password of V2 too, and are made anew at the login. A stored hash counts only with V2's cost
+  or today's, at 64 bytes and in strict base64; any other is a wrong password (I-78).
+- The first setup makes the one account, an admin, and gives it the records that nobody owns, in one transaction: of several at once one
+  makes it. The account as the app sees it is its number, its two names and its role; its hash stays in auth/.
+- A login is a row of `sessions`: the SHA-256 of the token (32 random bytes, for the cookie alone), the account, two times in UTC. It ends
+  after `idle_hours` (8) without use and `longest_days` (7) after it began; both are asked at each use, so new settings bind old logins.
+  The last use is stored at most once a minute: a login ends up to a minute early, never late. When that write fails, the request goes on
+  with a log line. Logging out deletes the row; a new password deletes all of that account's and begins one; the next login clears away
+  those that have ended.
+- An unknown name, a wrong password and a damaged hash get one answer, after one hash at today's cost each. No hash is worked out inside a
+  write; it is stored only if the one that was checked is still there, else the question is asked again.
 - Headers, built in S-18 round 4: `Content-Security-Policy: default-src 'self'; frame-ancestors 'none'` and
   `Referrer-Policy: no-referrer` on every answer, the errors' too.
 
@@ -378,6 +394,8 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
 - S-18 round 4: test_files_in_use.py refuses every file operation of the start, the daily backup, the restore and the list
   in turn, for a moment and for good, on every system (way A of `[DOC r71]`); test_app.py, test_app_health.py and
   test_main.py (the last starts the whole program as a second process, too) with app_world.py; tests/unit/test_faults.py.
+- S-19 round 1, in the same folder, with login_world.py: test_accounts.py and test_sessions.py. The time is passed in. After a restore the first
+  start is killed at three points: before it ends the logins, before it sets the mark of a WAL, and right after.
 - `.gitattributes` (S-18 round 1; I-62): the prompt files and the migrations' SQL files keep LF line ends on every system.
 - CI: Built in S-07: `.github/workflows/ci.yml` with
   the jobs backend-linux and backend-windows of S-07's CI item; since S-18 round 1 the Windows job also fails when a prompt file has

@@ -26,7 +26,7 @@ def test_it_reports_a_lossless_upgrade_in_counts_and_leaves_the_original_alone(
     assert "users: 1 before, 1 after; V2's columns equal: 5 of 5;" in out
     assert "records.extracted_json: 9 equal byte for byte" in out
     assert "records.final_json: 9 equal byte for byte" in out
-    assert "now version 2; accounts with role admin: 1; records with an owner: 9; sound: yes" in out
+    assert "now version 3; accounts with role admin: 1; records with an owner: 9; sound: yes" in out
     assert out.endswith("RESULT: everything equal\n")
     assert f"SHA-256 {before}; its bytes, size, time and folder unchanged: yes" in out
     assert (sha256(file), names(tmp_path)) == (before, {"library.db"})

@@ -70,9 +70,28 @@ def stop_halfway(data_dir: Path) -> None:
         return connection
 
     module.connect = small  # type: ignore[attr-defined]
-    stops = Migration(3, "0003_stops.sql", "UPDATE records SET extracted_json = 'lost'; SELECT halfway();")
+    stops = Migration(4, "0004_stops.sql", "UPDATE records SET extracted_json = 'lost'; SELECT halfway();")
     with InstanceLock(data_dir, SETTINGS.busy_timeout_ms) as lock:
         module.open_database(lock, SETTINGS, [*load_migrations(), stops])
+
+
+def stop_before(data_dir: Path, statement: str) -> None:
+    """A start that stops for good just before it runs `statement` for the first time, for the test to kill it there."""
+
+    def stop(running: str) -> None:
+        if running.startswith(statement):
+            say("stopped")
+            sys.stdin.readline()
+
+    def watched(path: Path, mode: Mode, busy_timeout_ms: int) -> sqlite3.Connection:
+        connection = connect(path, mode, busy_timeout_ms)
+        connection.set_trace_callback(stop)
+        return connection
+
+    module.connect = watched  # type: ignore[attr-defined]
+    with InstanceLock(data_dir, SETTINGS.busy_timeout_ms) as lock:
+        module.open_database(lock, SETTINGS)
+    say("never stopped")
 
 
 def restore(data_dir: Path, backup: str, stop_at: str) -> None:
@@ -115,6 +134,7 @@ if __name__ == "__main__":
         "hold": hold,
         "hold-to-write": lambda data_dir: hold(data_dir, "IMMEDIATE"),
         "stop-halfway": stop_halfway,
+        "stop-before": stop_before,
         "restore": restore,
         "serve": serve,
         "who": lambda data_dir: say(str(os.getpid())),

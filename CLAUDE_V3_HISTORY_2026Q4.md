@@ -10309,3 +10309,96 @@ moved verbatim to HISTORY `[DOC r61]` (CLAUDE.md §5 item 12).
   and bytes, both JSON columns 9 of 9 byte for byte, the original's SHA-256 unchanged (`[DOC r68]`; again in
   round 3, and after its backup was restored over the upgraded copy: the same values, `[DOC r70]`).
 ```
+
+## [I-78 CLOSED] 2026-12-28 — A damaged password hash fails the login and lets nobody else in
+
+Row at closing:
+| I-78 | bug | L | A stored password hash with an enormous cost raises instead of failing the login, and one cut to 1 byte accepts wrong passwords (11 of 4,000). Only a damaged database holds either (F14; auth/passwords.py:145-158) | B: S-19. | — |
+
+Answer (S-19 round 1, `[DOC r74]`): a stored hash counts only with V2's cost or today's (§4.10), at 64 bytes, in strict base64; anything else is
+a wrong password. So a cost of 2^70 raises nothing, and a hash cut to one byte lets nobody in. The tests for both failed on the
+code before the repair (tests/unit/test_passwords.py). Neither V2 nor V3 ever wrote another cost or length, and the hash in V2's real
+database has V2's cost and the accepted form (checked on the copy; nothing of it printed).
+
+## [DOC r74] 2026-12-28 — S-19 build round 1 of 3: narrowed to one account; the password rules, the table of logins, the start after a restore; I-78 closed; I-95 added
+
+- Before the edits (CLAUDE.md §5 item 2): branch v3-step-19-auth at 0e69cac (the spec round's commit), equal to its origin branch;
+  `git fetch`: `origin/v3` still ea6a30d, no open PR; docs at r73 and clean; the doc lint passed. A round inside a step: no kickoff
+  reconciliation, nothing to archive.
+- Owner decisions (the prompt, 2026-12-28), each cited "decision k of `[DOC r74]`":
+  1. One account. V3 starts with one, the owner's, and S-19 builds for that: single-account mode as §4.10 names it. In place of
+     decision 1 of `[DOC r73]` and of its Q1. Adding, closing and listing accounts, and every rule that only several need, go to a later
+     step, decided when the tool goes onto the librarians' PCs. Nothing may be built that would block several accounts later.
+  2. Q2 (a): the command for a forgotten password is refused while the program runs.
+  3. Q3 (a): closing the browser ends no login.
+  4. The five choices of `[DOC r73]` stand where they still apply. For the wrong-try limit the spec must say that whoever is logged in is not
+     affected, and that the refusal says how long to wait.
+- Checked before the first edit, and shown to the owner: decision 1 contradicts no binding text. R-30, §4.9 and the record of D-20 already
+  name a single-account mode; §4.8 and D-19 keep several possible (`user_id`, `role`, `disabled_at`). Three texts followed the replaced
+  answer and are changed: §1.5's trigger, §4.10's first line, the spec's decision on accounts.
+- Decision 4 against the spec of r73: that whoever is logged in goes on was meant but not written, and one line went against it: a wrong current
+  password in the password change counted with the wrong logins, so somebody else's five wrong tries would have closed that form too. Now
+  such tries count apart, by account. Retry-After was there; that it gives the seconds left, and that S-26's screen shows them, is written now.
+- Of the five choices, one falls away: accounts are closed, not deleted (I-95 takes it up). One gets shorter: the limit holds the name, no
+  longer "for everybody who uses it". Three stay as they were: a restore ends every login; a new password ends all of the account's logins;
+  the first account gets the records that nobody owns, which concerns a database without an account only.
+- What the narrower scope removed from the spec, and what stayed because one account needs it:
+
+  | | Removed (to I-95) | Stayed |
+  |---|---|---|
+  | command | `list`, `add`, `close`, `reopen`; the last admin who cannot be closed | a new password for the account |
+  | names | names that differ by capitals alone | K-108's rule for the name of the first setup |
+  | login | a closed account; the check for admins (to S-22, with the first admin route) | setup, login, logout, password change, both limits, the refusals |
+  | criteria | parts of AC-3, AC-6, AC-11 and AC-13; none as a whole | AC-1 to AC-14 |
+  | lines | about 460 of 3,560 | about 3,100: rounds of 1,100, 1,400 and 600 |
+
+- Q4, left to Claude Code: three rounds. Round 3 is small now, but at about 600 lines it has the size that R-12 aims at, and it holds all that
+  kills or locks a real second program, where S-18 had its red Windows jobs. Together with round 2 it would make one of 2,000 lines.
+- Read in the W3C's own texts (2026-12-28), as the prompt asks: Fetch Metadata Request Headers, Working Draft of 21 September 2026, section 3: a browser sets
+  none of these headers when the request's URL "is not an potentially trustworthy URL"; section 2.3 compares origins, so another port of the
+  same host gives `same-site`. Secure Contexts, Candidate Recommendation Draft of 10 November 2023, section 3.1: https is trustworthy, and so are
+  127.0.0.0/8 and ::1, whatever the port. The design holds and is unchanged; the source stands in the spec's "Why now". The first text also says that a
+  server should ignore a value it does not know; the spec refuses all but `same-origin`, which is stricter and stays.
+- State changes: S-19 Planned → In progress; I-78 open → closed; I-95 new, open. No decision row and no rule changed.
+- Built (backend/libtool/):
+  - auth/passwords.py: 8 characters for a new password; text that UTF-8 cannot hold is refused; I-78's repair (`_parsed`); `needs_new_hash`.
+  - db/sql/0003_sessions.sql: the table `sessions`, and nothing else; its SHA-256 is pinned like the others'.
+  - auth/accounts.py and auth/sessions.py: the first setup, login, whose login a token is, logout, the password change, the shown name.
+  - db/database.py: the start after a restore ends every login, before it sets the mark of a WAL, so that a killed start does it again.
+  - `[login]` in settings.toml: `idle_hours` 8 (1 to 168) and `longest_days` 7 (1 to 90). scripts/restore.py says that everyone logs in again.
+- Chosen in this round, inside what the spec leaves open:
+  - No hash is worked out inside a write: it takes a quarter of a second and others would wait. The hash is then stored only if the one that was
+    checked is still there; if not, the login asks again. So a login on the old password cannot slip in behind a password change.
+  - Logins that have ended are cleared away by the next login. A clock that was set back keeps none alive.
+  - The change of the shown name is built, though the prompt's list does not name it: §4.9 has its route, and V2's settings page had it.
+- AC-2 by hand on the Mac, on a copy of V2's real database in a temporary folder: records 9 and 9, users 1 and 1, every value equal; the
+  fingerprints a65b0d766a9193d4 and 9b86e362a8cc7b4e, those of `[DOC r68]`, before and after; version 3; 1 admin who owns all 9 records;
+  sound; the backup and its restore equal; a second start changed no byte. The original: SHA-256
+  c265d3bd144d04fd9ba214d5140bbd8352acf05c70c3b14a080c4fd59f46158d before and after. Counts and hashes only were printed.
+- Checked:
+  - [unit, integration] 2,409 tests pass (2,341 at r73). ruff, format, mypy (235 files) and `uv lock --check` are clean; no package was added.
+  - The repairs before them (R-28): on the old code 18 password tests failed, and the 5 tests of AC-4: ended logins worked again.
+  - 21 deliberate breaks in scratch copies, each caught; the unchanged copy passed.
+  - By hand on the Mac, the whole program on an empty scratch folder and a free port: the database is made at version 3, both status pages
+    answer, /api/auth/state answers NOT_FOUND (round 2 brings it), and Ctrl-C ends it.
+  - The guard: no test waits for hours or days, the time is passed in; the killed start says "stopped" and is killed there. The 6 tests with
+    threads or a second process passed three times, with slowed thread starts and 8 busy programs beside them.
+  - Of V2's 15 storage tests 12 are here, adapted; the 13th comes with the command (round 3); two were S-18's.
+- Only the Windows job can confirm, for this round: the backup before migration 3, and the first start after a restore, killed ones too, on files
+  that Windows really locks. A refusal there ends the start as DB_BUSY, as before; no new wait was written for it.
+- Known and left: whoever moves library.db back by hand out of a replaced-<time> folder brings back a file with the mark of a WAL, so its
+  logins go on until their limits. The restore command is the way that ends them.
+- Corrected in place (not Done; CLAUDE.md §5 item 7): the S-19 spec: goal, "Why now", Decided, "Open for proposal", out of scope, AC-3, AC-6, AC-8, AC-11,
+  AC-13, Touches, the rounds, the STATUS; the outline of S-22; §1.5; §4.8's pointer; §4.10; §7's owner queue.
+- Current-truth updates (item 10): CLAUDE_V3_BUILT §4.2, §4.3, §4.8, §4.10, §4.14; CLAUDE_V3 §1.5, §4.8, §4.10.
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §1.5; §4.8; §4.10; §6 (row S-19; the outline S-22); §7 the owner queue, I-78 (moved to its
+  closing entry), I-95; §9 S-19 (above). CLAUDE_V3_BUILT: header; the sections above. This file: `[I-78 CLOSED]`, this entry.
+- Checked and left unchanged: R-29, R-30, R-32; §4.9; D-18 to D-20, D-23, D-26; `[I-07 CLOSED]`, whose answer on accounts decision 1 replaces.
+- Dismissed:
+  - dismissed: `role` and `disabled_at` taken out again — migration 2 is merged and never changes, and I-95 needs both.
+  - dismissed: the restore command clears the logins itself — it brings back the exact bytes and proves them by the backup's own digits.
+  - dismissed: a login that is refused writes to the database — a flood of wrong tries would then hold up every save.
+- Documentation domains: www.w3.org
+- R-12 (reported, never a stop): code 247 counted lines, tests 513, docs 184: 944 in all, against the estimate of about 1,100 (950 to 1,350).
+- Size at the end: CLAUDE_V3.md 140,128 bytes and 1,130 lines, CLAUDE_V3_BUILT.md 42,269 bytes and 404 lines and CLAUDE.md 19,914 bytes and 116 lines;
+  the first over its limit and the second over its budget through this step's own text: the next kickoff's compaction (item 12).
