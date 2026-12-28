@@ -1,6 +1,6 @@
 """The app without a port (S-18 AC-10; CLAUDE_V3 §4.9, §4.10, §4.12): the one shape of an error, its reference, the
 headers, one log line per request, and that neither an answer nor the log holds a path, a key or a record. The routes
-that fail are the tests' own: the app has only its two."""
+that fail are the tests' own. Who may ask at all is test_guards.py's (S-19)."""
 
 import asyncio
 import io
@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Annotated, Any
 
 import pytest
-from app_world import KEY, app_on, ask, lines, log_of, settings_for
+from app_world import KEY, OWN, app_on, ask, lines, log_of, settings_for, told_in
 from database_world import SHORT
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.responses import StreamingResponse
@@ -89,29 +89,26 @@ def world(tmp_path: Path) -> Iterator[tuple[FastAPI, Database, io.StringIO]]:
 type World = tuple[FastAPI, Database, io.StringIO]
 
 
-def test_the_app_has_two_routes_and_no_other_address_answers(tmp_path: Path) -> None:
+def test_the_app_has_these_routes_and_no_other_address_answers(tmp_path: Path) -> None:
+    status = {"/api/health", "/api/health/ready"}
+    account = {
+        f"/api/{name}" for name in ("auth/state", "auth/setup", "auth/login", "auth/logout", "me", "me/password")
+    }
     with app_on(tmp_path) as (app, _):
-        assert set(app.openapi()["paths"]) == {"/api/health", "/api/health/ready"}
+        assert set(app.openapi()["paths"]) == status | account
         assert ask(app, "GET", "/api/health").json() == {"status": "ok"}
-        others = [
-            "/",
-            "/docs",
-            "/redoc",
-            "/openapi.json",
-            "/docs/oauth2-redirect",
-            "/api",
-            "/api/health/",
-            "/api/healthz",
-        ]
-        for address in others:
+        for address in ("/", "/docs", "/redoc", "/openapi.json", "/docs/oauth2-redirect"):
             answer = ask(app, "GET", address)
             assert (answer.status_code, answer.json()["error"]["code"]) == (404, "NOT_FOUND"), address
+        for address in ("/api", "/api/health/", "/api/healthz"):  # nobody learns what is there without a login (S-19)
+            answer = ask(app, "GET", address)
+            assert (answer.status_code, answer.json()["error"]["code"]) == (401, "AUTH_REQUIRED"), address
 
 
 REQUEST, DATABASE = ("request", False), ("database", False)
 REFUSED: list[tuple[str, str, int, str, tuple[str | None, bool], str | None]] = [
     ("GET", "/none", 404, "NOT_FOUND", REQUEST, "there is nothing at this address"),
-    ("POST", "/api/health", 405, "METHOD_NOT_ALLOWED", REQUEST, "this address does not take this method"),
+    ("POST", "/synthetic/bug", 405, "METHOD_NOT_ALLOWED", REQUEST, "this address does not take this method"),
     ("GET", "/synthetic/status/403", 403, "FORBIDDEN", REQUEST, "this account may not do that"),
     ("GET", "/synthetic/status/404", 404, "NOT_FOUND", REQUEST, "there is nothing at this address"),
     (
@@ -222,11 +219,7 @@ def test_no_answer_and_no_log_line_holds_a_path_a_key_or_a_record(world: World, 
 
 
 def _holds_nothing(said: str) -> None:
-    said = said.encode("ascii", "backslashreplace").decode("unicode_escape")  # the log writes Arabic as escapes
-    for secret in SECRETS:
-        assert secret not in said
-        assert secret.split()[0] not in said  # nor its first word
-    assert "Traceback" not in said
+    assert told_in(said, (*SECRETS, "Traceback")) == []
 
 
 def test_one_line_tells_a_request_by_its_pattern_and_never_by_its_address(
@@ -258,7 +251,8 @@ def test_an_answer_that_fails_halfway_is_cut_off_and_logged(world: World) -> Non
     async def send(message: MutableMapping[str, Any]) -> None:
         sent.append(message)
 
-    scope = {"type": "http", "method": "GET", "path": "/synthetic/half", "headers": [], "query_string": b""}
+    named = [(b"host", OWN.encode())]
+    scope = {"type": "http", "method": "GET", "path": "/synthetic/half", "headers": named, "query_string": b""}
     asyncio.run(app(scope, receive, send))
     assert [message["type"] for message in sent] == ["http.response.start", "http.response.body"]
     assert sent[1] == {"type": "http.response.body", "body": b"half", "more_body": True}  # and no end: uvicorn cuts it
@@ -276,7 +270,7 @@ def test_no_other_site_is_let_in_and_nothing_is_reported_outside(
     monkeypatch.setenv("FASTAPI_OTEL_AUTO_CONFIGURE", "true")
     foreign = {"Origin": "http://synthetic.invalid", "Access-Control-Request-Method": "GET"}
     with app_on(tmp_path) as (app, _):
-        for method, status in (("GET", 200), ("OPTIONS", 405)):
+        for method, status in (("GET", 200), ("OPTIONS", 403)):
             answer = ask(app, method, "/api/health", headers=foreign)
             assert answer.status_code == status
             assert not [name for name in answer.headers if name.startswith("access-control-")]

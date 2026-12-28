@@ -1,6 +1,6 @@
 # CLAUDE_V3_BUILT.md — Library Tool V3 · As built (current truth)
 
-Doc set revision: r75 · 2026-12-28 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
+Doc set revision: r76 · 2026-12-28 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
 
 What the steps built, measured or proved live, under CLAUDE_V3.md's section numbers (D-35); a bare "§N" here means
 CLAUDE_V3 §N, as the moved text was written there. Read at every kickoff after CLAUDE_V3.md, to the END line. Binding (CLAUDE.md §0), below CLAUDE_V3.md in precedence: targets, decisions, steps and
@@ -90,7 +90,7 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
 - ds@v2 kit (S-12; it ran, and its `write` refuses now): commands moved verbatim to HISTORY `[DOC r61]` (CLAUDE.md §5 item 12).
 - Start the program (S-18 round 4), in `backend/`: `.venv/bin/python -m libtool.main`, on Windows `.venv\Scripts\python -m libtool.main`.
   DATA_DIR, an existing folder outside the repository, comes from the environment or backend/.env; no key is needed; Ctrl-C
-  stops it. It listens on 127.0.0.1:8000 and answers /api/health and /api/health/ready (§4.9)
+  stops it. It listens on 127.0.0.1:8000 and answers §4.9's routes at exactly that address; `localhost` in its place is refused (§4.10)
 - Migration check (S-18 round 2, AC-6; the Mac only, by hand, never CI; no call, no key), in `backend/`:
   `.venv/bin/python -X warn_default_encoding -m scripts.migration_check ../data/library.db` copies the V2 database into a temporary
   folder, runs the program's own upgrade on the copy, compares every V2 value, restores the upgrade's backup over the copy (round 3),
@@ -104,13 +104,13 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
 
 | Module | Built |
 |---|---|
-| settings | `load_settings` reads settings.toml, named environment variables and backend/.env and raises CONFIG_INVALID listing every problem by name, never by value (settings.py, settings_files.py). The tables: `[server]` (a loopback address, the port, `backup_check_minutes`), `[database]` (`busy_timeout_ms`, the backups kept) and `[login]` (when a login ends; S-19), all three in server_settings.py, `[images]`, `[logging]`, `[provider]`, `[extraction]`. From the environment or backend/.env alone: the key, a proxy, a CA file, `DATA_DIR` (`require_data_dir`, for the server and the commands on its data) and `BACKUP_DIR`; every name starting `ANTHROPIC_` is refused. Round by round, with each rule: HISTORY `[DOC r73]` |
-| api | built in S-18 round 4 (§4.9 to §4.12): the app (`create_app`; api/app.py), what surrounds every request (`LastCatch`, `RequestLine`, `SecurityHeaders`; api/middleware.py), the error answers (`ErrorCode`, `error_answer`; api/errors.py) and the two status pages (api/health.py) |
+| settings | `load_settings` reads settings.toml, named environment variables and backend/.env and raises CONFIG_INVALID listing every problem by name, never by value (settings.py, settings_files.py). The tables: `[server]` (a loopback address, the port, `backup_check_minutes`), `[database]` (`busy_timeout_ms`, the backups kept) and `[login]` (when a login ends, how many wrong tries; S-19), all three in server_settings.py, `[images]`, `[logging]`, `[provider]`, `[extraction]`. From the environment or backend/.env alone: the key, a proxy, a CA file, `DATA_DIR` (`require_data_dir`, for the server and the commands on its data) and `BACKUP_DIR`; every name starting `ANTHROPIC_` is refused. Round by round, with each rule: HISTORY `[DOC r73]` |
+| api | built in S-18 round 4 (§4.9 to §4.12): the app (`create_app`; api/app.py), what surrounds every request (`LastCatch`, `RequestLine`, `SecurityHeaders`; api/middleware.py), the error answers (`ErrorCode`, `error_answer`; api/errors.py) and the two status pages (api/health.py); S-19 round 2: the guards (`OwnPage`, `LoginNeeded`; api/guards.py), the account's routes (api/auth.py), `Refusal` for a code of one's own |
 | extraction | built in S-08, S-11, S-12, S-14 and S-18: §2's language rule and compositions, the schemas, the flags, the prompt files with their loader, which knows each file's SHA-256 (`KNOWN_SHA256`), and the service (`ExtractionService.extract` → `ItemResult`); round by round: HISTORY `[DOC r73]` |
 | provider | built in S-10: the cost of a call, the request contract, the outcome classifier, the retry policy, the client (the one module that imports the SDK, public names only) and the adapter (`Adapter.call` → `CallResult`, one log line per attempt); round by round: HISTORY `[DOC r73]` |
 | images | built in S-09: `sniff_format` and `decode_image` (pixel limit, orientation, 8-bit RGB, no metadata), `normalize_image` (Claude's size per slot, JPEG, thumbnail), `decide_crop` (the page crop, each side at a verified page edge), `normalize_image_async` (the decode timeout) |
 | records | built in S-08: duplicates and the CSV export, pure |
-| auth | built in S-08: password hashing (`passwords`); S-19 round 1 (§4.10): the account (`Account`, `any_account`, `rename`; auth/accounts.py) and its logins (`Sessions`: `set_up`, `log_in`, `account`, `log_out`, `change_password`; auth/sessions.py); it knows nothing of HTTP |
+| auth | built in S-08: password hashing (`passwords`); S-19 round 1 (§4.10): the account (`Account`, `any_account`, `rename`; auth/accounts.py) and its logins (`Sessions`: `set_up`, `log_in`, `account`, `log_out`, `change_password`; auth/sessions.py); round 2: the throttle (`Throttle`; auth/throttle.py); it knows nothing of HTTP |
 | domain | built in S-08: Levenshtein and 1 − CER (`edit_distance`) |
 | db | built in S-18 round 2 (§4.8): the lock (`InstanceLock`), how a connection is opened (`connect`), the migrations (`load_migrations`, `checked_version`, `upgrade`; db/sql/), the open database (`open_database` → `Database.writing()`, `.reading()`, `.back_up_daily()`, `.close()`) and its failures (`DatabaseError`); round 3: the backups (`Backups`, `backups_in`, `is_whole`; db/backup.py), the restore (`restore`; db/restore.py) and the wait for a file that Windows says is in use (`until_free`; db/waiting.py); round 4: every file operation there waits, and `Database.is_current()` for readiness; it knows nothing of HTTP |
 | observability | built in S-38: the redaction, pure (`redact`, `redact_fields`, `redact_text`), and the console log (`configure_logging`, `reset_logging`, `write_startup_error`; §4.11); S-18 round 1: the log files (`open_log_files`), the fixed line for a line that cannot be written, a home folder's path as `~` (§4.11); round 4: what a log line says about an error nobody expected (`fault`; observability/faults.py) |
@@ -306,7 +306,7 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   library.db moved back by hand out of a replaced folder has the mark, and its logins go on until their limits.
 - Measured on a copy of V2's real database, every value equal (`[DOC r68]`, `[DOC r70]`, `[DOC r72]`): moved verbatim to HISTORY `[DOC r73]`.
 
-4.9 API surface. Built in S-18 round 4 (libtool/api/): two routes, and nothing else answers: no documentation page, no
+4.9 API surface. Built in S-18 round 4 and S-19 round 2 (libtool/api/): two status pages and the account's routes, and nothing else answers: no documentation page, no
   schema, no redirect for a slash too many, no CORS, no OpenTelemetry whatever the environment says.
 - GET /api/health: `{"status": "ok"}`. It runs on the event loop and touches nothing, so neither a backup, a long write nor
   40 worker threads that hang hold it up (tested). Measured on 2026-12-27 on the Mac, the real program with a database of
@@ -317,13 +317,16 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   `provider_key` (is there one), `backup` (the last one's problem, and `age_hours` of the newest). `not_ready` with 503 when
   one of the first three fails; `attention` with 200 when the app works but has no key or a backup failed; else `ready` with
   200.
+- The account (S-19 round 2). GET /api/auth/state, POST /api/auth/setup, /login and /logout and POST /api/me/password answer with one shape:
+  `state` (`setup`: no account yet; `login`: this browser is not logged in; `logged_in`) and `account` (`username`, `display_name`, `role`, or
+  null). PATCH /api/me changes `display_name` and answers with the account. The three that begin a login set the cookie (§4.10).
 - An error answer is CLAUDE_V3 §4.9's envelope. `detail` is a fixed sentence; for REQUEST_INVALID it names the fields and
   the rule each breaks, at most 20, a name that the client made up as `?`; INTERNAL has `ref` alone. `ref` is made here,
   never taken from the client. What is no HTTP at all does not reach the app: uvicorn answers it with a 400 of its own, in
   plain text.
 
-4.10 Accounts and security. Built in S-08 (the hashing) and S-19 round 1 (libtool/auth/), for one account and in the database alone:
-  no route uses it yet (S-19 round 2, with the throttle; the command for a forgotten password is round 3's).
+4.10 Accounts and security. Built in S-08 (the hashing) and S-19 rounds 1 and 2 (libtool/auth/, libtool/api/), for one account; the command for a
+  forgotten password is S-19 round 3's.
 - Passwords (auth/passwords.py): a new one has at least 8 characters and is text that UTF-8 can hold; it is taken as typed. V2's
   hashes (n=2^14) still verify, a shorter password of V2 too, and are made anew at the login. A stored hash counts only with V2's cost
   or today's, at 64 bytes and in strict base64; any other is a wrong password (I-78).
@@ -336,6 +339,20 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   those that have ended.
 - An unknown name, a wrong password and a damaged hash get one answer, after one hash at today's cost each. No hash is worked out inside a
   write; it is stored only if the one that was checked is still there, else the question is asked again.
+- One password is hashed at a time (S-19 round 2): the first setup, the login and the password change share one thread, and those who wait
+  stand in its queue and hold no other. Whoever gives up waiting does not free it early. So hashing takes 128 MiB at most, whoever asks.
+  Measured on 2026-12-28 on the Mac, the real program: 129 MiB more for one login, 131 MiB for 20 at once, whose answers took 6.3 s.
+- The throttle: after `wrong_tries` (5) for a name within `wrong_tries_minutes` (15) nothing more is checked for it, the right password
+  included, until the oldest is that old. Retry-After holds the seconds left. A name that nobody has is held alike. A right try does not
+  count and clears nothing. Wrong current passwords are counted apart, by account, and hold their own form alone. It lives in memory.
+- The cookie `library_tool_login` holds the token alone: HttpOnly, SameSite=Strict, Path=/, Max-Age 7 days, no `Secure` before there is
+  HTTPS. A browser sends it to every port of 127.0.0.1, so another program that the user opens there could read it.
+- Two guards inside the three outer layers, before a route is looked for and before a body is read (api/guards.py):
+  - `OwnPage`: Host must be exactly the program's own address and port, else HOST_REJECTED; `localhost` is not it. Every method but GET
+    needs `X-Requested-With` and, where sent, its own Origin and `Sec-Fetch-Site: same-origin`, else CSRF_REJECTED.
+  - `LoginNeeded`: everything under /api but R-30's six open routes needs a login, by the address and not by the route: a route that a
+    later step adds is closed by itself, and an address that nobody has says AUTH_REQUIRED too.
+- The setup is refused (FORBIDDEN) once there is an account, and whenever the program listens beyond this machine.
 - Headers, built in S-18 round 4: `Content-Security-Policy: default-src 'self'; frame-ancestors 'none'` and
   `Referrer-Policy: no-referrer` on every answer, the errors' too.
 
@@ -346,6 +363,8 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
 - The request line, built in S-18 round 4: one INFO line `request` for each HTTP request: `ref`, the method, the route's
   pattern (null when there is none), the status (null when nobody could be answered) and `ms`; never the address, the query
   or the body.
+- S-19 round 2: a request that a guard or a route refuses by a code has one more line, `a request was refused`, with `ref` and `code`; the
+  account's events (made, a login began or ended, a new password) have `ref` and the account's number, never its name.
 - An error nobody expected, of a request, the start or the hourly look, is logged as `fault`: its type and the places in our
   own files, with what caused it, at most 10; never its text, which could hold a path, a key or a record.
 - Log files, built in S-18 round 1: each console line, redacted alike, also goes to
@@ -370,7 +389,9 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
 - S-18 round 4: the codes an answer can hold so far (`ErrorCode`, libtool/api/errors.py): REQUEST_INVALID (422), FORBIDDEN
   (403), NOT_FOUND (404), METHOD_NOT_ALLOWED (405), PRECONDITION_REQUIRED (428), stage `request`; DB_BUSY (503, the one with
   `retryable` true) and DB_ERROR (500), stage `database`; INTERNAL (500), stage null. FORBIDDEN and PRECONDITION_REQUIRED
-  have no route yet. Any other 4xx becomes REQUEST_INVALID.
+  have no route yet. Any other 4xx becomes REQUEST_INVALID. Since S-19 round 2 the setup answers FORBIDDEN.
+- S-19 round 2, stage `auth`, none `retryable`: AUTH_REQUIRED and AUTH_INVALID_CREDENTIALS (401), AUTH_RATE_LIMITED (429), CSRF_REJECTED
+  (403) and HOST_REJECTED (400).
 
 4.14 Testing and CI.
 - Unit and integration tests as built, file by file (S-04 to S-15): moved verbatim to HISTORY `[DOC r61]` (CLAUDE.md §5 item 12).
@@ -398,6 +419,9 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   start is killed at three points: before it ends the logins, before it sets the mark of a WAL, and right after.
 - Its fix round (`[DOC r75]`): pytest writes each test's name into an environment variable, which Windows refuses above 32,767 characters.
   tests/conftest.py fails such a test on every system: a long value in `parametrize` needs an `id`.
+- S-19 round 2, in the same folder: test_auth_routes.py (the routes, the throttle, one hash at a time, the search for planted texts) and
+  test_guards.py (each route of the app's own list without a login; 30 foreign addresses and pages); tests/unit/test_throttle.py. The app gets its clock
+  from the test. The client of app_world.py names the port and sends `X-Requested-With`; `serve` in database_child.py tells the program its real port.
 - `.gitattributes` (S-18 round 1; I-62): the prompt files and the migrations' SQL files keep LF line ends on every system.
 - CI: Built in S-07: `.github/workflows/ci.yml` with
   the jobs backend-linux and backend-windows of S-07's CI item; since S-18 round 1 the Windows job also fails when a prompt file has

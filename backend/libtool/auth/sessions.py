@@ -2,7 +2,8 @@
 
 The token is made here and goes into the browser's cookie; the database keeps its SHA-256 alone, so that a copy of the
 file logs nobody in. Each change of a password or a login is one transaction, and no hash is worked out inside one: it
-takes a quarter of a second, and other writes would wait. All of it blocks (R-32); the time comes from the caller."""
+takes a quarter of a second, and other writes would wait. All of it blocks (R-32); the time comes from the caller, who
+also lets only one of `set_up`, `log_in` and `change_password` run at a time: each hash takes 128 MiB."""
 
 import hashlib
 import logging
@@ -18,6 +19,7 @@ from libtool.auth.passwords import (
     needs_new_hash,
     verify_password,
 )
+from libtool.auth.throttle import Throttle
 from libtool.db.connection import Connection
 from libtool.db.database import Database
 from libtool.db.errors import DatabaseError
@@ -34,6 +36,8 @@ class Sessions:
         self._database = database
         self._idle = timedelta(hours=settings.idle_hours)
         self._longest = timedelta(days=settings.longest_days)
+        # Apart, so that wrong tries at the login never hold up whoever is logged in, nor the reverse.
+        self._logins, self._changes = Throttle(settings), Throttle(settings)
 
     def set_up(self, username: str, password: str, display_name: str, now: datetime) -> str | None:
         """Make the first account and log it in: the token, or None when there is an account already. It becomes admin
@@ -57,11 +61,16 @@ class Sessions:
 
     def log_in(self, username: str, password: str, now: datetime) -> str | None:
         """The token, or None: whether the name or the password is wrong is not said, and each way costs one hash at
-        today's cost, so the time does not tell it either. V2's hash is made anew here; the password stays."""
+        today's cost, so the time does not tell it either. V2's hash is made anew here; the password stays. After too
+        many wrong tries for the name, whether an account has it or not: TooManyTries, and nothing is checked."""
+        name = username.strip() if is_valid_username(username) else ""  # no account has any of the others
+        return self._logins.counted(name, now, lambda: self._log_in(name, password, now))
+
+    def _log_in(self, name: str, password: str, now: datetime) -> str | None:
         if not password or not is_text(password):
             return None  # no account has it, whatever the name
         while True:
-            account_id, stored = self._hash_of("username", username.strip() if is_valid_username(username) else "")
+            account_id, stored = self._hash_of("username", name)
             right = verify_password(password, stored)
             new = hash_password(password) if needs_new_hash(stored) else stored
             if not right or account_id is None:
@@ -96,9 +105,12 @@ class Sessions:
 
     def change_password(self, account_id: int, current: str, new: str, now: datetime) -> str | None:
         """End every login of the account and begin one with the new password: its token, or None when `current` is
-        wrong. The caller has checked the new one."""
+        wrong; TooManyTries after too many wrong ones. The caller has checked the new one."""
         if not is_valid_password(new):
             raise ValueError("not a valid password")
+        return self._changes.counted(account_id, now, lambda: self._change_password(account_id, current, new, now))
+
+    def _change_password(self, account_id: int, current: str, new: str, now: datetime) -> str | None:
         while True:
             _, stored = self._hash_of("id", account_id)
             if not verify_password(current, stored):

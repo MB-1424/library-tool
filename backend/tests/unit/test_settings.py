@@ -80,6 +80,8 @@ LOGIN = """
 [login]
 idle_hours = 8
 longest_days = 7
+wrong_tries = 5
+wrong_tries_minutes = 15
 """
 # A valid [provider] table (S-10), appended last; one model row is enough here (test_provider_pricing.py reads the
 # committed table).
@@ -154,6 +156,7 @@ def test_committed_settings_file_loads() -> None:
     database = settings.database  # §4.8; the owner's rule for the backups
     assert (database.busy_timeout_ms, database.daily_backups_kept, database.upgrade_backups_kept) == (5_000, 30, 10)
     assert (settings.login.idle_hours, settings.login.longest_days) == (8, 7)  # §4.10; the owner's numbers
+    assert (settings.login.wrong_tries, settings.login.wrong_tries_minutes) == (5, 15)  # §4.10
     images = settings.images
     assert (images.max_pixels, images.jpeg_quality, images.thumbnail_long_edge_px) == (64_000_000, 90, 480)
     # One setting per slot (D-33), all three starting at Claude's tier (Q3 of [DOC r11]).
@@ -406,6 +409,12 @@ def test_database_settings_refusals_name_the_setting(tmp_path: Path, old: str, n
         ("longest_days = 7\n", "", "login.longest_days: Field required"),
         ("7", "0", f"login.longest_days: {AT_LEAST} 1"),
         ("7", "91", f"login.longest_days: {AT_MOST} 90"),
+        ("wrong_tries = 5\n", "", "login.wrong_tries: Field required"),
+        ("= 5", "= 0", f"login.wrong_tries: {AT_LEAST} 1"),
+        ("= 5", "= 101", f"login.wrong_tries: {AT_MOST} 100"),
+        ("wrong_tries_minutes = 15\n", "", "login.wrong_tries_minutes: Field required"),
+        ("15", "0", f"login.wrong_tries_minutes: {AT_LEAST} 1"),
+        ("15", "1441", f"login.wrong_tries_minutes: {AT_MOST} 1440"),
         (LOGIN, "", "login: Field required"),
     ],
 )
@@ -414,6 +423,15 @@ def test_login_settings_refusals_name_the_setting(tmp_path: Path, old: str, new:
     with pytest.raises(SettingsError) as caught:
         _load(tmp_path, login=LOGIN.replace(old, new))
     assert caught.value.problems == [expected]
+
+
+@pytest.mark.parametrize(
+    ("host", "address"),
+    [("127.0.0.1", "127.0.0.1:8000"), ("::1", "[::1]:8000"), ("0:0:0:0:0:0:0:1", "[::1]:8000")],
+)
+def test_the_apps_own_address_is_written_as_a_browser_writes_it(tmp_path: Path, host: str, address: str) -> None:
+    assert SERVER.count("127.0.0.1") == 1
+    assert _load(tmp_path, server=SERVER.replace("127.0.0.1", host)).server.address == address
 
 
 # --- S-18: DATA_DIR -------------------------------------------------------------------------------------------------

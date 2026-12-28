@@ -19,9 +19,13 @@ upgrade_backups_kept = 10
 
 # A login (S-19; CLAUDE_V3.md 4.10): after how many hours without use it ends, and after how many days at the latest
 # (owner, 2026-12-28, decision 3 of CLAUDE_V3_HISTORY_2026Q4.md [DOC r73]). A restart binds old logins to new numbers too.
+# And the throttle: after so many wrong tries for a name within so many minutes, that name waits until the oldest of them
+# is that old. Wrong current passwords in the form that changes it are counted apart, by the same numbers.
 [login]
 idle_hours = 8
 longest_days = 7
+wrong_tries = 5
+wrong_tries_minutes = 15
 
 # Image normalization (S-09; CLAUDE_V3.md 4.4). The values are the plan's starting points (†), to be re-measured.
 [images]

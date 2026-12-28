@@ -7,7 +7,7 @@ import socket
 import sqlite3
 import sys
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -19,6 +19,7 @@ from libtool.db.errors import DatabaseError
 from libtool.db.instance import InstanceLock
 from libtool.db.migrations import Migration, load_migrations
 from libtool.server_settings import DatabaseSettings, ServerSettings
+from libtool.settings import Settings, load_settings
 
 # A wait that should end well, as `PATIENT` in database_world.py.
 SETTINGS = DatabaseSettings(busy_timeout_ms=60_000, daily_backups_kept=30, upgrade_backups_kept=10)
@@ -114,16 +115,23 @@ def restore(data_dir: Path, backup: str, stop_at: str) -> None:
 
 def serve(data_dir: Path, settings_file: str) -> None:
     """The whole program (libtool/main.py) on a port that the system picks, its log on stdout. The line that comes in
-    names the signal that ends it."""
+    names the signal that ends it. Its settings name that port, since it answers to its own address alone."""
+    port = socket.create_server(("127.0.0.1", 0))
 
     def end() -> None:
         signal.raise_signal(getattr(signal, sys.stdin.readline().strip()))
 
     def open_port(server: ServerSettings, timeout_ms: int) -> socket.socket:
         threading.Thread(target=end, daemon=True).start()  # only now: a start that is refused ends with no one waiting
-        return socket.create_server((server.host, 0))
+        return port
+
+    def load(settings_file: Path, env_file: Path | None, environ: Mapping[str, str]) -> Settings:
+        settings = load_settings(settings_file, env_file, environ)
+        there = settings.server.model_copy(update={"port": port.getsockname()[1]})
+        return settings.model_copy(update={"server": there})
 
     program.open_port = open_port
+    program.load_settings = load  # type: ignore[attr-defined]
     sys.stderr = sys.stdout
     sys.exit(program.main(Path(settings_file), None, {"DATA_DIR": str(data_dir)}))
 

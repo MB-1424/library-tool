@@ -10445,3 +10445,67 @@ database has V2's cost and the accepted form (checked on the copy; nothing of it
 - R-12 (reported, never a stop): tests 26 counted lines, docs 50, code 0: 76 in all, against the 120 to 250 that the spec names for a fix round.
 - Size at the end: CLAUDE_V3.md 140,288 bytes and 1,131 lines, CLAUDE_V3_BUILT.md 42,508 bytes and 406 lines and CLAUDE.md 19,914 bytes and 116 lines;
   the first over its limit and the second over its budget, as at r74: the next kickoff's compaction (item 12).
+
+## [DOC r76] 2026-12-28 — S-19 build round 2 of 3: the account's routes, a login for every route, foreign addresses and pages refused, the throttle, one hash at a time
+
+- Before the edits (CLAUDE.md §5 item 2): branch v3-step-19-auth at e464695 (the fix round's commit), equal to its origin branch and to the head
+  of PR #37 (a Draft, open), both CI jobs green; `git fetch`: `origin/v3` still ea6a30d; docs at r75 and clean; the doc lint passed. A round
+  inside a step: no kickoff, nothing to archive.
+- Owner decisions (the prompt, 2026-12-28), each cited "decision k of `[DOC r76]`":
+  1. I-95 (a): S-24 decides about several accounts, together with where the tool runs.
+  2. Two choices of round 1 are accepted. The display name stays. A database moved back by hand, which keeps its logins, is a known limit for
+     the operator's runbook (S-32); nothing is built for it.
+- Asked by the owner: how many password checks run at once, and how much memory they need. The spec limits it already, so no choice was put to the
+  owner: AC-9 ("never two hash together") and the rounds table ("one hash at a time"). It is one, so 128 MiB at most.
+- State changes: none. S-19 stays In progress; I-95 stays open, its next step now decided. No decision row and no rule changed.
+- Built (backend/libtool/):
+  - auth/throttle.py: `Throttle.counted` and `TooManyTries`. auth/sessions.py has two of them: the login by name, the password form by account.
+  - api/guards.py: `OwnPage` (Host, `X-Requested-With`, Origin, `Sec-Fetch-Site`) and `LoginNeeded`; the cookie's name; R-30's open routes.
+  - api/auth.py: six routes, the cookie, and the one thread that works out every hash. api/errors.py: five codes, `Refusal`.
+  - `[login]` in settings.toml: `wrong_tries` 5 (1 to 100) and `wrong_tries_minutes` 15 (1 to 1440), since R-23 wants every such number there.
+    server_settings.py: `ServerSettings.address`, the address as a browser writes it, an IPv6 one in brackets.
+- Chosen in this round, inside what the spec leaves open:
+  - The login is asked for by the address, before a route is looked for: closed by default. FastAPI's own way, a dependency of each route, reads
+    the whole body first, so an upload without a login would be taken in before it is refused.
+  - So an address under /api that nobody has, or an open one with another method, says AUTH_REQUIRED without a login. S-18's tests expected
+    NOT_FOUND for three such addresses and METHOD_NOT_ALLOWED for one, and an OPTIONS request of a foreign page is CSRF_REJECTED now: these
+    cases changed beyond the three ways that the spec names.
+  - The statuses that §4.12 left open: 401, 401, 429, 403 and 400. 400 for the Host, which is what HTTP itself gives a missing or wrong one.
+  - A right login does not clear the wrong tries before it: the spec says five failures in 15 minutes and names no exception.
+  - One thread of its own does the hashing, not a lock around shared threads: a login that is cancelled cannot let the next one begin early, and
+    a photo that hangs while it is decoded (I-92) cannot hold up a login.
+- Checked:
+  - [unit, integration] 2,481 tests pass (2,410 at r75), 71 new: 21 in test_auth_routes.py, 35 in test_guards.py, 6 in test_throttle.py, 9 in
+    test_settings.py. ruff, format, mypy (241 files) and `uv lock --check` are clean; no package was added.
+  - AC-7: 15 foreign hosts on 4 addresses and 15 foreign pages on 8 requests each, 180 refusals, none of which read the body or ran a route.
+  - AC-10: the password, two others, the login name, the shown name, four tokens and the beginning of a stored hash, in every place of a request that can hold
+    text, right and wrong, and in a fault's own message: 293 requests, 285 error answers with their headers and 444 log lines searched, whole texts and
+    first words, 0 hits. The same search finds all ten where a log line does hold them.
+  - 36 deliberate breaks in scratch copies, each caught; the unchanged copy passed. Two were caught only after a test was sharpened: the
+    order of the two guards, and a cancelled login that lets the next hash begin (then 8 times of 8).
+  - The guard for tests that wait: AC-9's tests and the ones with 20 at once passed twice with slowed thread starts and 3 times on a loaded Mac.
+  - The real program on the Mac (a scratch folder, a free port): largest memory 55 MiB without a login, 184 with one, 186 with 20 at once,
+    whose answers took 6.3 s; /api/health meanwhile, 400 answers: the middle one 0.9 ms, the slowest 65.6 ms.
+  - The same in a real Chromium without a window, driven by a script of Claude Code's (no [browser-e2e]): `setup`, then the setup, a reload still
+    logged in, a script sees no cookie, logout; `localhost` refused; a page of another port refused with its form's upload and its
+    script; a 20 MB upload without a login gets its 401; after five wrong passwords the right one waits, 899 seconds left.
+- Seen on the way: the first measurement stood still. Its script had stopped reading the program's log, so the program waited for its console: I-94,
+  known since `[DOC r72]`. With the log read, nothing waited.
+- Only the Windows job can confirm: nothing by design, since the round touches no file and no process of its own. It runs round 2's tests there for
+  the first time, and the changed `serve` of database_child.py, which opens the port before the program starts.
+- Known and left: a browser sends the cookie to every port of 127.0.0.1, so another program on the same PC that the user opens in the browser could read
+  it. Cookies have no port; a program that already runs there can read the database file too.
+- Confirmed since `[DOC r75]`: the renamed case passes on Windows (CI on e464695: 2,172 passed, as expected there).
+- Not verified: Chrome and Edge themselves on a library PC (S-26, S-32); AC-11 to AC-13 (round 3).
+- Corrected in place (not Done; CLAUDE.md §5 item 7): the S-19 STATUS; the outlines of S-24 and S-32; I-95; §7's owner queue; the pointers of §4.9 and
+  §4.10; the statuses in §4.12.
+- Current-truth updates (item 10): CLAUDE_V3_BUILT §4.2, §4.3, §4.9 to §4.12, §4.14.
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §4.9; §4.10; §4.12; §6 (the outlines S-24 and S-32); §7 the owner queue, I-95; §9 S-19 (above).
+  CLAUDE_V3_BUILT: header; the sections above. This file: this entry.
+- Dismissed:
+  - dismissed: Starlette's TrustedHostMiddleware — it ignores the port, and answers in plain text without a code or a reference.
+  - dismissed: a clearing of the wrong tries by a right login — the spec names none; whoever knows the password is at most 15 minutes away.
+- Documentation domains: none
+- R-12 (reported, never a stop): code 311 counted lines, tests 788, docs 123: 1,222 in all, against the estimate of about 1,400 (1,150 to 1,700).
+- Size at the end: CLAUDE_V3.md 140,703 bytes and 1,133 lines, CLAUDE_V3_BUILT.md 45,871 bytes and 430 lines and CLAUDE.md 19,914 bytes and 116 lines;
+  the first over its limit and the second over its budget, as at r75: the next kickoff's compaction (item 12).

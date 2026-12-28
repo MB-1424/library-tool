@@ -1,6 +1,6 @@
 # CLAUDE_V3.md — Library Tool V3 · Plan of record
 
-Doc set revision: r75 · 2026-12-28 · Now: S-19 (In progress) · Next: S-20
+Doc set revision: r76 · 2026-12-28 · Now: S-19 (In progress) · Next: S-20
 Rules: CLAUDE.md (auto-loaded) · Current truth: CLAUDE_V3_BUILT.md · Full records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md · Frozen: CLAUDE_V2.md, CLAUDE_V1.md
 
 ## §0 How to use this file
@@ -427,7 +427,7 @@ without a session: GET /api/health, GET /api/health/ready, GET /api/config/publi
 | GET /api/records/export.csv | all records: V2's 13 Arabic-headed columns plus keywords, with the supervisors' layout (one column or one per name) decided at S-23 (I-10) and no classification column now (Q9 (a) of `[DOC r28]`, I-53); UTF-8 with BOM, CRLF (V2 format) |
 | GET /api/admin/usage; POST /api/admin/provider-check | calls, failures by code, tokens and cost per day, month-to-date spend, key-expiry days, last backup age; key, model and network check |
 
-Built (the two status pages, the error envelope): CLAUDE_V3_BUILT §4.9.
+Built (the two status pages, the account's routes, the error envelope): CLAUDE_V3_BUILT §4.9.
 
 Every Idempotency-Key (extract and save) is stored with a request fingerprint; a reused key with a different body
 returns 422 IDEMPOTENCY_MISMATCH. Error envelope: `{"error": {"code", "stage", "retryable", "ref", "detail"}}` with the HTTP status; `ref` equals the
@@ -443,14 +443,15 @@ committed client differs.
   ported. Passwords: at least 8 characters and no other rule, V2's existing one working until it is changed (decision 2 of
   `[DOC r73]`); stdlib scrypt N=2^17, r=8, p=1, maxmem 256 MiB; V2's self-describing hash format; rehash on login when below target;
   constant-time compare; throttle after 5 failures per username in 15 minutes, which holds up nobody who is logged in and says how
-  long to wait (decision 4 of `[DOC r74]`). Built (all but the script and the throttle): CLAUDE_V3_BUILT §4.10.
+  long to wait (decision 4 of `[DOC r74]`). Built (all but the script): CLAUDE_V3_BUILT §4.10.
 - Sessions: server-side table; a 32-byte random token of which only the SHA-256 is stored; cookie HttpOnly,
   SameSite=Strict, Path=/, Secure over HTTPS; a login ends after 8 h without use and after 7 days at the
   latest, both adjustable (owner, 2026-12-28, decision 3 of `[DOC r73]`); revoked on logout
-  and password change. A page refresh never logs out and never loses a job. Built (all but the cookie): CLAUDE_V3_BUILT §4.10.
+  and password change. A page refresh never logs out and never loses a job. Built (all but `Secure`, which waits for HTTPS: S-24, S-32): CLAUDE_V3_BUILT §4.10.
 - Requests: TrustedHost with an exact host list; CSRF = `X-Requested-With` on every non-GET request, multipart included,
   plus rejection of a foreign `Sec-Fetch-Site` or `Origin`; no CORS middleware; body-size limit; uploads stored under
-  random names in DATA_DIR and served only through authenticated routes.
+  random names in DATA_DIR and served only through authenticated routes. Built (all but the size limit and the uploads, S-20):
+  CLAUDE_V3_BUILT §4.10.
 - Headers: CSP `default-src 'self'` with no inline scripts (the pre-paint theme script is a static file loaded in
   `<head>`); `frame-ancestors 'none'`; `Referrer-Policy: no-referrer`; fonts self-hosted; no third-party requests.
   Built: CLAUDE_V3_BUILT §4.10.
@@ -497,7 +498,8 @@ committed client differs.
   component; the job ends partial or failed, §4.7).
 - save: RECORD_REQUIRED_FIELDS (422), RECORD_CONFLICT (412), IDEMPOTENCY_MISMATCH (422), DB_BUSY (503), DB_ERROR (500);
   edits stay on screen.
-- auth: AUTH_REQUIRED, AUTH_INVALID_CREDENTIALS (one unified message), AUTH_RATE_LIMITED, CSRF_REJECTED, HOST_REJECTED.
+- auth (statuses confirmed in S-19): AUTH_REQUIRED (401), AUTH_INVALID_CREDENTIALS (401; one unified message), AUTH_RATE_LIMITED (429; with
+  Retry-After), CSRF_REJECTED (403), HOST_REJECTED (400). Built: CLAUDE_V3_BUILT §4.12.
 - system: INTERNAL (500, ref only); CONFIG_INVALID, INSTANCE_LOCKED and DATABASE_UNUSABLE (the process exits with a clear message).
 
 4.13 Frontend (D-22, D-23).
@@ -747,8 +749,8 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
   no classification column (Q9 (a)), per I-10, V2-shaped rows still matching V2's export test vectors [unit]; duplicates;
   correction telemetry [unit]; the duplicate search on long titles (I-67); the CSV gives each value exactly, a leading `=`, `+`, `-` or
   `@` too (owner, 2026-12-27, decision 5 of `[DOC r65]`; I-79).
-- S-24: deployment decision record with IT, addressing key custody, capture path, HTTPS and clipboard, accounts,
-  backups, updates, licences and approvals (§4.16).
+- S-24: deployment decision record with IT, addressing key custody, capture path, HTTPS and clipboard, accounts (one
+  or several, with where the tool runs: I-95), backups, updates, licences and approvals (§4.16).
 - S-25: re-verify §4.15 and decide D-22; Vite toolchain, tokens, fonts, RTL, static pre-paint theme script, shell and
   routing, generated client, Playwright with the fake provider, CI jobs; RTL in both themes, zero console errors
   [browser-e2e, stub].
@@ -779,7 +781,8 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
 - S-31: V2 runtime files deleted from `v3` (the §4.2 list, including the pod-era root scripts: NC-26, V2 review L2);
   README rewritten for the owner and IT; CI green [static].
 - S-32: install on the target from clean (a DATA_DIR on a mapped network drive refused, I-93; no console window that can hold it up, I-94); restart recovery; backup and
-  restore drill; one-page runbook; IT fact sheet
+  restore drill; one-page runbook, which says that a library.db moved back by hand keeps its logins (CLAUDE_V3_BUILT §4.8; owner,
+  2026-12-28, decision 2 of `[DOC r76]`); IT fact sheet
   generated from §4 [manual], [browser-e2e, live].
 - S-33: a fresh, read-only Opus review of code, docs and the running app; findings become I-rows.
 - S-34: 1–2 librarians for at least one day; items per hour, hands-on minutes, edit burden in the field, failure codes;
@@ -796,7 +799,7 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
 
 ## §7 Open-issue register
 
-Owner queue, in order: the r75 commit (the fix after S-19's round 1), both CI jobs green on PR #37 · where several accounts belong (I-95) · now that
+Owner queue, in order: the r76 commit (S-19's round 2), both CI jobs green on PR #37 · now that
 P1 has ended, the doc copies in the claude.ai Project replaced (§0) · I-08 before S-20, I-10 and I-46 before S-23 · later, before S-30:
 S-40, Opus 5.6 against S-15's pick, its repairs first (I-61, I-64), and the holdout with I-19, until which D-36 stays provisional
 (I-35) · kept in view (owner, decision 7 of `[DOC r60]`): the change since November in what the same models return (I-28);
@@ -870,7 +873,7 @@ in the rows as they were, HISTORY `[DOC r65]`. A: before S-40's paid run; B: bef
 | I-92 | risk | L | A photo's 20 s for decoding (§4.4) include its wait for a free thread, and a decode that hangs keeps its thread. When all are taken (12 on the Mac: its cores plus 4), a good photo ends as IMAGE_DECODE_TIMEOUT without having been opened (shown with synthetic bytes, `[DOC r67]`) | S-20, whose spec decides how: the time counts from the moment a thread takes the photo, or the upload is told that the program is busy | — |
 | I-93 | risk | M | SQLite's WAL needs every program on one machine (§4.8), and a DATA_DIR on a network share can damage the database. Since S-18's round 2 a path that names its server (`\\server\...`) is refused; a mapped drive letter, or a link or mount that leads to a share, still looks like a local disk and is accepted | S-32: the installer asks the system what kind of drive it is and refuses a network one (owner, 2026-12-27, decision 4 of `[DOC r68]`) | — |
 | I-94 | risk | M | The program writes each log line to its console from its event loop. While that console takes no text, the whole program stands still at its next line, /api/health too, and goes on when the console does; nothing is lost. Seen on the Mac, with Ctrl-S in a terminal and with a pipe that nobody read (`[DOC r72]`). In Windows' classic console a click into the window stops the output by design (microsoft/terminal, issue 34); this program in such a window: not tried | S-32: on Windows it runs without a console window, or its console lines go through a thread of their own | — |
-| I-95 | question | M | Several accounts. V3 starts with one, the owner's (owner, 2026-12-28, decision 1 of `[DOC r74]`). Taken out of S-19 and waiting here: adding, listing, closing and reopening accounts; names that differ by capitals alone; a last admin who cannot be closed; how one account becomes several (Q1 of `[DOC r73]`: by itself, or by a setting, as §4.1 and §4.10 have it). Ready for it: `user_id`, `role` and `disabled_at` in the tables (§4.8), logins and wrong tries kept by account and by name | owner. Proposed: S-24 decides it together with where the tool runs (§4.16: one account per PC, or a central server with several); if several, a small step of its own builds it before S-32 | S-32 |
+| I-95 | question | M | Several accounts. V3 starts with one, the owner's (owner, 2026-12-28, decision 1 of `[DOC r74]`). Taken out of S-19 and waiting here: adding, listing, closing and reopening accounts; names that differ by capitals alone; a last admin who cannot be closed; how one account becomes several (Q1 of `[DOC r73]`: by itself, or by a setting, as §4.1 and §4.10 have it). Ready for it: `user_id`, `role` and `disabled_at` in the tables (§4.8), logins and wrong tries kept by account and by name | S-24 decides it together with where the tool runs (owner, 2026-12-28, decision 1 of `[DOC r76]`; §4.16: one account per PC, or a central server with several); if several, a small step of its own builds it before S-32 | S-32 |
 
 ## §8 Glossary
 
@@ -1060,21 +1063,20 @@ Rounds (R-12; counted lines). How they are estimated, since S-18's estimates wer
   aims at, and it holds everything that kills or locks a real second program, which only the Windows job can confirm.
   Between them the owner commits each round, opens the Draft PR after round 1 and merges on green after round 3.
 
-STATUS · written 2026-12-28 on v3-step-19-auth · round 1 of 3 and its fix round, In progress
+STATUS · written 2026-12-28 on v3-step-19-auth · rounds 1 and 2 of 3 and a fix round, In progress
 Merged: —
-Result: r1 the program's inner part of the account: the password rules, the table of logins, the first setup, login, logout and the password
-  change in the database, and a start that ends every login after a restore · no route uses it yet (r2); no call made
-Evidence: - r1 [unit] AC-1 45 tests in test_passwords.py; on the code before the repair 18 of them failed, I-78's cases among them
-  - r1 [integration] AC-2 42 tests in test_database_start.py: a new file, V2's and S-18's reach version 3, a backup first; a second start changes nothing
-  - r1 [integration, by hand] AC-2 a copy of V2's real database: 9 records and 1 account before and after, every value equal; the original's SHA-256 unchanged
-  - r1 [integration] AC-3 18 tests in test_accounts.py and 24 in test_sessions.py, the time passed in · AC-4 5 of the 24, which failed before the start's repair
-  - r1 21 deliberate breaks, each caught; the 6 tests with threads or a second process three times, thread starts slowed and the Mac under load: all pass
-  - r1 [static] AC-14 ruff, format, mypy (235 files), pytest 2,409 passed (2,341 before), `uv lock --check`, doc lint PASS
-  - r1's fix (`[DOC r75]`): on eae45f2 Windows red by one test's too long name, its 2,170 others passed, AC-2's and AC-4's too; [unit] tests repaired, 2,410 pass; no product code
-Not verified: AC-5 to AC-13 (rounds 2 and 3); the renamed case on Windows, until CI runs on the fix round's commit
-Deviations from spec: none
-Scope proof: `git status --short` and untracked files → Touches and docs; untouched: libtool/provider/, extraction/, images/, evals/, eval/, data/, V2's runtime, tools/; backend/.env never opened (`[DOC r74]`)
-Current-truth updates: BUILT §4.2, §4.3, §4.8, §4.10, §4.14; CLAUDE_V3 §1.5, §4.8, §4.10 · Rules/decisions: none · Follow-ups: closed I-78; new I-95
+Result: the program knows who asks. The first setup, login, logout, the shown name and the password change answer over HTTP; every other /api route needs a
+  login; a request for another address or from a foreign page is refused · no screen yet (S-26); no call made
+Evidence: - r1 [unit] AC-1 45 tests, [integration] AC-2 42, AC-3 and AC-4 42; by hand, a copy of V2's real database: every value equal (`[DOC r74]`); on Windows too since e464695 (CI: 2,172 passed)
+  - r2 [integration] AC-5 14 tests in test_auth_routes.py · AC-6 4 and AC-7 31 in test_guards.py · AC-8 4, and [unit] 6 in test_throttle.py · AC-9 2 · AC-10 1
+  - r2 AC-9 no two of 20 hash together, /api/health's middle answer 0.4 ms at most in 4 runs; the real program: 129 MiB for one hash, 131 MiB for 20 logins at once
+  - r2 AC-10 10 planted texts, 293 requests: 0 hits in 285 error answers, 0 in 444 log lines
+  - r2 36 deliberate breaks, each caught; by Claude Code in a real Chromium, no [browser-e2e]: the cookie, a page of another port, a 20 MB upload without a login, the throttle
+  - r2 [static] AC-14 ruff, format, mypy (241 files), pytest 2,481 passed (2,410 before), `uv lock --check`, doc lint PASS
+Not verified: AC-11 to AC-13 (round 3); round 2's tests on Windows, until CI runs on its commit; Chrome and Edge on a library PC (S-26)
+Deviations from spec: S-18's tests change in a fourth way: an address under /api that nobody has says AUTH_REQUIRED without a login, no longer NOT_FOUND
+Scope proof: `git status --short` and untracked files → Touches and docs; untouched: libtool/provider/, extraction/, images/, evals/, eval/, data/, V2's runtime, tools/; backend/.env never opened (`[DOC r76]`)
+Current-truth updates: BUILT §4.2, §4.3, §4.8 to §4.12, §4.14; CLAUDE_V3 §1.5, §4.8 to §4.10, §4.12 · Rules/decisions: none · Follow-ups: closed I-78; new I-95
 
 ## Appendix A — Templates
 

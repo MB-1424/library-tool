@@ -34,6 +34,13 @@ class ServerSettings(BaseModel):
             raise ValueError("must be a loopback address such as 127.0.0.1")
         return value
 
+    @property
+    def address(self) -> str:
+        """The app's own address as a browser names it in a request: an IPv6 one in brackets, and always the port,
+        which only 80 would leave out."""
+        host = ipaddress.ip_address(self.host).compressed
+        return f"{f'[{host}]' if ':' in host else host}:{self.port}"
+
 
 class DatabaseSettings(BaseModel):
     """The [database] table (4.8). No code default (R-23)."""
@@ -48,12 +55,14 @@ class DatabaseSettings(BaseModel):
 
 
 class LoginSettings(BaseModel):
-    """The [login] table (S-19; 4.10): when a login ends by itself. No code default (R-23)."""
+    """The [login] table (S-19; 4.10): when a login ends by itself, when a name has to wait. No code default (R-23)."""
 
     model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
 
     idle_hours: int = Field(ge=1, le=168)  # without use
     longest_days: int = Field(ge=1, le=90)  # however much it is used
+    wrong_tries: int = Field(ge=1, le=100)  # within the next line's time; then no further one is checked
+    wrong_tries_minutes: int = Field(ge=1, le=1440)
 
 
 def checked_data_dir(value: str) -> str:
