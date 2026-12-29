@@ -165,6 +165,15 @@ def test_a_page_with_four_verified_edges_is_cut_with_its_margin(make: Callable[[
     assert _keeps(decision.box, text)
 
 
+def test_each_side_has_the_margin_of_its_own_direction() -> None:
+    """A share of the width at the left and the right, of the height at the top and the bottom (I-74)."""
+    decision = decide_crop(dark_page()[0], CROP)
+    assert decision.box is not None
+    for side, line, outwards, length in zip(decision.sides, decision.box, (-1, -1, 1, 1), (W, H, W, H), strict=True):
+        assert side.edge is not None
+        assert 0 <= outwards * (line - side.edge) - CROP.margin * length < 1, side.detail
+
+
 def test_a_paper_edge_has_darker_or_more_coloured_surroundings() -> None:
     # The measures behind each cut: the page's paper just inside, the table, the board or the wood just outside.
     for make in (dark_page, page_on_its_cover_board, page_on_a_wooden_table):

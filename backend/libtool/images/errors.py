@@ -8,6 +8,7 @@ class ImageErrorCode(StrEnum):
     UNREADABLE = "IMAGE_UNREADABLE"
     TOO_MANY_PIXELS = "IMAGE_TOO_MANY_PIXELS"
     DECODE_TIMEOUT = "IMAGE_DECODE_TIMEOUT"
+    DECODER_STUCK = "IMAGE_DECODER_STUCK"  # not the photo's fault: so many hang that no further one is begun
 
 
 class ImageError(Exception):

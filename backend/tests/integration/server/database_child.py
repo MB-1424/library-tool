@@ -1,6 +1,7 @@
 """The other process of the database tests: `python database_child.py <job> <DATA_DIR>`. It says one word per line and
 goes on when a line comes in, so neither side waits for a time."""
 
+import asyncio
 import os
 import signal
 import socket
@@ -18,6 +19,10 @@ from libtool.db.connection import Mode, connect
 from libtool.db.errors import DatabaseError
 from libtool.db.instance import InstanceLock
 from libtool.db.migrations import Migration, load_migrations
+from libtool.images import normalize
+from libtool.images.errors import ImageError
+from libtool.items import store
+from libtool.items.items import Items, Place
 from libtool.server_settings import DatabaseSettings, ServerSettings
 from libtool.settings import Settings, load_settings
 from scripts import set_password as command
@@ -72,7 +77,7 @@ def stop_halfway(data_dir: Path) -> None:
         return connection
 
     module.connect = small  # type: ignore[attr-defined]
-    stops = Migration(4, "0004_stops.sql", "UPDATE records SET extracted_json = 'lost'; SELECT halfway();")
+    stops = Migration(5, "0005_stops.sql", "UPDATE records SET extracted_json = 'lost'; SELECT halfway();")
     with InstanceLock(data_dir, SETTINGS.busy_timeout_ms) as lock:
         module.open_database(lock, SETTINGS, [*load_migrations(), stops])
 
@@ -137,6 +142,60 @@ def serve(data_dir: Path, settings_file: str) -> None:
     sys.exit(program.main(Path(settings_file), None, {"DATA_DIR": str(data_dir)}))
 
 
+def hang(data_dir: Path) -> None:
+    """A photo whose thread hangs for good and passes its time; then nothing is left to do but to end."""
+    normalize.normalize_image = lambda *_: threading.Event().wait()  # type: ignore[assignment]
+    settings = load_settings(Path(__file__).parents[3] / "settings.toml", None, {}).images
+    short = settings.model_copy(update={"decode_timeout_s": 0.05})
+    try:
+        asyncio.run(normalize.normalize_image_async(b"synthetic", normalize.ImageRole.COVER, short))
+    except ImageError as error:
+        say(f"ended with {error.code}")
+
+
+def store_photo(data_dir: Path, photo: str, stop_at: str) -> None:
+    """A title page for item 1, which stops for good before step number `stop_at`, for the test to kill it. A step is
+    each statement of the database, each file or folder that is made or deleted, and the second half of each file."""
+    steps, counting = 0, False
+
+    def step(*_: object) -> None:
+        nonlocal steps
+        if counting:
+            if steps == int(stop_at):
+                say("stopped")
+                sys.stdin.readline()
+            steps += 1
+
+    def watched(path: Path, mode: Mode, busy_timeout_ms: int) -> sqlite3.Connection:
+        connection = connect(path, mode, busy_timeout_ms)
+        connection.set_trace_callback(step)
+        return connection
+
+    def in_halves(path: Path, jpeg: bytes) -> None:
+        step()
+        path.write_bytes(jpeg[: len(jpeg) // 2])
+        step()
+        whole(path, jpeg)
+
+    def before(action: Callable[..., None]) -> Callable[..., None]:
+        def stops_first(*arguments: object, **keywords: object) -> None:
+            step()
+            action(*arguments, **keywords)
+
+        return stops_first
+
+    whole, module.connect, store._write = store._write, watched, in_halves  # type: ignore[attr-defined]
+    for name in ("mkdir", "unlink"):
+        setattr(Path, name, before(getattr(Path, name)))
+    settings = load_settings(Path(__file__).parents[3] / "settings.toml", None, {})
+    with InstanceLock(data_dir, SETTINGS.busy_timeout_ms) as lock:
+        items = Items(module.open_database(lock, SETTINGS), settings, data_dir)
+        counting = True
+        place = Place(normalize.ImageRole.TITLE_PAGE)
+        asyncio.run(items.add_photo(1, place, Path(photo).read_bytes(), datetime.now(UTC)))
+    say(f"stored after {steps}")
+
+
 def set_password(data_dir: Path, settings_file: str, *answers: str) -> None:
     """The command for a forgotten password. It is given `answers` in place of what a person types; without any it
     asks by itself, as at a terminal."""
@@ -155,6 +214,8 @@ if __name__ == "__main__":
         "restore": restore,
         "serve": serve,
         "set-password": set_password,
+        "hang": hang,
+        "store-photo": store_photo,
         "who": lambda data_dir: say(str(os.getpid())),
     }
     jobs[sys.argv[1]](Path(sys.argv[2]), *sys.argv[3:])

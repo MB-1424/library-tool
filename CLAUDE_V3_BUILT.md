@@ -1,6 +1,6 @@
 # CLAUDE_V3_BUILT.md — Library Tool V3 · As built (current truth)
 
-Doc set revision: r78 · 2026-12-29 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
+Doc set revision: r79 · 2026-12-29 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
 
 What the steps built, measured or proved live, under CLAUDE_V3.md's section numbers (D-35); a bare "§N" here means
 CLAUDE_V3 §N, as the moved text was written there. Read at every kickoff after CLAUDE_V3.md, to the END line. Binding (CLAUDE.md §0), below CLAUDE_V3.md in precedence: targets, decisions, steps and
@@ -104,7 +104,8 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
 | api | built in S-18 round 4 (§4.9 to §4.12): the app (`create_app`; api/app.py), what surrounds every request (`LastCatch`, `RequestLine`, `SecurityHeaders`; api/middleware.py), the error answers (`ErrorCode`, `error_answer`; api/errors.py) and the two status pages (api/health.py); S-19 round 2: the guards (`OwnPage`, `LoginNeeded`; api/guards.py), the account's routes (api/auth.py), `Refusal` for a code of one's own |
 | extraction | built in S-08, S-11, S-12, S-14 and S-18: §2's language rule and compositions, the schemas, the flags, the prompt files with their loader, which knows each file's SHA-256 (`KNOWN_SHA256`), and the service (`ExtractionService.extract` → `ItemResult`); round by round: HISTORY `[DOC r73]` |
 | provider | built in S-10: the cost of a call, the request contract, the outcome classifier, the retry policy, the client (the one module that imports the SDK, public names only) and the adapter (`Adapter.call` → `CallResult`, one log line per attempt); round by round: HISTORY `[DOC r73]` |
-| images | built in S-09: `sniff_format` and `decode_image` (pixel limit, orientation, 8-bit RGB, no metadata), `normalize_image` (Claude's size per slot, JPEG, thumbnail), `decide_crop` (the page crop, each side at a verified page edge), `normalize_image_async` (the decode timeout) |
+| images | built in S-09: `sniff_format` and `decode_image` (pixel limit, orientation, 8-bit RGB, no metadata), `normalize_image` (Claude's size per slot, JPEG, thumbnail), `decide_crop` (the page crop, each side at a verified page edge), `normalize_image_async` (the decode timeout); S-20 round 1: `Normalizer`, one photo at a time (§4.4) |
+| items | built in S-20 round 1 (§4.4, §4.8): an item and the places of its photos (`Items`: `begin`, `photos`, `add_photo`; `Place`, `Photo`; items/items.py) and a photo's two files (`PhotoFiles`; items/store.py); no route uses it yet; it knows nothing of HTTP |
 | records | built in S-08: duplicates and the CSV export, pure |
 | auth | built in S-08: password hashing (`passwords`); S-19 round 1 (§4.10): the account (`Account`, `any_account`, `rename`; auth/accounts.py) and its logins (`Sessions`: `set_up`, `log_in`, `account`, `log_out`, `change_password`; auth/sessions.py); round 2: the throttle (`Throttle`; auth/throttle.py); round 3: `all_accounts` and `set_password`, which the command alone uses; it knows nothing of HTTP |
 | domain | built in S-08: Levenshtein and 1 − CER (`edit_distance`) |
@@ -115,7 +116,7 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
 - Image normalization per slot (pure functions; parameters in settings; blocking work off the event loop, R-32):
   1. Detect by content: JPEG, MPO, PNG, WEBP, and HEIF through the decoder of D-28; anything else is rejected. Pixel
      limits are checked at open, before decoding (about 64 MP†); the decoder's own security limits stay on. Decoding
-     has an await timeout; a breach is logged (a running thread cannot be stopped).
+     has a timeout; a breach is logged (a running thread cannot be stopped; one photo at a time: below).
   2. The request body cap is not built yet (CLAUDE_V3 §4.4, S-20).
   3. Apply EXIF orientation, then strip all metadata (EXIF, GPS, XMP). Convert to 8-bit RGB (alpha flattened on white).
   4. Crop to the page† (automatic, per side, with a margin; a side keeps the border when unsure; Pillow only, no crop
@@ -126,10 +127,25 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   Built in S-09 round 1: moved verbatim to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12).
   5. No enhancement by default; CLAHE or sharpening only as a measured A/B option (V2: it cost OCR accuracy).
   6. Encode JPEG (quality 85–90†); return the normalized image, a thumbnail of about 480 px and the original's
-     SHA-256, format, byte size and dimensions. Storing the two and deleting the original: not built yet (CLAUDE_V3 §4.4, S-20).
+     SHA-256, format, byte size and dimensions. Storing the two: below.
   Built in S-09 round 2: moved verbatim to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12).
   Built in S-09 rounds 3 to 5 (the decode timeout; the crop per side at verified page edges, D-33): moved verbatim to
   HISTORY `[DOC r27]` (CLAUDE.md §5 item 12).
+- One photo at a time (S-20 round 1; `Normalizer`; I-92): whoever has waited longest is next. Each photo has a thread of its own, which the
+  program's end does not wait for, and `decode_timeout_s` (20 s) from the moment that thread takes it. A photo that passes its time
+  ends as IMAGE_DECODE_TIMEOUT and gives its turn away; its thread runs on and its result is dropped. While two hang, every further
+  one is told so at once (IMAGE_DECODER_STUCK), until one of them ends after all. When the sender goes away, the thread works on
+  and keeps the turn until it ends. The evaluation and the smoke call the same code with one photo each (`normalize_image_async`).
+- Storing (S-20 round 1; `Items.add_photo`): is the item a draft; the photo made ready; its two files in DATA_DIR/images, `<32 random hex
+  digits>.jpg` and `<the same>-small.jpg`, each forced onto the disk; last their row, which alone makes the photo the item's, after a
+  second look whether the item is still a draft. No file is renamed. The photo whose place it takes is marked `removed_at` in the same
+  change; then its files go, tried once, and `purged_at` says that they are gone. A file in use is left with its mark and a log line.
+  A stop at any point leaves the old photo or the new one, and at worst files that no row names (S-20 round 3 clears both away).
+  Refused by the disk: IMAGE_NOT_STORED, and nothing is kept. The original stays in memory; nobody asks for its file name.
+- Memory, measured on 2026-12-29 on the Mac: the real program on a real port, the largest eval photo handed over by a route made for this alone,
+  the most memory the process ever held. After setup and login 184 MiB; one photo 407; one photo while one password is checked 680 at the
+  most of 29 runs, in the middle about 600; four photos sent at once with a login 582; the 48 photos one after another, a login during each,
+  671, so it does not grow. macOS takes freed memory back late, hence the spread. A photo takes about 1 s, a password check 0.3 s.
 - Calls per item (D-13), run concurrently:
   - Metadata call: the title page first and the cover after it when given (§2's order), each preceded by a text label
     naming its role. Schema MetadataV1 (field-contract@v1; its draft shape in the S-11 spec): the title parts with the
@@ -259,7 +275,11 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
 - The upgrade: every missing migration in one transaction, after a backup made inside it and checked (sound; the same version, tables
   and row counts). A failure or a kill at any point leaves the file as it was, and the error names the backup. A new file has no backup:
   nothing was there. Migrations: 0001_v2_tables.sql (V2's two tables, word for word), 0002_v3_columns.sql (`schema_meta`, `users`' three
-  and `records`' four new columns, all nullable), 0003_sessions.sql (the table `sessions`; S-19). A merged migration file never changes; a new one is a file and a row of `KNOWN_SHA256`.
+  and `records`' four new columns, all nullable), 0003_sessions.sql (the table `sessions`; S-19), 0004_items.sql
+  (`items` and `item_images`; S-20). A merged migration file never changes; a new one is a file and a row of `KNOWN_SHA256`.
+- `item_images` (S-20 round 1): one row for each photo that an item has or had. `page` is 1 or 2 for an abstract page, else NULL; the extraction
+  counts its pages from 0, which S-22 has to translate. An index allows one photo in each place, those with `removed_at` left out.
+  `sha256`, `width`, `height` and `crop_box` describe the JPEG that Claude reads, the `source_…` columns the original. The row outlives the files.
 - V2's rows: a file with exactly one account makes it admin and the owner of every record; with none or several, nobody gets a right or
   a record by guess. Their `created_at_utc` stays NULL: V2 stored its machine's clock without a time zone.
 - `writing()`: the one writing connection, a turn at a time; everything inside is stored together or not at all. DB_BUSY when no turn
@@ -348,6 +368,8 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   (403), NOT_FOUND (404), METHOD_NOT_ALLOWED (405), PRECONDITION_REQUIRED (428), stage `request`; DB_BUSY (503, the one with
   `retryable` true) and DB_ERROR (500), stage `database`; INTERNAL (500), stage null. FORBIDDEN and PRECONDITION_REQUIRED
   have no route yet. Any other 4xx becomes REQUEST_INVALID. Since S-19 round 2 the setup answers FORBIDDEN.
+- S-20 round 1, raised in the code and in no answer yet (round 2): NOT_FOUND, ITEM_CLOSED and IMAGE_NOT_STORED (`ItemErrorCode`, libtool/items/items.py)
+  and IMAGE_DECODER_STUCK (`ImageErrorCode`).
 - S-19 round 2, stage `auth`, none `retryable`: AUTH_REQUIRED and AUTH_INVALID_CREDENTIALS (401), AUTH_RATE_LIMITED (429), CSRF_REJECTED
   (403) and HOST_REJECTED (400).
 
@@ -366,6 +388,10 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
 - S-19 round 3, in the same folder: test_set_password.py (the command against the whole program, stopped and killed; five code pages; a real terminal,
   which Windows has none of for a test), AC-12 in test_main.py, and the command as a scene of test_files_in_use.py. `Running` in app_world.py asks the program
   in its second process and reads its log up to each request's line, so its pipe never fills (I-94): 380 bytes unread at most.
+- S-20 round 1: tests/unit/test_image_turns.py (the turns; the test sets the loop's clock and says when each photo's work ends) and
+  test_image_timeout.py; in tests/integration/server/, with items_world.py, whose photos are drawn: test_items.py (each kind, the places, closed items;
+  a list of every file that Python opens to write), test_items_cut_off.py (killed at each step; each write refused; SQLite's own SQLITE_FULL)
+  and test_photo_thread.py (the program's end); two scenes and one test with files really held in test_files_in_use.py.
 - `.gitattributes` (S-18 round 1; I-62): the prompt files and the migrations' SQL files keep LF line ends on every system.
 - CI: Built in S-07: `.github/workflows/ci.yml` with
   the jobs backend-linux and backend-windows of S-07's CI item; since S-18 round 1 the Windows job also fails when a prompt file has

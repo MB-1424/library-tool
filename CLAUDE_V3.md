@@ -1,6 +1,6 @@
 # CLAUDE_V3.md — Library Tool V3 · Plan of record
 
-Doc set revision: r78 · 2026-12-29 · Now: S-20 (Planned) · Next: S-21
+Doc set revision: r79 · 2026-12-29 · Now: S-20 (In progress) · Next: S-21
 Rules: CLAUDE.md (auto-loaded) · Current truth: CLAUDE_V3_BUILT.md · Full records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md · Frozen: CLAUDE_V2.md, CLAUDE_V1.md
 
 ## §0 How to use this file
@@ -321,8 +321,9 @@ Built (each step's files and the commands): CLAUDE_V3_BUILT §4.2.
 | api | HTTP shape, session dependency, idempotency headers, error envelope | hold business logic or call the provider |
 | extraction | one item: calls, validators, title composition, result | know HTTP or the database (the eval imports it, R-22) |
 | provider | one Messages API call → typed outcome; usage and request ids; retry policy; dated price table | interpret domain meaning |
-| images | sniff → decode → orient → normalize → thumbnail → store; limits | trust file extensions or MIME types |
-| jobs | job states, claiming, heartbeat, deadlines, cancel, restart recovery, retention purge | call the provider outside the worker |
+| images | sniff → decode → orient → normalize → thumbnail; one photo at a time; limits | trust file extensions or MIME types |
+| items | an item, the places of its photos, their two files and their row, D-21's deleting (S-20) | know HTTP; write an original to the disk |
+| jobs | job states, claiming, heartbeat, deadlines, cancel, restart recovery | call the provider outside the worker |
 | records | save, edit with revisions, search, duplicates, CSV export, correction telemetry | change `extracted_json` after creation |
 | auth | accounts, sessions, CSRF, throttling, password hashing | expose password hashes |
 | domain | pure logic shared by the app and the eval tooling | import other libtool modules or tooling |
@@ -336,9 +337,9 @@ with a per-library export stays possible.
 
 4.4 Extraction pipeline.
 - Roles are validated before a job is accepted (ITEM_INCOMPLETE): a `title_page`, or a `cover` standing in for it (§2).
-- Built (the image normalization, the calls, the message layout, the prompts, the validators): CLAUDE_V3_BUILT §4.4.
-- Not built yet (S-20): a request body cap at the API; the normalized file and its thumbnail stored and, in time, deleted;
-  the original never kept, only its SHA-256, format, byte size and dimensions (D-21).
+- Built (the image normalization, one photo at a time, its two files and their row, the calls, the message layout, the prompts, the
+  validators): CLAUDE_V3_BUILT §4.4. Of the original only its SHA-256, format, byte size and dimensions are kept (D-21).
+- Not built yet (S-20): a request body cap at the API (its round 2); the two files deleted in time (its round 3).
 - Not built yet (S-22; owner, 2026-12-27, decision 4 of `[DOC r65]`; I-70): an abstract page that holds only keywords is a good page. Its
   keywords are entered, the other page's abstract is shown, and the page is flagged. Until then it counts as empty.
 - Result: an outcome per component and per abstract page (ok, failed, suspect) plus flags, fingerprint, usage and cost.
@@ -387,10 +388,10 @@ OUTPUT_INVALID, not retried; 502 and 503 are not retried).
   in UTC ISO-8601.
 - One connection writes, open as long as the app runs and behind one lock; every other one is read-only, so two never write or
   checkpoint at the same instant (owner, 2026-12-27, decision 1 of `[DOC r66]`; the SQLite bug behind it: `[DOC r65]`).
-- Built (the lock, the start's checks, the upgrade, migrations 1 to 3, writing and reading, backups, restore): CLAUDE_V3_BUILT §4.8.
+- Built (the lock, the start's checks, the upgrade, migrations 1 to 4, writing and reading, backups, restore): CLAUDE_V3_BUILT §4.8.
 - Migrations and backups as planned (built in S-18: CLAUDE_V3_BUILT §4.8): moved verbatim to HISTORY `[DOC r73]` (CLAUDE.md §5 item 12).
 - Tables: `users` (V2 columns + role, disabled_at, password_changed_at); `sessions`; `items` (draft, extracted, saved,
-  discarded); `item_images` (role, page index, hashes, dimensions, paths, purged_at); `jobs` (state, stages, boot id,
+  discarded); `item_images` (role, page, hashes, dimensions, a random file name, never a path, removed_at, purged_at); `jobs` (state, stages, boot id,
   idempotency key and request fingerprint, deadline, settings fingerprint, result, error code); `provider_calls` = the
   attempt log (kind, page, attempt, model requested and returned, effort, thinking mode, max_tokens, prompt and schema
   versions, crop and image sizes, timings, HTTP status, outcome, error type and code, stop_reason and refusal category,
@@ -398,7 +399,7 @@ OUTPUT_INVALID, not retried; 502 and 503 are not retried).
   cache-creation and cache-read tokens, cost in micro-dollars; never image bytes or text); `records` (V2 columns + user_id,
   item_id with a partial UNIQUE index, idempotency key and request fingerprint, created_at_utc, updated_at_utc, version,
   provenance_json, corrections_json; V3 writes V2's status value `extracted`);
-  `record_revisions`; `item_events` (timing telemetry); `schema_meta`.
+  `record_revisions`; `item_events` (timing telemetry; S-23); `schema_meta`.
 - Record values: `extracted_json` and `final_json` hold the field contract's fields (§2: `title` with its parts,
   `supervisors` as a list, `keywords`; no classification field now, Q9 (a) of `[DOC r28]`, I-53); V2's rows keep their
   eight keys as stored, a one-text
@@ -417,7 +418,7 @@ under /api answers AUTH_REQUIRED, one that nobody has too (owner, 2026-12-28, de
 | GET /api/config/public | accepted types, limits, provider display name, version: one source for UI hints |
 | GET /api/auth/state; POST /api/auth/setup, /login, /logout | first-run account and session lifecycle |
 | PATCH /api/me; POST /api/me/password | display name; password change (revokes other sessions) |
-| POST /api/items; GET /api/items/{id}; POST /api/items/{id}/events; POST /api/items/{id}/discard | create a draft item; item with images, job and result; timing events (no field values); discard a draft (its images are deleted at once, D-21) |
+| POST /api/items; GET /api/items/{id}; POST /api/items/{id}/events; POST /api/items/{id}/discard | create a draft item; item with images, job and result; timing events (no field values; S-23); discard a draft (its images are deleted at once, D-21) |
 | POST /api/items/{id}/images; DELETE .../{image_id}; GET .../{image_id}/thumb, .../full | upload one role-tagged file; remove; thumbnail; normalized image for review |
 | POST /api/items/{id}/extractions | start a job (Idempotency-Key; `components`): 202 new, 200 same key, 409 already running |
 | GET /api/jobs/{id}; POST /api/jobs/{id}/cancel | poll; cancel |
@@ -449,7 +450,7 @@ committed client differs.
   and password change. A page refresh never logs out and never loses a job. Built (all but `Secure`, which waits for HTTPS: S-24, S-32): CLAUDE_V3_BUILT §4.10.
 - Requests: TrustedHost with an exact host list; CSRF = `X-Requested-With` on every non-GET request, multipart included,
   plus rejection of a foreign `Sec-Fetch-Site` or `Origin`; no CORS middleware; body-size limit; uploads stored under
-  random names in DATA_DIR and served only through authenticated routes. Built (all but the size limit and the uploads, S-20):
+  random names in DATA_DIR and served only through authenticated routes. Built (all but the size limit and the photos' routes, S-20 round 2):
   CLAUDE_V3_BUILT §4.10.
 - Headers: CSP `default-src 'self'` with no inline scripts (the pre-paint theme script is a static file loaded in
   `<head>`); `frame-ancestors 'none'`; `Referrer-Policy: no-referrer`; fonts self-hosted; no third-party requests.
@@ -472,7 +473,7 @@ committed client differs.
   record; `/api/admin/usage`.
 - Health view: database, migrations, config, key present, configured model reachable (DNS, proxy, TLS and HTTP failures
   told apart), last provider success and failure, key-expiry countdown, month-to-date spend, age of the last backup.
-- Timing telemetry per item (uploaded, ready, review opened, saved, each copy) for hands-on time.
+- Timing telemetry per item (uploaded, ready, review opened, saved, each copy) for hands-on time (S-23).
 - Scripts: the live check; the S-11 live
   smoke; drift canary (§3.6); weekly correction report (§3.6); diagnostic bundle (last N jobs and attempts, no
   personal data).
@@ -483,7 +484,8 @@ committed client differs.
   METHOD_NOT_ALLOWED (405), REQUEST_INVALID (422; body or parameter validation, and any other 4xx), PRECONDITION_REQUIRED
   (428; an edit without If-Match). Built: CLAUDE_V3_BUILT §4.12.
 - upload: IMAGE_UNSUPPORTED_TYPE (415), IMAGE_UNREADABLE (422; the slot stays empty), IMAGE_TOO_LARGE (413),
-  IMAGE_TOO_MANY_PIXELS (422), IMAGE_DECODE_TIMEOUT (422).
+  IMAGE_TOO_MANY_PIXELS (422), IMAGE_DECODE_TIMEOUT (422); since S-20 (owner, 2026-12-29) IMAGE_NOT_STORED (500; the disk is full or
+  refuses, nothing was kept), ITEM_CLOSED (409; no longer a draft), IMAGE_DECODER_STUCK (503; two photos hang: restart the program).
 - extract: ITEM_INCOMPLETE (422), EXTRACTION_IN_PROGRESS (409; silent re-attach), BUDGET_EXCEEDED (429),
   JOBS_LIMIT_REACHED (429; per-user caps), IDEMPOTENCY_MISMATCH (422).
 - component outcomes: PROVIDER_TIMEOUT, PROVIDER_UNREACHABLE, PROVIDER_OVERLOADED, PROVIDER_SERVER_ERROR,
@@ -639,7 +641,7 @@ it had when written, and later state changes are listed in `[DOC rN]` entries. I
 | D-18 | Accepted (explicit, 2026-10-16; I-02) | Jobs in SQLite with an in-process worker; single instance; two-layer idempotency; interrupted after restart; polling | BackgroundTasks; Celery, RQ, Huey; provider background or batch modes (shelved; R-22); SSE or WebSocket (shelved) | More than one process needed; restart losses observed |
 | D-19 | Accepted (explicit, 2026-10-16; I-02) | Plain sqlite3 with user_version migrations; additive changes to V2 tables; `user_id` from day one | SQLAlchemy and Alembic | More than 15 migrations; another database |
 | D-20 | Accepted (explicit, 2026-10-16; I-02) | Server-side sessions; HttpOnly SameSite=Strict cookie; CSRF header; TrustedHost; one origin, no CORS | Signed-cookie sessions (no revocation); JWT; separate origins with CORS | A second client application |
-| D-21 | Accepted (explicit, 2026-12-29; I-08, decision 1 of `[DOC r78]`) | For now (owner): the normalized images are kept until 30 days after the record is saved, or until the item is discarded; then the files are deleted and their hashes kept; the originals are never kept; the number of days is a setting | Store no images (no retry possible, as in V2) | The tool moves to a server: the owner decides at S-24 again how long the images are kept, and where |
+| D-21 | Accepted (explicit, 2026-12-29; I-08, decision 1 of `[DOC r78]`; the third end: decision 1 of `[DOC r79]`) | For now (owner): the normalized images are kept until 30 days after the record is saved, until the item is discarded, or, when it is neither, until nothing has changed on it for the same 30 days; then the files are deleted and their hashes kept, and what was read stays; the originals are never kept; the number of days is a setting | Store no images (no retry possible, as in V2) | The tool moves to a server: the owner decides at S-24 again how long the images are kept, and where |
 | D-22 | Proposed (decide at S-25) | React Aria Components, TanStack Query, react-router, CSS Modules with the ported tokens, TypeScript 6.0, Node 24 LTS (or 26 if the S-25 re-verification favours it) | Radix (long release gap); a global store library; TypeScript 7 now; a CSS framework | §4.15 re-verification at S-25; TypeScript 7.1 with tooling support |
 | D-23 | Accepted (explicit, 2026-10-16; I-02) | Arabic copy lives in the frontend catalog keyed by stable codes; the backend sends codes and safe English detail | Arabic messages built in the backend | A second UI language |
 | D-24 | Accepted (explicit, 2026-10-16; I-02) | Python 3.14 in a new venv; the V2 venv is not touched. Installed: Python 3.14.10 from the python.org macOS installer, Install Certificates run (owner, 2026-10-29; 3.14.9 on 2026-10-24) | Reusing the V2 3.13 venv | fastapi and anthropic support Python 3.15 |
@@ -690,7 +692,7 @@ depend on S-15, and S-24 once S-06 and IT have answered (D-26), may start; front
 | 17 | S-17 | Independent review after P1 (read-only) | diagnose | P1 | Done | S-15 | v3-step-17-p1-review | PR #35 · 48a59a3 · 2026-12-27 |
 | 18 | S-18 | App factory, middleware, database layer, migrations, backups, instance lock | build | P2 | Done | S-08 | v3-step-18-backend-app | PR #36 · ea6a30d · 2026-12-27 |
 | 19 | S-19 | Accounts, sessions, CSRF, throttling | build | P2 | Done | S-18, I-07 | v3-step-19-auth | PR #37 · d32a23c · 2026-12-28 |
-| 20 | S-20 | Items and images API: upload, thumbnails, full images, retention | build | P2 | Planned | S-19, S-09, I-08 | v3-step-20-uploads | — |
+| 20 | S-20 | Items and images API: upload, thumbnails, full images, retention | build | P2 | In progress | S-19, S-09, I-08 | v3-step-20-uploads | — |
 | 21 | S-21 | Jobs and worker: states, claiming, recovery, deadlines, cancel | build | P2 | Proposed | S-18 | v3-step-21-jobs-worker | — |
 | 22 | S-22 | Extraction API: idempotency, partial retry, budget, attempt log, usage | build | P2 | Proposed | S-20, S-21, S-15, I-63 | v3-step-22-extraction-api | — |
 | 23 | S-23 | Records API: save, edit with revisions, search, duplicates, CSV, correction telemetry | build | P2 | Proposed | S-19, I-10 | v3-step-23-records-api | — |
@@ -739,11 +741,13 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
   after the reviewer's explicit "not printed", Q7 (a) of `[DOC r28]`; a language choice required, Q8 (a)); `supervisors` stored as a list and `keywords` (V2's rows read as stored, I-46); edit = same
   record, version bump and revision row [integration]; CSV: V2's columns plus keywords, the supervisors' layout and
   no classification column (Q9 (a)), per I-10, V2-shaped rows still matching V2's export test vectors [unit]; duplicates;
-  correction telemetry [unit]; the duplicate search on long titles (I-67); the CSV gives each value exactly, a leading `=`, `+`, `-` or
+  correction telemetry [unit]; the timing events, their route (§4.9) and table (§4.8), which only the pilot reads (owner, 2026-12-29); the
+  duplicate search on long titles (I-67); the CSV gives each value exactly, a leading `=`, `+`, `-` or
   `@` too (owner, 2026-12-27, decision 5 of `[DOC r65]`; I-79).
 - S-24: deployment decision record with IT, addressing key custody, capture path, HTTPS and clipboard, accounts (one
   or several, with where the tool runs: I-95), backups, updates, licences and approvals (§4.16); V2's account or a new one (I-96); if the
-  tool moves to a server, how long the images are kept there, and where, decided again (D-21; owner, 2026-12-29).
+  tool moves to a server, how long the images are kept there, and where, decided again (D-21; owner, 2026-12-29), and what an upload
+  then needs: from the phone's own browser, over HTTPS, a sender who trickles (decision 3 of `[DOC r79]`).
 - S-25: re-verify §4.15 and decide D-22; Vite toolchain, tokens, fonts, RTL, static pre-paint theme script, shell and
   routing, generated client, Playwright with the fake provider, CI jobs; RTL in both themes, zero console errors
   [browser-e2e, stub].
@@ -793,7 +797,7 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
 
 ## §7 Open-issue register
 
-Owner queue, in order: the r78 commit (S-20's spec round) and the answers to Q1 to Q4 of `[DOC r78]` · after S-20's round 1 its Draft PR · now that P1 has
+Owner queue, in order: the r79 commit (S-20's round 1), the Draft PR and its two CI jobs · now that P1 has
 ended, the doc copies in the claude.ai Project replaced (§0) · I-10 and I-46 before S-23 · at S-24: whether V3 starts on V2's database with
 the one account it holds, which is not in the owner's name, or with a new account (I-96) · later, before S-30:
 S-40, Opus 5.6 against S-15's pick, its repairs first (I-61, I-64), and the holdout with I-19, until which D-36 stays provisional
@@ -852,11 +856,11 @@ in the rows as they were, HISTORY `[DOC r65]`. A: before S-40's paid run; B: bef
 | I-70 | bug | M | A second abstract page that holds only the keywords counts as empty, so the whole abstract is withheld, page 1 included (F6; extraction/flags.py:131-133, service.py:211-212). No such page among the 15 items | B: it is a good page: the abstract is shown and the page flagged (owner, 2026-12-27, decision 4 of `[DOC r65]`): S-22 (its message: S-28). | S-22 |
 | I-72 | debt | M | No test notices the loss of five protections of the key: redirects refused, the longer of two secrets hidden first, a logged stack redacted, the key search in the live check and in the smoke (F8). | A: five tests; S-40 changes the smoke and uses the key next. | S-40's paid run |
 | I-73 | debt | M | No test notices three faults in failure handling: a programming error taken for a cancel, a bare connection error left without a code, the first attempt's model recorded in place of the last's (F9). | B: S-22, with I-63. | S-22 |
-| I-74 | debt | L | No test notices seven faults in values and images: a rank missing from the labels, a language decided by the department alone, 16-bit transparency, the thumbnail of the uncropped photo, the bottom margin, presentation forms in duplicates, "sent" and "failed" swapped in the CSV (F10). | C: each with the step that next touches its module (S-20, S-22, S-23). | — |
+| I-74 | debt | L | No test notices four faults in values: a rank missing from the labels, a language decided by the department alone, presentation forms in duplicates, "sent" and "failed" swapped in the CSV (F10). The three in images have their tests since `[DOC r79]` | C: each with the step that next touches its module (S-22, S-23). | — |
 | I-75 | bug | L | A 502 or 503 whose body says `overloaded_error` gets a second, paid attempt; D-34 and its table say 502 and 503 never do (F11; provider/classify.py:134) | B: S-22, with I-63: the code follows D-34, or the owner amends it. | S-22 |
 | I-79 | debt | L | A value that starts with `=`, `+`, `-` or `@` goes into the CSV as it is, and Excel reads it as a formula (F15; records/export_csv.py:87-100). V2 did the same; R-17 wants the value unchanged | B: the value stays exact, and Excel users get a note (owner, 2026-12-27, decision 5 of `[DOC r65]`): S-23; the note by the export button: S-29. | — |
 | I-80 | bug | L | When the live check or the smoke stops on an error, the lines and the cost of the calls already paid are lost (F16; live_check.py:177-179, smoke.py:256-258) | A: S-40 runs a live check. | S-40's paid run |
-| I-81 | debt | L | Five comments describe an earlier state (F17): extraction/__init__.py, extraction/schemas.py:3, images/__init__.py, scripts/__init__.py, images/crop.py:1 | C: with the next step that opens each file. | — |
+| I-81 | debt | L | Three comments describe an earlier state (F17): extraction/__init__.py, extraction/schemas.py:3, scripts/__init__.py; the two in images/ are corrected (`[DOC r79]`) | C: with the next step that opens each file. | — |
 | I-84 | bug | M | `longest_deletion_run` follows one of several equally good alignments, so a dropped line can read shorter than it is and G-A's check on 8 words in a row stays silent: 37 of 809 cuts of 8 words unseen (F21; evals/scoring.py:240-273). | A: in the metrics' next version (§3.2), the stored runs scored again. | S-40's paid run |
 | I-85 | debt | M | No test notices four faults in the deciding rules: the second time measurement used after a pass, a critical error beside a lost part, G-M's bar from V2's strict matches, the margin as 5% of the higher burden (F22). | A: four tests, `probe_missed.py` of `[DOC r63]` gives the cases. | S-40's paid run |
 | I-86 | debt | L | No test notices three more: either draft's reading ignored, an older run without a newer field, an outage that hides a refused key or an empty balance (F23). | A, with I-85. | S-40's paid run |
@@ -864,10 +868,9 @@ in the rows as they were, HISTORY `[DOC r65]`. A: before S-40's paid run; B: bef
 | I-88 | bug | L | run.json lacks parts of the fingerprint that §3.5 and §8 promise: the timeouts, the JPEG quality, the crop's margin, the long edge, the base URL and the code's commit (F25; evals/run.py:259-289) | A: a few more keys, needed to compare S-40 with S-15. | S-40's paid run |
 | I-89 | debt | L | Two comments in evals/runner.py (11, 45) still name ds@v1; the runs read ds@v2.1 (F26) | A, with I-64 in the same file. | — |
 | I-90 | debt | L | Three sentences of the docs say more than the code does (T2, T3 and T6 of `[S-17 FINDINGS]`); the other five, T1, T4, T5, T7 and T8, are corrected (owner, 2026-12-27, decision 6 of `[DOC r65]`) | C: they become true with I-75, I-69 and I-88. | — |
-| I-92 | risk | L | A photo's 20 s for decoding (§4.4) include its wait for a free thread, and a decode that hangs keeps its thread. When all are taken (12 on the Mac: its cores plus 4), a good photo ends as IMAGE_DECODE_TIMEOUT without having been opened (shown with synthetic bytes, `[DOC r67]`) | S-20 round 1: the time counts from the moment its thread takes the photo, one photo at a time (its AC-5) | — |
 | I-93 | risk | M | SQLite's WAL needs every program on one machine (§4.8), and a DATA_DIR on a network share can damage the database. Since S-18's round 2 a path that names its server (`\\server\...`) is refused; a mapped drive letter, or a link or mount that leads to a share, still looks like a local disk and is accepted | S-32: the installer asks the system what kind of drive it is and refuses a network one (owner, 2026-12-27, decision 4 of `[DOC r68]`) | — |
 | I-94 | risk | M | The program writes each log line to its console from its event loop. While that console takes no text, the whole program stands still at its next line, /api/health too, and goes on when the console does; nothing is lost. Seen on the Mac, with Ctrl-S in a terminal and with a pipe that nobody read (`[DOC r72]`). In Windows' classic console a click into the window stops the output by design (microsoft/terminal, issue 34); this program in such a window: not tried | S-32: on Windows it runs without a console window, or its console lines go through a thread of their own | — |
-| I-95 | question | M | Several accounts. V3 starts with one, the owner's (owner, 2026-12-28, decision 1 of `[DOC r74]`). Taken out of S-19 and waiting here: adding, listing, closing and reopening accounts; names that differ by capitals alone; a last admin who cannot be closed; how one account becomes several (Q1 of `[DOC r73]`: by itself, or by a setting, as §4.1 and §4.10 have it). Ready for it: `user_id`, `role` and `disabled_at` in the tables (§4.8), logins and wrong tries kept by account and by name | S-24 decides it together with where the tool runs (owner, 2026-12-28, decision 1 of `[DOC r76]`; §4.16: one account per PC, or a central server with several); if several, a small step of its own builds it before S-32 | S-32 |
+| I-95 | question | M | Several accounts. V3 starts with one, the owner's (owner, 2026-12-28, decision 1 of `[DOC r74]`). Taken out of S-19 and waiting here: adding, listing, closing and reopening accounts; names that differ by capitals alone; a last admin who cannot be closed; how one account becomes several (Q1 of `[DOC r73]`: by itself, or by a setting, as §4.1 and §4.10 have it). Ready for it: `user_id`, `role` and `disabled_at` in the tables (§4.8), logins and wrong tries kept by account and by name. Waiting here too, from S-20 (owner, 2026-12-29, decision 3 of `[DOC r79]`): whose items and photos a person sees, and a limit on how many uploads wait or on one person's | S-24 decides it together with where the tool runs (owner, 2026-12-28, decision 1 of `[DOC r76]`; §4.16: one account per PC, or a central server with several); if several, a small step of its own builds it before S-32 | S-32 |
 | I-96 | question | M | V2's database holds one account, and it is not in the owner's name. V3 takes such a database over with that account as its admin and the owner of its 9 records (CLAUDE_V3_BUILT §4.8). The shown name can be changed (§4.9), the login name cannot, and the first setup is open only while there is no account (§4.10) | S-24 (owner, 2026-12-29, decision 2 of `[DOC r78]`): V3 starts on V2's database with that account, or with a new one; with a new one, what becomes of V2's 9 records | S-32 |
 
 ## §8 Glossary
@@ -958,6 +961,9 @@ Decided (binding: R-10, R-11, R-14 to R-16, R-23, R-25, R-28 to R-32; D-18 to D-
 - No provider call, no key, no new package. libtool/provider/, extraction/ and the prompts stay byte for byte (R-28's smoke does not apply).
 - An upload is one photo: the file is the body; its role, and for an abstract page its number, 1 or 2, stand in the address. The kind comes from
   the content alone, HEIC named .jpg included; no file name is asked for, stored or logged (K-34, K-142).
+- An item that is neither saved nor discarded: its photos go when nothing has changed on it for the same 30 days; what was read stays
+  (decision 1 of `[DOC r79]`). A photo stored or taken away is a change; looking is none.
+- The backup holds no photos (decision 2 of `[DOC r79]`): a lost disk loses the photos of the last 30 days, never a record.
 - Four places (§2; K-33, K-169, NC-07): one title page, one cover, two abstract pages. Photos change only while the item is a draft.
 - Both files are stored and then their row, or nothing. A stop at any point leaves a whole photo or none, never half of one (R-15).
 - One photo is normalized at a time, in a thread of its own. The 20 s count from the moment that thread takes it (I-92). A photo that passes them
@@ -971,31 +977,29 @@ Decided (binding: R-10, R-11, R-14 to R-16, R-23, R-25, R-28 to R-32; D-18 to D-
 - Tests that wait follow the guard (decision 3 of `[DOC r68]`): each waits for an event, or is told the time, and checks an order; it also runs with
   slowed thread starts and under load before it counts. No test waits 20 seconds or 30 days: the time is passed in.
 - No test's name grows with its data: photo bytes in `parametrize` have an `id` (`[DOC r75]`; tests/conftest.py fails one that has none and is too long).
-- What only the Windows CI job can confirm, named again in each round's report. Round 1: a photo's file renamed and deleted there, also while
-  another program really has it open; a program that ends although one of its threads hangs. Round 2: a photo replaced while it is being
+- What only the Windows CI job can confirm, named again in each round's report. Round 1: a photo's files deleted there, and left while
+  another program really has them open; a program that ends although one of its threads hangs. Round 2: a photo replaced while it is being
   sent; an upload refused before its end over a real port. Round 3: the files of a killed program, deleted by the next start; a file in use at one
   look and gone at the next. What no job can: a real virus scanner, a disk that is really full (both acted out), HEIC photos of the library's phones.
 - Ledger (A.1), applied: K-13 (a corrupt photo; a stop in between), K-33, K-34, K-67, K-99, K-142, K-143, K-169, NC-07, H2, L4, MF-24, MF-36, MF-53,
   OD-07 (D-21), PM-14 and PM-15.
 Open for proposal:
-- Chosen in this spec; the owner may object:
+- Chosen in this spec and accepted, with the plain file as the body (owner, 2026-12-29, decision 5 of `[DOC r79]`):
   - A new photo for a place that is taken replaces the old one once it is stored; one that fails leaves the old one.
   - The 30 days count from the first save; a later edit does not begin them anew.
   - Limits: 25 MB† for a photo (the largest eval photo has 7.3), 1 MB† for any other body.
   - Three codes that §4.12 does not have: IMAGE_NOT_STORED (500; the disk is full or refuses, nothing was kept), ITEM_CLOSED (409; the item is saved or
     discarded), IMAGE_DECODER_STUCK (503; two photos hang at once: restart the program).
   - Files without a row, left by a kill or by a restore, go once they are as old as the days of D-21, so a wrong restore can be taken back.
-- Waits for the owner (Q1 of `[DOC r78]`): an item that is neither saved nor discarded. Written for (a): its photos go when nothing has
-  changed on it for the same 30 days. Until the answer comes, AC-10 holds without that line.
 - Suggested (non-binding): libtool/items/{items, store, retention}.py; libtool/api/{items, config}.py; the limit beside the guards; an `[items]` table
   in settings.toml, not `[images]`, which the evaluation reads. Migration 4: §4.8's `items` and `item_images`. §4.3's table gets a row
   `items`, which takes the purge over from `jobs`. A row holds the files' random name, never a path, and the sent photo's SHA-256, for S-22.
 Out of scope (home):
-- Only for several users or for a later deployment (proposed homes, Q3 of `[DOC r78]`): whose items and photos a person sees, and a limit on how many
+- Only for several users or for a later deployment (homes: decision 3 of `[DOC r79]`): whose items and photos a person sees, and a limit on how many
   uploads wait or on one person's (I-95) · an upload from the phone's own browser, HTTPS, uploads that trickle, photos kept anywhere but in
   DATA_DIR, how long a server keeps them (S-24; D-21) · the timing events with their table and route, which only the pilot reads (S-23).
 - Else: the screens, their Arabic copy, the reminder for a cover alone (S-27) · whether an item has all it needs (ITEM_INCOMPLETE), new
-  photos after an extraction (S-22) · what sets an item to saved (S-23) · photos in the backup (Q2 of `[DOC r78]`; written for "no").
+  photos after an extraction (S-22) · what sets an item to saved (S-23).
 Acceptance criteria:
 - AC-1 [integration] (r1) migration 4: a new file, V2's and S-19's reach the same tables, a backup first; a second start changes nothing. By hand on the
   Mac: S-18's check on a copy of V2's real database again, every value equal (counts and hashes only).
@@ -1014,7 +1018,8 @@ Acceptance criteria:
 - AC-9 [integration] (r2) /api/config/public answers without a login, and a changed setting changes both what it says and what is refused; while a 48 MP
   HEIC is held open in its thread, /api/health answers 20 times, the middle one under 200 ms (R-32), and a route that reads the database answers.
 - AC-10 [integration] (r3) D-21, the time passed in: a minute before 30 days after the save the photo is there, at 30 days it is gone and its hashes are
-  not; the item says when; another number binds old photos; a discard deletes at once; an untouched draft goes likewise (Q1).
+  not; the item says when; another number binds old photos; a discard deletes at once; the photos of an item on
+  which nothing has changed for 30 days go likewise, and a change begins the days anew.
 - AC-11 [integration] (r3) a file in use stays for the next look and stops neither the start nor a request; killed between mark and file, the next start
   ends it; after a restore a row without its file says so, a newer photo without its row waits out its days; a foreign file stays.
 - AC-12 [integration] (r3) the whole program as a second process on a real port: photos sent, a kill in the middle of one, a new start: the item has the
@@ -1029,9 +1034,10 @@ Rollback: revert the PR. S-19's program refuses a file with migration 4; its bac
 Stop conditions: a package is needed; a table that exists would change; a normalized eval photo changes by one byte; a route or a decision beyond this spec
   is needed; Windows treats a file or a hanging thread in another way than S-18 and S-19 found. Never R-12.
 Touches: backend/libtool/{items/ (new), images/ (the timeout, two old comments of I-81), api/, db/ (migration 4), server_settings.py, settings.py, main.py},
-  settings.toml, tests, the docs. S-19's tests change in one way: the count of migrations goes up by one. Must not touch: libtool/provider/, extraction/,
+  settings.toml, tests, the docs. Earlier steps' tests change in three ways: the count of migrations goes up by one; the test on the version before
+  now takes S-18's file and S-19's; the one on files in use gets the photos' files. Must not touch: libtool/provider/, extraction/,
   auth/, the prompt files, evals/, eval/, data/, V2's runtime, tools/, backend/.env (never read).
-Rounds (R-12; counted lines). Estimated as in S-19, whose three rounds counted 944, 1,222 and 579 lines against 1,100, 1,400 and 600:
+Rounds (R-12; counted lines; three: decision 4 of `[DOC r79]`). Estimated as in S-19, whose three rounds counted 944, 1,222 and 579 lines against 1,100, 1,400 and 600:
 
   | Round | What it builds | ACs | Code | Tests | Docs | Estimate |
   |---|---|---|---|---|---|---|
@@ -1041,6 +1047,21 @@ Rounds (R-12; counted lines). Estimated as in S-19, whose three rounds counted 9
   | fix | a red Windows job; S-18 had one after 3 of 4 rounds, S-19 after 1 of 3 | 14 | | | | 80 to 250 each, 0 to 2 of them |
 
   Between them the owner commits each round, opens the Draft PR after round 1 and merges on green after round 3.
+
+STATUS · written 2026-12-29 on v3-step-20-uploads · round 1 of 3, In progress
+Merged: —
+Result: r1 the program's inner part of the photos: an item takes a photo for each of its four places, keeps it upright and small beside it, and never the
+  original; one photo at a time; a stop or a full disk costs no stored photo · no route uses it yet (r2); no call made
+Evidence: - r1 [integration] AC-1 43 tests in test_database_start.py; by hand a copy of V2's real database: 9 records and 1 account before and after, every value equal
+  - r1 [integration] AC-2, AC-3 17 tests in test_items.py · AC-4 3 in test_items_cut_off.py, killed at every step and every write refused; photos in use: test_files_in_use.py
+  - r1 [unit, integration] AC-5 5 tests each in test_image_turns.py and test_image_timeout.py, 1 in test_photo_thread.py; two of them failed before the repair of I-92
+  - r1 [by hand] AC-5 the 48 eval photos in 3 roles: 144 of 144 results byte for byte as before · memory: 680 MiB at the most, one photo and one password check at once
+  - r1 [unit] AC-6 I-74's three faults planted, each caught · 29 deliberate breaks in all, each caught, one only after its test was made sharper
+  - r1 [static] AC-14 ruff, format, mypy (251 files), pytest 2,539 passed, `uv lock --check`, doc lint PASS
+Not verified: AC-7 to AC-13 (rounds 2 and 3); on Windows, until CI runs on this round's commit: what the spec names for round 1; a power cut; a really full disk
+Deviations from spec: a file is never renamed, since its row makes it a photo; the `[items]` settings come with the round that reads them (2 and 3)
+Scope proof: `git status --short` and untracked files → Touches and docs; untouched: libtool/provider/, extraction/, auth/, evals/, eval/, data/, V2's runtime, tools/; backend/.env never opened
+Current-truth updates: BUILT §4.3, §4.4, §4.8, §4.12, §4.14; CLAUDE_V3 §4.3, §4.4, §4.8 to §4.12 · Rules/decisions: D-21, a third end · Follow-ups: closed I-92; I-74, I-81 shorter
 
 ## Appendix A — Templates
 

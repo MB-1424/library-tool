@@ -1,7 +1,8 @@
-"""Every file operation of libtool/db, of the log files' opening and of the password command, refused in turn, as
-Windows refuses a file that another program uses (S-18; owner, 2026-12-27, decision 1 of CLAUDE_V3_HISTORY_2026Q4.md
-[DOC r72]). Refused for a moment, all goes on as if nothing had been. Refused for good, it waits as long as a write
-would, then says what `SCENES` lists, which is true, and the same thing done again later ends well.
+"""Every file operation of libtool/db, of the log files' opening, of the password command and of storing a photo (S-20),
+refused in turn, as Windows refuses a file that another program uses (S-18; owner, 2026-12-27, decision 1 of
+CLAUDE_V3_HISTORY_2026Q4.md [DOC r72]). Refused for a moment, all goes on as if nothing had been. Refused for good, it
+waits as long as a write would, then says what `SCENES` lists, which is true, and the same thing done again later ends
+well.
 
 Python tells an audit hook of each file it opens, renames, deletes or locks, each folder it makes or removes and each
 database it has SQLite open. What SQLite does to a file after that no hook sees: for that, and for Windows' own answers,
@@ -43,12 +44,14 @@ from database_world import (
     v2_file,
     whole,
 )
+from items_world import COVER, GREEN, RED, TITLE, colour_of, files_in, files_of, items_on, photo, put
 
 from libtool.auth import sessions
 from libtool.db import waiting
 from libtool.db.backup import backups_in
 from libtool.db.errors import DatabaseError
 from libtool.db.instance import InstanceLock
+from libtool.items.items import ItemError
 from libtool.observability.logs import open_log_files, reset_logging
 from libtool.settings import load_settings
 from scripts import set_password as command
@@ -56,8 +59,8 @@ from scripts.restore import main
 
 ONE_DAY = PATIENT.model_copy(update={"daily_backups_kept": 1, "busy_timeout_ms": 5_000})
 WAIT_S = 5.0  # of the settings above and of settings.toml, on the test's own clock
-# A backup's time and digits, which each run makes anew.
-CHANGING = re.compile(r"-\d{8}T\d{12}Z|-[0-9a-f]{16}(?=\.db)")
+# A backup's time and digits and a photo's random name, which each run makes anew.
+CHANGING = re.compile(r"-\d{8}T\d{12}Z|-[0-9a-f]{16}(?=\.db)|(?<=images/)[0-9a-f]{32}")
 
 
 class Windows:
@@ -192,6 +195,24 @@ def _set_password(folder: Path) -> object:
     return said.getvalue()
 
 
+def _an_item(folder: Path, *photos: bytes) -> None:
+    (folder / "data").mkdir()
+    with items_on(folder / "data") as (_, items, item):
+        for data in photos:
+            put(items, item, TITLE, data)
+
+
+def _put_a_photo(folder: Path) -> object:
+    with items_on(folder / "data", ONE_DAY) as (_, items, item):
+        try:
+            with windows.watching():
+                put(items, item, TITLE, photo(GREEN))
+        except ItemError as error:
+            assert {colour_of(folder / "data", stored) for stored in items.photos(item)} <= {"red"}
+            return str(error)
+        return [colour_of(folder / "data", stored) for stored in items.photos(item)]
+
+
 def _open_logs(folder: Path) -> object:
     settings = load_settings(BACKEND / "settings.toml", None, {})
     try:
@@ -264,6 +285,7 @@ RESTORE: Said = {
     "rename data/replacing": NOT_FINISHED,
     "rename data/library.restoring": NOT_FINISHED,
 }
+NOT_STORED = "IMAGE_NOT_STORED: the photo's files cannot be written ({})"
 NO_LOGS = "DB_BUSY: DATA_DIR: its logs folder cannot be written ({})"
 GOOD = "DATA_DIR: good, BACKUP_DIR: good"
 HERE, THERE = "DATA_DIR: cannot be read ({}), BACKUP_DIR: good", "DATA_DIR: good, BACKUP_DIR: cannot be read ({})"
@@ -315,6 +337,28 @@ SCENES: dict[str, tuple[Callable[[Path], None], Callable[[Path], object], Said]]
         _crashed,
         _set_password,
         {**NO_PASSWORD, "lock data/instance.lock": f"{NO_PASSWORD['lock data/instance.lock']}{STOP_IT}"},
+    ),
+    "the first photo": (
+        _an_item,
+        _put_a_photo,
+        {
+            "sqlite data/library.db": "DB_BUSY: the file is not free now ({})",
+            "mkdir data/images": NOT_STORED,
+            "write data/images/.jpg": NOT_STORED,
+            "write data/images/-small.jpg": NOT_STORED,
+        },
+    ),
+    "a photo in the place of another": (
+        lambda folder: _an_item(folder, photo(RED)),
+        _put_a_photo,
+        {
+            "sqlite data/library.db": "DB_BUSY: the file is not free now ({})",
+            "mkdir data/images": None,  # it is there
+            "write data/images/.jpg": NOT_STORED,
+            "write data/images/-small.jpg": NOT_STORED,
+            "remove data/images/.jpg": None,  # the old one's: they are left, and the new photo is stored
+            "remove data/images/-small.jpg": None,
+        },
     ),
     "the log files": (
         lambda folder: (folder / "data").mkdir(),
@@ -489,3 +533,21 @@ def test_a_second_copy_waits_for_a_file_that_a_program_really_holds(
         assert database.backups.problem is None
     [copy] = backups_in(second)
     assert whole(copy)
+
+
+@pytest.mark.parametrize(("end", "how"), [(".jpg", "open"), (".jpg", "mapped"), ("-small.jpg", "open")])
+def test_a_photo_that_a_program_really_holds_is_replaced_and_its_files_can_go_later(
+    tmp_path: Path, end: str, how: str
+) -> None:
+    with items_on(tmp_path) as (database, items, item):
+        old, cover = put(items, item, TITLE, photo(RED)), put(items, item, COVER, photo(RED))
+        let_go = _held(tmp_path / "images" / f"{old.file_name}{end}", how)
+        new = put(items, item, TITLE, photo(GREEN))  # Windows refuses to delete the old one, and nobody waits for that
+        let_go()
+        assert items.photos(item) == [cover, new]
+        with database.reading() as connection:
+            marks = connection.execute("SELECT removed_at IS NULL, purged_at IS NULL FROM item_images").fetchall()
+        assert marks == [(0, sys.platform == "win32"), (1, 1), (1, 1)]
+        items._files.delete(old.file_name)
+    assert files_in(tmp_path) == files_of(cover, new)
+    assert colour_of(tmp_path, new) == "green"

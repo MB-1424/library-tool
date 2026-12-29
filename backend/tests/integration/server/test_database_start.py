@@ -44,13 +44,13 @@ from libtool.observability.logs import JsonFormatter
 from libtool.server_settings import DatabaseSettings
 
 FAILS = Migration(
-    4,
-    "0004_fails.sql",
+    5,
+    "0005_fails.sql",
     "ALTER TABLE records ADD COLUMN extra TEXT; UPDATE records SET final_json = 'lost'; DELETE FROM users;"
     " INSERT INTO nowhere VALUES (1);",
 )
 BREAKS_A_REFERENCE = Migration(
-    4, "0004_reference.sql", "PRAGMA defer_foreign_keys = ON; UPDATE records SET user_id = 77;"
+    5, "0005_reference.sql", "PRAGMA defer_foreign_keys = ON; UPDATE records SET user_id = 77;"
 )
 
 
@@ -79,22 +79,23 @@ def _backups(data_dir: Path) -> list[Path]:
 
 
 def test_a_new_file_v2s_and_an_older_versions_reach_the_same_tables(tmp_path: Path) -> None:
-    kinds = ("new", "v2", "v2-before-accounts", "s-18")
+    kinds = ("new", "v2", "v2-before-accounts", "s-18", "s-19")
     for name in kinds:
         (tmp_path / name).mkdir()
     v2_file(database_file(tmp_path / "v2"))
     v2_file(database_file(tmp_path / "v2-before-accounts"), accounts=-1)
-    with started(tmp_path / "s-18", load_migrations()[:2]):
-        pass
+    for name, known in (("s-18", 2), ("s-19", 3)):
+        with started(tmp_path / name, load_migrations()[:known]):
+            pass
     found = []
     for name in kinds:
         with started(tmp_path / name):
             pass
         file = database_file(tmp_path / name)
         assert _rows(file, "SELECT migration, sha256 FROM schema_meta") == [*enumerate(KNOWN_SHA256.values(), start=1)]
-        assert _rows(file, "PRAGMA user_version") == [(3,)]
+        assert _rows(file, "PRAGMA user_version") == [(4,)]
         found.append(_tables(file))
-    assert found[0] == found[1] == found[2] == found[3]
+    assert found == [found[0]] * len(kinds)
     assert not _backups(tmp_path / "new")  # nothing was there to lose
 
 
@@ -115,27 +116,30 @@ def test_every_value_of_v2_stays_and_its_account_owns_its_records(tmp_path: Path
     assert _rows(file, "SELECT role, disabled_at, password_changed_at FROM users") == [("admin", None, None)]
 
 
-def test_the_file_of_the_version_before_gets_the_logins_table_and_a_backup_first(tmp_path: Path) -> None:
-    """S-18's file, as its program left it: every value stays, V3's own columns too, and only the one table is new."""
+@pytest.mark.parametrize(("known", "new"), [(2, {"sessions"}), (3, {"items", "item_images"})], ids=["s-18", "s-19"])
+def test_the_file_of_the_version_before_gets_the_new_tables_and_a_backup_first(
+    tmp_path: Path, known: int, new: set[str]
+) -> None:
+    """As an earlier step's program left it: every value stays, V3's own columns too, and nothing else is new."""
     file = database_file(tmp_path)
     v2_file(file)
-    with started(tmp_path, load_migrations()[:2]):
+    with started(tmp_path, load_migrations()[:known]):
         pass
     before, [first] = everything(file), _backups(tmp_path)
-    with started(tmp_path):
+    with started(tmp_path, load_migrations()[: known + 1]):
         pass
     after = everything(file)
     [backup] = set(_backups(tmp_path)) - {first}
     assert everything(backup) == before
-    assert before["version"] == [(2,)]
-    assert after.pop("sessions") == []
-    assert set(after["schema"]) - set(before["schema"]) == {row for row in after["schema"] if row[2] == "sessions"}
+    assert before["version"] == [(known,)]
+    assert [after.pop(table) for table in new] == [[]] * len(new)
+    assert set(after["schema"]) - set(before["schema"]) == {row for row in after["schema"] if row[2] in new}
     assert set(before["schema"]) <= set(after["schema"])
-    for table in ("records", "users", "sqlite_sequence"):
+    for table in set(before) - {"schema", "version", "schema_meta"}:
         assert after[table] == before[table]
-    assert after["schema_meta"][:2] == before["schema_meta"]
+    assert after["schema_meta"][:known] == before["schema_meta"]
     once = sha256(file)
-    with started(tmp_path):
+    with started(tmp_path, load_migrations()[: known + 1]):
         pass
     assert (sha256(file), len(_backups(tmp_path))) == (once, 2)
 
@@ -170,7 +174,7 @@ def test_an_upgrade_is_logged_by_its_versions_and_its_backups_name_only(
             pass
     [line] = [json.loads(JsonFormatter().format(record)) for record in caplog.records]
     [backup] = _backups(tmp_path)
-    assert line["fields"] == {"from_version": 0, "to_version": 3, "backup": backup.name}
+    assert line["fields"] == {"from_version": 0, "to_version": 4, "backup": backup.name}
 
 
 @pytest.mark.parametrize("start_from", ["V2's file", "this version's file"])
@@ -209,7 +213,7 @@ def test_an_upgrade_that_is_cut_off_halfway_is_undone_by_the_next_start(tmp_path
     with started(tmp_path):
         pass
     assert v2_values(file) == values
-    assert _rows(file, "PRAGMA user_version") == [(3,)]
+    assert _rows(file, "PRAGMA user_version") == [(4,)]
     assert all(v2_values(backup) == values for backup in _backups(tmp_path))
 
 
@@ -307,7 +311,7 @@ CHANGED: dict[str, tuple[str, str]] = {
         "the file has version 9, from a newer program; this one knows up",
     ),
     "with a version below zero": ("PRAGMA user_version = -1", "the file's tables are not the ones of version -1"),
-    "without a table": ("DROP TABLE users", "the file's tables are not the ones of version 3"),
+    "without a table": ("DROP TABLE users", "the file's tables are not the ones of version 4"),
     "with an index of someone's": (
         "CREATE INDEX mine ON records (status)",
         "the file's tables are not the ones of vers",
@@ -530,5 +534,5 @@ def test_the_migrations_are_the_known_files_and_only_add(tmp_path: Path) -> None
         (tmp_path / name).write_bytes((SQL / name).read_bytes())
     last = tmp_path / list(KNOWN_SHA256)[-1]
     last.write_bytes(last.read_bytes().replace(b"\n", b"\r\n"))  # a Windows checkout without .gitattributes (I-62)
-    with pytest.raises(DatabaseError, match=r"0003_sessions\.sql is not the file this version"):
+    with pytest.raises(DatabaseError, match=r"0004_items\.sql is not the file this version"):
         load_migrations(tmp_path)

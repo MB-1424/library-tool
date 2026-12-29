@@ -1,5 +1,5 @@
-"""The page crop (CLAUDE_V3.md 4.4; S-09; D-33 as proposed, per side, verified edges by the owner's review): Pillow
-only (Q2 (a)), axis-aligned and deterministic.
+"""The page crop (CLAUDE_V3.md 4.4; S-09; D-33: per side, at verified edges): Pillow only (Q2 (a)), axis-aligned and
+deterministic.
 
 Each side of the photo is decided on its own (`[DOC r15]`) by asking whether its straight edge is a real page edge
 (`[DOC r16]`): scanning in from the border, each straight edge found is measured on both sides, and the side is cut

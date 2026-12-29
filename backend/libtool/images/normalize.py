@@ -8,15 +8,18 @@
 """The per-slot pipeline (CLAUDE_V3.md 4.4; S-09): decode, crop each side to the page where sure, size by Claude's rule,
 encode JPEG, make the thumbnail.
 
-`normalize_image` is pure and synchronous like the decoder; `normalize_image_async` runs it in a worker thread, off the
-event loop (R-32), within the decode timeout. Every limit the pipeline promises is checked explicitly on its output; a
-breach is a bug (ImageInvariantError), never the photo's fault.
+`normalize_image` is pure and synchronous like the decoder; `Normalizer` runs it off the event loop (R-32), one photo at
+a time and each within the decode timeout (S-20). Every limit the pipeline promises is checked explicitly on its output;
+a breach is a bug (ImageInvariantError), never the photo's fault.
 """
 
 import asyncio
 import io
 import logging
+import threading
 import time
+from collections.abc import Callable
+from contextlib import suppress
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -38,6 +41,8 @@ CLAUDE_MAX_BASE64_BYTES = 10_000_000
 # ICC, APP13 IPTC, COM) can carry metadata.
 _PLAIN_SEGMENTS = frozenset({0xDB, 0xC4, 0xC0, 0xC2, 0xDD})
 _START_OF_SCAN = 0xDA
+# How many photos may hang, each with its thread and its memory, before no further one is begun.
+_MOST_HANGING = 2
 
 
 class ImageRole(StrEnum):
@@ -80,19 +85,74 @@ def normalize_image(data: bytes, role: ImageRole, settings: ImageSettings) -> No
     return normalize_decoded(decoded, role, settings, decode_ms=(time.perf_counter() - started) * 1000)
 
 
-async def normalize_image_async(data: bytes, role: ImageRole, settings: ImageSettings) -> NormalizedImage:
-    """`normalize_image` in a worker thread within `decode_timeout_s`, else IMAGE_DECODE_TIMEOUT and one log record.
+class Normalizer:
+    """Photos for Claude, one at a time: a second one at the same time takes about 500 MB more (`[DOC r78]`).
 
-    A thread cannot be stopped: after the timeout it runs to its end and its result is dropped.
+    Each has a thread of its own, which the program's end does not wait for, and `decode_timeout_s` from the moment that
+    thread takes it, however long it waited for its turn (I-92). A thread cannot be stopped: a photo that passes its
+    time gives its turn away, its thread runs on, and its result is dropped. One Normalizer serves one event loop.
     """
-    try:
-        work = asyncio.to_thread(normalize_image, data, role, settings)
-        return await asyncio.wait_for(work, settings.decode_timeout_s)
-    except TimeoutError:
-        extra = {"role": role.value, "source_bytes": len(data), "timeout_s": settings.decode_timeout_s}
+
+    def __init__(self, settings: ImageSettings) -> None:
+        self._settings = settings
+        self._turn = asyncio.Lock()  # whoever has waited longest is next
+        self._hanging = 0
+
+    async def normalize(self, data: bytes, role: ImageRole) -> NormalizedImage:
+        """`normalize_image` when its turn comes, or its ImageError; IMAGE_DECODE_TIMEOUT, or IMAGE_DECODER_STUCK."""
+        await self._turn.acquire()
+        # A task of its own: when whoever asked goes away, the thread works on, and the turn is taken until it ends.
+        photo = asyncio.create_task(self._in_its_turn(data, role))
+        photo.add_done_callback(self._end_turn)
+        return await asyncio.shield(photo)
+
+    async def _in_its_turn(self, data: bytes, role: ImageRole) -> NormalizedImage:
+        if self._hanging >= _MOST_HANGING:
+            raise ImageError(ImageErrorCode.DECODER_STUCK, f"{self._hanging} photos hang; restart the program")
+        loop = asyncio.get_running_loop()
+        taken = asyncio.Event()
+        ended: asyncio.Future[NormalizedImage] = loop.create_future()
+
+        def work() -> None:
+            _tell(loop, taken.set)
+            try:
+                result = normalize_image(data, role, self._settings)
+            except BaseException as error:
+                _tell(loop, ended.set_exception, error)
+            else:
+                _tell(loop, ended.set_result, result)
+
+        threading.Thread(target=work, name="photo", daemon=True).start()
+        await taken.wait()
+        await asyncio.wait([ended], timeout=self._settings.decode_timeout_s)
+        if ended.done():
+            return ended.result()
+        self._hanging += 1
+        ended.add_done_callback(self._ended_after_all)
+        extra = {"role": role.value, "source_bytes": len(data), "timeout_s": self._settings.decode_timeout_s}
         logger.warning("image normalization passed its timeout; its thread runs on", extra=extra)
-        detail = f"not normalized within {settings.decode_timeout_s:g} s"
-        raise ImageError(ImageErrorCode.DECODE_TIMEOUT, detail) from None
+        detail = f"not normalized within {self._settings.decode_timeout_s:g} s"
+        raise ImageError(ImageErrorCode.DECODE_TIMEOUT, detail)
+
+    # Both look at the error, or asyncio would log it as one that nobody asked for.
+    def _end_turn(self, photo: asyncio.Task[NormalizedImage]) -> None:
+        self._turn.release()
+        if not photo.cancelled():
+            photo.exception()
+
+    def _ended_after_all(self, ended: asyncio.Future[NormalizedImage]) -> None:
+        self._hanging -= 1
+        ended.exception()
+
+
+def _tell[*Ts](loop: asyncio.AbstractEventLoop, action: Callable[[*Ts], object], *arguments: *Ts) -> None:
+    with suppress(RuntimeError):  # the loop has ended, and nobody waits for the photo any more
+        loop.call_soon_threadsafe(action, *arguments)
+
+
+async def normalize_image_async(data: bytes, role: ImageRole, settings: ImageSettings) -> NormalizedImage:
+    """One photo on its own, for whoever has no others at the same time, as the evaluation."""
+    return await Normalizer(settings).normalize(data, role)
 
 
 def normalize_decoded(

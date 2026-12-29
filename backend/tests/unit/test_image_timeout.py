@@ -10,6 +10,7 @@ import io
 import logging
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -80,6 +81,28 @@ def test_hung_work_ends_at_the_timeout_with_one_log_record_while_the_loop_is_fre
 def test_the_function_never_pauses_the_loop_itself(monkeypatch: pytest.MonkeyPatch) -> None:
     """A pause in the code shows in every try and a busy machine's does not, so the shortest of five counts."""
     assert min(asyncio.run(_hung_upload(monkeypatch))[1] for _ in range(5)) < 0.5
+
+
+def test_a_photo_needs_no_thread_of_the_shared_pool(monkeypatch: pytest.MonkeyPatch) -> None:
+    """I-92: while all of the pool's threads were taken, a good photo's time ran out before anyone had opened it."""
+
+    async def while_the_pool_is_busy() -> object:
+        loop, now, release = asyncio.get_running_loop(), 0.0, threading.Event()
+        loop.set_default_executor(ThreadPoolExecutor(1))
+        taken = loop.run_in_executor(None, release.wait, 30)
+        monkeypatch.setattr(loop, "time", lambda: now)
+        photo = asyncio.create_task(normalize_image_async(b"good", ImageRole.COVER, SETTINGS))
+        try:
+            for _ in range(10):
+                await asyncio.sleep(0)
+            now = SETTINGS.decode_timeout_s
+            return await photo
+        finally:
+            release.set()
+            await taken
+
+    monkeypatch.setattr(normalize, "normalize_image", lambda data, *_: data)
+    assert asyncio.run(while_the_pool_is_busy()) == b"good"
 
 
 def test_work_within_the_timeout_returns_its_result() -> None:

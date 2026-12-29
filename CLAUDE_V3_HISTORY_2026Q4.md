@@ -10953,3 +10953,90 @@ days is a setting. If the tool moves to a server, the owner decides at S-24 agai
   in turn, for a moment and for good, on every system (way A of `[DOC r71]`); test_app.py, test_app_health.py and
   test_main.py (the last starts the whole program as a second process, too) with app_world.py; tests/unit/test_faults.py.
 ```
+
+## [I-92 CLOSED] 2026-12-29 — A photo's 20 seconds begin when its own thread takes it, and one that hangs stops nobody
+
+Row at closing:
+| I-92 | risk | L | A photo's 20 s for decoding (§4.4) include its wait for a free thread, and a decode that hangs keeps its thread. When all are taken (12 on the Mac: its cores plus 4), a good photo ends as IMAGE_DECODE_TIMEOUT without having been opened (shown with synthetic bytes, `[DOC r67]`) | S-20 round 1: the time counts from the moment its thread takes the photo, one photo at a time (its AC-5) | — |
+
+Answer (S-20 round 1, `[DOC r79]`): photos are made ready one at a time, each in a thread of its own, and the time counts from the moment that thread has
+taken the photo (`Normalizer`, libtool/images/normalize.py). A photo that hangs gives its turn away; with two hanging every further one is told at once
+to have the program restarted; the program ends all the same. Two tests failed on the code before the repair: a photo that found every thread
+of the shared pool taken ended as IMAGE_DECODE_TIMEOUT, and a program with a hanging photo never ended.
+
+## [DOC r79] 2026-12-29 — S-20 build round 1 of 3: an item takes, keeps and replaces photos; one photo at a time; D-21 gets its third end; I-92 closed
+
+- Before the edits (CLAUDE.md §5 item 2): branch v3-step-20-uploads at 9ac265a (the spec round's commit), equal to its origin branch; `git fetch`:
+  `origin/v3` still d32a23c, no open PR; docs at r78 and clean; the doc lint passed. A round inside a step: no kickoff reconciliation, nothing to
+  archive.
+- Owner decisions (the prompt, 2026-12-29), each cited "decision k of `[DOC r79]`":
+  1. Q1 (a): the photos of an item that is neither saved nor discarded go when nothing has changed on it for the same 30 days; what was read stays.
+  2. Q2 (a): the backup holds no photos.
+  3. Q3 (a): the homes that `[DOC r78]` proposes. I-95: whose items a person sees, and a limit on waiting uploads. S-24: the phone's own browser, HTTPS,
+     a sender who trickles, where a server keeps the photos and for how long. S-23: the timing events.
+  4. Q4 (a): three rounds.
+  5. The five choices of the spec are accepted, and so is the plain file as the body of an upload, in place of a web form.
+- Checked before the first doc edit: none of the five contradicts a binding text. Decision 1 adds a third end to D-21's two; §4.8, §4.9 and §4.11 named the
+  timing events without a step and now name S-23.
+- State changes: S-20 Planned → In progress; D-21 Accepted, its text completed by decision 1 (explicit, 2026-12-29); I-92 open → closed. No rule changed.
+- Built (backend/libtool/):
+  - db/sql/0004_items.sql: the tables `items` and `item_images` and an index that allows one photo in each place; its SHA-256 is pinned.
+  - items/items.py: `Items` begins an item, lists its photos and puts a photo in its place. items/store.py: a photo's two files.
+  - images/normalize.py: `Normalizer`, one photo at a time, I-92's repair; images/errors.py: IMAGE_DECODER_STUCK; two old comments (I-81).
+- Chosen in this round, inside what the spec leaves open:
+  - No file is renamed. The spec's Windows line spoke of a rename; but a photo is the item's by its row alone, which is written last. One operation
+    less that Windows can refuse. The line is corrected.
+  - The files of a replaced photo are deleted at once, tried a single time: the librarian does not wait for a program that holds an old photo.
+  - `item_images` has `crop_box`, what was cut away, as numbers: §4.8's attempt log asks for it in S-22, when the original is long gone.
+  - `page` is 1 or 2, as in the address of an upload. The extraction counts from 0; S-22 translates.
+  - No `[items]` table in settings.toml yet: the limits come with round 2 and the days with round 3. Nothing in this round can be tuned but the 20 s,
+    which `[images]` has.
+  - A sender who goes away does not free the turn: the thread cannot be stopped, and a second photo beside it would double the memory.
+- AC-1 by hand on the Mac, on a copy of V2's real database in a temporary folder: records 9 and 9, users 1 and 1, every value equal, the fingerprints
+  a65b0d766a9193d4 and 9b86e362a8cc7b4e, those of `[DOC r68]`, before and after; version 4; sound; the backup and its restore equal; a second start changed no byte;
+  the original unchanged. Counts and hashes only were printed.
+- AC-5 by hand: the 48 eval photos in each of the three roles, 144 results, the photo and the thumbnail byte for byte as before the change (SHA-256).
+- The memory, as the prompt asks (point 3): the whole real program as a process of its own on a real port, the largest eval photo, the most memory the process
+  ever held as macOS counts it. This round has no route for photos, so a route that exists in scratch alone handed them to the new code. The program
+  itself wrote down when each of the two began and ended, which shows that they overlapped:
+
+  | What the program did | Peak, MiB |
+  |---|---|
+  | the first setup and a login, no photo | 184 |
+  | one photo alone | 407 |
+  | one photo while one password is checked, 21 runs | 421 to 680, in the middle 604 |
+  | the same, 8 runs with the password check begun at 8 other moments | 449 to 653 |
+  | four photos sent at once, and a login | 582 |
+  | the 48 photos one after another, a login during each | 671 |
+
+  So the peak is 680 MiB. It does not grow with the number of photos. macOS takes freed memory back late, hence the spread. Round 2 measures again
+  through the real route. Windows was not measured.
+- Checked:
+  - [unit, integration] 2,539 tests pass (35 more than at r77). ruff, format, mypy (251 files) and `uv lock --check` are clean; no package was added.
+  - The repair of I-92 (R-28): both tests named in `[I-92 CLOSED]` failed on the code before it.
+  - 29 deliberate breaks in scratch copies: I-74's three, 9 of the turns, 17 of the storing. 28 were caught at once. One, without the index, was not: the
+    test on two photos for one place never reached it. It was made sharper and catches it. The unchanged copy passed.
+  - The guard: the new tests that wait passed with the start of every thread slowed in three ways, and six times beside 8 busy programs. No test waits
+    20 seconds; none has a name that grows with its data.
+  - The lines for the owner to paste (the report) ran on an eval photo, on a drawn one that lies on its side, and on a text file named .jpg, which was refused.
+- Only the Windows job can confirm, for this round: a replaced photo's files deleted there, and left while another program really has one open or
+  mapped, the new photo stored all the same; a program that ends although a photo's thread hangs; the kill at each step of storing; 0004_items.sql with
+  its LF line ends.
+- Not verified: a power cut (each file is forced onto the disk before its row, no more than that is shown); a real virus scanner; a disk that is really full
+  (acted out, and SQLite's own refusal by a limit on its size); HEIC photos of the library's phones.
+- Known and left to round 3, as the spec plans it: files without a row after a kill, and a replaced photo's file that was in use, stay on the disk until then.
+- Known and left: two hanging photos keep their memory beside the one at work, so the peak above does not hold for that case. Nobody has seen one hang.
+- Corrected in place (not Done; CLAUDE.md §5 item 7): the S-20 spec: Decided (two lines new, the Windows line), "Open for proposal", out of scope, AC-10,
+  Touches, the rounds' heading, the STATUS; the outlines of S-23 and S-24; §4.3, §4.4, §4.8 to §4.12; §7's owner queue, I-74, I-81, I-95.
+- Current-truth updates (item 10): CLAUDE_V3_BUILT §4.3, §4.4, §4.8, §4.12, §4.14; CLAUDE_V3 §4.3, §4.4, §4.8 to §4.12.
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; the sections above; §5 D-21; §6 (row S-20; the outlines S-23 and S-24); §7 the owner queue, I-74, I-81,
+  I-92 (moved to its closing entry), I-95; §9 S-20. CLAUDE_V3_BUILT: header; the sections above. This file: `[I-92 CLOSED]`, this entry.
+- Checked and left unchanged: R-10, R-15, R-23, R-29, R-32; D-05, D-18, D-20, D-28, D-33; §4.7; §4.13; I-93, I-96.
+- Dismissed:
+  - dismissed: the photos inside the database — a backup would copy them every day, and decision 2 keeps them out of it.
+  - dismissed: a password check that waits while a photo is worked on, to save memory — 680 MiB is no trouble on a PC; a login would wait a second.
+- Documentation domains: none
+- R-12 (reported, never a stop): code 292 counted lines, tests 689, docs 163: 1,144 in all, against the estimate of about 1,000 (850 to 1,250). The tests
+  are over their share of 580.
+- Size at the end: CLAUDE_V3.md 141,438 bytes and 1,118 lines, CLAUDE_V3_BUILT.md 43,455 bytes and 400 lines and CLAUDE.md 19,914 bytes and 116 lines;
+  the first over its limit and the second over its budget through this step's own text: the next kickoff's compaction (item 12).
