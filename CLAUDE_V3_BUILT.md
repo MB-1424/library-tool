@@ -1,6 +1,6 @@
 # CLAUDE_V3_BUILT.md — Library Tool V3 · As built (current truth)
 
-Doc set revision: r77 · 2026-12-28 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
+Doc set revision: r78 · 2026-12-29 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
 
 What the steps built, measured or proved live, under CLAUDE_V3.md's section numbers (D-35); a bare "§N" here means
 CLAUDE_V3 §N, as the moved text was written there. Read at every kickoff after CLAUDE_V3.md, to the END line. Binding (CLAUDE.md §0), below CLAUDE_V3.md in precedence: targets, decisions, steps and
@@ -75,13 +75,7 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   `.venv/bin/python -X warn_default_encoding -m scripts.live_check` (the S-11 live smoke: below)
 - Live smoke (S-11; the Mac only, after the §3.4 Console check, never CI), in `backend/`:
   `.venv/bin/python -X warn_default_encoding -m scripts.smoke` (values only in the gitignored eval/local/smoke/)
-- Eval run (S-04, S-37; the Mac only, never CI), in `backend/`: `.venv/bin/python -X warn_default_encoding -m evals.run --seed <n>`
-  prints the plan and its cost and calls nothing (S-04's smoke; `--plan full` before `--seed`: S-37's full run); the
-  paid run adds `--confirm <plan id>`, after the §3.4 Console check. Named items and setups on ds@v2 (S-12): `--plan
-  named --step S-14 --items item01,item04 --setups "metadata sonnet low,abstract opus low"`, with `--runs <n>` for more
-  than one run, before `--seed`; a prompt version may follow a setup's name (`metadata sonnet medium v0-year`; without one
-  the calls send the current version, v1, and the plan id does not hold it), and
-  `--dataset ds@v2.1` names a corrected dataset; after a stop the same paid command goes on (§3.5)
+- Eval run, its plan and its paid form (S-04, S-37, S-12; S-40 and S-30 need it): moved verbatim to HISTORY `[DOC r78]` (CLAUDE.md §5 item 12).
 - S-15's follow-ups, decision and blind sitting (over since 2026-12-26; S-40 may need the commands): moved verbatim to HISTORY `[DOC r73]` (CLAUDE.md §5 item 12).
 - Rescore and the V2 baseline (S-12; the Mac only, never CI; no call, no key), in `backend/`:
   `.venv/bin/python -X warn_default_encoding -m evals.rescore --run <run id> --dataset ds@v2` (or ds@v1; the run's
@@ -153,14 +147,7 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
     and flagged (`two_languages_on_page`), the reviewer removing the other language's part (decision 1 of
     `[DOC r30]`); with `language` null the reviewer's choice composes them (S-28); the abstract is shown only when
     every page is ok.
-  - Message layout: images first, each after its text label, the instruction after the images. Every property is
-    required (the output keeps the schema's order) and the union-typed ones stay within 16; no numeric or length
-    constraints and no array `minItems` above 1 (the structured-outputs page, read 2026-11-13, `[DOC r27]`); no field
-    that asks for reasoning (it can draw a reasoning_extraction refusal).
-- Prompts are files (`backend/libtool/extraction/prompts/<name>.v<N>.md`; a trial's with a suffix, metadata.v0-year for
-  S-14's A/B, never the current one), versioned, with SHA-256 recorded on every
-  call. What the
-  drafts took from V2, and how a new version replaces rules: moved verbatim to HISTORY `[DOC r73]` (CLAUDE.md §5 item 12).
+- The message layout and the prompt files (S-40 needs them): moved verbatim to HISTORY `[DOC r78]` (CLAUDE.md §5 item 12).
 - Prompts v1 and schemas v1, frozen in S-14 (2026-12-23; `[DOC r54]` holds the hashes in full) and sent since:
   metadata.v1 is metadata.v0-year byte for byte (SHA-256 b5fabeda…), measured by S-14's A/B; abstract_page.v1 is
   abstract_page.v0 byte for byte (cd96ebcf…) and, like the schemas as the client sends them, MetadataV1 (4f41161b…) and
@@ -219,17 +206,7 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   redacted-thinking blocks, never their content (Q2 (a) of `[DOC r37]`). Error bodies are redacted before they are
   logged or stored.
 - Built in S-10 round 2, the request contract: moved verbatim to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12).
-- SDK client: `max_retries=0`; explicit timeouts (§4.6); the key from `PROVIDER_API_KEY` and the base URL from
-  `PROVIDER_BASE_URL` (https only for the host api.anthropic.com, http only on 127.0.0.1 for the fake provider, any
-  other host, scheme, port or a userinfo part refused at startup: decision 2 (a), owner, 2026-11-07; built in S-10
-  round 2), both passed explicitly (a credential passed in code is the only one the SDK uses), so no SDK
-  environment default such as `ANTHROPIC_API_KEY` or `ANTHROPIC_BASE_URL` applies (R-11), and every name starting
-  `ANTHROPIC_` is refused at load (Q3, owner, 2026-11-07). The network only as configured, never discovered from the
-  environment or the OS (Q4, owner, 2026-11-07): an optional proxy (`PROVIDER_PROXY_URL`, a secret) and CA file
-  (`PROVIDER_CA_FILE`, replacing the OS trust store), validated at load (built in S-10 round 1), go through the
-  adapter's own httpx2 transport with `trust_env` and redirects off (S-10 round 3), in place of
-  `DefaultAsyncHttpxClient`, which adds the environment's and the OS's proxies; without a CA file, TLS trusts the OS
-  store (truststore on macOS and Windows, OpenSSL's compiled-in paths on Linux: httpcore2 2.16.0, `[DOC r21]`).
+- The SDK client: timeouts, key, base URL, proxy, CA file (S-32 and S-40 need it): moved verbatim to HISTORY `[DOC r78]` (CLAUDE.md §5 item 12).
 - Built in S-10 round 3, the client: moved verbatim to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12).
 - Live (S-10 round 5, S-11 round 3): moved verbatim to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12). The live check held
   again on 2026-12-26 under the 130 s timeout, $0.0028 (`[DOC r60]`).
@@ -333,19 +310,7 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   or today's, at 64 bytes and in strict base64; any other is a wrong password (I-78).
 - The first setup makes the one account, an admin, and gives it the records that nobody owns, in one transaction: of several at once one
   makes it. The account as the app sees it is its number, its two names and its role; its hash stays in auth/.
-- A login is a row of `sessions`: the SHA-256 of the token (32 random bytes, for the cookie alone), the account, two times in UTC. It ends
-  after `idle_hours` (8) without use and `longest_days` (7) after it began; both are asked at each use, so new settings bind old logins.
-  The last use is stored at most once a minute: a login ends up to a minute early, never late. When that write fails, the request goes on
-  with a log line. Logging out deletes the row; a new password deletes all of that account's and begins one; the next login clears away
-  those that have ended.
-- An unknown name, a wrong password and a damaged hash get one answer, after one hash at today's cost each. No hash is worked out inside a
-  write; it is stored only if the one that was checked is still there, else the question is asked again.
-- One password is hashed at a time (S-19 round 2): the first setup, the login and the password change share one thread, and those who wait
-  stand in its queue and hold no other. Whoever gives up waiting does not free it early. So hashing takes 128 MiB at most, whoever asks.
-  Measured on 2026-12-28 on the Mac, the real program: 129 MiB more for one login, 131 MiB for 20 at once, whose answers took 6.3 s.
-- The throttle: after `wrong_tries` (5) for a name within `wrong_tries_minutes` (15) nothing more is checked for it, the right password
-  included, until the oldest is that old. Retry-After holds the seconds left. A name that nobody has is held alike. A right try does not
-  count and clears nothing. Wrong current passwords are counted apart, by account, and hold their own form alone. It lives in memory.
+- A login's row and its end, one hash at a time, the throttle (S-26 and I-95 need them): moved verbatim to HISTORY `[DOC r78]` (CLAUDE.md §5 item 12).
 - The cookie `library_tool_login` holds the token alone: HttpOnly, SameSite=Strict, Path=/, Max-Age 7 days, no `Secure` before there is
   HTTPS. A browser sends it to every port of 127.0.0.1, so another program that the user opens there could read it.
 - Two guards inside the three outer layers, before a route is looked for and before a body is read (api/guards.py):
@@ -353,11 +318,7 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
     needs `X-Requested-With` and, where sent, its own Origin and `Sec-Fetch-Site: same-origin`, else CSRF_REJECTED.
   - `LoginNeeded`: everything under /api but R-30's six open routes needs a login, by the address and not by the route: a route that a
     later step adds is closed by itself, and an address that nobody has says AUTH_REQUIRED too.
-- A forgotten password (S-19 round 3; scripts/set_password.py): the command takes the instance lock before it asks and holds it to the end, so while
-  the program runs it is refused (INSTANCE_LOCKED, after `busy_timeout_ms`), and no start comes between. It opens the database as a start does: a file
-  of V2 is upgraded first, after its backup. The new hash, its time and the end of all the account's logins are one change. Without a database, without
-  an account or with several it says so and changes no password. It asks only where the typing can be hidden, a terminal, and shows no password; letters that the
-  output's code page lacks are printed as their numbers.
+- The command for a forgotten password (S-26 and S-32 need it): moved verbatim to HISTORY `[DOC r78]` (CLAUDE.md §5 item 12).
 - The setup is refused (FORBIDDEN) once there is an account, and whenever the program listens beyond this machine.
 - Headers, built in S-18 round 4: `Content-Security-Policy: default-src 'self'; frame-ancestors 'none'` and
   `Referrer-Policy: no-referrer` on every answer, the errors' too.
@@ -373,16 +334,7 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   account's events (made, a login began or ended, a new password) have `ref` and the account's number, never its name.
 - An error nobody expected, of a request, the start or the hourly look, is logged as `fault`: its type and the places in our
   own files, with what caused it, at most 10; never its text, which could hold a path, a key or a record.
-- Log files, built in S-18 round 1: each console line, redacted alike, also goes to
-  DATA_DIR/logs/libtool.log. A file that reaches `file_max_bytes` (5 MB†) is renamed to libtool-<UTC time>.log and a new one
-  starts; the newest `files_kept` files (10†) stay. One rename, not the chain of numbered ones in Python's own handler: while
-  another program holds the file open, Windows refuses the rename, the file grows on and the next line tries again; Python's
-  chain would push an older file out at every try. Only files of that exact name are ever deleted.
-- A line that cannot be written (a full disk) leaves one fixed line on stderr, the error's type and number, never the message
-  or its arguments; when stderr fails too, nothing is raised (I-83).
-- A home folder's path (`/Users/<name>`, `/home/<name>`, `C:\Users\<name>`; either slash, or doubled as in a repr) is `~` in every
-  value, key, message, traceback and stack (I-50). What stays: the second word of a Windows account name with a space in it, when
-  the path ends an unquoted text there.
+- The log files, a line that cannot be written, a home folder's path (S-32 needs them): moved verbatim to HISTORY `[DOC r78]` (CLAUDE.md §5 item 12).
 - Cost from usage fields × a dated price table in settings, built in S-10 round 1 (`cost_micro_usd`: micro-dollars,
   rounded half up; thinking billed as output; a model or geography without a price refused).
 - Scripts: the live check (built in S-10 round 5: scripts/live_check.py, by hand on the Mac, never CI);
@@ -403,24 +355,7 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
 - Unit and integration tests as built, file by file (S-04 to S-15): moved verbatim to HISTORY `[DOC r61]` (CLAUDE.md §5 item 12).
 - Live: Built in S-10 round 5 and S-11
   round 3: moved verbatim to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12).
-- S-18 round 1: tests/unit/test_module_boundaries.py reads every import of libtool/, evals/, scripts/ and tests/ against R-25 and
-  §4.3, the extraction's through other modules too, and names what no import shows; test_log_files.py; one test each that
-  the requests on the wire keep their exact bytes (test_extraction_service.py: a step that means to change a request writes the
-  new values there) and that the server's packages answer through httpx2's `ASGITransport` (test_environment.py).
-- S-18's fix round (`[DOC r67]`): test_image_timeout.py sets the event loop's clock itself and checks the order of events; its one
-  limit in real seconds counts the shortest of five tries, so a busy machine cannot fail it.
-- S-18 round 2: tests/integration/server/, on synthetic files and with real second processes: test_database_start.py, test_database_writer.py,
-  test_instance_lock.py, test_migration_check.py; database_world.py and database_child.py serve them. Who waits there waits for the other
-  side's word (decision 3 of `[DOC r68]`). Windows' refusal after a crash is acted out on every system; one test holds a real mapping,
-  which only Windows refuses, so only its job proves that wait (`[DOC r69]`). An eighth boundary: only libtool/db opens SQLite. The one-try limit of
-  test_extraction_flags.py counts the shortest of five tries (I-91).
-- S-18 round 3, in the same folder: test_backups.py (the day is passed in), test_restore.py (killed at each of its six changes),
-  test_restore_in_use.py (Windows' refusals acted out; real open files, which only its job refuses), test_restore_command.py.
-- Its fix round (`[DOC r71]`): on Windows `child` (database_world.py) starts the real Python, not the environment's starter, so that a killed
-  program is gone when the test goes on, on which 46 server tests rest; one test checks it.
-- S-18 round 4: test_files_in_use.py refuses every file operation of the start, the daily backup, the restore and the list
-  in turn, for a moment and for good, on every system (way A of `[DOC r71]`); test_app.py, test_app_health.py and
-  test_main.py (the last starts the whole program as a second process, too) with app_world.py; tests/unit/test_faults.py.
+- The tests of S-18, round by round, and the helpers in tests/integration/server/: moved verbatim to HISTORY `[DOC r78]` (CLAUDE.md §5 item 12).
 - S-19 round 1, in the same folder, with login_world.py: test_accounts.py and test_sessions.py. The time is passed in. After a restore the first
   start is killed at three points: before it ends the logins, before it sets the mark of a WAL, and right after.
 - Its fix round (`[DOC r75]`): pytest writes each test's name into an environment variable, which Windows refuses above 32,767 characters.

@@ -1,6 +1,6 @@
 # CLAUDE_V3.md — Library Tool V3 · Plan of record
 
-Doc set revision: r77 · 2026-12-28 · Now: S-19 (In review) · Next: S-20
+Doc set revision: r78 · 2026-12-29 · Now: S-20 (Planned) · Next: S-21
 Rules: CLAUDE.md (auto-loaded) · Current truth: CLAUDE_V3_BUILT.md · Full records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md · Frozen: CLAUDE_V2.md, CLAUDE_V1.md
 
 ## §0 How to use this file
@@ -230,10 +230,8 @@ pre-registration checklist (A.3) and every deviation from r19's rule.
 - A setup is a model with its effort and thinking mode for one component (metadata or abstract); a configuration is a
   metadata setup plus an abstract setup, run k of the one with run k of the other (the S-15 spec, definition 1).
 - Indicative first (S-04, S-37, done): moved verbatim to HISTORY `[DOC r61]` (CLAUDE.md §5 item 12).
-- Prompts v1 and schemas v1 are frozen since S-14 (2026-12-23, `[DOC r54]`), before any decision run: the metadata
-  prompt after one measured A/B on both models, which kept the year rule, the abstract prompt and both schemas as S-37
-  measured them (decision 4 of `[DOC r51]`, owner, 2026-12-22). A change to any of them is a new version, measured
-  again (R-21). Built: CLAUDE_V3_BUILT §4.4.
+- Prompts v1 and schemas v1, frozen since S-14 (a change is a new version, measured again, R-21): moved verbatim to HISTORY `[DOC r78]` (CLAUDE.md §5 item 12).
+  Built: CLAUDE_V3_BUILT §4.4.
 - Decision runs (S-15, done): moved verbatim to HISTORY `[DOC r61]` (CLAUDE.md §5 item 12).
 - Accounting: model-attributable outcomes (schema_invalid, empty, truncated at `max_tokens`, refused, suspect, a 400
   that rejects an image) count toward G-R. Infrastructure outcomes (timeout, unreachable, any 5xx with 500, 504 and 529
@@ -339,8 +337,8 @@ with a per-library export stays possible.
 4.4 Extraction pipeline.
 - Roles are validated before a job is accepted (ITEM_INCOMPLETE): a `title_page`, or a `cover` standing in for it (§2).
 - Built (the image normalization, the calls, the message layout, the prompts, the validators): CLAUDE_V3_BUILT §4.4.
-- Not built yet (S-20): a request body cap at the API; the normalized file and its thumbnail stored; the original deleted after
-  success, keeping its SHA-256, format, byte size and dimensions (D-21).
+- Not built yet (S-20): a request body cap at the API; the normalized file and its thumbnail stored and, in time, deleted;
+  the original never kept, only its SHA-256, format, byte size and dimensions (D-21).
 - Not built yet (S-22; owner, 2026-12-27, decision 4 of `[DOC r65]`; I-70): an abstract page that holds only keywords is a good page. Its
   keywords are entered, the other page's abstract is shown, and the page is flagged. Until then it counts as empty.
 - Result: an outcome per component and per abstract page (ok, failed, suspect) plus flags, fingerprint, usage and cost.
@@ -419,7 +417,7 @@ under /api answers AUTH_REQUIRED, one that nobody has too (owner, 2026-12-28, de
 | GET /api/config/public | accepted types, limits, provider display name, version: one source for UI hints |
 | GET /api/auth/state; POST /api/auth/setup, /login, /logout | first-run account and session lifecycle |
 | PATCH /api/me; POST /api/me/password | display name; password change (revokes other sessions) |
-| POST /api/items; GET /api/items/{id}; POST /api/items/{id}/events; POST /api/items/{id}/discard | create a draft item; item with images, job and result; timing events (no field values); discard a draft (its images are purged per D-21; I-08 decides when) |
+| POST /api/items; GET /api/items/{id}; POST /api/items/{id}/events; POST /api/items/{id}/discard | create a draft item; item with images, job and result; timing events (no field values); discard a draft (its images are deleted at once, D-21) |
 | POST /api/items/{id}/images; DELETE .../{image_id}; GET .../{image_id}/thumb, .../full | upload one role-tagged file; remove; thumbnail; normalized image for review |
 | POST /api/items/{id}/extractions | start a job (Idempotency-Key; `components`): 202 new, 200 same key, 409 already running |
 | GET /api/jobs/{id}; POST /api/jobs/{id}/cancel | poll; cancel |
@@ -538,12 +536,7 @@ committed client differs.
   photos arrive; zero console errors.
 
 4.14 Testing and CI (D-27).
-- Backend unit tests (pytest): ported V2 pure tests; an image matrix (HEIC named .jpg, truncated JPEG, CMYK, RGBA PNG,
-  MPO, EXIF orientations 1–8, 48 MP, animated GIF rejected); validators and flags; title composition; the outcome classifier on recorded response JSON
-  (end_turn, max_tokens, a refusal with stop_details, a thinking block before the text, a parse failure, empty); retry
-  and deadline tables; pricing; scorers;
-  migrations (a V2-shaped fixture upgraded;
-  re-run is a no-op; backup created); instance lock; sessions, CSRF, throttling.
+- Backend unit tests as planned, built in S-07 to S-19: moved verbatim to HISTORY `[DOC r78]` (CLAUDE.md §5 item 12). Built: CLAUDE_V3_BUILT §4.14.
 - Integration (stub): the test client with an httpx2 mock transport injected into the adapter's `AsyncAnthropic`
   client, so tests import no SDK (R-24; httpx2's own `MockTransport`, no test dependency: respx would need the `httpx`
   package and `httpx2.alias_httpx()` for the whole process, `[I-42 CLOSED]`): every endpoint; the job lifecycle; idempotency
@@ -646,7 +639,7 @@ it had when written, and later state changes are listed in `[DOC rN]` entries. I
 | D-18 | Accepted (explicit, 2026-10-16; I-02) | Jobs in SQLite with an in-process worker; single instance; two-layer idempotency; interrupted after restart; polling | BackgroundTasks; Celery, RQ, Huey; provider background or batch modes (shelved; R-22); SSE or WebSocket (shelved) | More than one process needed; restart losses observed |
 | D-19 | Accepted (explicit, 2026-10-16; I-02) | Plain sqlite3 with user_version migrations; additive changes to V2 tables; `user_id` from day one | SQLAlchemy and Alembic | More than 15 migrations; another database |
 | D-20 | Accepted (explicit, 2026-10-16; I-02) | Server-side sessions; HttpOnly SameSite=Strict cookie; CSRF header; TrustedHost; one origin, no CORS | Signed-cookie sessions (no revocation); JWT; separate origins with CORS | A second client application |
-| D-21 | Proposed (decide at S-20) | Keep normalized images until N days after save (proposed 30) or discard; delete originals after normalization | Store no images (no retry possible, as in V2) | I-08 answer |
+| D-21 | Accepted (explicit, 2026-12-29; I-08, decision 1 of `[DOC r78]`) | For now (owner): the normalized images are kept until 30 days after the record is saved, or until the item is discarded; then the files are deleted and their hashes kept; the originals are never kept; the number of days is a setting | Store no images (no retry possible, as in V2) | The tool moves to a server: the owner decides at S-24 again how long the images are kept, and where |
 | D-22 | Proposed (decide at S-25) | React Aria Components, TanStack Query, react-router, CSS Modules with the ported tokens, TypeScript 6.0, Node 24 LTS (or 26 if the S-25 re-verification favours it) | Radix (long release gap); a global store library; TypeScript 7 now; a CSS framework | §4.15 re-verification at S-25; TypeScript 7.1 with tooling support |
 | D-23 | Accepted (explicit, 2026-10-16; I-02) | Arabic copy lives in the frontend catalog keyed by stable codes; the backend sends codes and safe English detail | Arabic messages built in the backend | A second UI language |
 | D-24 | Accepted (explicit, 2026-10-16; I-02) | Python 3.14 in a new venv; the V2 venv is not touched. Installed: Python 3.14.10 from the python.org macOS installer, Install Certificates run (owner, 2026-10-29; 3.14.9 on 2026-10-24) | Reusing the V2 3.13 venv | fastapi and anthropic support Python 3.15 |
@@ -696,8 +689,8 @@ depend on S-15, and S-24 once S-06 and IT have answered (D-26), may start; front
 | 16 | S-16 | Bounded tuning round (only if no setup passes) | measure | P1 | Dropped (every setup passed S-15, 2026-12-26) | S-15 | v3-step-16-tuning-round | — |
 | 17 | S-17 | Independent review after P1 (read-only) | diagnose | P1 | Done | S-15 | v3-step-17-p1-review | PR #35 · 48a59a3 · 2026-12-27 |
 | 18 | S-18 | App factory, middleware, database layer, migrations, backups, instance lock | build | P2 | Done | S-08 | v3-step-18-backend-app | PR #36 · ea6a30d · 2026-12-27 |
-| 19 | S-19 | Accounts, sessions, CSRF, throttling | build | P2 | In review | S-18, I-07 | v3-step-19-auth | — |
-| 20 | S-20 | Items and images API: upload, thumbnails, full images, retention | build | P2 | Proposed | S-19, S-09, I-08 | v3-step-20-items-images | — |
+| 19 | S-19 | Accounts, sessions, CSRF, throttling | build | P2 | Done | S-18, I-07 | v3-step-19-auth | PR #37 · d32a23c · 2026-12-28 |
+| 20 | S-20 | Items and images API: upload, thumbnails, full images, retention | build | P2 | Planned | S-19, S-09, I-08 | v3-step-20-uploads | — |
 | 21 | S-21 | Jobs and worker: states, claiming, recovery, deadlines, cancel | build | P2 | Proposed | S-18 | v3-step-21-jobs-worker | — |
 | 22 | S-22 | Extraction API: idempotency, partial retry, budget, attempt log, usage | build | P2 | Proposed | S-20, S-21, S-15, I-63 | v3-step-22-extraction-api | — |
 | 23 | S-23 | Records API: save, edit with revisions, search, duplicates, CSV, correction telemetry | build | P2 | Proposed | S-19, I-10 | v3-step-23-records-api | — |
@@ -736,8 +729,6 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
   records the results in §3.1 and its `[DOC rN]` entry.
 - S-16: stays Dropped (owner, 2026-12-26, decision 3 of `[DOC r61]`); its outline: moved verbatim to HISTORY `[DOC r61]`
   (CLAUDE.md §5 item 12).
-- S-20: the image part of I-74; I-92; upload by role with sniffing and normalization; envelope codes for corrupt, HEIC and oversized files; oriented
-  thumbnails and full images; retention purge [integration].
 - S-21: job states, claiming, boot id, heartbeat, deadline sweeper, cancel, restart recovery, second-instance exit
   [integration].
 - S-22: extraction endpoint, idempotency (20 parallel POSTs, one key → one job), single-flight, partial retry, budget
@@ -751,7 +742,8 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
   correction telemetry [unit]; the duplicate search on long titles (I-67); the CSV gives each value exactly, a leading `=`, `+`, `-` or
   `@` too (owner, 2026-12-27, decision 5 of `[DOC r65]`; I-79).
 - S-24: deployment decision record with IT, addressing key custody, capture path, HTTPS and clipboard, accounts (one
-  or several, with where the tool runs: I-95), backups, updates, licences and approvals (§4.16).
+  or several, with where the tool runs: I-95), backups, updates, licences and approvals (§4.16); V2's account or a new one (I-96); if the
+  tool moves to a server, how long the images are kept there, and where, decided again (D-21; owner, 2026-12-29).
 - S-25: re-verify §4.15 and decide D-22; Vite toolchain, tokens, fonts, RTL, static pre-paint theme script, shell and
   routing, generated client, Playwright with the fake provider, CI jobs; RTL in both themes, zero console errors
   [browser-e2e, stub].
@@ -801,8 +793,9 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
 
 ## §7 Open-issue register
 
-Owner queue, in order: the r77 commit (S-19's round 3), both CI jobs green on PR #37, AC-13 by hand, PR #37's last title and body, its
-merge into `v3` · now that P1 has ended, the doc copies in the claude.ai Project replaced (§0) · I-08 before S-20, I-10 and I-46 before S-23 · later, before S-30:
+Owner queue, in order: the r78 commit (S-20's spec round) and the answers to Q1 to Q4 of `[DOC r78]` · after S-20's round 1 its Draft PR · now that P1 has
+ended, the doc copies in the claude.ai Project replaced (§0) · I-10 and I-46 before S-23 · at S-24: whether V3 starts on V2's database with
+the one account it holds, which is not in the owner's name, or with a new account (I-96) · later, before S-30:
 S-40, Opus 5.6 against S-15's pick, its repairs first (I-61, I-64), and the holdout with I-19, until which D-36 stays provisional
 (I-35) · kept in view (owner, decision 7 of `[DOC r60]`): the change since November in what the same models return (I-28);
 Anthropic's deprecations page and release notes for claude-opus-5-5 (§3.6); the Console's usage page may be opened (I-39) · S-06's
@@ -817,7 +810,6 @@ in the rows as they were, HISTORY `[DOC r65]`. A: before S-40's paid run; B: bef
 | ID | Type | Sev | Summary | Next action | Blocks |
 |---|---|---|---|---|---|
 | I-03 | question | H | Anthropic account: development runs on the owner's Max-plan credit (S-03 done; limits in §4.6). Open: who owns and pays for production (pilot vs production; likely a university-owned Console organization, I-40); prod workspace, limits, alerts (recipient kept outside the repo) and key lifetime; a cost bar before the pilot (cost is report-only until then, §3.4) | owner, before S-34 | S-34 |
-| I-08 | question | M | Image retention after save (proposed 30 days) and on discard | owner | S-20 |
 | I-09 | question | M | Review and wait UX: processing-location wording (photos sent to Anthropic; retention as in §4.10); a manual-entry path when extraction fails; scope of review flags; real stages on the waiting screen (progressive delivery is decided, §4.13) | owner | S-27, S-28 |
 | I-10 | question | M | Records: V2's 13 CSV columns plus keywords (field-contract@v1), the supervisors' layout (one column, or one per name as Midad has a field per supervisor) and no classification column now (Q9 (a) of `[DOC r28]`, I-53); export-all; the exact Arabic headers and how they match Midad's columns (export-format data in the backend: owner, 2026-10-24, `[I-44 CLOSED]`); re-measure the 0.90 duplicate threshold on V3 data | owner | S-23 |
 | I-11 | question | H | Pilot acceptance numbers (hands-on minutes per item, items per day, p95, floors) and the pilot-minimum list (§1.4) | owner, using S-06 timings | S-25 |
@@ -829,7 +821,7 @@ in the rows as they were, HISTORY `[DOC r65]`. A: before S-40's paid run; B: bef
 | I-18 | question | L | Parked ideas: batch or queue UI; RAG search; server sync; born-digital PDF lookup, the owner's Option B (owner, 2026-10-19 and 2026-10-23); the owner's wider aim, books and other Saudi libraries (2026-10-29); nothing is built now (D-29); in full: HISTORY `[DOC r65]` | after the pilot | — |
 | I-19 | question | H | RunPod: the pod is stopped (owner, 2026-10-16); the volume stays until the holdout decision: delete it once it is decided whether PP-OCRv5 should transcribe the holdout for a V2 baseline (S-13) | owner, with I-35 | — |
 | I-20 | question | H | Operations: named operator; alert mailbox; drift canary schedule and where it runs; runbook owner | owner | S-34 |
-| I-21 | question | M | Pilot audit: who re-checks which sample of approved records against the photos | owner | S-34 |
+| I-21 | question | M | Pilot audit: who re-checks which sample of approved records against the photos, which stay for 30 days after the save (D-21) | owner | S-34 |
 | I-22 | risk | H | Claude's abstract transcription falls below the V2 bar (dropped or rewritten lines), with no in-plan fallback; the numbers before S-15: HISTORY `[DOC r65]`; S-15's decision runs on ds@v2.1 (`[DOC r59]`): all six abstract setups pass G-A, 99.87% to 99.98% against its bar of 94.34%, the lowest page-run 96.9%, the longest deletion run 4 words, none translated, summarised or looped | S-15's gates, passed; S-30's holdout, then the D-30 exit path | — |
 | I-23 | risk | H | A broken or too-small ruler picks the wrong model, or prompts overfit the 15 items. Seen in S-15: the 15 items cannot tell the two models apart (D-36) | proofread ds@v2, adjudication, 3 runs, noise margin, frozen prompts, holdout | — |
 | I-24 | risk | H | V3 never leaves the owner's Mac: deployment undecided; IT and data-protection approvals slow; university IT does not currently work with Claude or AI and is approached only after the library approves V3 as a complete prototype, possibly towards a local AI or an AI IT already runs (owner, 2026-11-07; D-26's order and D-30's trigger, `[DOC r27]`) | S-06's open items; S-24's spec round decides D-26's order against this context (Q14 (a) of `[DOC r28]`) | — |
@@ -872,10 +864,11 @@ in the rows as they were, HISTORY `[DOC r65]`. A: before S-40's paid run; B: bef
 | I-88 | bug | L | run.json lacks parts of the fingerprint that §3.5 and §8 promise: the timeouts, the JPEG quality, the crop's margin, the long edge, the base URL and the code's commit (F25; evals/run.py:259-289) | A: a few more keys, needed to compare S-40 with S-15. | S-40's paid run |
 | I-89 | debt | L | Two comments in evals/runner.py (11, 45) still name ds@v1; the runs read ds@v2.1 (F26) | A, with I-64 in the same file. | — |
 | I-90 | debt | L | Three sentences of the docs say more than the code does (T2, T3 and T6 of `[S-17 FINDINGS]`); the other five, T1, T4, T5, T7 and T8, are corrected (owner, 2026-12-27, decision 6 of `[DOC r65]`) | C: they become true with I-75, I-69 and I-88. | — |
-| I-92 | risk | L | A photo's 20 s for decoding (§4.4) include its wait for a free thread, and a decode that hangs keeps its thread. When all are taken (12 on the Mac: its cores plus 4), a good photo ends as IMAGE_DECODE_TIMEOUT without having been opened (shown with synthetic bytes, `[DOC r67]`) | S-20, whose spec decides how: the time counts from the moment a thread takes the photo, or the upload is told that the program is busy | — |
+| I-92 | risk | L | A photo's 20 s for decoding (§4.4) include its wait for a free thread, and a decode that hangs keeps its thread. When all are taken (12 on the Mac: its cores plus 4), a good photo ends as IMAGE_DECODE_TIMEOUT without having been opened (shown with synthetic bytes, `[DOC r67]`) | S-20 round 1: the time counts from the moment its thread takes the photo, one photo at a time (its AC-5) | — |
 | I-93 | risk | M | SQLite's WAL needs every program on one machine (§4.8), and a DATA_DIR on a network share can damage the database. Since S-18's round 2 a path that names its server (`\\server\...`) is refused; a mapped drive letter, or a link or mount that leads to a share, still looks like a local disk and is accepted | S-32: the installer asks the system what kind of drive it is and refuses a network one (owner, 2026-12-27, decision 4 of `[DOC r68]`) | — |
 | I-94 | risk | M | The program writes each log line to its console from its event loop. While that console takes no text, the whole program stands still at its next line, /api/health too, and goes on when the console does; nothing is lost. Seen on the Mac, with Ctrl-S in a terminal and with a pipe that nobody read (`[DOC r72]`). In Windows' classic console a click into the window stops the output by design (microsoft/terminal, issue 34); this program in such a window: not tried | S-32: on Windows it runs without a console window, or its console lines go through a thread of their own | — |
 | I-95 | question | M | Several accounts. V3 starts with one, the owner's (owner, 2026-12-28, decision 1 of `[DOC r74]`). Taken out of S-19 and waiting here: adding, listing, closing and reopening accounts; names that differ by capitals alone; a last admin who cannot be closed; how one account becomes several (Q1 of `[DOC r73]`: by itself, or by a setting, as §4.1 and §4.10 have it). Ready for it: `user_id`, `role` and `disabled_at` in the tables (§4.8), logins and wrong tries kept by account and by name | S-24 decides it together with where the tool runs (owner, 2026-12-28, decision 1 of `[DOC r76]`; §4.16: one account per PC, or a central server with several); if several, a small step of its own builds it before S-32 | S-32 |
+| I-96 | question | M | V2's database holds one account, and it is not in the owner's name. V3 takes such a database over with that account as its admin and the owner of its 9 records (CLAUDE_V3_BUILT §4.8). The shown name can be changed (§4.9), the login name cannot, and the first setup is open only while there is no account (§4.10) | S-24 (owner, 2026-12-29, decision 2 of `[DOC r78]`): V3 starts on V2's database with that account, or with a new one; with a new one, what becomes of V2's 9 records | S-32 |
 
 ## §8 Glossary
 
@@ -940,148 +933,114 @@ Checklist (one visit of about an hour, plus three messages):
 Done when: answers, or "asked, waiting", are given to the planning chat; Claude Code records facts in §1.2 and §4.16
 (people by role, never by name: R-10) and questions in their I-rows at its next doc edit.
 
-### S-19 — Accounts, sessions, CSRF, throttling
-Type: build · Phase: P2 · Branch: v3-step-19-auth · Depends on: S-18, I-07 · Decision output: none
+### S-20 — Items and images API: upload, thumbnails, full images, retention
+Type: build · Phase: P2 · Branch: v3-step-20-uploads · Depends on: S-19, S-09, I-08 (answered: D-21) · Decision output: none
 
-Goal: the program knows who asks. Nobody reaches the library's data without logging in, a login lasts a working day and ends on the
-server when it should, and a forgotten password is set anew by a command. For one account (r74). No screens yet (S-26).
+Goal: a photo gets into the program and comes out again. An item takes its photos by role, keeps them upright and in the size that Claude
+reads, shows them large and small, and deletes them when D-21 says so. No screens yet (S-27); no call.
 Why now:
-- Observed: since S-18 the program answers on a port. S-20 to S-23 add photos and records, and each of their routes must know who
-  asks (R-30).
-- Observed (I-78; again on 2026-12-28, on synthetic hashes): a stored hash with a cost of 2^70 raises an error, and one cut to 1 byte took
-  17 of 4,000 wrong passwords.
-- Observed (2026-12-28, the Mac): one hash at §4.10's cost takes 0.26 s and 128 MiB. The app has up to 40 worker threads, so 40 logins at
-  once could ask for 5 GB of the Mac's 8. While one hash runs, other threads pause for 1.3 ms at most.
-- Observed (the same day): a broken Unicode character (half of a surrogate pair) passes FastAPI's check of a body. In a new password it
-  would end as INTERNAL, not as the user's mistake.
-- By design: a backup holds the table of logins as it was, so a restore would bring ended logins back to life.
-- Plausible (unverified): a page of another site, or of another program on the same PC, sends requests to the app (D-20's context).
-- Read (W3C, Fetch Metadata Request Headers, working draft of 2026-09-21, section 3; Secure Contexts, 3.1; 2026-12-28): a browser leaves
-  `Sec-Fetch-Site` out only for a URL that is not potentially trustworthy. https is, and so are 127.0.0.0/8 and ::1, whatever the port. So
-  the app's own address gets it, and any other origin has HTTPS (D-26). It compares scheme, host and port: another port gives `same-site`.
-Decided (binding: R-10, R-11, R-14 to R-16, R-23, R-25, R-28 to R-32; D-18 to D-20, D-23; §4.8 to §4.10, §4.12):
-- One account (owner, 2026-12-28, decision 1 of `[DOC r74]`): V3 starts with the owner's, in §4.10's single-account mode, and nothing is
-  built that only several accounts need (I-95). Nothing is built either that would stand in their way: a login belongs to an account,
-  wrong tries to a name, and a record to its `user_id`.
-- Passwords (decision 2 of `[DOC r73]`): at least 8 characters and no other rule. A V2 password that is shorter works until it is changed.
-  It is taken exactly as typed; only text that is not valid Unicode is refused.
-- The end of a login (decision 3 there): after 8 hours without use and after 7 days at the latest, both in settings.toml. A restart takes
-  up new numbers, for logins that already exist too.
+- Observed: S-22 can extract only what is stored. V2 kept no photo, so nothing could be tried again (K-99).
+- Observed (2026-12-29, the Mac, the 48 eval photos, numbers only): normalizing one takes 0.3 to 1.7 s. One at a time the process peaks at
+  419 MiB, two at once at 913, four at 1,381, eight at 2,012. Stored, a photo with its thumbnail has 0.56 MB on average and 1.3 at most,
+  so 30 theses a day, at 3.2 photos each, are about 1.6 GB in 30 days.
+- Observed (I-92, and the same day): a photo's 20 s count while it still waits for a thread; and a thread of the shared pool that hangs
+  keeps the program from ending (a probe whose thread hung for 5 s ended after 5.2 s; with a daemon thread after 0.2 s).
+- Observed (Starlette 1.11.2's source): a multipart form needs one more package and writes each file over 1 MB into a temporary file, so the
+  original would reach the disk. The file as the plain body of the request needs neither.
+- Observed: a browser that goes away in mid-upload raises `ClientDisconnect`, which the last catch would log as a fault of this program.
+- By design: a backup holds the database and no photo, so a restore can bring back rows without files and leave files without rows.
+- Plausible (unverified): Windows refuses to delete a photo that a virus scanner or a picture viewer has open.
+Decided (binding: R-10, R-11, R-14 to R-16, R-23, R-25, R-28 to R-32; D-18 to D-21, D-23, D-28, D-33; §2's inputs, §4.3, §4.4, §4.8 to §4.12):
+- For one user on one PC (decision 1 of `[DOC r74]`; owner, 2026-12-29). An item has its `user_id`, so several accounts stay possible (I-95).
+- D-21 (owner, 2026-12-29): the normalized photo and its thumbnail stay until 30 days after the record is saved, or until the item is
+  discarded; then the files go and the hashes stay, with the format, the sizes and the times. The number of days is a setting; a restart
+  binds photos already stored to a new number. The original is never kept: it is read into memory and never written to the disk.
 - No provider call, no key, no new package. libtool/provider/, extraction/ and the prompts stay byte for byte (R-28's smoke does not apply).
-- Routes, §4.9's: GET /api/auth/state; POST /api/auth/setup, /login and /logout; PATCH /api/me; POST /api/me/password. Every /api route but
-  R-30's open ones needs a login; a test reads the app's own list of routes, so a later step cannot forget it. An address under /api that
-  nobody has answers AUTH_REQUIRED without a login too, and NOT_FOUND only with one (owner, decision 1 of `[DOC r77]`).
-- Setup: only while there is no account and the bind is loopback, decided and stored in one transaction, else FORBIDDEN. It makes an admin,
-  logs in at once (K-105), and gives that account the records that have no owner (left to this step by `[DOC r68]`).
-- Sessions (D-20): migration 3 adds the one table `sessions` and changes no other. The cookie alone holds the token, 32 random bytes; the
-  database holds its SHA-256. HttpOnly, SameSite=Strict, Path=/. Logout ends the login; a new password ends all of that account's logins and
-  gives the one who changed it a new one. Closing the browser ends nothing (decision 3 of `[DOC r74]`), so the cookie names the 7 days. A
-  browser sends it to every port of 127.0.0.1: a known limit, for S-32's IT fact sheet; nothing is built for it (decision 2 of `[DOC r77]`).
-- Login: an unknown name, a wrong password and a damaged hash get one and the same answer, after the same work. A hash
-  below §4.10's cost is made anew at the login, and the password stays.
-- The throttle (§4.10): after 5 failures for a name in 15 minutes, AUTH_RATE_LIMITED with Retry-After, the right password included, until the
-  oldest of the five is 15 minutes old. A try counts before it is checked, so tries sent at once cannot slip past.
-  Retry-After gives the seconds that are left, which S-26's screen shows. Only the login is held: whoever is logged in goes on working and may
-  change the password. Wrong current passwords in that form are counted apart, by account, under the same rule, and hold that form
-  alone (decision 4 of `[DOC r74]`). Whoever types the name wrong five times holds it for its owner too; a restart clears it. A right
-  login does not clear the wrong tries before it (decision 2 of `[DOC r77]`).
-- Every request, inside S-18's three layers: the Host is exactly the app's own address and port, else HOST_REJECTED. Every one but GET
-  brings X-Requested-With and, when the browser sends them, its own Origin and `Sec-Fetch-Site: same-origin`, else CSRF_REJECTED. Another
-  port of the same PC counts as foreign.
-- I-78: a hash with other costs than V2's or §4.10's, or of another length, fails the login.
-- The log names an account by its number, never by its name, and holds no password and no token (§4.3).
-- The command is refused while the program runs (decision 2 of `[DOC r74]`; one writer: decision 1 of `[DOC r66]`): stop the program, run it,
-  start again.
-- Tests that wait follow the guard (decision 3 of `[DOC r68]`): each waits for an event, or is told the time, and checks an order. No test
-  waits for 8 hours, 7 days or 15 minutes: the time is passed in. AC-9: the hash says that it runs and stays open until the answers have
-  come. AC-11 and AC-12: the test goes on at the other program's own words. Each such test also runs with slowed thread starts and
-  under load before it counts.
-- What only the Windows CI job can confirm, named again in each round's report. Round 1: the backup before migration 3, and the first start
-  after a restore, on files that Windows really locks. Round 2: nothing; it touches no file and no process of its own. Round 3: the
-  command refused by a lock that another real program holds, and let in once that program itself, not its starter, has ended; a login
-  that outlives a killed program; an Arabic name printed into a pipe under Windows' own code page. What no job can: the hidden
-  password prompt in a real Windows console (S-32, by hand).
-- Ledger (A.1), applied: K-10, K-100 (the account functions), K-103 to K-105, K-107, K-108 (6 characters become 8 by decision 2), K-110
-  and K-186 (replaced by D-20), K-113, K-189, C7, MF-36, OD-09 to OD-11. Of V2's 15 storage tests, 13 come over, adapted; S-18 has the other two.
+- An upload is one photo: the file is the body; its role, and for an abstract page its number, 1 or 2, stand in the address. The kind comes from
+  the content alone, HEIC named .jpg included; no file name is asked for, stored or logged (K-34, K-142).
+- Four places (§2; K-33, K-169, NC-07): one title page, one cover, two abstract pages. Photos change only while the item is a draft.
+- Both files are stored and then their row, or nothing. A stop at any point leaves a whole photo or none, never half of one (R-15).
+- One photo is normalized at a time, in a thread of its own. The 20 s count from the moment that thread takes it (I-92). A photo that passes them
+  ends as IMAGE_DECODE_TIMEOUT and gives its turn away; its thread runs on but keeps neither the next photo nor the program's end waiting.
+- The size limits hold while the body is read, whatever Content-Length says; without a login no body is read at all (S-19).
+- §4.9's routes, but for the events. Photos go out with `nosniff` and `Cache-Control: private, no-store`: else the browser's own cache could
+  keep a photo that D-21 has deleted. GET /api/config/public gives the kinds, the limits, the places, the days, the provider's name and
+  the version, from the very settings that the refusals use (K-143, L4).
+- Deleting: the database marks the photo first, then the files go, then the mark is completed. A file that is in use is left for the next look,
+  which comes at the start and with the hourly look for the backup. Only files with names of the program's own making are ever deleted.
+- Tests that wait follow the guard (decision 3 of `[DOC r68]`): each waits for an event, or is told the time, and checks an order; it also runs with
+  slowed thread starts and under load before it counts. No test waits 20 seconds or 30 days: the time is passed in.
+- No test's name grows with its data: photo bytes in `parametrize` have an `id` (`[DOC r75]`; tests/conftest.py fails one that has none and is too long).
+- What only the Windows CI job can confirm, named again in each round's report. Round 1: a photo's file renamed and deleted there, also while
+  another program really has it open; a program that ends although one of its threads hangs. Round 2: a photo replaced while it is being
+  sent; an upload refused before its end over a real port. Round 3: the files of a killed program, deleted by the next start; a file in use at one
+  look and gone at the next. What no job can: a real virus scanner, a disk that is really full (both acted out), HEIC photos of the library's phones.
+- Ledger (A.1), applied: K-13 (a corrupt photo; a stop in between), K-33, K-34, K-67, K-99, K-142, K-143, K-169, NC-07, H2, L4, MF-24, MF-36, MF-53,
+  OD-07 (D-21), PM-14 and PM-15.
 Open for proposal:
-- Suggested (non-binding): libtool/auth/{accounts, sessions, throttle}.py, libtool/api/{auth, guards}.py, a `[login]` table.
-  - One password is hashed at a time, and those who wait hold no worker thread. The throttle lives in memory: one process (D-18), and each
-    failure costs a hash, so the list stays short.
-  - The time of the last use is stored at most once a minute, so that reading does not wait for the one writer; a login can then end up to a
-    minute early, never late. When that write fails, the request goes on.
-  - The start after a restore ends every login. It knows such a file by the missing mark of a WAL (CLAUDE_V3_BUILT §4.8), so the
-    restore still brings back the exact bytes.
-  - `python -m scripts.set_password`, V2's reset script (K-107): it names the account, asks for the password twice, hidden, never as an
-    argument, and ends that account's logins. With no account, or with several, it says so and changes nothing.
-Out of scope (home): several accounts and all that belongs to them (I-95) · every screen, the sentence on forgotten passwords, the refresh
-  in a real browser, the honesty scan (S-26; K-106, K-109, K-111, K-112, K-114, K-115; MF-37) · HTTPS, the cookie's `Secure`, a public
-  address, a bind beyond this machine, a flood of logins under many names (S-24, S-32) · the limit on a body, /api/config/public (S-20) ·
-  whose records a person sees and changes (S-23) · the check that an admin asks, with the first admin route (S-22) · the dev server's Host
-  and Origin (S-25) · an admin screen (§1.5).
+- Chosen in this spec; the owner may object:
+  - A new photo for a place that is taken replaces the old one once it is stored; one that fails leaves the old one.
+  - The 30 days count from the first save; a later edit does not begin them anew.
+  - Limits: 25 MB† for a photo (the largest eval photo has 7.3), 1 MB† for any other body.
+  - Three codes that §4.12 does not have: IMAGE_NOT_STORED (500; the disk is full or refuses, nothing was kept), ITEM_CLOSED (409; the item is saved or
+    discarded), IMAGE_DECODER_STUCK (503; two photos hang at once: restart the program).
+  - Files without a row, left by a kill or by a restore, go once they are as old as the days of D-21, so a wrong restore can be taken back.
+- Waits for the owner (Q1 of `[DOC r78]`): an item that is neither saved nor discarded. Written for (a): its photos go when nothing has
+  changed on it for the same 30 days. Until the answer comes, AC-10 holds without that line.
+- Suggested (non-binding): libtool/items/{items, store, retention}.py; libtool/api/{items, config}.py; the limit beside the guards; an `[items]` table
+  in settings.toml, not `[images]`, which the evaluation reads. Migration 4: §4.8's `items` and `item_images`. §4.3's table gets a row
+  `items`, which takes the purge over from `jobs`. A row holds the files' random name, never a path, and the sent photo's SHA-256, for S-22.
+Out of scope (home):
+- Only for several users or for a later deployment (proposed homes, Q3 of `[DOC r78]`): whose items and photos a person sees, and a limit on how many
+  uploads wait or on one person's (I-95) · an upload from the phone's own browser, HTTPS, uploads that trickle, photos kept anywhere but in
+  DATA_DIR, how long a server keeps them (S-24; D-21) · the timing events with their table and route, which only the pilot reads (S-23).
+- Else: the screens, their Arabic copy, the reminder for a cover alone (S-27) · whether an item has all it needs (ITEM_INCOMPLETE), new
+  photos after an extraction (S-22) · what sets an item to saved (S-23) · photos in the backup (Q2 of `[DOC r78]`; written for "no").
 Acceptance criteria:
-- AC-1 [unit] (r1) passwords: 7 characters refused and 8 accepted, in Arabic, digits or spaces alike; a V2 hash of a 6-character password still
-  verifies and asks to be made anew; I-78's cases and text that is not valid Unicode, each failing before the repair.
-- AC-2 [integration] (r1) migration 3: a new file, V2's and S-18's reach the same tables, a backup first; a second start changes nothing; V2's
-  columns are untouched. By hand on the Mac: S-18's check on a copy of V2's real database again, every value equal (counts and hashes only).
-- AC-3 [integration] (r1) logins, the time passed in: used at 7:59 h it goes on, at 8:00 h it has ended; in constant use it ends at 7 days;
-  logout and a new password each end it at once; the database file holds neither a password nor a token (K-104).
-- AC-4 [integration] (r1) after a restore no login that the backup held works, also when the first start is killed on the way.
-- AC-5 [integration] (r2) the routes: setup, login, state, name, password and logout, each refusal with its code; 20 setups at once make one
-  account; the same cookie works again on the next request.
-- AC-6 [integration] (r2) each route of the app's own list, but R-30's open ones, answers AUTH_REQUIRED without a login; so does a
-  route that the test adds, and an address that nobody has.
-- AC-7 [integration] (r2) a table of foreign hosts, ports, origins and missing headers, a multipart upload among them: each refused before
-  the route runs, with its code, `ref`, log line and headers.
-- AC-8 [integration] (r2) the throttle, the time passed in: the sixth try refused, the right password too; free again after 15 minutes; of 20 wrong
-  ones at once 5 are checked; another name is not held up; a name that does not exist is treated the same; the refusal gives the seconds
-  left; meanwhile a login that exists goes on and changes its password.
-- AC-9 [integration] (r2) of 20 logins at once never two hash together; while one is held open, /api/health answers 20 times, the middle one
-  under 200 ms (R-32), and a route that reads the database answers.
-- AC-10 [integration] (r2) no password, token or login name in a log line or an error answer, by S-18's method of planted texts.
-- AC-11 [integration] (r3) the command: refused with nothing changed while the program runs; the new password works, the old one does not, and
-  every login has ended; it prints no password, and an Arabic name whatever the console's code page.
-- AC-12 [integration] (r3) the whole program as a second process on a real port: setup, a request that needs the login, a kill, a new start: the
-  same cookie still works; after logout it does not.
-- AC-13 [manual] (r3) the owner, in the browser: /api/auth/state says `setup` on an empty folder made for it, and `login` on a folder with a
-  copy of V2's library.db; there the command is refused while the program runs, and sets a new password once it is stopped.
-- AC-14 [static] (each round) ruff, format, mypy, pytest, `uv lock --check`, doc lint, scope proof (A.2), the R-12 count; [manual] both CI
-  jobs green.
-Evidence to show: each AC's command and result; the failing runs before each repair; one refused request's log line; AC-2's counts and hashes.
-Rollback: revert the PR. S-18's program refuses a file with migration 3; its backup from before the upgrade goes back by the restore command.
-Stop conditions: a package is needed; a column of V2's tables would change; the check on V2's real database finds one difference; a route beyond
-  §4.9 or a decision beyond this spec is needed; Windows treats the lock or the kill in another way than S-18 found. Never R-12.
-Touches: backend/libtool/{auth/, api/, db/ (migration 3, the start after a restore), server_settings.py, settings.py, main.py}, backend/scripts/
-  (set_password.py, the text of restore.py), settings.toml, tests, the docs. S-18's tests change in four ways: the client names its port, a request that is
-  not a GET brings the header, the counts of migrations go up by one, and an unknown address under /api says AUTH_REQUIRED. Must not touch: libtool/provider/, extraction/, images/, the
-  prompt files, evals/, eval/, data/, V2's runtime, tools/, backend/.env (never read).
-Rounds (R-12; counted lines). How they are estimated, since S-18's estimates were 2.4 to 3.9 times too low (`[DOC r73]`): the code part by part
-  against S-18's finished files, two lines of test for each line of code, and 200 lines of docs a round:
+- AC-1 [integration] (r1) migration 4: a new file, V2's and S-19's reach the same tables, a backup first; a second start changes nothing. By hand on the
+  Mac: S-18's check on a copy of V2's real database again, every value equal (counts and hashes only).
+- AC-2 [integration] (r1) each kind of §2, HEIC named .jpg among them, gives an upright photo and thumbnail without metadata, and a row with the
+  original's hash, format, size and dimensions; a list of every file that the program opens to write shows the original nowhere.
+- AC-3 [integration] (r1) the places: a third abstract page has none; a replacement that fails leaves the old photo; of two at once for one place one stays;
+  a closed item takes none, also when it is closed while its photo is being normalized.
+- AC-4 [integration] (r1) killed at each step of storing, and with each write refused as on a full disk: a whole photo or none; the next upload works.
+- AC-5 [unit] (r1) of 8 photos at once never two are normalized together; one that waits longer than 20 s behind others succeeds; one that hangs
+  times out and the next goes on; with two hanging the third is told at once; the program still ends. By hand: the 48 eval photos keep every byte (hashes).
+- AC-6 [unit] (r1) I-74's three faults in images, planted one by one, each fail a test: 16-bit transparency, the uncropped thumbnail, the bottom margin.
+- AC-7 [integration] (r2) the routes: create, upload, look at the item, both pictures byte for byte with their headers, remove, discard; each refusal with
+  its code and `ref`: a text file named .jpg, a GIF, a cut-off JPEG, too many pixels, too large, a wrong role, an item that nobody has.
+- AC-8 [integration] (r2) the limits, with a length, without one and with a false one: refused after at most one piece too many; a browser that goes away
+  leaves nothing stored and no error in the log; no log line holds a photo's bytes or a name that the client sent.
+- AC-9 [integration] (r2) /api/config/public answers without a login, and a changed setting changes both what it says and what is refused; while a 48 MP
+  HEIC is held open in its thread, /api/health answers 20 times, the middle one under 200 ms (R-32), and a route that reads the database answers.
+- AC-10 [integration] (r3) D-21, the time passed in: a minute before 30 days after the save the photo is there, at 30 days it is gone and its hashes are
+  not; the item says when; another number binds old photos; a discard deletes at once; an untouched draft goes likewise (Q1).
+- AC-11 [integration] (r3) a file in use stays for the next look and stops neither the start nor a request; killed between mark and file, the next start
+  ends it; after a restore a row without its file says so, a newer photo without its row waits out its days; a foreign file stays.
+- AC-12 [integration] (r3) the whole program as a second process on a real port: photos sent, a kill in the middle of one, a new start: the item has the
+  photos that were answered for, and takes the next one.
+- AC-13 [manual] (r3) the owner, with lines to paste that the report gives, on an empty folder: a photo of the owner's own goes in; the
+  folder shows it upright and small beside it, and no original; a text file named .jpg is refused; after the discard the folder is empty.
+- AC-14 [static] (each round) ruff, format, mypy, pytest, `uv lock --check`, doc lint, scope proof (A.2), the R-12 count; [manual] both CI jobs green.
+Evidence to show: each AC's command and result; the failing runs before the repair of I-92; one refused upload's log line; the peak memory of the real
+  program with 4 photos sent at once; AC-1's and AC-5's counts and hashes.
+Rollback: revert the PR. S-19's program refuses a file with migration 4; its backup from before the upgrade goes back by the restore command, and the
+  folder DATA_DIR/images can then be deleted by hand.
+Stop conditions: a package is needed; a table that exists would change; a normalized eval photo changes by one byte; a route or a decision beyond this spec
+  is needed; Windows treats a file or a hanging thread in another way than S-18 and S-19 found. Never R-12.
+Touches: backend/libtool/{items/ (new), images/ (the timeout, two old comments of I-81), api/, db/ (migration 4), server_settings.py, settings.py, main.py},
+  settings.toml, tests, the docs. S-19's tests change in one way: the count of migrations goes up by one. Must not touch: libtool/provider/, extraction/,
+  auth/, the prompt files, evals/, eval/, data/, V2's runtime, tools/, backend/.env (never read).
+Rounds (R-12; counted lines). Estimated as in S-19, whose three rounds counted 944, 1,222 and 579 lines against 1,100, 1,400 and 600:
 
   | Round | What it builds | ACs | Code | Tests | Docs | Estimate |
   |---|---|---|---|---|---|---|
-  | 1 | the password rules and I-78, migration 3, the account and its logins in the database, the start after a restore | 1 to 4 | 300 | 620 | 200 | about 1,100 (950 to 1,350) |
-  | 2 | the routes, the login check on every route, Host and CSRF, the throttle, one hash at a time | 5 to 10 | 370 | 820 | 200 | about 1,400 (1,150 to 1,700) |
-  | 3 | the command for a forgotten password, the whole program tried as a second process, STATUS In review | 11 to 13 | 75 | 230 | 280 | about 600 (500 to 750) |
-  | fix | a red Windows job after round 1 or 3; S-18 had one after 3 of its 4 rounds | 14 | | | | 120 to 250 each, 0 to 2 of them |
+  | 1 | migration 4, the places of an item, the two files on the disk, one photo at a time, I-92 and I-74's images | 1 to 6 | 290 | 580 | 150 | about 1,000 (850 to 1,250) |
+  | 2 | the routes, the size limits, the codes, the pictures served, /api/config/public | 7 to 9 | 255 | 560 | 140 | about 950 (800 to 1,200) |
+  | 3 | D-21's deleting, what a kill or a restore leaves, the whole program tried as a second process, STATUS In review | 10 to 13 | 110 | 330 | 190 | about 650 (500 to 850) |
+  | fix | a red Windows job; S-18 had one after 3 of 4 rounds, S-19 after 1 of 3 | 14 | | | | 80 to 250 each, 0 to 2 of them |
 
-  Narrowed at r74 from about 3,550 lines to about 3,100. Still three rounds (left to Claude Code, Q4): the third is now as large as R-12
-  aims at, and it holds everything that kills or locks a real second program, which only the Windows job can confirm.
   Between them the owner commits each round, opens the Draft PR after round 1 and merges on green after round 3.
-
-STATUS · written 2026-12-28 on v3-step-19-auth · rounds 1 to 3 of 3 and a fix round, In review
-Merged: —
-Result: the program knows who asks. Setup, login, logout, the shown name and the password change answer over HTTP; every other /api address needs a
-  login; a request for another address or from a foreign page is refused; a command sets a new password for whoever forgot it · no screen yet (S-26); no call made
-Evidence: - r1 [unit] AC-1 45 tests, [integration] AC-2 42, AC-3 and AC-4 42; by hand, a copy of V2's real database: every value equal (`[DOC r74]`)
-  - r2 [integration] AC-5 14 tests in test_auth_routes.py · AC-6 4, AC-7 31 in test_guards.py · AC-8 4, [unit] 6 in test_throttle.py · AC-9 2, no two of 20 hash together · AC-10 1, 0 hits in 285 answers and 444 log lines
-  - r3 [integration] AC-11 20 tests in test_set_password.py, 1 in test_sessions.py, 1 in test_files_in_use.py · AC-12 1 in test_main.py: three starts, two kills
-  - r3 the tests with a second program: threads 0.3 s and 1 s late, 12 runs under load, all pass · deliberate breaks: 21 (r1), 36 (r2), 33 (r3), each caught
-  - r3 by Claude Code: AC-13's steps typed into two real terminals on a synthetic V2 file; the command on a copy of V2's real database: one value differs, the hash
-  - [static] AC-14 ruff, format, mypy (243 files), pytest 2,504 passed (2,481 before), `uv lock --check`, doc lint PASS; [manual] CI: both jobs green on e464695 and 071e089, red once, on eae45f2 (`[DOC r75]`)
-Not verified: AC-13, the owner's; round 3 on Windows, until CI runs on its commit; the hidden question in a real Windows console (S-32); Chrome and Edge on a library PC (S-26)
-Deviations from spec: none left: that an unknown address under /api says AUTH_REQUIRED was accepted (decision 1 of `[DOC r77]`)
-Scope proof: `git status --short` and untracked files → Touches and docs; untouched: libtool/provider/, extraction/, images/, evals/, eval/, data/, V2's runtime, tools/; backend/.env never opened
-Current-truth updates: BUILT §4.2, §4.3, §4.8 to §4.12, §4.14; CLAUDE_V3 §1.5, §4.8 to §4.10, §4.12 · Rules/decisions: none · Follow-ups: closed I-78; new I-95
 
 ## Appendix A — Templates
 
