@@ -7,7 +7,8 @@ Whose item it is stands in its row, and nothing here asks for it yet (I-95). The
 import asyncio
 import hashlib
 import logging
-from contextlib import suppress
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass, fields
 from datetime import UTC, datetime
 from enum import StrEnum
@@ -38,6 +39,14 @@ class ItemError(Exception):
         super().__init__(f"{code}: {detail}")
 
 
+# The places of an item (§2): the pages that a role has, None for one without a number.
+PAGES: Mapping[ImageRole, tuple[int | None, ...]] = {
+    ImageRole.TITLE_PAGE: (None,),
+    ImageRole.COVER: (None,),
+    ImageRole.ABSTRACT_PAGE: (1, 2),
+}
+
+
 @dataclass(frozen=True)
 class Place:
     """Where a photo belongs in its item, by its role and never by its order (§2): one title page, one cover and the
@@ -47,7 +56,7 @@ class Place:
     page: int | None = None
 
     def __post_init__(self) -> None:
-        if self.page not in ((1, 2) if self.role is ImageRole.ABSTRACT_PAGE else (None,)):
+        if self.page not in PAGES[self.role]:
             raise ValueError("an item has no such place")
 
 
@@ -74,6 +83,15 @@ class Photo:
 _COLUMNS = ", ".join(field.name for field in fields(Photo))
 
 
+@dataclass(frozen=True)
+class Item:
+    id: int
+    state: str
+    created_at: str
+    changed_at: str
+    photos: list[Photo]  # the ones it has now, the oldest first
+
+
 class Items:
     """One for each event loop, since one photo is made ready at a time (`Normalizer`)."""
 
@@ -89,11 +107,44 @@ class Items:
             [(item_id,)] = connection.execute(insert, (account_id, _text(now), _text(now))).fetchall()
         return int(item_id)
 
-    def photos(self, item_id: int) -> list[Photo]:
-        """The ones it has now, the oldest first."""
+    def item(self, item_id: int) -> Item:
         query = f"SELECT {_COLUMNS} FROM item_images WHERE item_id = ? AND removed_at IS NULL ORDER BY id"  # noqa: S608 - fixed names
         with self._database.reading() as connection:
-            return [Photo(*row) for row in connection.execute(query, (item_id,))]
+            found = connection.execute(
+                "SELECT id, state, created_at, changed_at FROM items WHERE id = ?", (item_id,)
+            ).fetchone()
+            if found is None:
+                raise _no_item()
+            number, state, created_at, changed_at = found
+            photos = [Photo(*row) for row in connection.execute(query, (item_id,))]
+        return Item(number, state, created_at, changed_at, photos)
+
+    def picture(self, item_id: int, photo_id: int, *, small: bool) -> bytes:
+        """The JPEG that Claude reads, or its thumbnail, of a photo that the item has now."""
+        query = "SELECT file_name FROM item_images WHERE id = ? AND item_id = ? AND removed_at IS NULL"
+        with self._database.reading() as connection:
+            found = connection.execute(query, (photo_id, item_id)).fetchone()
+        if found is None:
+            raise _no_photo()
+        try:
+            return self._files.read(found[0], small=small)
+        except FileNotFoundError:  # it has just been replaced, or its file was lost
+            raise ItemError(ItemErrorCode.NOT_FOUND, "the photo's file is not there") from None
+
+    def remove_photo(self, item_id: int, photo_id: int, now: datetime) -> None:
+        """Its place is empty again, and its files go at once."""
+        with self._changing(item_id, now) as connection:
+            removed = _take_away(connection, now, "item_id = ? AND id = ?", item_id, photo_id)
+            if not removed:
+                raise _no_photo()
+        self._purge(removed, now)
+
+    def discard(self, item_id: int, now: datetime) -> None:
+        """The draft is given up, for good, and the files of all its photos go at once (D-21)."""
+        with self._changing(item_id, now) as connection:
+            connection.execute("UPDATE items SET state = 'discarded' WHERE id = ?", (item_id,))
+            removed = _take_away(connection, now, "item_id = ?", item_id)
+        self._purge(removed, now)
 
     async def add_photo(self, item_id: int, place: Place, data: bytes, now: datetime) -> Photo:
         """Put a photo in its place. The one that was there goes only once the new one is stored. An ImageError, an
@@ -118,15 +169,14 @@ class Items:
             with suppress(OSError):  # they have no row
                 self._files.delete(name)
             raise
-        for old in replaced:
-            self._purge(*old, now)
+        self._purge(replaced, now)
         return photo
 
     def _name_it(
         self, item_id: int, place: Place, ready: NormalizedImage, name: str, now: datetime
     ) -> tuple[Photo, list[tuple[int, str]]]:
         """The new photo's row, and the number and the name of the one whose place it takes: together or not at all."""
-        at, where = _text(now), (item_id, place.role.value, place.page)
+        where = (item_id, place.role.value, place.page)
         row = {
             "file_name": name,
             "sha256": hashlib.sha256(ready.image.jpeg).hexdigest(),
@@ -138,41 +188,58 @@ class Items:
             "source_bytes": ready.source_bytes,
             "source_width": ready.source_width,
             "source_height": ready.source_height,
-            "stored_at": at,
+            "stored_at": _text(now),
         }
-        with self._database.writing() as connection:
-            _require_draft(connection, item_id)  # it may have been closed since `_look`
-            replaced = connection.execute(
-                "UPDATE item_images SET removed_at = ? WHERE item_id = ? AND role = ? AND page IS ?"
-                " AND removed_at IS NULL RETURNING id, file_name",
-                (at, *where),
-            ).fetchall()
+        with self._changing(item_id, now) as connection:  # it may have been closed since `_look`
+            replaced = _take_away(connection, now, "item_id = ? AND role = ? AND page IS ?", *where)
             [stored] = connection.execute(
                 f"INSERT INTO item_images (item_id, role, page, {', '.join(row)})"  # noqa: S608 - fixed names
                 f" VALUES (?, ?, ?{', ?' * len(row)}) RETURNING {_COLUMNS}",
                 (*where, *row.values()),
             ).fetchall()
-            connection.execute("UPDATE items SET changed_at = ? WHERE id = ?", (at, item_id))
         return Photo(*stored), replaced
 
-    def _purge(self, photo_id: int, name: str, now: datetime) -> None:
-        """Delete the files of a photo that no item has any more. What cannot go now is left, by its mark `removed_at`:
-        the new photo is stored all the same."""
-        try:
-            self._files.delete(name)
-            with self._database.writing() as connection:
-                connection.execute("UPDATE item_images SET purged_at = ? WHERE id = ?", (_text(now), photo_id))
-        except (OSError, DatabaseError) as error:
-            told = {"photo": photo_id, "error": error_name(error)}
-            logger.warning("a removed photo's files are still there", extra=told)
+    @contextmanager
+    def _changing(self, item_id: int, now: datetime) -> Iterator[Connection]:
+        """One change of a draft, which begins the days of D-21 anew."""
+        with self._database.writing() as connection:
+            _require_draft(connection, item_id)
+            yield connection
+            connection.execute("UPDATE items SET changed_at = ? WHERE id = ?", (_text(now), item_id))
+
+    def _purge(self, removed: list[tuple[int, str]], now: datetime) -> None:
+        """Delete the files of photos that no item has any more. What cannot go now is left, by its mark `removed_at`:
+        the change that removed it holds all the same."""
+        for photo_id, name in removed:
+            try:
+                self._files.delete(name)
+                with self._database.writing() as connection:
+                    connection.execute("UPDATE item_images SET purged_at = ? WHERE id = ?", (_text(now), photo_id))
+            except (OSError, DatabaseError) as error:
+                told = {"photo": photo_id, "error": error_name(error)}
+                logger.warning("a removed photo's files are still there", extra=told)
 
 
 def _require_draft(connection: Connection, item_id: int) -> None:
     row = connection.execute("SELECT state FROM items WHERE id = ?", (item_id,)).fetchone()
     if row is None:
-        raise ItemError(ItemErrorCode.NOT_FOUND, "there is no such item")
+        raise _no_item()
     if row != ("draft",):
-        raise ItemError(ItemErrorCode.CLOSED, f"the item is {row[0]}; only a draft takes photos")
+        raise ItemError(ItemErrorCode.CLOSED, f"the item is {row[0]}; only a draft can be changed")
+
+
+def _take_away(connection: Connection, now: datetime, which: str, *values: object) -> list[tuple[int, str]]:
+    """Mark the photos that an item has there as removed; the number and the file name of each."""
+    marks = f"UPDATE item_images SET removed_at = ? WHERE {which} AND removed_at IS NULL RETURNING id, file_name"  # noqa: S608 - this file's own words
+    return connection.execute(marks, (_text(now), *values)).fetchall()
+
+
+def _no_item() -> ItemError:
+    return ItemError(ItemErrorCode.NOT_FOUND, "there is no such item")
+
+
+def _no_photo() -> ItemError:
+    return ItemError(ItemErrorCode.NOT_FOUND, "the item has no such photo")
 
 
 def _text(at: datetime) -> str:

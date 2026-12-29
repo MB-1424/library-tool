@@ -1,5 +1,6 @@
 """What the tests of the items and their photos share (S-20): an item on a synthetic DATA_DIR, photos drawn here (R-10),
-and what of a photo is there afterwards. Nobody waits for a time in them (the guard, database_world.py)."""
+what of a photo is there afterwards, and the app asked by its own page, logged in. Nobody waits for a time in them (the
+guard, database_world.py)."""
 
 import asyncio
 import hashlib
@@ -8,16 +9,22 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
-from app_world import settings_for
+import httpx2
+from app_world import ask, settings_for
 from database_world import NOW, PATIENT, started
-from login_world import add_account, rows
+from login_world import LIMITS, T0, Clock, add_account, rows
 from PIL import Image, ImageDraw
 
+from libtool.api.app import create_app
+from libtool.api.guards import COOKIE
+from libtool.auth.sessions import Sessions
 from libtool.db.database import Database
 from libtool.images.normalize import ImageRole
 from libtool.items.items import Items, Photo, Place
 from libtool.server_settings import DatabaseSettings
+from libtool.settings import Settings
 
 TITLE, COVER = Place(ImageRole.TITLE_PAGE), Place(ImageRole.COVER)
 PLACES = (TITLE, COVER, Place(ImageRole.ABSTRACT_PAGE, 1), Place(ImageRole.ABSTRACT_PAGE, 2))
@@ -52,6 +59,40 @@ def items_on(data_dir: Path, settings: DatabaseSettings = PATIENT) -> Iterator[t
 
 def put(items: Items, item: int, place: Place, data: bytes, now: datetime = NOW) -> Photo:
     return asyncio.run(items.add_photo(item, place, data, now))
+
+
+class Page:
+    """The program's own page in a browser that is logged in, and one draft."""
+
+    def __init__(self, database: Database, settings: Settings) -> None:
+        account, self.clock, self.database = add_account(database, stored="synthetic"), Clock(), database
+        self.app = create_app(settings, database, self.clock)
+        with database.writing() as connection:  # without the quarter of a second that a password takes
+            token = Sessions(database, LIMITS)._begin(connection, account, T0)
+        self.login = {"Cookie": f"{COOKIE}={token}"}
+        self.item = f"/api/items/{self.ask('POST', '/api/items').json()['id']}"
+
+    def ask(self, method: str, path: str, headers: dict[str, str] | None = None, **more: Any) -> httpx2.Response:
+        return ask(self.app, method, path, headers=self.login | (headers or {}), **more)
+
+    def upload(self, data: object, place: str = "role=title_page", **more: Any) -> httpx2.Response:
+        return self.ask("POST", f"{self.item}/images?{place}", content=data, **more)
+
+    def photos(self) -> Any:
+        return self.ask("GET", self.item).json()["photos"]
+
+
+@contextmanager
+def page_on(data_dir: Path, **changes: object) -> Iterator[Page]:
+    """`changes`: other settings, by their table."""
+    with started(data_dir) as database:
+        yield Page(database, settings_for(data_dir, **changes))
+
+
+def error_of(answer: httpx2.Response) -> tuple[int, str, str | None]:
+    error = answer.json()["error"]
+    assert error["ref"] == answer.headers["x-request-id"]
+    return answer.status_code, error["code"], error["detail"]
 
 
 def files_in(data_dir: Path) -> set[str]:

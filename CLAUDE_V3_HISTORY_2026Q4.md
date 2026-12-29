@@ -11083,3 +11083,86 @@ of the shared pool taken ended as IMAGE_DECODE_TIMEOUT, and a program with a han
 - R-12 (reported, never a stop): tests 50 counted lines, docs 53, code 0: 103 in all, against the 80 to 250 that the spec names for a fix round.
 - Size at the end: CLAUDE_V3.md 141,854 bytes and 1,120 lines, CLAUDE_V3_BUILT.md 43,753 bytes and 402 lines and CLAUDE.md 19,914 bytes and 116 lines;
   the first over its limit and the second over its budget, as at r79: the next kickoff's compaction (item 12).
+
+## [DOC r81] 2026-12-29 — S-20 build round 2 of 3: photos go in and come out through the program's own addresses, held to limits; /api/config/public; how much memory a photo at the limits needs
+
+- Before the edits (CLAUDE.md §5 item 2): branch v3-step-20-uploads at 3d7143c (the fix round's commit), equal to its origin branch and to the head of
+  PR #38 (a Draft, open); `git fetch`: `origin/v3` still d32a23c; docs at r80 and clean; the doc lint passed. A round inside a step: no kickoff, nothing
+  to archive.
+- CI on 3d7143c (read with gh): backend-linux green, 2,559 passed and 1 skipped, so r80's repair holds on Linux; backend-windows green, 2,321 and 1.
+- Owner decision (the prompt, 2026-12-29), cited "decision 1 of `[DOC r81]`":
+  1. Round 1's deviation is accepted: a photo's files are never renamed. The spec says so under Decided. It contradicts no binding text.
+- State changes: I-97 opened. S-20 stays In progress. No rule and no decision row changed.
+- Built (backend/libtool/):
+  - api/items.py: an item is begun, shown and discarded; a photo is uploaded as the plain body of its request, shown in both sizes, replaced, removed.
+  - api/bodies.py: the limit on a body, the innermost layer, behind the login. api/config.py: GET /api/config/public.
+  - api/errors.py: the eight upload codes with their statuses. items/items.py: `item`, `picture`, `remove_photo`, `discard`; the places in one table, `PAGES`,
+    which the refusals and /api/config/public both use. items/store.py: `read`. settings.toml: `[items]`, with both limits.
+- Chosen in this round, inside what the spec leaves open:
+  - A limit of our own and not Starlette 1.11.2's: that one, tried here, answers a named length above the limit in plain text, without a code or a `ref`,
+    for every address, and before the login is looked at.
+  - The other limit has no code of its own: REQUEST_INVALID, "the body is larger than 1,000,000 bytes".
+  - A picture is read whole into memory before it is sent (0.56 MB on average, 1.3 at most): a file that is open could not be deleted on Windows.
+  - A discard and a removal delete the files at once, as a replacement does. A second discard of the same item is ITEM_CLOSED.
+  - A refusal's log line has its `detail`, a text of our own with numbers; it is an ERROR where the fault is not the request's: a full disk, photos that hang.
+  - A photo that another program holds for longer than the 5 s of a write is INTERNAL with its `ref`: the spec has no code for it.
+- Deviation: /api/config/public does not say the days of D-21 yet, and `[items]` does not have them: nothing deletes by days before round 3, so they would be untrue (R-14).
+- One refused upload's log line, from the real program:
+  `{"level":"INFO","logger":"libtool.api.errors","event":"a request was refused","fields":{"ref":"2c7c179a3fa9","code":"IMAGE_TOO_LARGE","detail":"the photo is larger than 25,000,000 bytes"}}`
+- The largest photo that the program accepts: 25 megabytes (25,000,000 bytes) and 64 megapixels (64,000,000, as 8000 x 8000), both at once.
+- The memory (the prompt's point 3): the whole real program as a process of its own, on a real port, through the real upload address, on the Mac. Each photo is drawn, has
+  both limits exactly, shows a page on a table and lies on its side; the evaluation's largest photo is the exception. macOS gives two peaks, what lay in memory and what
+  the process held with the compressed part; the larger one stands here, the lowest and the highest where there were several runs. Every upload was accepted.
+
+  | The photo | alone, MiB | with logins meanwhile | four at once, with logins |
+  |---|---|---|---|
+  | none | 191 | | |
+  | the largest eval photo (7.3 MB, 36.6 megapixels) | 455 | 540 | 629 |
+  | HEIC of 48 megapixels, 25 MB, as an iPhone's largest | 625 | | |
+  | JPEG at both limits | 573 to 645 | 731 | 767 |
+  | HEIC at both limits | 593 | 732 | |
+  | PNG without transparency at both limits | 594 to 604 | | |
+  | progressive JPEG at both limits, CMYK too | 681 to 914 | 1,015 | |
+  | PNG with transparency at both limits | 868 to 964 | 915 | |
+  | HEIC with transparency at both limits | 1,075 | | |
+  | WebP at both limits | 1,037 to 1,078 | | |
+  | WebP with transparency at both limits | 1,326 to 1,396 | 1,531 | 1,681 |
+
+  So 680 MiB does not hold at the limits. The peak lasts for the 1 to 2 s of one photo and does not grow with the number of photos, but for the 25 MB that each waiting
+  one holds (I-95). The reason: Pillow keeps 4 bytes for each pixel, so 64 megapixels are 244 MiB, and flattening transparency holds five such copies at once.
+- Q1, open, I-97 (nothing is built): what to do about the rare kinds, which come from an editing program and never from a camera.
+  - (a) Nothing. On a PC that is short of memory such a photo may be slow or fail. Acted out: it ends as INTERNAL, nothing is stored, the next one works.
+  - (b) Transparency flattened in strips, about 8 lines in images/decode.py. Tried in a scratch copy: PNG 673, HEIC 790, WebP 1,078 instead of 1,396; the pixels equal in the
+    four photos compared. No photo is refused that is accepted today. The 48 eval photos would be compared again. S-20's Touches does not name this file.
+  - (c) (b), and WebP at most 25 megapixels: nothing above about 914 alone. A second limit to explain, and larger WebP files are refused.
+  - (d) 50 megapixels for every kind: WebP with transparency still needs 1,079, and photos from a phone's 64-megapixel mode are refused.
+  - Recommended: (b), in round 3.
+- Checked:
+  - [unit, integration] 2,613 tests pass (53 more than at r80). ruff, format, mypy (257 files) and `uv lock --check` are clean; no package was added.
+  - 37 deliberate breaks in scratch copies: 36 of the limit, the routes, the codes and the config, and one of the wait for a photo in use. 36 were caught at once. One was not:
+    that the limit steps aside once a body is whole, which a route needs that watches whether its browser is still there. It has a test now. The unchanged copy passed.
+  - The guard: the new tests passed with the start of every thread 0.3 s, 1 s and by chance late, or its starter held up, in the second program too, and six times beside
+    8 busy programs. None sets a loop's clock. The three on a photo in use came after these runs; they start no thread. No test has a name that grows with its data.
+  - [by hand] a 40 MB upload over a real port, with its length and in pieces: the sender gets the 413, and the same connection takes the next request.
+  - [by hand] /api/health and an item, asked all the time while photos of 48 and 64 megapixels were really decoded: 0.6 to 1.8 ms in the middle, the slowest
+    24 ms, beside a WebP with transparency 286 ms.
+  - [by hand] the lines for the owner to paste (the report) ran on the real program with drawn photos, a HEIC named .jpg and a text file named .jpg. A 30 MB file
+    was refused before curl had sent a byte of it.
+- Only the CI jobs can confirm, for this round: on Windows, a photo replaced while it is being sent, its old files deleted; a photo that another program really holds shown once
+  it lets go; an upload refused before its end over a real port, the connection still good; on Linux, all of it. Expected: 2,612 passed and 1 skipped there, 2,374 and 1 on Windows.
+- Not verified: a real browser, which may take an answer that comes before its upload's end in its own way (S-27); the memory on Windows, or on a PC with little of it; HEIC photos of
+  the library's phones; a power cut; a disk that is really full (acted out).
+- Corrected in place (not Done; CLAUDE.md §5 item 7): the S-20 spec: Decided (one line new), the rounds' third row, the STATUS (round 1's evidence
+  shortened to a pointer, since it stands in `[DOC r79]` and `[DOC r80]`); §7's owner queue.
+- Current-truth updates (item 10): CLAUDE_V3_BUILT §4.3, §4.4, §4.9 to §4.12, §4.14; CLAUDE_V3 §4.4, §4.9, §4.10, §4.12.
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; the sections above; §7 the owner queue, I-97 (new); §9 S-20. CLAUDE_V3_BUILT: header; the sections above. This file: this entry.
+- Earlier steps' tests, changed in two ways that the spec does not list: test_app.py's list of the addresses has the new ones, and test_settings.py's valid file has the
+  `[items]` table.
+- Dismissed:
+  - dismissed: Starlette's own limit on a body — above.
+  - dismissed: the photo written to the disk while it comes in, to save its 25 MB of memory — the original never reaches the disk (D-21).
+- Documentation domains: none
+- R-12 (reported, never a stop): code 323 counted lines, tests 649, docs 137: 1,109 in all, against the estimate of about 950 (800 to 1,200). Code and tests are over
+  their shares of 255 and 560.
+- Size at the end: CLAUDE_V3.md 142,477 bytes and 1,119 lines, CLAUDE_V3_BUILT.md 47,824 bytes and 427 lines and CLAUDE.md 19,914 bytes and 116 lines;
+  the first over its limit and the second over its budget, as at r80: the next kickoff's compaction (item 12).

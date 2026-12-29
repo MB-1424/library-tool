@@ -83,6 +83,12 @@ longest_days = 7
 wrong_tries = 5
 wrong_tries_minutes = 15
 """
+# A valid [items] table (S-20), appended after it.
+ITEMS = """
+[items]
+max_photo_bytes = 25_000_000
+max_body_bytes = 1_000_000
+"""
 # A valid [provider] table (S-10), appended last; one model row is enough here (test_provider_pricing.py reads the
 # committed table).
 PROVIDER = """
@@ -141,8 +147,9 @@ def _load(
     server: str = SERVER,
     database: str = DATABASE,
     login: str = LOGIN,
+    items: str = ITEMS,
 ) -> Settings:
-    text = toml + images + logging_table + provider + extraction + server + database + login
+    text = toml + images + logging_table + provider + extraction + server + database + login + items
     (tmp_path / "settings.toml").write_text(text, encoding="utf-8")
     if env is not None:
         (tmp_path / ".env").write_text(env, encoding="utf-8")
@@ -157,6 +164,7 @@ def test_committed_settings_file_loads() -> None:
     assert (database.busy_timeout_ms, database.daily_backups_kept, database.upgrade_backups_kept) == (5_000, 30, 10)
     assert (settings.login.idle_hours, settings.login.longest_days) == (8, 7)  # §4.10; the owner's numbers
     assert (settings.login.wrong_tries, settings.login.wrong_tries_minutes) == (5, 15)  # §4.10
+    assert (settings.items.max_photo_bytes, settings.items.max_body_bytes) == (25_000_000, 1_000_000)  # §4.4
     images = settings.images
     assert (images.max_pixels, images.jpeg_quality, images.thumbnail_long_edge_px) == (64_000_000, 90, 480)
     # One setting per slot (D-33), all three starting at Claude's tier (Q3 of [DOC r11]).
@@ -422,6 +430,27 @@ def test_login_settings_refusals_name_the_setting(tmp_path: Path, old: str, new:
     assert LOGIN.count(old) == 1
     with pytest.raises(SettingsError) as caught:
         _load(tmp_path, login=LOGIN.replace(old, new))
+    assert caught.value.problems == [expected]
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "expected"),
+    [
+        ("max_photo_bytes = 25_000_000\n", "", "items.max_photo_bytes: Field required"),
+        ("25_000_000", "25", f"items.max_photo_bytes: {AT_LEAST} 1000000"),  # as if it were megabytes
+        ("25_000_000", "100_000_001", f"items.max_photo_bytes: {AT_MOST} 100000000"),
+        ("25_000_000", '"25 MB"', "items.max_photo_bytes: Input should be a valid integer"),
+        ("max_body_bytes = 1_000_000\n", "", "items.max_body_bytes: Field required"),
+        ("= 1_000_000", "= 9_999", f"items.max_body_bytes: {AT_LEAST} 10000"),
+        ("= 1_000_000", "= 10_000_001", f"items.max_body_bytes: {AT_MOST} 10000000"),
+        ("[items]\n", "[items]\ndays = 30\n", "items.days: Extra inputs are not permitted"),
+        (ITEMS, "", "items: Field required"),
+    ],
+)
+def test_item_settings_refusals_name_the_setting(tmp_path: Path, old: str, new: str, expected: str) -> None:
+    assert ITEMS.count(old) == 1
+    with pytest.raises(SettingsError) as caught:
+        _load(tmp_path, items=ITEMS.replace(old, new))
     assert caught.value.problems == [expected]
 
 

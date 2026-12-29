@@ -1,4 +1,4 @@
-"""Typed image refusals with the stable upload codes of CLAUDE_V3.md 4.12; S-20 maps them to HTTP statuses (H2)."""
+"""Typed image refusals with the stable upload codes of CLAUDE_V3.md 4.12; libtool/api/errors.py adds the statuses."""
 
 from enum import StrEnum
 

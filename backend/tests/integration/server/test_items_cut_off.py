@@ -34,11 +34,11 @@ def test_a_program_killed_at_any_step_leaves_the_old_photo_or_the_new_one(tmp_pa
         if said != "stopped":
             break
         with items_on(data_dir) as (_, items, item):
-            [stored] = items.photos(item)
+            [stored] = items.item(item).photos
             left.append(colour_of(data_dir, stored))
             without_a_row += files_in(data_dir) != files_of(stored)
             after = put(items, item, TITLE, photo(BLUE))
-            assert items.photos(item) == [after]
+            assert items.item(item).photos == [after]
         assert colour_of(data_dir, after) == "blue"
     assert said == f"stored after {len(left)}"
     old = left.count("red")
@@ -99,13 +99,13 @@ def test_a_full_disk_at_any_write_keeps_the_old_photo_and_says_so(tmp_path: Path
                     put(items, item, TITLE, photo(GREEN))
             assert refused.value.code is ItemErrorCode.NOT_STORED
             assert refused.value.detail == "the photo's files cannot be written (OSError ENOSPC)"
-            assert items.photos(item) == [first]
+            assert items.item(item).photos == [first]
             assert files_in(tmp_path) == files_of(first)  # a full disk gets the room back
         with pytest.MonkeyPatch.context() as patch:
             disk = FullDisk(patch, 7)
             after = put(items, item, TITLE, photo(GREEN))
         assert disk.seen == 7  # there was no other write to refuse
-        assert items.photos(item) == [after]
+        assert items.item(item).photos == [after]
 
 
 def test_a_database_that_may_not_grow_keeps_the_last_photo_it_has(tmp_path: Path) -> None:
@@ -117,9 +117,9 @@ def test_a_database_that_may_not_grow_keeps_the_last_photo_it_has(tmp_path: Path
             for _ in range(100):  # until its last page is full
                 last = put(items, item, TITLE, photo(RED))
         assert (full.value.code, full.value.detail) == (DatabaseErrorCode.ERROR, "SQLITE_FULL")
-        assert last is not None and items.photos(item) == [last]
+        assert last is not None and items.item(item).photos == [last]
         assert files_in(tmp_path) == files_of(last)
         database._writer.execute("PRAGMA max_page_count = 1000000")
         after = put(items, item, TITLE, photo(GREEN))
-        assert items.photos(item) == [after]
+        assert items.item(item).photos == [after]
     assert colour_of(tmp_path, after) == "green"

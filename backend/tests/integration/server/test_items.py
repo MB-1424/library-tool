@@ -84,7 +84,7 @@ def test_each_kind_is_stored_upright_and_small_with_the_originals_facts_and_no_o
             stored = put(items, item, TITLE, original)
         assert {path.name for path in files} == files_of(stored) == files_in(data_dir)
         assert {path.parent for path in files} == {data_dir / "images"}
-        assert items.photos(item) == [stored]
+        assert items.item(item).photos == [stored]
         assert rows(database, "SELECT user_id, state, saved_at FROM items") == [(1, "draft", None)]
     kept = [path.read_bytes() for path in data_dir.rglob("*") if path.is_file()]  # the database is closed and whole now
     middle = len(original) // 2
@@ -120,7 +120,7 @@ def test_an_item_has_four_places_and_no_other(tmp_path: Path) -> None:
             Place(role, number)
     with items_on(tmp_path) as (database, items, item):
         stored = [put(items, item, place, photo()) for place in PLACES]
-        assert items.photos(item) == stored
+        assert items.item(item).photos == stored
         assert [(photo.role, photo.page) for photo in stored] == [(place.role, place.page) for place in PLACES]
         # The table itself refuses what the program would never write.
         no_place = ("page = 3 WHERE id = 4", "page = NULL WHERE id = 4", "page = 1 WHERE id = 1")
@@ -129,7 +129,7 @@ def test_an_item_has_four_places_and_no_other(tmp_path: Path) -> None:
             for change in changes:
                 with pytest.raises(DatabaseError, match=rule), database.writing() as connection:
                     connection.execute(f"UPDATE item_images SET {change}")  # noqa: S608 - this test's own words
-        assert items.photos(item) == stored
+        assert items.item(item).photos == stored
 
 
 def test_a_new_photo_takes_the_place_only_once_it_is_stored(tmp_path: Path) -> None:
@@ -138,9 +138,9 @@ def test_a_new_photo_takes_the_place_only_once_it_is_stored(tmp_path: Path) -> N
         with pytest.raises(ImageError) as unreadable:
             put(items, item, TITLE, photo(BLUE)[:2000])
         assert unreadable.value.code is ImageErrorCode.UNREADABLE
-        assert items.photos(item) == [first, cover]
+        assert items.item(item).photos == [first, cover]
         second = put(items, item, TITLE, photo(GREEN), NOW + timedelta(minutes=5))
-        assert items.photos(item) == [cover, second]
+        assert items.item(item).photos == [cover, second]
         times = [("2027-03-02T08:00:00Z", "2027-03-02T08:05:00Z")]  # begun, and last changed: a failure is no change
         assert rows(database, "SELECT created_at, changed_at FROM items") == times
         assert rows(database, MARKS) == [(1, 1, 1), (2, 0, 0), (3, 0, 0)]  # its row stays, with what the photo was
@@ -154,7 +154,7 @@ def test_of_two_at_once_for_one_place_one_stays(tmp_path: Path) -> None:
 
     with items_on(tmp_path) as (database, items, item):
         asyncio.run(both(items, item))
-        [left] = items.photos(item)
+        [left] = items.item(item).photos
         assert sorted(rows(database, MARKS)) == sorted([(left.id, 0, 0), (3 - left.id, 1, 1)])
     assert files_in(tmp_path) == files_of(left)
     assert colour_of(tmp_path, left) in ("red", "blue")
@@ -183,9 +183,9 @@ def test_a_closed_item_takes_no_photo(tmp_path: Path, monkeypatch: pytest.Monkey
             with pytest.raises(ItemError) as refused:
                 put(items, item, place, photo(GREEN))
             assert refused.value.code is ItemErrorCode.CLOSED
-            assert refused.value.detail == f"the item is {state}; only a draft takes photos"
+            assert refused.value.detail == f"the item is {state}; only a draft can be changed"
         assert len(opened) == (when != "before")  # known to be closed, it costs no work
-        assert items.photos(item) == [first]
+        assert items.item(item).photos == [first]
     assert files_in(tmp_path) == files_of(first)
 
 
@@ -218,5 +218,5 @@ def test_a_database_that_another_program_holds_keeps_the_old_photo(
             put(items, item, TITLE, photo(GREEN))
         database._turn.release()
         assert busy.value.code is DatabaseErrorCode.BUSY
-        assert items.photos(item) == [first]
+        assert items.item(item).photos == [first]
     assert files_in(tmp_path) == files_of(first)

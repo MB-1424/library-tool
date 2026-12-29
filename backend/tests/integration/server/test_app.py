@@ -94,8 +94,11 @@ def test_the_app_has_these_routes_and_no_other_address_answers(tmp_path: Path) -
     account = {
         f"/api/{name}" for name in ("auth/state", "auth/setup", "auth/login", "auth/logout", "me", "me/password")
     }
+    item = "/api/items/{item_id}"
+    photo = f"{item}/images/{{image_id}}"
+    items = {"/api/items", item, f"{item}/discard", f"{item}/images", photo, f"{photo}/thumb", f"{photo}/full"}
     with app_on(tmp_path) as (app, _):
-        assert set(app.openapi()["paths"]) == status | account
+        assert set(app.openapi()["paths"]) == status | account | items | {"/api/config/public"}
         assert ask(app, "GET", "/api/health").json() == {"status": "ok"}
         for address in ("/", "/docs", "/redoc", "/openapi.json", "/docs/oauth2-redirect"):
             answer = ask(app, "GET", address)

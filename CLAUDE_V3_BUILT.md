@@ -1,6 +1,6 @@
 # CLAUDE_V3_BUILT.md — Library Tool V3 · As built (current truth)
 
-Doc set revision: r80 · 2026-12-29 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
+Doc set revision: r81 · 2026-12-29 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
 
 What the steps built, measured or proved live, under CLAUDE_V3.md's section numbers (D-35); a bare "§N" here means
 CLAUDE_V3 §N, as the moved text was written there. Read at every kickoff after CLAUDE_V3.md, to the END line. Binding (CLAUDE.md §0), below CLAUDE_V3.md in precedence: targets, decisions, steps and
@@ -100,12 +100,12 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
 
 | Module | Built |
 |---|---|
-| settings | `load_settings` reads settings.toml, named environment variables and backend/.env and raises CONFIG_INVALID listing every problem by name, never by value (settings.py, settings_files.py). The tables: `[server]` (a loopback address, the port, `backup_check_minutes`), `[database]` (`busy_timeout_ms`, the backups kept) and `[login]` (when a login ends, how many wrong tries; S-19), all three in server_settings.py, `[images]`, `[logging]`, `[provider]`, `[extraction]`. From the environment or backend/.env alone: the key, a proxy, a CA file, `DATA_DIR` (`require_data_dir`, for the server and the commands on its data) and `BACKUP_DIR`; every name starting `ANTHROPIC_` is refused. Round by round, with each rule: HISTORY `[DOC r73]` |
-| api | built in S-18 round 4 (§4.9 to §4.12): the app (`create_app`; api/app.py), what surrounds every request (`LastCatch`, `RequestLine`, `SecurityHeaders`; api/middleware.py), the error answers (`ErrorCode`, `error_answer`; api/errors.py) and the two status pages (api/health.py); S-19 round 2: the guards (`OwnPage`, `LoginNeeded`; api/guards.py), the account's routes (api/auth.py), `Refusal` for a code of one's own |
+| settings | `load_settings` reads settings.toml, named environment variables and backend/.env and raises CONFIG_INVALID listing every problem by name, never by value (settings.py, settings_files.py). The tables: `[server]` (a loopback address, the port, `backup_check_minutes`), `[database]` (`busy_timeout_ms`, the backups kept), `[login]` (when a login ends, how many wrong tries; S-19) and `[items]` (the most bytes of a photo and of any other body; S-20), all four in server_settings.py, `[images]`, `[logging]`, `[provider]`, `[extraction]`. From the environment or backend/.env alone: the key, a proxy, a CA file, `DATA_DIR` (`require_data_dir`, for the server and the commands on its data) and `BACKUP_DIR`; every name starting `ANTHROPIC_` is refused. Round by round, with each rule: HISTORY `[DOC r73]` |
+| api | built in S-18 round 4 (§4.9 to §4.12): the app (`create_app`; api/app.py), what surrounds every request (`LastCatch`, `RequestLine`, `SecurityHeaders`; api/middleware.py), the error answers (`ErrorCode`, `error_answer`; api/errors.py) and the two status pages (api/health.py); S-19 round 2: the guards (`OwnPage`, `LoginNeeded`; api/guards.py), the account's routes (api/auth.py), `Refusal` for a code of one's own; S-20 round 2: the limit on a body (`BodyLimit`, `photo_in`; api/bodies.py), the item's and its photos' routes (api/items.py), /api/config/public (api/config.py) |
 | extraction | built in S-08, S-11, S-12, S-14 and S-18: §2's language rule and compositions, the schemas, the flags, the prompt files with their loader, which knows each file's SHA-256 (`KNOWN_SHA256`), and the service (`ExtractionService.extract` → `ItemResult`); round by round: HISTORY `[DOC r73]` |
 | provider | built in S-10: the cost of a call, the request contract, the outcome classifier, the retry policy, the client (the one module that imports the SDK, public names only) and the adapter (`Adapter.call` → `CallResult`, one log line per attempt); round by round: HISTORY `[DOC r73]` |
 | images | built in S-09: `sniff_format` and `decode_image` (pixel limit, orientation, 8-bit RGB, no metadata), `normalize_image` (Claude's size per slot, JPEG, thumbnail), `decide_crop` (the page crop, each side at a verified page edge), `normalize_image_async` (the decode timeout); S-20 round 1: `Normalizer`, one photo at a time (§4.4) |
-| items | built in S-20 round 1 (§4.4, §4.8): an item and the places of its photos (`Items`: `begin`, `photos`, `add_photo`; `Place`, `Photo`; items/items.py) and a photo's two files (`PhotoFiles`; items/store.py); no route uses it yet; it knows nothing of HTTP |
+| items | built in S-20 round 1 (§4.4, §4.8): an item and the places of its photos (`Items`: `begin`, `add_photo`, and since round 2 `item`, `picture`, `remove_photo`, `discard`; `PAGES`, `Place`, `Photo`, `Item`; items/items.py) and a photo's two files (`PhotoFiles`; items/store.py); it knows nothing of HTTP |
 | records | built in S-08: duplicates and the CSV export, pure |
 | auth | built in S-08: password hashing (`passwords`); S-19 round 1 (§4.10): the account (`Account`, `any_account`, `rename`; auth/accounts.py) and its logins (`Sessions`: `set_up`, `log_in`, `account`, `log_out`, `change_password`; auth/sessions.py); round 2: the throttle (`Throttle`; auth/throttle.py); round 3: `all_accounts` and `set_password`, which the command alone uses; it knows nothing of HTTP |
 | domain | built in S-08: Levenshtein and 1 − CER (`edit_distance`) |
@@ -117,7 +117,7 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   1. Detect by content: JPEG, MPO, PNG, WEBP, and HEIF through the decoder of D-28; anything else is rejected. Pixel
      limits are checked at open, before decoding (about 64 MP†); the decoder's own security limits stay on. Decoding
      has a timeout; a breach is logged (a running thread cannot be stopped; one photo at a time: below).
-  2. The request body cap is not built yet (CLAUDE_V3 §4.4, S-20).
+  2. A photo has at most 25 MB† (25,000,000 bytes) and any other request 1 MB†, counted while the body is read (S-20 round 2; §4.10).
   3. Apply EXIF orientation, then strip all metadata (EXIF, GPS, XMP). Convert to 8-bit RGB (alpha flattened on white).
   4. Crop to the page† (automatic, per side, with a margin; a side keeps the border when unsure; Pillow only, no crop
      library: S-09 Q2), then resize, never enlarging, so that the long edge ≤ 2576 px and ⌈w/28⌉ × ⌈h/28⌉ ≤ 4,784
@@ -142,7 +142,13 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   change; then its files go, tried once, and `purged_at` says that they are gone. A file in use is left with its mark and a log line.
   A stop at any point leaves the old photo or the new one, and at worst files that no row names (S-20 round 3 clears both away).
   Refused by the disk: IMAGE_NOT_STORED, and nothing is kept. The original stays in memory; nobody asks for its file name.
-- Memory, measured on 2026-12-29 on the Mac: the real program on a real port, the largest eval photo handed over by a route made for this alone,
+- Showing, removing, discarding (S-20 round 2): a picture is read whole before it is sent, so no file is open while a slow browser takes it,
+  and on Windows its photo can still be replaced; while another program holds it, the read waits as a write would. A photo that is removed, or whose draft is
+  discarded, is marked first and its files go at once, as those of a replaced one. Each of them, and each new photo, sets the item's `changed_at`.
+- Memory through the real address (S-20 round 2, 2026-12-29, the Mac, the most the process ever held, compressed memory included): 191 MiB after the setup. The largest
+  eval photo (7.3 MB, 36.6 megapixels) 455, four of them at once with logins 629. A photo at both limits (25 MB, 64 megapixels): JPEG and HEIC as phones make
+  them 573 to 645 alone, 767 at the most with others and logins; WebP, and pictures with transparency, up to 1,396 alone and 1,681 with others (I-97; the table: `[DOC r81]`).
+- Memory in round 1, the same day: the real program on a real port, the largest eval photo handed over by a route made for this alone,
   the most memory the process ever held. After setup and login 184 MiB; one photo 407; one photo while one password is checked 680 at the
   most of 29 runs, in the middle about 600; four photos sent at once with a login 582; the 48 photos one after another, a login during each,
   671, so it does not grow. macOS takes freed memory back late, hence the spread. A photo takes about 1 s, a password check 0.3 s.
@@ -305,7 +311,8 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   library.db moved back by hand out of a replaced folder has the mark, and its logins go on until their limits.
 - Measured on a copy of V2's real database, every value equal (`[DOC r68]`, `[DOC r70]`, `[DOC r72]`): moved verbatim to HISTORY `[DOC r73]`.
 
-4.9 API surface. Built in S-18 round 4 and S-19 round 2 (libtool/api/): two status pages and the account's routes, and nothing else answers: no documentation page, no
+4.9 API surface. Built in S-18 round 4, S-19 round 2 and S-20 round 2 (libtool/api/): two status pages, the account's routes, the item's and its photos' and
+  /api/config/public, and nothing else answers: no documentation page, no
   schema, no redirect for a slash too many, no CORS, no OpenTelemetry whatever the environment says.
 - GET /api/health: `{"status": "ok"}`. It runs on the event loop and touches nothing, so neither a backup, a long write nor
   40 worker threads that hang hold it up (tested). Measured on 2026-12-27 on the Mac, the real program with a database of
@@ -319,6 +326,17 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
 - The account (S-19 round 2). GET /api/auth/state, POST /api/auth/setup, /login and /logout and POST /api/me/password answer with one shape:
   `state` (`setup`: no account yet; `login`: this browser is not logged in; `logged_in`) and `account` (`username`, `display_name`, `role`, or
   null). PATCH /api/me changes `display_name` and answers with the account. The three that begin a login set the cookie (§4.10).
+- The item (S-20 round 2; api/items.py). POST /api/items begins a draft (201); GET /api/items/{id} shows it: `id`, `state`, `created_at`, `changed_at` and `photos`, each with
+  `id`, `role`, `page` (1 or 2 for an abstract page, else null), `width`, `height` and `stored_at`. POST /api/items/{id}/discard gives a draft up for good. Both of the
+  last answer with the item, and so does DELETE /api/items/{id}/images/{image_id}.
+- An upload is POST /api/items/{id}/images?role=…&page=… with the plain file as its body (201, the photo as above). Its kind comes from the content, whatever
+  Content-Type says. A place that an item does not have is REQUEST_INVALID, `query.page: not_allowed`. One in a place that is taken replaces it.
+- GET …/images/{image_id}/full is the JPEG that Claude reads, …/thumb the small one, both with `Cache-Control: private, no-store` and `nosniff`. A photo that was replaced or
+  removed, or that another item has, is NOT_FOUND. Whose item it is, nobody asks yet (I-95).
+- GET /api/config/public, without a login: `version`, `provider` ("Anthropic"), `photo` (`kinds`, `max_bytes`, `max_pixels`) and `places` (each role with its pages),
+  taken from what the refusals themselves use (K-143). The days of D-21 come with S-20's round 3, which deletes.
+- While photos of 48 and 64 megapixels were really decoded, /api/health and an item were answered in 0.6 to 1.8 ms in the middle; the slowest took 24 ms, and 286 ms
+  beside a WebP with transparency (2026-12-29, the Mac, over a real port).
 - An error answer is CLAUDE_V3 §4.9's envelope. `detail` is a fixed sentence; for REQUEST_INVALID it names the fields and
   the rule each breaks, at most 20, a name that the client made up as `?`; INTERNAL has `ref` alone. `ref` is made here,
   never taken from the client. What is no HTTP at all does not reach the app: uvicorn answers it with a 400 of its own, in
@@ -338,6 +356,9 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
     needs `X-Requested-With` and, where sent, its own Origin and `Sec-Fetch-Site: same-origin`, else CSRF_REJECTED.
   - `LoginNeeded`: everything under /api but R-30's six open routes needs a login, by the address and not by the route: a route that a
     later step adds is closed by itself, and an address that nobody has says AUTH_REQUIRED too.
+- The limit on a body, the innermost layer (S-20 round 2; `BodyLimit`; api/bodies.py): it counts a body while a route reads it, whatever Content-Length says.
+  With a named length above the limit nothing is read, else at most one piece too many: IMAGE_TOO_LARGE for a photo, REQUEST_INVALID for any other body. A sender who
+  goes away halfway leaves nothing stored, and the log has its request line alone, with the status null. Starlette's own limit answers in plain text, without a code.
 - The command for a forgotten password (S-26 and S-32 need it): moved verbatim to HISTORY `[DOC r78]` (CLAUDE.md §5 item 12).
 - The setup is refused (FORBIDDEN) once there is an account, and whenever the program listens beyond this machine.
 - Headers, built in S-18 round 4: `Content-Security-Policy: default-src 'self'; frame-ancestors 'none'` and
@@ -350,7 +371,8 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
 - The request line, built in S-18 round 4: one INFO line `request` for each HTTP request: `ref`, the method, the route's
   pattern (null when there is none), the status (null when nobody could be answered) and `ms`; never the address, the query
   or the body.
-- S-19 round 2: a request that a guard or a route refuses by a code has one more line, `a request was refused`, with `ref` and `code`; the
+- S-19 round 2: a request that a guard or a route refuses by a code has one more line, `a request was refused`, with `ref`, `code` and, since
+  S-20 round 2, its `detail` where it has one, at ERROR where the fault is not the request's (a full disk, photos that hang); the
   account's events (made, a login began or ended, a new password) have `ref` and the account's number, never its name.
 - An error nobody expected, of a request, the start or the hourly look, is logged as `fault`: its type and the places in our
   own files, with what caused it, at most 10; never its text, which could hold a path, a key or a record.
@@ -368,8 +390,8 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   (403), NOT_FOUND (404), METHOD_NOT_ALLOWED (405), PRECONDITION_REQUIRED (428), stage `request`; DB_BUSY (503, the one with
   `retryable` true) and DB_ERROR (500), stage `database`; INTERNAL (500), stage null. FORBIDDEN and PRECONDITION_REQUIRED
   have no route yet. Any other 4xx becomes REQUEST_INVALID. Since S-19 round 2 the setup answers FORBIDDEN.
-- S-20 round 1, raised in the code and in no answer yet (round 2): NOT_FOUND, ITEM_CLOSED and IMAGE_NOT_STORED (`ItemErrorCode`, libtool/items/items.py)
-  and IMAGE_DECODER_STUCK (`ImageErrorCode`).
+- S-20 round 2, stage `upload`, none `retryable`: CLAUDE_V3 §4.12's eight upload codes, with its statuses, from `ItemErrorCode` (libtool/items/items.py; its NOT_FOUND has
+  stage `request`), `ImageErrorCode` (libtool/images/errors.py) and, for IMAGE_TOO_LARGE, api/bodies.py. `detail` says it in numbers, as "the photo is larger than 25,000,000 bytes".
 - S-19 round 2, stage `auth`, none `retryable`: AUTH_REQUIRED and AUTH_INVALID_CREDENTIALS (401), AUTH_RATE_LIMITED (429), CSRF_REJECTED
   (403) and HOST_REJECTED (400).
 
@@ -394,6 +416,9 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   and test_photo_thread.py (the program's end); two scenes and one test with files really held in test_files_in_use.py.
 - Its fix round (`[DOC r80]`): `threads_that_pause` (tests/conftest.py) runs a test three times: as the machine has it, and with a pause before or
   after each thing that a thread tells an event loop, where a slower machine may stop it. Whoever sets a loop's clock takes it (test_repo_hygiene.py).
+- S-20 round 2, in tests/integration/server/, asked as a logged-in page (`Page`, items_world.py): test_item_routes.py; test_body_limits.py, which counts the pieces
+  that are read and at the end refuses an upload over a real port before all of it is sent; test_public_config.py, with a 48-megapixel HEIC held in its thread;
+  a scene and a test with files really held, for a photo that is shown, in test_files_in_use.py.
 - `.gitattributes` (S-18 round 1; I-62): the prompt files and the migrations' SQL files keep LF line ends on every system.
 - CI: Built in S-07: `.github/workflows/ci.yml` with
   the jobs backend-linux and backend-windows of S-07's CI item; since S-18 round 1 the Windows job also fails when a prompt file has

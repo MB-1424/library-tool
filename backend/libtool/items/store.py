@@ -2,8 +2,9 @@
 under one random name. The original never comes here.
 
 A file is whole on the disk before `write` returns; only then does its row name it (items.py). So what a stop leaves
-half written has no row, and nobody ever sees it. While another program has a file in use, on Windows, `write` waits as
-a write to the database would; `delete` does not, since what it leaves can go later. All of it blocks (R-32)."""
+half written has no row, and nobody ever sees it. While another program has a file in use, on Windows, `write` and
+`read` wait as a write to the database would; `delete` does not, since what it leaves can go later. All of it blocks
+(R-32)."""
 
 import os
 import secrets
@@ -38,6 +39,11 @@ class PhotoFiles:
                 self.delete(name)
             raise
         return name
+
+    def read(self, name: str, *, small: bool) -> bytes:
+        """The photo or its thumbnail, whole and in memory: a file that is open while it is sent could not be deleted on
+        Windows. A FileNotFoundError when it is gone."""
+        return until_free(self.paths(name)[small].read_bytes, self._timeout_ms)
 
     def delete(self, name: str) -> None:
         """Both, as far as they are still there; an OSError when one cannot go now."""

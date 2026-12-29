@@ -1,8 +1,6 @@
 """What surrounds every request (S-18; CLAUDE_V3.md 4.9 to 4.11), from the outside in: `LastCatch`, `RequestLine`,
-`SecurityHeaders`, then the guards (guards.py) and the routes.
-
-S-20's limit on a body goes inside these three, as the guards do: a request they refuse then has a reference, a log line
-and the headers like any other."""
+`SecurityHeaders`, then the guards (guards.py), the limit on a body (bodies.py) and the routes. What one of those
+refuses has a reference, a log line and the headers like any other answer."""
 
 import logging
 import secrets

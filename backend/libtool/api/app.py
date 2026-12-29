@@ -11,12 +11,16 @@ from fastapi import FastAPI
 from starlette.middleware import Middleware
 
 from libtool.api.auth import auth_routes
+from libtool.api.bodies import BodyLimit
+from libtool.api.config import config_routes
 from libtool.api.errors import HANDLERS, ErrorCode
 from libtool.api.guards import Clock, LoginNeeded, OwnPage
 from libtool.api.health import health_routes
+from libtool.api.items import item_routes
 from libtool.api.middleware import LastCatch, RequestLine, SecurityHeaders
 from libtool.auth.sessions import Sessions
 from libtool.db.database import Database
+from libtool.items.items import Items
 from libtool.observability.faults import fault
 from libtool.settings import Settings
 
@@ -28,8 +32,9 @@ def _utc_now() -> datetime:
 
 
 def create_app(settings: Settings, database: Database, clock: Clock = _utc_now) -> FastAPI:
-    """`clock` tells the logins and the throttle the time; a test passes its own."""
+    """`clock` tells the logins, the throttle and the items the time; a test passes its own."""
     sessions = Sessions(database, settings.login)
+    items = Items(database, settings, database.data_dir)
 
     @asynccontextmanager
     async def running(_: FastAPI) -> AsyncIterator[None]:
@@ -60,10 +65,13 @@ def create_app(settings: Settings, database: Database, clock: Clock = _utc_now) 
             Middleware(SecurityHeaders),
             Middleware(OwnPage, address=settings.server.address),
             Middleware(LoginNeeded, sessions=sessions, clock=clock),
+            Middleware(BodyLimit, most=settings.items.max_body_bytes),
         ],
     )
     app.include_router(health_routes(settings, database))
     app.include_router(auth_routes(settings, database, sessions, clock))
+    app.include_router(config_routes(settings))
+    app.include_router(item_routes(settings, items, clock))
     return app
 
 

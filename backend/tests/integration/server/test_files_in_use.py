@@ -1,8 +1,8 @@
-"""Every file operation of libtool/db, of the log files' opening, of the password command and of storing a photo (S-20),
-refused in turn, as Windows refuses a file that another program uses (S-18; owner, 2026-12-27, decision 1 of
-CLAUDE_V3_HISTORY_2026Q4.md [DOC r72]). Refused for a moment, all goes on as if nothing had been. Refused for good, it
-waits as long as a write would, then says what `SCENES` lists, which is true, and the same thing done again later ends
-well.
+"""Every file operation of libtool/db, of the log files' opening, of the password command and of a photo that is stored
+or shown (S-20), refused in turn, as Windows refuses a file that another program uses (S-18; owner, 2026-12-27, decision
+1 of CLAUDE_V3_HISTORY_2026Q4.md [DOC r72]). Refused for a moment, all goes on as if nothing had been. Refused for good,
+it waits as long as a write would, then says what `SCENES` lists, which is true, and the same thing done again later
+ends well.
 
 Python tells an audit hook of each file it opens, renames, deletes or locks, each folder it makes or removes and each
 database it has SQLite open. What SQLite does to a file after that no hook sees: for that, and for Windows' own answers,
@@ -208,9 +208,19 @@ def _put_a_photo(folder: Path) -> object:
             with windows.watching():
                 put(items, item, TITLE, photo(GREEN))
         except ItemError as error:
-            assert {colour_of(folder / "data", stored) for stored in items.photos(item)} <= {"red"}
+            assert {colour_of(folder / "data", stored) for stored in items.item(item).photos} <= {"red"}
             return str(error)
-        return [colour_of(folder / "data", stored) for stored in items.photos(item)]
+        return [colour_of(folder / "data", stored) for stored in items.item(item).photos]
+
+
+def _show_a_photo(folder: Path) -> object:
+    with items_on(folder / "data", ONE_DAY) as (_, items, item):
+        [stored] = items.item(item).photos
+        try:
+            with windows.watching():
+                return [len(items.picture(item, stored.id, small=small)) for small in (False, True)]
+        except PermissionError:
+            return "no code of its own: INTERNAL"
 
 
 def _open_logs(folder: Path) -> object:
@@ -358,6 +368,16 @@ SCENES: dict[str, tuple[Callable[[Path], None], Callable[[Path], object], Said]]
             "write data/images/-small.jpg": NOT_STORED,
             "remove data/images/.jpg": None,  # the old one's: they are left, and the new photo is stored
             "remove data/images/-small.jpg": None,
+        },
+    ),
+    "a photo that is shown": (
+        lambda folder: _an_item(folder, photo(RED)),
+        _show_a_photo,
+        {
+            "sqlite data/library.db": "DB_BUSY: the file is not free now ({})",
+            "sqlite data/library.db 2": "DB_BUSY: the file is not free now ({})",
+            "read data/images/.jpg": "no code of its own: INTERNAL",
+            "read data/images/-small.jpg": "no code of its own: INTERNAL",
         },
     ),
     "the log files": (
@@ -544,10 +564,22 @@ def test_a_photo_that_a_program_really_holds_is_replaced_and_its_files_can_go_la
         let_go = _held(tmp_path / "images" / f"{old.file_name}{end}", how)
         new = put(items, item, TITLE, photo(GREEN))  # Windows refuses to delete the old one, and nobody waits for that
         let_go()
-        assert items.photos(item) == [cover, new]
+        assert items.item(item).photos == [cover, new]
         with database.reading() as connection:
             marks = connection.execute("SELECT removed_at IS NULL, purged_at IS NULL FROM item_images").fetchall()
         assert marks == [(0, sys.platform == "win32"), (1, 1), (1, 1)]
         items._files.delete(old.file_name)
     assert files_in(tmp_path) == files_of(cover, new)
     assert colour_of(tmp_path, new) == "green"
+
+
+@pytest.mark.parametrize("end", [".jpg", "-small.jpg"])
+def test_a_photo_that_a_program_really_holds_is_shown_once_it_lets_go(
+    tmp_path: Path, hold: Callable[[Path, str], None], end: str
+) -> None:
+    with items_on(tmp_path) as (_, items, item):
+        stored = put(items, item, TITLE, photo(RED))
+        file = tmp_path / "images" / f"{stored.file_name}{end}"
+        whole = file.read_bytes()
+        hold(file, "open")
+        assert items.picture(item, stored.id, small=end == "-small.jpg") == whole

@@ -27,6 +27,12 @@ longest_days = 7
 wrong_tries = 5
 wrong_tries_minutes = 15
 
+# What one request may bring (S-20; CLAUDE_V3.md 4.4; both †): a photo, sent as the plain file, and any other request. It is
+# counted while it is read, whatever length the sender names. /api/config/public tells the upload page the first one.
+[items]
+max_photo_bytes = 25_000_000
+max_body_bytes = 1_000_000
+
 # Image normalization (S-09; CLAUDE_V3.md 4.4). The values are the plan's starting points (†), to be re-measured.
 [images]
 # The most pixels accepted (64 MP), counted from the file header before any pixel data is decoded.

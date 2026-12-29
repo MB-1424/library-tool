@@ -1,6 +1,6 @@
 # CLAUDE_V3.md — Library Tool V3 · Plan of record
 
-Doc set revision: r80 · 2026-12-29 · Now: S-20 (In progress) · Next: S-21
+Doc set revision: r81 · 2026-12-29 · Now: S-20 (In progress) · Next: S-21
 Rules: CLAUDE.md (auto-loaded) · Current truth: CLAUDE_V3_BUILT.md · Full records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md · Frozen: CLAUDE_V2.md, CLAUDE_V1.md
 
 ## §0 How to use this file
@@ -339,7 +339,7 @@ with a per-library export stays possible.
 - Roles are validated before a job is accepted (ITEM_INCOMPLETE): a `title_page`, or a `cover` standing in for it (§2).
 - Built (the image normalization, one photo at a time, its two files and their row, the calls, the message layout, the prompts, the
   validators): CLAUDE_V3_BUILT §4.4. Of the original only its SHA-256, format, byte size and dimensions are kept (D-21).
-- Not built yet (S-20): a request body cap at the API (its round 2); the two files deleted in time (its round 3).
+- Not built yet (S-20's round 3): the two files deleted in time.
 - Not built yet (S-22; owner, 2026-12-27, decision 4 of `[DOC r65]`; I-70): an abstract page that holds only keywords is a good page. Its
   keywords are entered, the other page's abstract is shown, and the page is flagged. Until then it counts as empty.
 - Result: an outcome per component and per abstract page (ok, failed, suspect) plus flags, fingerprint, usage and cost.
@@ -427,12 +427,12 @@ under /api answers AUTH_REQUIRED, one that nobody has too (owner, 2026-12-28, de
 | GET /api/records/export.csv | all records: V2's 13 Arabic-headed columns plus keywords, with the supervisors' layout (one column or one per name) decided at S-23 (I-10) and no classification column now (Q9 (a) of `[DOC r28]`, I-53); UTF-8 with BOM, CRLF (V2 format) |
 | GET /api/admin/usage; POST /api/admin/provider-check | calls, failures by code, tokens and cost per day, month-to-date spend, key-expiry days, last backup age; key, model and network check |
 
-Built (the two status pages, the account's routes, the error envelope): CLAUDE_V3_BUILT §4.9.
+Built (the two status pages, the account's routes, the item's and its photos', /api/config/public, the error envelope): CLAUDE_V3_BUILT §4.9.
 
 Every Idempotency-Key (extract and save) is stored with a request fingerprint; a reused key with a different body
 returns 422 IDEMPOTENCY_MISMATCH. Error envelope: `{"error": {"code", "stage", "retryable", "ref", "detail"}}` with the HTTP status; `ref` equals the
-`X-Request-ID` header; unexpected errors become INTERNAL with `ref` only. Images are served with `Cache-Control: private`
-and `nosniff`. The frontend client is generated from the OpenAPI schema with stable operation ids; CI fails if the
+`X-Request-ID` header; unexpected errors become INTERNAL with `ref` only. Images are served with `Cache-Control: private,
+no-store` (S-20) and `nosniff`. The frontend client is generated from the OpenAPI schema with stable operation ids; CI fails if the
 committed client differs.
 
 4.10 Accounts and security (D-20).
@@ -450,8 +450,7 @@ committed client differs.
   and password change. A page refresh never logs out and never loses a job. Built (all but `Secure`, which waits for HTTPS: S-24, S-32): CLAUDE_V3_BUILT §4.10.
 - Requests: TrustedHost with an exact host list; CSRF = `X-Requested-With` on every non-GET request, multipart included,
   plus rejection of a foreign `Sec-Fetch-Site` or `Origin`; no CORS middleware; body-size limit; uploads stored under
-  random names in DATA_DIR and served only through authenticated routes. Built (all but the size limit and the photos' routes, S-20 round 2):
-  CLAUDE_V3_BUILT §4.10.
+  random names in DATA_DIR and served only through authenticated routes. Built: CLAUDE_V3_BUILT §4.10.
 - Headers: CSP `default-src 'self'` with no inline scripts (the pre-paint theme script is a static file loaded in
   `<head>`); `frame-ancestors 'none'`; `Referrer-Policy: no-referrer`; fonts self-hosted; no third-party requests.
   Built: CLAUDE_V3_BUILT §4.10.
@@ -485,7 +484,7 @@ committed client differs.
   (428; an edit without If-Match). Built: CLAUDE_V3_BUILT §4.12.
 - upload: IMAGE_UNSUPPORTED_TYPE (415), IMAGE_UNREADABLE (422; the slot stays empty), IMAGE_TOO_LARGE (413),
   IMAGE_TOO_MANY_PIXELS (422), IMAGE_DECODE_TIMEOUT (422); since S-20 (owner, 2026-12-29) IMAGE_NOT_STORED (500; the disk is full or
-  refuses, nothing was kept), ITEM_CLOSED (409; no longer a draft), IMAGE_DECODER_STUCK (503; two photos hang: restart the program).
+  refuses, nothing was kept), ITEM_CLOSED (409; no longer a draft), IMAGE_DECODER_STUCK (503; two photos hang: restart the program). Built: CLAUDE_V3_BUILT §4.12.
 - extract: ITEM_INCOMPLETE (422), EXTRACTION_IN_PROGRESS (409; silent re-attach), BUDGET_EXCEEDED (429),
   JOBS_LIMIT_REACHED (429; per-user caps), IDEMPOTENCY_MISMATCH (422).
 - component outcomes: PROVIDER_TIMEOUT, PROVIDER_UNREACHABLE, PROVIDER_OVERLOADED, PROVIDER_SERVER_ERROR,
@@ -797,7 +796,7 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
 
 ## §7 Open-issue register
 
-Owner queue, in order: the r80 commit (the fix after S-20's round 1), both CI jobs green on PR #38 · now that P1 has
+Owner queue, in order: the r81 commit (S-20's round 2), both CI jobs green on PR #38 · I-97 before S-20's round 3 · now that P1 has
 ended, the doc copies in the claude.ai Project replaced (§0) · I-10 and I-46 before S-23 · at S-24: whether V3 starts on V2's database with
 the one account it holds, which is not in the owner's name, or with a new account (I-96) · later, before S-30:
 S-40, Opus 5.6 against S-15's pick, its repairs first (I-61, I-64), and the holdout with I-19, until which D-36 stays provisional
@@ -872,6 +871,7 @@ in the rows as they were, HISTORY `[DOC r65]`. A: before S-40's paid run; B: bef
 | I-94 | risk | M | The program writes each log line to its console from its event loop. While that console takes no text, the whole program stands still at its next line, /api/health too, and goes on when the console does; nothing is lost. Seen on the Mac, with Ctrl-S in a terminal and with a pipe that nobody read (`[DOC r72]`). In Windows' classic console a click into the window stops the output by design (microsoft/terminal, issue 34); this program in such a window: not tried | S-32: on Windows it runs without a console window, or its console lines go through a thread of their own | — |
 | I-95 | question | M | Several accounts. V3 starts with one, the owner's (owner, 2026-12-28, decision 1 of `[DOC r74]`). Taken out of S-19 and waiting here: adding, listing, closing and reopening accounts; names that differ by capitals alone; a last admin who cannot be closed; how one account becomes several (Q1 of `[DOC r73]`: by itself, or by a setting, as §4.1 and §4.10 have it). Ready for it: `user_id`, `role` and `disabled_at` in the tables (§4.8), logins and wrong tries kept by account and by name. Waiting here too, from S-20 (owner, 2026-12-29, decision 3 of `[DOC r79]`): whose items and photos a person sees, and a limit on how many uploads wait or on one person's | S-24 decides it together with where the tool runs (owner, 2026-12-28, decision 1 of `[DOC r76]`; §4.16: one account per PC, or a central server with several); if several, a small step of its own builds it before S-32 | S-32 |
 | I-96 | question | M | V2's database holds one account, and it is not in the owner's name. V3 takes such a database over with that account as its admin and the owner of its 9 records (CLAUDE_V3_BUILT §4.8). The shown name can be changed (§4.9), the login name cannot, and the first setup is open only while there is no account (§4.10) | S-24 (owner, 2026-12-29, decision 2 of `[DOC r78]`): V3 starts on V2's database with that account, or with a new one; with a new one, what becomes of V2's 9 records | S-32 |
+| I-97 | question | M | A photo inside both limits (25 MB and 64 megapixels) can need much more memory than the 680 MiB of `[DOC r79]`. As phones make them it is 573 to 645 MiB alone and at most 767 with others and password checks; a kind that no camera makes needs up to 1,396 alone and 1,681 with others: WebP, and pictures with transparency (the table in `[DOC r81]`). Each needs it for 1 to 2 s | The owner picks one of the options (a) to (d) of `[DOC r81]`; recommended: (b), transparency flattened in strips, about 8 lines in images/decode.py, which S-20's Touches does not name | — |
 
 ## §8 Glossary
 
@@ -966,6 +966,7 @@ Decided (binding: R-10, R-11, R-14 to R-16, R-23, R-25, R-28 to R-32; D-18 to D-
 - The backup holds no photos (decision 2 of `[DOC r79]`): a lost disk loses the photos of the last 30 days, never a record.
 - Four places (§2; K-33, K-169, NC-07): one title page, one cover, two abstract pages. Photos change only while the item is a draft.
 - Both files are stored and then their row, or nothing. A stop at any point leaves a whole photo or none, never half of one (R-15).
+- No file is ever renamed: a photo is the item's by its row alone, which is written last (owner, decision 1 of `[DOC r81]`).
 - One photo is normalized at a time, in a thread of its own. The 20 s count from the moment that thread takes it (I-92). A photo that passes them
   ends as IMAGE_DECODE_TIMEOUT and gives its turn away; its thread runs on but keeps neither the next photo nor the program's end waiting.
 - The size limits hold while the body is read, whatever Content-Length says; without a login no body is read at all (S-19).
@@ -1044,26 +1045,24 @@ Rounds (R-12; counted lines; three: decision 4 of `[DOC r79]`). Estimated as in 
   |---|---|---|---|---|---|---|
   | 1 | migration 4, the places of an item, the two files on the disk, one photo at a time, I-92 and I-74's images | 1 to 6 | 290 | 580 | 150 | about 1,000 (850 to 1,250) |
   | 2 | the routes, the size limits, the codes, the pictures served, /api/config/public | 7 to 9 | 255 | 560 | 140 | about 950 (800 to 1,200) |
-  | 3 | D-21's deleting, what a kill or a restore leaves, the whole program tried as a second process, STATUS In review | 10 to 13 | 110 | 330 | 190 | about 650 (500 to 850) |
+  | 3 | D-21's deleting and its days in /api/config/public, what a kill or a restore leaves, the whole program tried as a second process, STATUS In review | 10 to 13 | 110 | 330 | 190 | about 650 (500 to 850) |
   | fix | a red CI job; S-18 had one after 3 of 4 rounds, S-19 after 1 of 3; here the Linux job after round 1 (`[DOC r80]`) | 14 | | | | 80 to 250 each, 0 to 2 of them |
 
   Between them the owner commits each round, opens the Draft PR after round 1 and merges on green after round 3.
 
-STATUS · written 2026-12-29 on v3-step-20-uploads · round 1 of 3 and its fix round, In progress
+STATUS · written 2026-12-29 on v3-step-20-uploads · round 2 of 3, In progress
 Merged: —
-Result: r1 the program's inner part of the photos: an item takes a photo for each of its four places, keeps it upright and small beside it, and never the
-  original; one photo at a time; a stop or a full disk costs no stored photo · no route uses it yet (r2); no call made
-Evidence: - r1 [integration] AC-1 43 tests in test_database_start.py; by hand a copy of V2's real database: 9 records and 1 account before and after, every value equal
-  - r1 [integration] AC-2, AC-3 17 tests in test_items.py · AC-4 3 in test_items_cut_off.py, killed at every step and every write refused; photos in use: test_files_in_use.py
-  - r1 [unit, integration] AC-5 5 tests each in test_image_turns.py and test_image_timeout.py, 1 in test_photo_thread.py; two of them failed before the repair of I-92
-  - r1 [by hand] AC-5 the 48 eval photos in 3 roles: 144 of 144 results byte for byte as before · memory: 680 MiB at the most, one photo and one password check at once
-  - r1 [unit] AC-6 I-74's three faults planted, each caught · 29 deliberate breaks in all, each caught, one only after its test was made sharper
-  - r1 [static] AC-14 ruff, format, mypy (251 files), pytest 2,539 passed, `uv lock --check`, doc lint PASS
-  - r1's fix (`[DOC r80]`): on e69d514 Windows green (2,300 passed), Linux red by one test of 2,538 that let time pass beside a running thread; [unit] repaired, 2,560 pass; no product code
-Not verified: AC-7 to AC-13 (rounds 2 and 3); the repaired test on Linux, until CI runs on the fix round's commit; a power cut; a really full disk
-Deviations from spec: a file is never renamed, since its row makes it a photo; the `[items]` settings come with the round that reads them (2 and 3)
+Result: r1 the inner part of the photos: upright and small in their four places, never the original; one at a time; a stop or a full disk costs no stored photo · r2 the
+  addresses: whoever is logged in begins an item, uploads, sees, replaces and removes its photos, discards the draft; a refusal says why; no screen yet (S-27) · no call made
+Evidence: - r1 and its fix round [unit, integration, by hand] AC-1 to AC-6, test by test: `[DOC r79]`, `[DOC r80]`; on 3d7143c both CI jobs green (2,559 and 2,321 passed)
+  - r2 [integration] AC-7 20 tests in test_item_routes.py, 3 on a photo in use in test_files_in_use.py · AC-8 16 in test_body_limits.py, one over a real port · AC-9 5 in test_public_config.py
+  - r2 [by hand] while photos of 48 and 64 MP are really decoded /api/health answers in 0.6 to 0.9 ms in the middle, the slowest 286 ms
+  - r2 [by hand] memory through the real address, 4 photos at once with logins: the largest eval photo 629 MiB, JPEGs of 25 MB and 64 MP 767, rare kinds up to 1,681 (I-97)
+  - r2 [static] AC-14 ruff, format, mypy (257 files), pytest 2,613 passed, `uv lock --check`, doc lint PASS · 37 deliberate breaks, each caught, one only after a new test
+Not verified: AC-10 to AC-13 (r3); on Windows, until CI runs, a photo replaced while it is sent and an upload refused before its end; a real browser; memory there; the library's phones
+Deviations from spec: a file is never renamed: accepted, now under Decided · the days in `[items]` and /api/config/public come with r3, which deletes; until then they would be untrue (R-14)
 Scope proof: `git status --short` and untracked files → Touches and docs; untouched: libtool/provider/, extraction/, auth/, evals/, eval/, data/, V2's runtime, tools/; backend/.env never opened
-Current-truth updates: BUILT §4.3, §4.4, §4.8, §4.12, §4.14; CLAUDE_V3 §4.3, §4.4, §4.8 to §4.12 · Rules/decisions: D-21, a third end · Follow-ups: closed I-92; I-74, I-81 shorter
+Current-truth updates: BUILT §4.3, §4.4, §4.8 to §4.12, §4.14; CLAUDE_V3 §4.3, §4.4, §4.8 to §4.12 · Rules/decisions: D-21, a third end · Follow-ups: closed I-92; opened I-97; I-74, I-81 shorter
 
 ## Appendix A — Templates
 

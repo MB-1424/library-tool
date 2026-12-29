@@ -1,7 +1,8 @@
 """The one shape of every error answer (S-18; CLAUDE_V3.md 4.9, 4.12): {"error": {code, stage, retryable, ref, detail}}.
 
-`ref` is the answer's X-Request-ID, and the log lines of that request hold it too. `detail` is a fixed text or the names
-of fields, never a path, a value or an exception's own text (R-16): those who may see more read the log."""
+`ref` is the answer's X-Request-ID, and the log lines of that request hold it too. `detail` is a fixed text, the names
+of fields, or what an ImageError or an ItemError says of a photo in numbers; never a path, a value that was sent or an
+unexpected error's own text (R-16): those who may see more read the log."""
 
 import logging
 import re
@@ -19,6 +20,8 @@ from starlette.responses import Response
 from starlette.types import Scope
 
 from libtool.db.errors import DatabaseError, DatabaseErrorCode
+from libtool.images.errors import ImageError
+from libtool.items.items import ItemError
 
 _MAX_FIELDS = 20
 _OUR_NAMES = re.compile(r"[a-z][a-z0-9_]{0,39}")
@@ -38,6 +41,14 @@ class ErrorCode(StrEnum):
     AUTH_RATE_LIMITED = "AUTH_RATE_LIMITED"
     CSRF_REJECTED = "CSRF_REJECTED"
     HOST_REJECTED = "HOST_REJECTED"
+    IMAGE_UNSUPPORTED_TYPE = "IMAGE_UNSUPPORTED_TYPE"
+    IMAGE_UNREADABLE = "IMAGE_UNREADABLE"
+    IMAGE_TOO_LARGE = "IMAGE_TOO_LARGE"
+    IMAGE_TOO_MANY_PIXELS = "IMAGE_TOO_MANY_PIXELS"
+    IMAGE_DECODE_TIMEOUT = "IMAGE_DECODE_TIMEOUT"
+    IMAGE_DECODER_STUCK = "IMAGE_DECODER_STUCK"
+    IMAGE_NOT_STORED = "IMAGE_NOT_STORED"
+    ITEM_CLOSED = "ITEM_CLOSED"
     DB_BUSY = "DB_BUSY"
     DB_ERROR = "DB_ERROR"
     INTERNAL = "INTERNAL"
@@ -62,6 +73,14 @@ _KINDS: Mapping[ErrorCode, _Kind] = {
     ErrorCode.AUTH_RATE_LIMITED: _Kind(429, "auth", "too many wrong tries; Retry-After gives the seconds to wait"),
     ErrorCode.CSRF_REJECTED: _Kind(403, "auth", "this request does not come from the program's own page"),
     ErrorCode.HOST_REJECTED: _Kind(400, "auth", "this is not the program's own address; use the one its start names"),
+    ErrorCode.IMAGE_UNSUPPORTED_TYPE: _Kind(415, "upload", "this kind of file is not accepted"),
+    ErrorCode.IMAGE_UNREADABLE: _Kind(422, "upload", "the photo cannot be read"),
+    ErrorCode.IMAGE_TOO_LARGE: _Kind(413, "upload", "the photo's file is too large"),
+    ErrorCode.IMAGE_TOO_MANY_PIXELS: _Kind(422, "upload", "the photo has too many pixels"),
+    ErrorCode.IMAGE_DECODE_TIMEOUT: _Kind(422, "upload", "the photo was not made ready in time"),
+    ErrorCode.IMAGE_DECODER_STUCK: _Kind(503, "upload", "earlier photos hang; restart the program"),
+    ErrorCode.IMAGE_NOT_STORED: _Kind(500, "upload", "the photo cannot be stored"),
+    ErrorCode.ITEM_CLOSED: _Kind(409, "upload", "the item can no longer be changed"),
     ErrorCode.DB_BUSY: _Kind(503, "database", "the database is in use; try again in a moment", retryable=True),
     ErrorCode.DB_ERROR: _Kind(500, "database", "the database reported an error"),
     ErrorCode.INTERNAL: _Kind(500, None, None),
@@ -109,7 +128,10 @@ class Refusal(Exception):
 
 def refused(scope: Scope, refusal: Refusal) -> JSONResponse:
     ref = ref_of(scope)
-    logger.info("a request was refused", extra={"ref": ref, "code": refusal.code})  # its status alone would not say why
+    told = {"ref": ref, "code": refusal.code} | ({"detail": refusal.detail} if refusal.detail else {})
+    # Its status alone would not say why. What is no fault of the request, a full disk, needs a look.
+    level = logging.ERROR if _KINDS[refusal.code].status >= 500 else logging.INFO
+    logger.log(level, "a request was refused", extra=told)
     return error_answer(refusal.code, ref, refusal.detail, refusal.headers)
 
 
@@ -149,6 +171,10 @@ async def _by_code(request: Request, refusal: Refusal) -> JSONResponse:
     return refused(request.scope, refusal)
 
 
+async def _photo(request: Request, error: ImageError | ItemError) -> JSONResponse:
+    return refused(request.scope, Refusal(ErrorCode(error.code), error.detail))
+
+
 async def _database(request: Request, error: DatabaseError) -> JSONResponse:
     return database_failed(request.scope, error)
 
@@ -157,5 +183,7 @@ HANDLERS: dict[int | type[Exception], Callable[[Request, Any], Coroutine[Any, An
     HTTPException: _by_status,
     Refusal: _by_code,
     RequestValidationError: _invalid,
+    ImageError: _photo,
+    ItemError: _photo,
     DatabaseError: _database,
 }
