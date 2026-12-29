@@ -1,6 +1,6 @@
 # CLAUDE_V3_BUILT.md — Library Tool V3 · As built (current truth)
 
-Doc set revision: r79 · 2026-12-29 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
+Doc set revision: r80 · 2026-12-29 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
 
 What the steps built, measured or proved live, under CLAUDE_V3.md's section numbers (D-35); a bare "§N" here means
 CLAUDE_V3 §N, as the moved text was written there. Read at every kickoff after CLAUDE_V3.md, to the END line. Binding (CLAUDE.md §0), below CLAUDE_V3.md in precedence: targets, decisions, steps and
@@ -392,6 +392,8 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   test_image_timeout.py; in tests/integration/server/, with items_world.py, whose photos are drawn: test_items.py (each kind, the places, closed items;
   a list of every file that Python opens to write), test_items_cut_off.py (killed at each step; each write refused; SQLite's own SQLITE_FULL)
   and test_photo_thread.py (the program's end); two scenes and one test with files really held in test_files_in_use.py.
+- Its fix round (`[DOC r80]`): `threads_that_pause` (tests/conftest.py) runs a test three times: as the machine has it, and with a pause before or
+  after each thing that a thread tells an event loop, where a slower machine may stop it. Whoever sets a loop's clock takes it (test_repo_hygiene.py).
 - `.gitattributes` (S-18 round 1; I-62): the prompt files and the migrations' SQL files keep LF line ends on every system.
 - CI: Built in S-07: `.github/workflows/ci.yml` with
   the jobs backend-linux and backend-windows of S-07's CI item; since S-18 round 1 the Windows job also fails when a prompt file has

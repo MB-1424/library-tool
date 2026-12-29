@@ -1,6 +1,6 @@
 # CLAUDE_V3.md — Library Tool V3 · Plan of record
 
-Doc set revision: r79 · 2026-12-29 · Now: S-20 (In progress) · Next: S-21
+Doc set revision: r80 · 2026-12-29 · Now: S-20 (In progress) · Next: S-21
 Rules: CLAUDE.md (auto-loaded) · Current truth: CLAUDE_V3_BUILT.md · Full records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md · Frozen: CLAUDE_V2.md, CLAUDE_V1.md
 
 ## §0 How to use this file
@@ -797,7 +797,7 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
 
 ## §7 Open-issue register
 
-Owner queue, in order: the r79 commit (S-20's round 1), the Draft PR and its two CI jobs · now that P1 has
+Owner queue, in order: the r80 commit (the fix after S-20's round 1), both CI jobs green on PR #38 · now that P1 has
 ended, the doc copies in the claude.ai Project replaced (§0) · I-10 and I-46 before S-23 · at S-24: whether V3 starts on V2's database with
 the one account it holds, which is not in the owner's name, or with a new account (I-96) · later, before S-30:
 S-40, Opus 5.6 against S-15's pick, its repairs first (I-61, I-64), and the holdout with I-19, until which D-36 stays provisional
@@ -975,7 +975,8 @@ Decided (binding: R-10, R-11, R-14 to R-16, R-23, R-25, R-28 to R-32; D-18 to D-
 - Deleting: the database marks the photo first, then the files go, then the mark is completed. A file that is in use is left for the next look,
   which comes at the start and with the hourly look for the backup. Only files with names of the program's own making are ever deleted.
 - Tests that wait follow the guard (decision 3 of `[DOC r68]`): each waits for an event, or is told the time, and checks an order; it also runs with
-  slowed thread starts and under load before it counts. No test waits 20 seconds or 30 days: the time is passed in.
+  slowed thread starts and under load before it counts. No test waits 20 seconds or 30 days: the time is passed in. A test that sets an event
+  loop's clock also runs with threads that pause before and after each word to the loop (`threads_that_pause`, tests/conftest.py; `[DOC r80]`).
 - No test's name grows with its data: photo bytes in `parametrize` have an `id` (`[DOC r75]`; tests/conftest.py fails one that has none and is too long).
 - What only the Windows CI job can confirm, named again in each round's report. Round 1: a photo's files deleted there, and left while
   another program really has them open; a program that ends although one of its threads hangs. Round 2: a photo replaced while it is being
@@ -1044,11 +1045,11 @@ Rounds (R-12; counted lines; three: decision 4 of `[DOC r79]`). Estimated as in 
   | 1 | migration 4, the places of an item, the two files on the disk, one photo at a time, I-92 and I-74's images | 1 to 6 | 290 | 580 | 150 | about 1,000 (850 to 1,250) |
   | 2 | the routes, the size limits, the codes, the pictures served, /api/config/public | 7 to 9 | 255 | 560 | 140 | about 950 (800 to 1,200) |
   | 3 | D-21's deleting, what a kill or a restore leaves, the whole program tried as a second process, STATUS In review | 10 to 13 | 110 | 330 | 190 | about 650 (500 to 850) |
-  | fix | a red Windows job; S-18 had one after 3 of 4 rounds, S-19 after 1 of 3 | 14 | | | | 80 to 250 each, 0 to 2 of them |
+  | fix | a red CI job; S-18 had one after 3 of 4 rounds, S-19 after 1 of 3; here the Linux job after round 1 (`[DOC r80]`) | 14 | | | | 80 to 250 each, 0 to 2 of them |
 
   Between them the owner commits each round, opens the Draft PR after round 1 and merges on green after round 3.
 
-STATUS · written 2026-12-29 on v3-step-20-uploads · round 1 of 3, In progress
+STATUS · written 2026-12-29 on v3-step-20-uploads · round 1 of 3 and its fix round, In progress
 Merged: —
 Result: r1 the program's inner part of the photos: an item takes a photo for each of its four places, keeps it upright and small beside it, and never the
   original; one photo at a time; a stop or a full disk costs no stored photo · no route uses it yet (r2); no call made
@@ -1058,7 +1059,8 @@ Evidence: - r1 [integration] AC-1 43 tests in test_database_start.py; by hand a 
   - r1 [by hand] AC-5 the 48 eval photos in 3 roles: 144 of 144 results byte for byte as before · memory: 680 MiB at the most, one photo and one password check at once
   - r1 [unit] AC-6 I-74's three faults planted, each caught · 29 deliberate breaks in all, each caught, one only after its test was made sharper
   - r1 [static] AC-14 ruff, format, mypy (251 files), pytest 2,539 passed, `uv lock --check`, doc lint PASS
-Not verified: AC-7 to AC-13 (rounds 2 and 3); on Windows, until CI runs on this round's commit: what the spec names for round 1; a power cut; a really full disk
+  - r1's fix (`[DOC r80]`): on e69d514 Windows green (2,300 passed), Linux red by one test of 2,538 that let time pass beside a running thread; [unit] repaired, 2,560 pass; no product code
+Not verified: AC-7 to AC-13 (rounds 2 and 3); the repaired test on Linux, until CI runs on the fix round's commit; a power cut; a really full disk
 Deviations from spec: a file is never renamed, since its row makes it a photo; the `[items]` settings come with the round that reads them (2 and 3)
 Scope proof: `git status --short` and untracked files → Touches and docs; untouched: libtool/provider/, extraction/, auth/, evals/, eval/, data/, V2's runtime, tools/; backend/.env never opened
 Current-truth updates: BUILT §4.3, §4.4, §4.8, §4.12, §4.14; CLAUDE_V3 §4.3, §4.4, §4.8 to §4.12 · Rules/decisions: D-21, a third end · Follow-ups: closed I-92; I-74, I-81 shorter

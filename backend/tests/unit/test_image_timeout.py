@@ -2,7 +2,8 @@
 record, while the event loop stays free; work within it returns its result.
 
 The test sets the event loop's clock itself and checks the order of events, never how fast the machine was: counting a
-10 ms timer against a real 0.2 s failed on a busy Windows runner that took that long to start the thread.
+10 ms timer against a real 0.2 s failed on a busy Windows runner that took that long to start the thread. The clock
+moves only when it is known what the photo's thread has said by then: a jump beside a running one failed on Linux.
 """
 
 import asyncio
@@ -23,6 +24,7 @@ from libtool.settings import ImageSettings, load_settings
 
 SETTINGS = load_settings(Path(__file__).resolve().parents[2] / "settings.toml", None, {}).images
 LOGGER = "libtool.images.normalize"
+pytestmark = pytest.mark.usefixtures("threads_that_pause")
 
 
 async def _hung_upload(monkeypatch: pytest.MonkeyPatch) -> tuple[ImageErrorCode, float]:
@@ -84,7 +86,13 @@ def test_the_function_never_pauses_the_loop_itself(monkeypatch: pytest.MonkeyPat
 
 
 def test_a_photo_needs_no_thread_of_the_shared_pool(monkeypatch: pytest.MonkeyPatch) -> None:
-    """I-92: while all of the pool's threads were taken, a good photo's time ran out before anyone had opened it."""
+    """I-92: while all of the pool's threads were taken, a good photo's time ran out before anyone had opened it. Here
+    its whole time passes before its own thread begins, and none once it has begun."""
+    held: list[threading.Thread] = []
+    start = threading.Thread.start
+
+    def not_the_photos(thread: threading.Thread) -> None:
+        held.append(thread) if thread.name == "photo" else start(thread)
 
     async def while_the_pool_is_busy() -> object:
         loop, now, release = asyncio.get_running_loop(), 0.0, threading.Event()
@@ -93,14 +101,18 @@ def test_a_photo_needs_no_thread_of_the_shared_pool(monkeypatch: pytest.MonkeyPa
         monkeypatch.setattr(loop, "time", lambda: now)
         photo = asyncio.create_task(normalize_image_async(b"good", ImageRole.COVER, SETTINGS))
         try:
-            for _ in range(10):
-                await asyncio.sleep(0)
-            now = SETTINGS.decode_timeout_s
+            for now in (0.0, SETTINGS.decode_timeout_s):  # noqa: B007 - the loop's clock reads it
+                for _ in range(10):  # turns enough to ask for a thread, and then for a timeout that is due
+                    await asyncio.sleep(0)
+            assert held or photo.done()  # it has a thread of its own, or it now waits for one of the pool's
+            for thread in held:
+                start(thread)
             return await photo
         finally:
             release.set()
             await taken
 
+    monkeypatch.setattr(threading.Thread, "start", not_the_photos)
     monkeypatch.setattr(normalize, "normalize_image", lambda data, *_: data)
     assert asyncio.run(while_the_pool_is_busy()) == b"good"
 

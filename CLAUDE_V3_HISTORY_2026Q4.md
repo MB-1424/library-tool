@@ -11040,3 +11040,46 @@ of the shared pool taken ended as IMAGE_DECODE_TIMEOUT, and a program with a han
   are over their share of 580.
 - Size at the end: CLAUDE_V3.md 141,438 bytes and 1,118 lines, CLAUDE_V3_BUILT.md 43,455 bytes and 400 lines and CLAUDE.md 19,914 bytes and 116 lines;
   the first over its limit and the second over its budget through this step's own text: the next kickoff's compaction (item 12).
+
+## [DOC r80] 2026-12-29 — S-20, fix round after round 1: the red Linux CI job; one test let time pass beside a thread that was still at work; no product code changed
+
+- Before the edits (CLAUDE.md §5 item 2): branch v3-step-20-uploads at e69d514 (round 1's commit), equal to its origin branch and to the head of
+  PR #38 (a Draft, open); `git fetch`: `origin/v3` still d32a23c; docs at r79 and clean. A round inside a step: no kickoff, nothing to archive.
+- From the prompt (owner, 2026-12-29): a repair round for the red CI only; no new feature, no paid call; no test may wait longer or be skipped where the
+  program has to work. None does. Round 2 waits.
+- CI on e69d514 (both logs read with gh): backend-windows green, 2,300 passed and 1 skipped. backend-linux red: 2,537 passed, 1 skipped, 1 failed:
+  test_image_timeout.py, test_a_photo_needs_no_thread_of_the_shared_pool, with "IMAGE_DECODE_TIMEOUT: not normalized within 20 s".
+- The cause is a fault in the test, not in the program and not in a helper. The test has a clock of its own. It gave the photo ten turns of the event loop and
+  then set the clock 20 s on, without knowing how far the photo's thread was. The thread says two things to the loop: that it has taken the photo,
+  from when its time counts, and that it is done. On the Linux job the clock moved between the two, so for the program 20 s had passed
+  in the middle of the work, and it rightly said so.
+- What a librarian would have seen: nothing. Tried on the program itself: a photo that is done is taken even when the loop, held up for a minute, hears of
+  it only after its time (200 of 200). No decoder is missing on Linux: every kind of photo was read there.
+- Why the Mac did not show it: its thread has said both things before the ten turns are over (5,000 of 5,000 runs). With a pause of 20 ms between the two the
+  Mac fails with the job's own message (50 of 50). Round 1's guard slowed the start of each thread and the whole machine, never a thread between
+  two words; and the test broke the guard's own rule, to wait for a word before time passes.
+- The guard, new: `threads_that_pause` in tests/conftest.py runs a test as the machine has it, and with a pause of 20 ms before, or after, each thing that a
+  thread tells an event loop. The 10 tests of the two files that set a loop's clock take it, and test_repo_hygiene.py fails any later file that
+  sets one without it. On e69d514 it fails that one test, in the case "pause after", and no other, three times out of three (R-28).
+- The repair: the photo's thread is held back while its 20 s pass, then let go, and from then on no time passes. No limit is longer. The test is
+  also sharper: that the time counts from before the thread begins, a fault of I-92's own kind, round 1's tests let pass on the Mac; now it is caught.
+  On the code from before I-92's repair the test fails in all three cases, with I-92's message.
+- The same cause elsewhere: only these two files set a loop's clock, and the 5 tests of test_image_turns.py move it after a word from the thread. All
+  408 other tests of the 19 files with loops and threads ran on e69d514 with both pauses, and all pass.
+- Confirmed by the same logs, open since `[DOC r79]`: on Windows a replaced photo's files are deleted, and left while another program really has one open or
+  mapped (test_files_in_use.py, all 44); the program ends although a photo's thread hangs; the kill at each step of storing; 0004_items.sql with LF.
+- Checked: 2,560 tests pass (2,539 at r79: 20 more are the 10 tests run in two more ways, one is the rule); ruff, format, mypy (251 files) and `uv lock --check`
+  are clean; round 1's 9 faults of the turns and 5 new ones planted in scratch copies, each caught, one only after the test was made sharper; the
+  tests with threads passed with three kinds of slowed thread starts and six times beside 8 busy programs.
+- Not verified: the repaired test on Linux itself, until CI runs on this round's commit: expected 2,559 passed and 1 skipped there, 2,321 and 1 on Windows.
+- State changes: none. S-20 stays In progress. No decision row, rule or issue row changed.
+- Corrected in place (not Done; CLAUDE.md §5 item 7): the S-20 spec: the line on tests that wait, the fix row of the rounds, the STATUS; §7's owner queue.
+- Current-truth updates (item 10): CLAUDE_V3_BUILT §4.14.
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §7 the owner queue; §9 S-20 (above). CLAUDE_V3_BUILT: header; §4.14. This file: this entry.
+- Dismissed:
+  - dismissed: more turns of the loop before the clock moves — the same guess with a larger number.
+  - dismissed: the guard on every test — three runs of 2,539 tests, where only a clock set by hand can go wrong in this way.
+- Documentation domains: none
+- R-12 (reported, never a stop): tests 50 counted lines, docs 53, code 0: 103 in all, against the 80 to 250 that the spec names for a fix round.
+- Size at the end: CLAUDE_V3.md 141,854 bytes and 1,120 lines, CLAUDE_V3_BUILT.md 43,753 bytes and 402 lines and CLAUDE.md 19,914 bytes and 116 lines;
+  the first over its limit and the second over its budget, as at r79: the next kickoff's compaction (item 12).

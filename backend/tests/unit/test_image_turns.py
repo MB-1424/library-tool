@@ -21,6 +21,7 @@ SETTINGS = load_settings(Path(__file__).resolve().parents[2] / "settings.toml", 
 PHOTOS = [b"photo %d" % number for number in range(8)]
 BAD = PHOTOS[3]  # its work ends with a refusal
 LIMIT_S = 30.0  # only ends a test that would hang
+pytestmark = pytest.mark.usefixtures("threads_that_pause")
 
 
 class Work:
