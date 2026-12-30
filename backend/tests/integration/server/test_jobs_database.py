@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 from app_world import client
 from database_world import PATIENT, SHORT, child, heard, tell
+from items_world import error_of
 from jobs_world import FIRST, METADATA, OPEN, PARTS, REFUSED, SECOND, STORED, TRYING, WAITS, Reading, World, ok, play
 from jobs_world import seen as seen_in
 
@@ -56,6 +57,7 @@ def test_a_cancel_whose_end_cannot_be_stored_yet_says_so_and_holds_all_the_same(
     async def scene(w: World) -> None:
         work = Reading()
         job = await w.start(work)
+        assert w.login  # begun while the database can still be written
         with child("hold", tmp_path) as other:
             assert await asyncio.to_thread(heard, other) == "holds it"
             work.says(ok(METADATA))
@@ -65,9 +67,15 @@ def test_a_cancel_whose_end_cannot_be_stored_yet_says_so_and_holds_all_the_same(
             assert late.value.code is DatabaseErrorCode.BUSY
             assert late.value.detail == "the job has stopped, and its end is not stored yet"
             await work.stopped.wait()  # nobody pays for the wait
+            by_address = await w.ask("POST", "/api/jobs/1/cancel")
+            assert error_of(by_address) == (503, "DB_BUSY", "the database is in use; try again in a moment")
+            assert by_address.json()["error"]["retryable"] is True
+            assert (await w.ask("GET", "/api/jobs/1")).json()["state"] == "running"
             tell(other, "let go")
             assert await asyncio.to_thread(heard, other) == "let go"
             assert seen_in(await w.ended(job)) == ("cancelled", "JOB_CANCELLED", [OK, CUT, CUT])
+            again = await w.ask("POST", "/api/jobs/1/cancel")
+            assert (again.status_code, again.json()["state"]) == (200, "cancelled")
 
     play(tmp_path, monkeypatch, scene, SHORT)
 

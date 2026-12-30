@@ -1,6 +1,6 @@
 # CLAUDE_V3_BUILT.md — Library Tool V3 · As built (current truth)
 
-Doc set revision: r85 · 2026-12-30 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
+Doc set revision: r86 · 2026-12-30 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
 
 What the steps built, measured or proved live, under CLAUDE_V3.md's section numbers (D-35); a bare "§N" here means
 CLAUDE_V3 §N, as the moved text was written there. Read at every kickoff after CLAUDE_V3.md, to the END line. Binding (CLAUDE.md §0), below CLAUDE_V3.md in precedence: targets, decisions, steps and
@@ -102,12 +102,12 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
 | Module | Built |
 |---|---|
 | settings | `load_settings` reads settings.toml, named environment variables and backend/.env and raises CONFIG_INVALID listing every problem by name, never by value (settings.py, settings_files.py). The tables: `[server]` (a loopback address, the port, `backup_check_minutes`), `[database]` (`busy_timeout_ms`, the backups kept), `[login]` (when a login ends, how many wrong tries; S-19), `[items]` (the most bytes of a photo and of any other body, and the days a photo is kept; S-20) and `[jobs]` (how many items are read at once, and how soon storing is tried again; S-21), all five in server_settings.py, `[images]`, `[logging]`, `[provider]`, `[extraction]`. From the environment or backend/.env alone: the key, a proxy, a CA file, `DATA_DIR` (`require_data_dir`, for the server and the commands on its data) and `BACKUP_DIR`; every name starting `ANTHROPIC_` is refused. Round by round, with each rule: HISTORY `[DOC r73]` |
-| api | built in S-18 round 4 (§4.9 to §4.12): the app (`create_app`; api/app.py), what surrounds every request (`LastCatch`, `RequestLine`, `SecurityHeaders`; api/middleware.py), the error answers (`ErrorCode`, `error_answer`; api/errors.py) and the two status pages (api/health.py); S-19 round 2: the guards (`OwnPage`, `LoginNeeded`; api/guards.py), the account's routes (api/auth.py), `Refusal` for a code of one's own; S-20 round 2: the limit on a body (`BodyLimit`, `photo_in`; api/bodies.py), the item's and its photos' routes (api/items.py), /api/config/public (api/config.py); S-21 round 1: the app has the jobs (`app.state.jobs`) and lets go of them at its end |
+| api | built in S-18 round 4 (§4.9 to §4.12): the app (`create_app`; api/app.py), what surrounds every request (`LastCatch`, `RequestLine`, `SecurityHeaders`; api/middleware.py), the error answers (`ErrorCode`, `error_answer`; api/errors.py) and the two status pages (api/health.py); S-19 round 2: the guards (`OwnPage`, `LoginNeeded`; api/guards.py), the account's routes (api/auth.py), `Refusal` for a code of one's own; S-20 round 2: the limit on a body (`BodyLimit`, `photo_in`; api/bodies.py), the item's and its photos' routes (api/items.py), /api/config/public (api/config.py); S-21: the app has the jobs (`app.state.jobs`) and lets go of them at its end; round 2: a job's two routes (api/jobs.py) |
 | extraction | built in S-08, S-11, S-12, S-14 and S-18: §2's language rule and compositions, the schemas, the flags, the prompt files with their loader, which knows each file's SHA-256 (`KNOWN_SHA256`), and the service (`ExtractionService.extract` → `ItemResult`); round by round: HISTORY `[DOC r73]` |
 | provider | built in S-10: the cost of a call, the request contract, the outcome classifier, the retry policy, the client (the one module that imports the SDK, public names only) and the adapter (`Adapter.call` → `CallResult`, one log line per attempt); round by round: HISTORY `[DOC r73]` |
 | images | built in S-09: `sniff_format` and `decode_image` (pixel limit, orientation, 8-bit RGB, no metadata), `normalize_image` (Claude's size per slot, JPEG, thumbnail), `decide_crop` (the page crop, each side at a verified page edge), `normalize_image_async` (the decode timeout); S-20 round 1: `Normalizer`, one photo at a time (§4.4) |
 | items | built in S-20 round 1 (§4.4, §4.8): an item and the places of its photos (`Items`: `begin`, `add_photo`, and since round 2 `item`, `picture`, `remove_photo`, `discard`; `PAGES`, `Place`, `Photo`, `Item`; items/items.py), a photo's two files (`PhotoFiles`; items/store.py) and, since round 3, their deleting (`purge`, `delete_due`; items/retention.py); it knows nothing of HTTP |
-| jobs | built in S-21 round 1 (§4.7): what a job and its parts can be and how a job ends, pure (`JobState`, `JobCode`, `Part`, `PartResult`, `end_of`; jobs/states.py); their rows (`begin`, `store`, `job`, `interrupt_left_over`, `JobError`; jobs/rows.py); the jobs that run (`Jobs`: `start`, `cancel`, `close`; jobs/jobs.py). It knows nothing of HTTP, the extraction or the provider |
+| jobs | built in S-21 (§4.7): what a job and its parts can be and how a job ends, pure (`JobState`, `JobCode`, `Part`, `PartResult`, `end_of`; jobs/states.py); their rows (`begin`, `store`, `job`, `newest`, `interrupt_left_over`, `JobError`; jobs/rows.py); the jobs that run (`Jobs`: `start`, `cancel`, `cancel_of` an item, `job`, `newest`, `close`; jobs/jobs.py). It knows nothing of HTTP, the extraction or the provider |
 | records | built in S-08: duplicates and the CSV export, pure |
 | auth | built in S-08: password hashing (`passwords`); S-19 round 1 (§4.10): the account (`Account`, `any_account`, `rename`; auth/accounts.py) and its logins (`Sessions`: `set_up`, `log_in`, `account`, `log_out`, `change_password`; auth/sessions.py); round 2: the throttle (`Throttle`; auth/throttle.py); round 3: `all_accounts` and `set_password`, which the command alone uses; it knows nothing of HTTP |
 | domain | built in S-08: Levenshtein and 1 − CER (`edit_distance`) |
@@ -213,7 +213,7 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   concurrently). A timeout is retried only if the remaining call deadline ≥ attempt_timeout. Settings validation
   enforces these relations; the eval uses the same times (its cap: 4.5). What ends at the job's deadline: §4.7.
 
-4.7 Jobs. Built in S-21 round 1 (libtool/jobs/), for one program and one user. Nothing starts a job before S-22, and no address shows one before S-21's round 2.
+4.7 Jobs. Built in S-21 (libtool/jobs/), for one program and one user. Nothing starts a job before S-22. Its addresses: §4.9.
 - A job is one reading of an item. It is handed its parts (the metadata, abstract page 1, abstract page 2) and its work: code that reads, and that tells each part the moment it is
   final, with an outcome (ok, failed, suspect), a code and what was read. It goes on when whoever asked for it goes away, even while it is only beginning.
 - States: running, then one of succeeded, partial, failed, cancelled and interrupted, which never changes. A component is ok when each of its parts is: all ok, succeeded; some, partial;
@@ -225,6 +225,8 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
 - Each part is stored the moment it is final, the end last. While the database cannot take them (another program holds it, the disk is full) they wait in memory, and storing is tried
   again every `store_again_s` (1 s†) for as long as the program runs. Until its end is stored the database says that the job runs, and the item cannot be read again.
 - A cancel answers with the job as it ended, which may be succeeded. When the end is not stored within `busy_timeout_ms` it says DB_BUSY; the job has stopped all the same.
+- A discard (§4.9; S-21 round 2) ends the item's job as a cancel does, also one that is only beginning: first the item is discarded, then its job stopped. So a discard that is refused leaves the
+  job alone. An end that the database has not taken yet does not make the discard fail: the item is given up by then, and the end is stored later.
 - The program's end waits for no reading. Every job that a start finds running was left by a program that has ended (§4.8's lock); the start marks it and its open parts as interrupted
   before the port opens, one from a restored backup too. Nothing is read again by itself (R-19).
 - Known limits: what still waits for the database when the program ends is lost. The limit goes by the event loop's clock, which may stand still while a PC sleeps (not tried). A kill
@@ -273,7 +275,7 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   library.db moved back by hand out of a replaced folder has the mark, and its logins go on until their limits.
 - Measured on a copy of V2's real database, every value equal (`[DOC r68]`, `[DOC r70]`, `[DOC r72]`): moved verbatim to HISTORY `[DOC r73]`.
 
-4.9 API surface. Built in S-18 round 4, S-19 round 2 and S-20 round 2 (libtool/api/): two status pages, the account's routes, the item's and its photos' and
+4.9 API surface. Built in S-18 round 4, S-19 round 2, S-20 round 2 and S-21 round 2 (libtool/api/): two status pages, the account's routes, the item's, its photos' and a job's and
   /api/config/public, and nothing else answers: no documentation page, no
   schema, no redirect for a slash too many, no CORS, no OpenTelemetry whatever the environment says.
 - GET /api/health: `{"status": "ok"}`. It runs on the event loop and touches nothing, so neither a backup, a long write nor
@@ -287,7 +289,7 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   200.
 - The account's routes (S-19 round 2; S-26 needs them): moved verbatim to HISTORY `[DOC r83]` (CLAUDE.md §5 item 12).
 - The item (S-20 round 2; api/items.py). POST /api/items begins a draft (201); GET /api/items/{id} shows it: `id`, `state`, `created_at`, `changed_at`, `photos_kept_until` (null without photos),
-  `photos_deleted_at` (when their days were over; null when somebody took them away) and `photos`, each with
+  `photos_deleted_at` (when their days were over; null when somebody took them away), `newest_job_id` (S-21; null before the first reading; an ended job too) and `photos`, each with
   `id`, `role`, `page` (1 or 2 for an abstract page, else null), `width`, `height` and `stored_at`. POST /api/items/{id}/discard gives a draft up for good. Both of the
   last answer with the item, and so does DELETE /api/items/{id}/images/{image_id}.
 - An upload is POST /api/items/{id}/images?role=…&page=… with the plain file as its body (201, the photo as above). Its kind comes from the content, whatever
@@ -296,6 +298,11 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   removed, or that another item has, is NOT_FOUND. Whose item it is, nobody asks yet (I-95).
 - GET /api/config/public, without a login: `version`, `provider` ("Anthropic"), `photo` (`kinds`, `max_bytes`, `max_pixels`, `kept_days`) and `places` (each role with its pages),
   taken from what the refusals themselves use (K-143).
+- A job (S-21 round 2; api/jobs.py). GET /api/jobs/{id} shows it: `id`, `item_id`, `state`, `code` (§4.12; null while it runs and when all its parts were final), `begun_at`, `ended_at` and `parts`, the
+  metadata first, each with `component`, `page` (1 or 2, else null), `outcome` (null until it is final), `code` and `result`, what was read. POST /api/jobs/{id}/cancel answers with the same, as the job
+  ended; a second one changes nothing. An unknown number is NOT_FOUND, `there is no such job`. Whose job it is, nobody asks yet (I-95).
+  - `result` comes to the letter: the answer escapes everything outside ASCII, as the row does, since half of a character pair fits no UTF-8 text and would fail each look at the job.
+  - It comes for a suspect part too, with that outcome. That text is for diagnosis, and no screen shows it (§4.4; S-28).
 - How fast it answers while large photos are decoded (S-24): moved verbatim to HISTORY `[DOC r83]` (CLAUDE.md §5 item 12).
 - An error answer is CLAUDE_V3 §4.9's envelope. `detail` is a fixed sentence; for REQUEST_INVALID it names the fields and
   the rule each breaks, at most 20, a name that the client made up as `?`; INTERNAL has `ref` alone. `ref` is made here,
@@ -355,8 +362,8 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   stage `request`), `ImageErrorCode` (libtool/images/errors.py) and, for IMAGE_TOO_LARGE, api/bodies.py. `detail` says it in numbers, as "the photo is larger than 25,000,000 bytes".
 - S-20 round 3, stage `view`: IMAGE_IN_USE (503, `retryable`; `ItemErrorCode`; owner, 2026-12-30). DB_BUSY does not fit: it tells of the database. Any other failure to read a photo's
   file stays INTERNAL.
-- S-21 round 1, codes that no address answers with yet: `JobErrorCode` (libtool/jobs/rows.py): NOT_FOUND, EXTRACTION_IN_PROGRESS, which carries the running job's number, and
-  JOBS_LIMIT_REACHED; `JobCode` (libtool/jobs/states.py), on a job and on each part that was cut off: JOB_DEADLINE_EXCEEDED, JOB_CANCELLED, JOB_INTERRUPTED and INTERNAL.
+- S-21: `JobErrorCode` (libtool/jobs/rows.py): NOT_FOUND (stage `request`; since round 2) and two that no address answers with before S-22, EXTRACTION_IN_PROGRESS, which carries the running
+  job's number, and JOBS_LIMIT_REACHED; `JobCode` (libtool/jobs/states.py), on a job and on each part that was cut off: JOB_DEADLINE_EXCEEDED, JOB_CANCELLED, JOB_INTERRUPTED and INTERNAL.
 - S-19 round 2, stage `auth`, none `retryable`: AUTH_REQUIRED and AUTH_INVALID_CREDENTIALS (401), AUTH_RATE_LIMITED (429), CSRF_REJECTED
   (403) and HOST_REJECTED (400).
 
@@ -375,6 +382,10 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
 - S-21 round 1: test_job_states.py (unit: how a job ends, for every combination of its parts); in tests/integration/server/ test_jobs.py (a job's life, one for an item, two at once,
   cancel, the limit with the time passed in, faults), test_jobs_database.py (a file really held, a full disk) and test_jobs_left_over.py (what a start finds, the program's end); their helper
   jobs_world.py has a reading that says what the test tells it (`Reading`) and tells of each try to store (`World.hears`), so no test waits for a time.
+- S-21 round 2: test_job_routes.py (a job's addresses, the item's newest job, the discard), asked on the loop where the job runs (`World.ask`). In test_jobs_left_over.py the whole program is killed and
+  stopped in the middle of a job; database_child.py's `serve-reading` is that program with one address more, which begins a reading that never ends and answers once its first part is stored.
+- A test that asks whether a text names a folder uses `names_folder` (database_world.py; I-100): on Windows a plain `in` never finds one in a log line or an answer, since JSON writes each backslash
+  twice and the log writes a home folder, where Windows keeps its temporary files, as `~`. It looks for the folder's last two names, with either slash.
 - `.gitattributes` (S-18 round 1; I-62): the prompt files and the migrations' SQL files keep LF line ends on every system.
 - CI: Built in S-07: `.github/workflows/ci.yml` with
   the jobs backend-linux and backend-windows of S-07's CI item; since S-18 round 1 the Windows job also fails when a prompt file has

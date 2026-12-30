@@ -26,7 +26,8 @@ PICTURE = {
     "x-content-type-options": "nosniff",
     "content-security-policy": "default-src 'self'; frame-ancestors 'none'",
 }
-NO_DAYS = {"photos_kept_until": None, "photos_deleted_at": None}  # of an item without photos (D-21)
+# Of an item without photos (D-21), which nobody has read yet.
+BARE = {"photos_kept_until": None, "photos_deleted_at": None, "newest_job_id": None}
 NO_ITEM, NO_PHOTO = (404, "NOT_FOUND", "there is no such item"), (404, "NOT_FOUND", "the item has no such photo")
 
 
@@ -50,7 +51,7 @@ def test_a_photo_goes_in_and_comes_out_again_upright_in_both_sizes(tmp_path: Pat
     }
     with page_on(tmp_path) as page:
         made = page.ask("POST", "/api/items")
-        empty = {"id": 2, "state": "draft", "created_at": AT, "changed_at": AT, "photos": []} | NO_DAYS
+        empty = {"id": 2, "state": "draft", "created_at": AT, "changed_at": AT, "photos": []} | BARE
         assert (made.status_code, made.json()) == (201, empty)
         page.clock.now += MINUTE
         stored = []
@@ -99,7 +100,7 @@ def test_a_photo_is_replaced_and_removed_and_a_draft_is_discarded(tmp_path: Path
             "created_at": AT,
             "changed_at": "2027-03-01T08:02:00Z",
             "photos": [],
-        } | NO_DAYS
+        } | BARE
         assert (gone.status_code, gone.json()) == (200, discarded)
         assert files_in(tmp_path) == set()
         assert [error_of(answer) for answer in _pictures(page, 2)] == [NO_PHOTO] * 2

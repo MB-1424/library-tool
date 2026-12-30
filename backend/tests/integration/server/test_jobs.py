@@ -6,7 +6,6 @@ Time passes only where a test sets the event loop's clock, and each wait is for 
 import asyncio
 import gc
 import json
-import threading
 from collections.abc import Callable
 from pathlib import Path
 
@@ -23,6 +22,7 @@ from jobs_world import (
     Reading,
     Scene,
     World,
+    held_begin,
     ok,
     play,
     seen,
@@ -220,23 +220,8 @@ def test_a_cancel_that_meets_the_end_leaves_the_one_that_came_first(scene_on: Pl
     scene_on(scene)
 
 
-def _held_begin(monkeypatch: pytest.MonkeyPatch) -> tuple[threading.Event, threading.Event]:
-    """A new job's row is in the database, and the program does not know it yet: until the test says so."""
-    real, there, go_on = rows.begin, threading.Event(), threading.Event()
-
-    def begin(*arguments: object) -> int:
-        try:
-            return real(*arguments)  # type: ignore[arg-type]
-        finally:
-            there.set()
-            go_on.wait(LIMIT_S)
-
-    monkeypatch.setattr(rows, "begin", begin)
-    return there, go_on
-
-
 def test_a_cancel_reaches_a_job_that_has_only_just_begun(scene_on: Play, monkeypatch: pytest.MonkeyPatch) -> None:
-    there, go_on = _held_begin(monkeypatch)
+    there, go_on = held_begin(monkeypatch)
 
     async def scene(w: World) -> None:
         work = Reading()
@@ -256,7 +241,7 @@ def test_a_cancel_reaches_a_job_that_has_only_just_begun(scene_on: Play, monkeyp
 def test_a_job_goes_on_when_the_page_that_asked_for_it_goes_away(
     scene_on: Play, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, begins: bool
 ) -> None:
-    there, go_on = _held_begin(monkeypatch)
+    there, go_on = held_begin(monkeypatch)
 
     async def scene(w: World) -> None:
         work = Reading()
@@ -341,6 +326,7 @@ def test_a_fault_ends_the_job_and_only_its_kind_and_place_are_logged(scene_on: P
         done = await w.ended(job)
         assert seen(done) == ("partial", FAULT, [OK, ("failed", FAULT), ("failed", FAULT)])
         assert [part.result for part in done.parts] == [READ, None, None]
+        assert "synthetic" not in (await w.ask("GET", f"/api/jobs/{job}")).text
         assert await w.start(Reading()) == job + 1
 
     log = scene_on(scene)

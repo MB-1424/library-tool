@@ -11725,3 +11725,72 @@ Later evidence (r83, 2026-12-30): CI green on round 3's commit 6c80d8d, both job
 - R-12 (reported, never a stop; added lines): code 0, tests 42, docs 51: 93 in all, against the 80 to 250 that the spec names for a fix round.
 - Size at the end: CLAUDE_V3.md 140,580 bytes and 1,078 lines, over its limit; CLAUDE_V3_BUILT.md 45,043 bytes and 383 lines, over its budget; the next kickoff resolves them
   (item 12). CLAUDE.md 19,914 bytes and 116 lines.
+
+## [I-100 CLOSED] 2026-12-30 — Four checks that no log line or answer holds the data folder's path can fail on Windows too
+
+Row at closing:
+| I-100 | debt | L | Proposed (S-21's fix round). Four checks that no log line or answer holds the data folder's path cannot fail on Windows: they look for the path in JSON text, where each backslash stands twice (test_backups.py:212 and 281, test_main.py:118, test_app_health.py:34). On the Mac and Linux they work, and the code is the same | S-21's round 2, if the owner agrees: the path is looked for as JSON writes it, about 6 lines in the tests | — |
+
+Answer (owner, 2026-12-30, decision 1 of `[DOC r86]`: yes, in S-21's round 2, in tests only): the four ask `names_folder` (tests/integration/server/database_world.py), which looks for the folder's
+last two names and takes either slash, once or doubled. The repair that the row proposed would not have been enough: three of the four look at log lines, and the log writes a home
+folder as `~` (S-18, I-50). On Windows the tests' folder lies in the home folder, so its whole path never stands in a log line, however it is written; found when both forms were tried
+before the repair. Shown for each of the four, in a copy of the program with the folder's path planted where that check looks, the tests' folder named `C:\Users\synthetic\Temp\...`
+(a Mac takes backslashes in a name): the check as it was says nothing, the check as it is now fails at its own line; on a folder named as the Mac names it, it fails too; with nothing planted
+it passes. A test of `names_folder` on two Windows paths, in the program's own log line and in its own answer, stays in the suite (test_backups.py).
+
+## [DOC r86] 2026-12-30 — S-21 build round 2 of 2: a job's own addresses, the item names its newest job, a discard ends it; the whole program killed and stopped in the middle of one; I-100 closed; S-21 In review
+
+- Before the edits (CLAUDE.md §5 item 2): branch v3-step-21-jobs-worker at 5322669 (the fix round's commit), equal to its origin branch and to the head of PR #39 (a Draft, open); `git fetch`:
+  `origin/v3` still 3bf2fc2; docs at r85 and clean. A round inside a step: no kickoff, nothing to archive.
+- CI on 5322669 (read with gh): backend-linux green, 2,738 passed and 1 skipped; backend-windows green, 2,500 passed and 1 skipped, as `[DOC r85]` expected. So the repaired test, its last two checks
+  with it, holds on Windows.
+- Owner decisions (the prompt, 2026-12-30), cited "decision N of `[DOC r86]`"; none contradicts a binding text:
+  1. I-100: yes, the four checks are repaired in this round, in tests only, and each is shown to fail on a path as Windows writes it.
+  2. What round 1 flagged is accepted: the two tables, the step's new title, a cancel after the end that answers "succeeded", and the two known limits (what still waits for the database when the
+     program ends is lost; a kill between the last part and the end leaves a job interrupted).
+- State changes: S-21 In progress → In review. I-100 closed. No rule and no decision row changed.
+- Built (backend/libtool/):
+  - api/jobs.py (new): GET /api/jobs/{id} and POST /api/jobs/{id}/cancel. api/errors.py: a job's refusal gets its code, `ref` and log line as a photo's does.
+  - api/items.py: the item's answer has `newest_job_id`; the discard ends the item's job. jobs/jobs.py: `cancel_of` an item, `job`, `newest`. jobs/rows.py: `newest`. libtool/items/ is unchanged.
+- Chosen in this round, inside what the spec leaves open:
+  - The item names its newest job by its number alone; what became of it stands at the job's own address, so that the two never say different things.
+  - A discard first gives the item up and then stops its job. The other way round, a discard that is refused would have stopped a reading that somebody still wants.
+  - A discard succeeds though the job's end cannot be stored yet. An error would say that the item is not discarded, and the next try would say that it is closed.
+  - The answer about a job is escaped as its row is. Tried first: the web framework's usual answer fails on half of a character pair, which a row can hold (§4.8), so each look at such a
+    job would have been an INTERNAL.
+- Every place in S-21's tests where a second program starts, is killed or holds a file, and how it was tried on the Mac. All of them ran in the whole suite, and four times at once beside four busy
+  programs, two of the four with threads that start late:
+
+  | Test | What happens | Also tried on the Mac |
+  |---|---|---|
+  | test_jobs_left_over.py, a program that goes in the middle of a job, "killed" (new) | the whole program starts, reads over a real port, is killed between two parts, and starts again on the same folder | by hand in a real terminal whose window is closed: exit by the signal, the next start as here |
+  | the same, "stopped by Ctrl-C" (new) | it starts, gets SIGINT in the middle of the job, ends with exit code 0, and starts again | by hand in a real terminal, Ctrl-C typed: exit code 0, the next start as here |
+  | test_job_routes.py, a refused discard, "the database is in use" (new) | a second program is about to write library.db and holds it until the answer has come | three times by `threads_that_pause` |
+  | test_jobs_database.py, a cancel whose end cannot be stored yet (longer) | a second program holds library.db for itself; the cancel is now asked by its address too, before and after it lets go | — |
+  | test_jobs_database.py, what is read while another program holds the database (round 1) | a second program holds library.db in two ways, for one long wait and for several tries | — |
+  | test_jobs_left_over.py, a start ends every running job (round 1) | the whole program starts on rows as a kill or a backup leaves them, is stopped, and starts once more | — |
+  | test_jobs_left_over.py, a second program that is refused (round 1) | a second program starts on a folder that is in use, and ends by itself | — |
+
+  Not to be had on the Mac: a killed program whose file or lock stays taken for a moment, as Windows does it. The start waits for that (S-18), which test_files_in_use.py acts out.
+- Checked:
+  - [unit, integration] 2,770 tests pass (2,739 at r85, 31 new). ruff, format, mypy (271 files) and `uv lock --check` are clean; no package was added.
+  - 21 deliberate breaks in scratch copies, each caught; the unchanged copy passed. Six of them were also tried on the two tests of AC-9 alone, and each was caught there too.
+  - The eleven test files that this round touches or that matter to it passed with the tests' folder named as Windows names it.
+  - The guards: the new tests wait for a word or for an answer, never for a time; none sets a loop's clock; none has a name that grows with its data; test_job_routes.py takes `threads_that_pause`.
+  - One gap in a guard, found by a break that never ended: the limit of the job tests did not cover the app's end after the scene. It does now (`play`, jobs_world.py), and the break is told by a test.
+  - [by hand] the item's newest job among 50,000: 0.4 to 1.5 ms in the middle, 1.9 at most, without an index.
+- Only the CI jobs can confirm, for this round: on both systems the whole program killed and stopped in the middle of a job and its next start; on Windows how a killed program lets go of the file and the
+  lock, and a discard while another program really holds the database; the four repaired checks on a real Windows path. Expected: 2,769 passed and 1 skipped on Linux, 2,531 and 1 on Windows.
+- Not verified: a PC that sleeps in the middle of a reading, a power cut, a disk that is really full; a slow answer of Claude and a real reading (S-22); a real browser (S-27).
+- For S-22, met while the discard was built and now in its outline: a start has to look at the item's state in the same write that begins the job. Nothing can start one now.
+- Corrected in place (not Done; CLAUDE.md §5 item 7): the S-21 spec: a line moved from Open for proposal to Decided, the STATUS (round 1 shortened to pointers); §4.9's row on the item, which promised
+  the job and its result inside the item's answer; S-22's outline; §7's owner queue.
+- Current-truth updates (item 10): CLAUDE_V3_BUILT §4.3, §4.7, §4.9, §4.12, §4.14; CLAUDE_V3 §4.7, §4.9.
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §4.7, §4.9; §6 S-21, S-22; §7 the owner queue, I-100 (moved to its closing entry); §9 S-21. CLAUDE_V3_BUILT: header; the sections above.
+  This file: `[I-100 CLOSED]`, this entry.
+- Dismissed:
+  - dismissed: an index for the item's newest job — without one the search takes 2 ms at most among 50,000 jobs, and an index would need a migration of its own.
+- Documentation domains: none
+- R-12 (reported, never a stop; added lines): code 109, tests 371, docs 109: 589 in all, against the estimate of about 630 (500 to 850). The two rounds and the fix round are S-21's; nothing is left to build.
+- Size at the end: CLAUDE_V3.md 140,353 bytes and 1,076 lines, over its limit; CLAUDE_V3_BUILT.md 47,146 bytes and 394 lines, over its budget; the next kickoff resolves them
+  (item 12). CLAUDE.md 19,914 bytes and 116 lines.

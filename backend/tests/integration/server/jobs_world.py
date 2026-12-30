@@ -7,13 +7,15 @@ time; the limit only ends a test that would hang."""
 import asyncio
 import threading
 from collections.abc import Callable, Coroutine, Sequence
+from functools import cached_property
 from pathlib import Path
 from typing import Any
 
+import httpx2
 import pytest
-from app_world import lines, log_of, settings_for
+from app_world import client, lines, log_of, settings_for
 from database_world import LIMIT_S, PATIENT
-from items_world import items_on
+from items_world import items_on, login_of
 from login_world import Clock
 
 from libtool.api.app import create_app
@@ -104,6 +106,15 @@ class World:
             await asyncio.sleep(0)
         return rows.job(self.database, job_id)
 
+    @cached_property
+    def login(self) -> dict[str, str]:
+        return login_of(self.database, 1, self.clock.now)
+
+    async def ask(self, method: str, path: str) -> httpx2.Response:
+        """As the program's own page, logged in, on the loop where the jobs run."""
+        async with client(self.app) as http:
+            return await http.request(method, path, headers=self.login)
+
     def job(self, job_id: int) -> tuple[str, str | None, list[tuple[str | None, str | None]]]:
         """Its state and code, and those of its parts, as the database has them now."""
         return seen(rows.job(self.database, job_id))
@@ -114,6 +125,21 @@ _store = rows.store
 
 def seen(job: Job) -> tuple[str, str | None, list[tuple[str | None, str | None]]]:
     return job.state, job.code, [(part.outcome, part.code) for part in job.parts]
+
+
+def held_begin(monkeypatch: pytest.MonkeyPatch) -> tuple[threading.Event, threading.Event]:
+    """A new job's row is in the database, and the program does not know it yet: until the test says so."""
+    real, there, go_on = rows.begin, threading.Event(), threading.Event()
+
+    def begin(*arguments: object) -> int:
+        try:
+            return real(*arguments)  # type: ignore[arg-type]
+        finally:
+            there.set()
+            go_on.wait(LIMIT_S)
+
+    monkeypatch.setattr(rows, "begin", begin)
+    return there, go_on
 
 
 Scene = Callable[[World], Coroutine[None, None, None]]
@@ -127,14 +153,20 @@ def play(
     async def on_its_loop(database: Database, items: Items, item: int) -> None:
         world = World(database, items, item, data_dir, busy)
         monkeypatch.setattr(rows, "store", world.store)
-        loop, running = asyncio.get_running_loop(), asyncio.ensure_future(scene(world))
+
+        async def to_its_end() -> None:
+            try:
+                await scene(world)
+            finally:
+                await world.jobs.close()  # inside the limit too: it could be what hangs
+
+        loop, running = asyncio.get_running_loop(), asyncio.ensure_future(to_its_end())
         limit = threading.Timer(LIMIT_S, lambda: loop.call_soon_threadsafe(running.cancel))
         limit.start()
         try:
             await running
         finally:
             limit.cancel()
-            await world.jobs.close()
 
     with log_of(settings_for(data_dir)) as console, items_on(data_dir, busy) as (database, items, item):
         asyncio.run(on_its_loop(database, items, item))

@@ -62,6 +62,12 @@ def put(items: Items, item: int, place: Place, data: bytes, now: datetime = NOW)
     return asyncio.run(items.add_photo(item, place, data, now))
 
 
+def login_of(database: Database, account: int, now: datetime) -> dict[str, str]:
+    """The cookie of a new login, without the quarter of a second that a password takes."""
+    with database.writing() as connection:
+        return {"Cookie": f"{COOKIE}={Sessions(database, LIMITS)._begin(connection, account, now)}"}
+
+
 class Page:
     """The program's own page in a browser that is logged in, and one draft."""
 
@@ -73,10 +79,7 @@ class Page:
 
     def at(self, now: datetime) -> None:
         """The time goes on, and with it a login ends: so the page has a new one."""
-        self.clock.now = now
-        with self.database.writing() as connection:  # without the quarter of a second that a password takes
-            token = Sessions(self.database, LIMITS)._begin(connection, self._account, now)
-        self.login = {"Cookie": f"{COOKIE}={token}"}
+        self.clock.now, self.login = now, login_of(self.database, self._account, now)
 
     def restart(self, settings: Settings) -> None:
         """The app anew, on the same database."""

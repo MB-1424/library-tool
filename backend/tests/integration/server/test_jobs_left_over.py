@@ -1,14 +1,16 @@
-"""The jobs that a program leaves when it ends (S-21 AC-7; CLAUDE_V3 §4.7): the next start calls them interrupted before
-it answers, keeps what was final and reads nothing again. The start is the whole program in a second process."""
+"""The jobs that a program leaves when it ends (S-21 AC-7, AC-9; CLAUDE_V3 §4.7): the next start calls them interrupted
+before it answers, keeps what was final and reads nothing again. The start is the whole program in a second process; in
+AC-9 so is the one that was in the middle of a job. Each kill comes after a word (the guard, database_world.py)."""
 
 import asyncio
 from pathlib import Path
 
 import pytest
-from app_world import RUNS, logged, settings_file
+from app_world import RUNS, Running, logged, settings_file
 from database_world import DAY, LIMIT_S, NOW, SHORT, child, heard, restored, sha256, started, tell
 from items_world import items_on
-from jobs_world import METADATA, PARTS, STORED, Reading, World, ok, play, seen
+from jobs_world import METADATA, PARTS, READ, STORED, Reading, World, ok, play, seen
+from login_world import NAME, PASSWORD, SHOWN, cookie
 from login_world import rows as values
 
 from libtool.db.backup import backups_in
@@ -95,3 +97,46 @@ def test_the_programs_end_waits_for_no_reading_and_the_next_start_ends_its_job(
 
     events = [line["event"] for line in play(tmp_path, monkeypatch, scene)]
     assert events == ["a job began", LEFT]
+
+
+@pytest.mark.parametrize("how", ["killed", "stopped by Ctrl-C"])
+def test_a_program_that_goes_in_the_middle_of_a_job_says_so_when_it_is_back_and_reads_again(
+    tmp_path: Path, how: str
+) -> None:
+    data_dir, file = tmp_path / "data", str(settings_file(tmp_path))
+    data_dir.mkdir()
+    account = {"username": NAME, "password": PASSWORD, "display_name": SHOWN}
+    with child("serve-reading", data_dir, file) as process:
+        program = Running(process)
+        login = cookie(program.ask("POST", "/api/auth/setup", json=account))
+        assert program.ask("POST", "/api/items", login).status_code == 201
+        assert program.ask("POST", "/api/items/1/read", login).json() == 1
+        before = program.ask("GET", "/api/jobs/1", login).json()
+        assert (before["state"], [part["outcome"] for part in before["parts"]]) == ("running", ["ok", None, None])
+        if how == "killed":
+            process.kill()
+            process.wait()
+            assert (data_dir / "library.db-wal").stat().st_size > 0  # it closed nothing
+        else:
+            tell(process, "SIGINT")  # the reading would never end, and nobody waits for it
+            logged(process, "the program stopped")
+            assert process.wait(LIMIT_S) == 0
+            assert not (data_dir / "library.db-wal").exists()
+    with child("serve-reading", data_dir, file) as process:
+        assert logged(process, LEFT) == {"jobs": 1}
+        program = Running(process)
+        after = program.ask("GET", "/api/jobs/1", login).json()
+        cut = {"outcome": "failed", "code": "JOB_INTERRUPTED"}
+        parts = [before["parts"][0], *(part | cut for part in before["parts"][1:])]
+        ended = {"state": "interrupted", "code": "JOB_INTERRUPTED", "ended_at": after["ended_at"], "parts": parts}
+        assert (after, after["parts"][0]["result"]) == (before | ended, READ)
+        assert after["ended_at"] >= before["begun_at"]
+        assert program.ask("GET", "/api/items/1", login).json()["newest_job_id"] == 1
+        assert program.ask("POST", "/api/items/1/read", login).json() == 2
+        gone = program.ask("POST", "/api/items/1/discard", login).json()
+        assert (gone["state"], gone["newest_job_id"]) == ("discarded", 2)
+        assert program.ask("GET", "/api/jobs/2", login).json()["state"] == "cancelled"
+        assert program.ask("POST", "/api/jobs/1/cancel", login).json() == after  # an end never changes
+        tell(process, "SIGINT")
+        logged(process, "the program stopped")
+        assert process.wait(LIMIT_S) == 0

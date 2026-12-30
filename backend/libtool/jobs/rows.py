@@ -114,6 +114,14 @@ def job(database: Database, job_id: int) -> Job:
     return Job(number, item_id, state, code, begun_at, ended_at, parts)
 
 
+def newest(database: Database, item_id: int) -> int | None:
+    """The number of the item's newest job, whatever became of it."""
+    with database.reading() as connection:
+        query = "SELECT id FROM jobs WHERE item_id = ? ORDER BY id DESC LIMIT 1"
+        found = connection.execute(query, (item_id,)).fetchone()
+    return found and int(found[0])
+
+
 def interrupt_left_over(database: Database, now: datetime) -> None:
     """At the start, before the program answers: every job that the database calls running was left by a program that
     has ended, since the lock lets only one run (§4.1). It is never read again by itself (R-19)."""

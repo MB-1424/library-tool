@@ -22,6 +22,7 @@ from database_world import (
     database_file,
     heard,
     names,
+    names_folder,
     sha256,
     tell,
     v2_file,
@@ -115,7 +116,7 @@ def test_what_stops_a_start_is_one_coded_line_and_nothing_stays_open(
     assert {other["level"] for other in before_it} <= {"INFO"}
     assert (out, line["level"], line["event"]) == ("", "CRITICAL", "the program ended with an error")
     assert line["fields"] == {"code": code} | why
-    assert not any(secret in err for secret in (str(data_dir), KEY, "Traceback"))
+    assert not names_folder(err, data_dir) and not any(secret in err for secret in (KEY, "Traceback"))
     assert names(data_dir) == there | {LOCK_FILE}  # no -wal: a database that was open is closed
     if "logs" in there and what != "no log files":
         assert (data_dir / "logs" / "libtool.log").read_text(encoding="utf-8") == err

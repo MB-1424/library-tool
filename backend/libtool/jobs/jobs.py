@@ -28,8 +28,8 @@ class _Running:
     reading: asyncio.Task[None]
     keeping: asyncio.Task[None]
 
-    def __init__(self, job_id: int, parts: Sequence[Part]) -> None:
-        self.job_id = job_id
+    def __init__(self, job_id: int, item_id: int, parts: Sequence[Part]) -> None:
+        self.job_id, self.item_id = job_id, item_id
         self.open = list(parts)
         self.outcomes: dict[Part, Outcome] = {}
         self.unstored: list[Row] = []
@@ -84,12 +84,25 @@ class Jobs:
         the database has not taken its end yet."""
         if job_id not in self._running and self._beginning:
             await asyncio.wait(self._beginning)  # a new job is in the database a moment before it is here
-        if running := self._running.get(job_id):
-            self._cut(running, JobCode.CANCELLED)
-            _, late = await asyncio.wait({running.keeping}, timeout=self._patience_s)
-            if late:
-                raise DatabaseError(DatabaseErrorCode.BUSY, "the job has stopped, and its end is not stored yet")
-        return await asyncio.to_thread(rows.job, self._database, job_id)
+        if (running := self._running.get(job_id)) and not await self._cancelled(running):
+            raise DatabaseError(DatabaseErrorCode.BUSY, "the job has stopped, and its end is not stored yet")
+        return await asyncio.to_thread(self.job, job_id)
+
+    async def cancel_of(self, item_id: int) -> None:
+        """The item was given up, so nobody wants what is still read of it. An end that the database has not taken yet
+        is no failure here: the job has stopped, and its end is stored later."""
+        if self._beginning:
+            await asyncio.wait(self._beginning)
+        for running in [one for one in self._running.values() if one.item_id == item_id]:
+            await self._cancelled(running)
+
+    def job(self, job_id: int) -> Job:
+        """What the database has of it, or a JobError. It blocks, and so does the next one (R-32)."""
+        return rows.job(self._database, job_id)
+
+    def newest(self, item_id: int) -> int | None:
+        """The number of the item's newest job, if it has one."""
+        return rows.newest(self._database, item_id)
 
     async def close(self) -> None:
         """The program ends, and waits for no reading: the next start ends the jobs that are cut off here, as it does
@@ -100,6 +113,12 @@ class Jobs:
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
 
+    async def _cancelled(self, running: _Running) -> bool:
+        """Stop it; whether its end is stored within the time that a write may wait."""
+        self._cut(running, JobCode.CANCELLED)
+        _, late = await asyncio.wait({running.keeping}, timeout=self._patience_s)
+        return not late
+
     def _begun(self, beginning: asyncio.Task[int]) -> None:
         self._beginning.discard(beginning)
         if not beginning.cancelled():
@@ -108,7 +127,7 @@ class Jobs:
     async def _begin(self, item_id: int, account_id: int, parts: Sequence[Part], work: Work) -> int:
         now, begun = self._clock(), asyncio.get_running_loop().time()
         begin = asyncio.to_thread(rows.begin, self._database, item_id, account_id, parts, self._at_once, now)
-        running = _Running(await begin, parts)
+        running = _Running(await begin, item_id, parts)
         self._running[running.job_id] = running
         running.reading = asyncio.create_task(self._read(running, work))
         running.keeping = asyncio.create_task(self._keep(running, begun))
