@@ -1,6 +1,6 @@
 # CLAUDE_V3_BUILT.md — Library Tool V3 · As built (current truth)
 
-Doc set revision: r86 · 2026-12-30 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
+Doc set revision: r87 · 2026-12-30 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
 
 What the steps built, measured or proved live, under CLAUDE_V3.md's section numbers (D-35); a bare "§N" here means
 CLAUDE_V3 §N, as the moved text was written there. Read at every kickoff after CLAUDE_V3.md, to the END line. Binding (CLAUDE.md §0), below CLAUDE_V3.md in precedence: targets, decisions, steps and
@@ -46,19 +46,7 @@ S-30 need it): moved verbatim to HISTORY `[DOC r73]` (CLAUDE.md §5 item 12).
 ## §4 Architecture (as built)
 
 4.1 Shape. Built in S-18 round 4 (libtool/main.py, libtool/api/app.py).
-- One command (§4.2) starts the program, in this order: settings, console log, DATA_DIR, instance lock, log files, the
-  database (checked, backed up, upgraded), the jobs that an earlier run left (§4.7), today's backup and, last, the port. What fails on the way ends it with exit code
-  1 and one CRITICAL line with a code of §4.12; whatever was open by then is closed, the lock last.
-- "the program runs; stop it with Ctrl-C", with its address, is logged only once it answers. Ctrl-C, SIGTERM and, on
-  Windows, Ctrl-Break all end it the same way, during the start too: a backup under way is waited for, the database is
-  closed, exit code 0.
-- The program opens the port itself, so that a refusal has a code (CONFIG_INVALID, `server.port`). One that an ending
-  program still has is waited for, up to `busy_timeout_ms`.
-- uvicorn is told what it would else take from the environment: one worker, asyncio, h11, no websockets, no access log, no
-  Server header, no trust in proxy headers.
-- While it runs, the app looks every `backup_check_minutes` (60†) whether today's backup is there and makes it when it is
-  not. A second look, for photos whose days are over (§4.4; S-20 round 3), comes right after the start and then as often; neither
-  waits for the other or holds up the start or a request. The program's end waits for a look under way, and for no reading (§4.7).
+- The start in its order, its end, what uvicorn is told, the two hourly looks (S-24 and S-32 need them): moved verbatim to HISTORY `[DOC r87]` (CLAUDE.md §5 item 12).
 
 4.2 Repo layout.
 Built in S-07 to S-10, file by file: moved verbatim to HISTORY `[DOC r27]` (CLAUDE.md §5 item 12).
@@ -90,12 +78,7 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   `.venv/bin/python -X warn_default_encoding -m scripts.migration_check ../data/library.db` copies the V2 database into a temporary
   folder, runs the program's own upgrade on the copy, compares every V2 value, restores the upgrade's backup over the copy (round 3),
   compares again and deletes the copy; it prints counts and fingerprints only
-- Restore a backup (S-18 round 3; by hand, with the program stopped and no other program holding library.db open), in `backend/`:
-  `.venv/bin/python -X warn_default_encoding -m scripts.restore` lists the backups in DATA_DIR/backups and BACKUP_DIR, the newest first, and
-  says which are damaged or cannot be read; with a name from that list it brings that one back and keeps the replaced database in DATA_DIR/replaced-<time>;
-  the next start ends every login (§4.8)
-- A new password for whoever forgot it (S-19 round 3; by hand, with the program stopped), in `backend/`: `.venv/bin/python -m scripts.set_password`,
-  on Windows `.venv\Scripts\python -m scripts.set_password`. It names the account, asks twice, hidden, and takes no argument (§4.10)
+- The commands that bring a backup back and that set a new password (S-26 and S-32 need them): moved verbatim to HISTORY `[DOC r87]` (CLAUDE.md §5 item 12).
 
 4.3 Backend modules.
 
@@ -125,12 +108,7 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
 - Showing, removing, discarding (S-20 round 2): a picture is read whole before it is sent, so no file is open while a slow browser takes it,
   and on Windows its photo can still be replaced; while another program holds it, the read waits as a write would. A photo that is removed, or whose draft is
   discarded, is marked first and its files go at once, as those of a replaced one. Each of them, and each new photo, sets the item's `changed_at`.
-- Deleting in time (S-20 round 3; D-21; items/retention.py). Each look marks the photos of every item whose `saved_at`, or without one `changed_at`, is `photos_kept_days`
-  (30†) old; then the files of all marked photos go, each tried once, and `purged_at` is set for those that are gone. One in use stays for the next look and stops no other.
-  Files that no row names, left by a kill or a restore, go once the younger of the two is as old as those days. They are listed before the rows are read, so a photo stored
-  meanwhile is safe. Only files with names of our own making count. So a photo can stay up to an hour longer, or until the next start.
-  - It goes by the database that is there and the machine's clock. After a restore of an older backup, an item that has rested for 30 days in that one loses its photos at
-    the first start, though the newer database may have had them longer; a clock set far ahead deletes early.
+- Deleting in time, by D-21's days (S-24 and S-32 need it): moved verbatim to HISTORY `[DOC r87]` (CLAUDE.md §5 item 12).
 - While another program holds a photo that is viewed for longer than `busy_timeout_ms`, the answer is IMAGE_IN_USE (§4.12), and the photo stays (S-20 round 3; owner).
 - The memory that photos need (S-24 needs it, I-97): moved verbatim to HISTORY `[DOC r83]` (CLAUDE.md §5 item 12).
 - Calls per item (D-13), run concurrently:
@@ -235,22 +213,7 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
 4.8 Data model. Built in S-18 rounds 2 to 4 (libtool/db/).
 - The file is DATA_DIR/library.db, V2's own name, so a V2 file is copied there as it is. V2's real file is refused where it lies,
   a hard link to it too, and library.db may not be a symbolic link.
-- One process per DATA_DIR: the system's lock on DATA_DIR/instance.lock, held as long as the process runs and gone when it ends,
-  however it ends; the file stays. A second start waits up to `busy_timeout_ms`, since the first one may be ending, then says
-  INSTANCE_LOCKED and ends; it opens neither the log files nor the database. On Windows a virtual
-  environment's python.exe is only a starter and the program its child: when the starter is killed, the program holds the lock a moment longer.
-- The start checks before it changes anything: `quick_check`, the version (`user_version`), every table and index by its text, and the
-  migrations' SHA-256 in `schema_meta`. A file that is damaged, foreign, changed, from a newer program or not writable is refused
-  (DATABASE_UNUSABLE) and keeps every byte, its `-wal` too: closing a connection writes a WAL back only once the file is known to be ours.
-- After a crash the first start empties `library.db-shm`. Windows refuses that while any program has it mapped into memory (a virus
-  scanner, or a killed program that is still ending); macOS and Linux do not. The start tries again for up to `busy_timeout_ms`, then
-  ends as DB_BUSY with nothing changed. SQLite itself does not try again there (SQLITE_IOERR_TRUNCATE; `[DOC r69]`).
-- Every other operation on a file waits in the same way (db/waiting.py; decision 1 of `[DOC r72]`): opening, locking,
-  copying, reading, renaming, deleting, making a folder, the log files' opening too. Only an old backup in use is left for
-  the next turn. After the wait the message says "another program may be using it, or this account may have no right to it",
-  since Windows gives one answer for both, and never damaged or unusable. Then: a start or a restore ends as DB_BUSY with
-  nothing changed; a daily backup that cannot be read is made again; a restore takes the good copy of the other folder; the
-  list says "cannot be read". A read-only library.db is refused at once.
+- The lock, the start's checks, the start after a crash, the wait for a file in use (S-24 and S-32 need them): moved verbatim to HISTORY `[DOC r87]` (CLAUDE.md §5 item 12).
 - The writer opens the WAL before any reader and lets go of it last, so after a clean end library.db stands alone.
 - The upgrade: every missing migration in one transaction, after a backup made inside it and checked (sound; the same version, tables
   and row counts). A failure or a kill at any point leaves the file as it was, and the error names the backup. A new file has no backup:
@@ -270,23 +233,13 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   comes, or another program holds the file, within `busy_timeout_ms`; else DB_ERROR with SQLite's name for the error. `reading()`: a
   read-only connection that sees one state throughout and is never held up by a write.
 - A WAL beside another file, a missing library.db, the backups and the restore (S-24 and S-32 need them): moved verbatim to HISTORY `[DOC r83]` (CLAUDE.md §5 item 12).
-- The start after a restore ends every login that the file holds (S-19 round 1), since some of them had ended by hand or by a new
-  password. It knows the file by the missing mark of a WAL and sets the mark only afterwards, so a killed start does it again. A
-  library.db moved back by hand out of a replaced folder has the mark, and its logins go on until their limits.
+- The start after a restore ends every login (S-32 needs it): moved verbatim to HISTORY `[DOC r87]` (CLAUDE.md §5 item 12).
 - Measured on a copy of V2's real database, every value equal (`[DOC r68]`, `[DOC r70]`, `[DOC r72]`): moved verbatim to HISTORY `[DOC r73]`.
 
 4.9 API surface. Built in S-18 round 4, S-19 round 2, S-20 round 2 and S-21 round 2 (libtool/api/): two status pages, the account's routes, the item's, its photos' and a job's and
   /api/config/public, and nothing else answers: no documentation page, no
   schema, no redirect for a slash too many, no CORS, no OpenTelemetry whatever the environment says.
-- GET /api/health: `{"status": "ok"}`. It runs on the event loop and touches nothing, so neither a backup, a long write nor
-  40 worker threads that hang hold it up (tested). Measured on 2026-12-27 on the Mac, the real program with a database of
-  623 MB, 20 answers while a backup and a write were both open: the middle one 0.4 ms, the slowest 5.0 ms (with nothing else
-  to do 0.3 ms and, its very first answer, 10.5 ms).
-- GET /api/health/ready: `status` and five checks, each `ok` with a `problem` in words, never a path or a value: `database`
-  (read anew), `migrations` (its version), `settings` (checked again from memory: the data folder, a CA file),
-  `provider_key` (is there one), `backup` (the last one's problem, and `age_hours` of the newest). `not_ready` with 503 when
-  one of the first three fails; `attention` with 200 when the app works but has no key or a backup failed; else `ready` with
-  200.
+- The two status pages, GET /api/health and /api/health/ready (S-29 and S-32 need them): moved verbatim to HISTORY `[DOC r87]` (CLAUDE.md §5 item 12).
 - The account's routes (S-19 round 2; S-26 needs them): moved verbatim to HISTORY `[DOC r83]` (CLAUDE.md §5 item 12).
 - The item (S-20 round 2; api/items.py). POST /api/items begins a draft (201); GET /api/items/{id} shows it: `id`, `state`, `created_at`, `changed_at`, `photos_kept_until` (null without photos),
   `photos_deleted_at` (when their days were over; null when somebody took them away), `newest_job_id` (S-21; null before the first reading; an ended job too) and `photos`, each with
@@ -312,16 +265,7 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
 4.10 Accounts and security. Built in S-08 (the hashing) and S-19 (libtool/auth/, libtool/api/, scripts/set_password.py), for one account.
 - The passwords and the first setup (S-26 and I-95 need them): moved verbatim to HISTORY `[DOC r83]` (CLAUDE.md §5 item 12).
 - A login's row and its end, one hash at a time, the throttle (S-26 and I-95 need them): moved verbatim to HISTORY `[DOC r78]` (CLAUDE.md §5 item 12).
-- The cookie `library_tool_login` holds the token alone: HttpOnly, SameSite=Strict, Path=/, Max-Age 7 days, no `Secure` before there is
-  HTTPS. A browser sends it to every port of 127.0.0.1, so another program that the user opens there could read it.
-- Two guards inside the three outer layers, before a route is looked for and before a body is read (api/guards.py):
-  - `OwnPage`: Host must be exactly the program's own address and port, else HOST_REJECTED; `localhost` is not it. Every method but GET
-    needs `X-Requested-With` and, where sent, its own Origin and `Sec-Fetch-Site: same-origin`, else CSRF_REJECTED.
-  - `LoginNeeded`: everything under /api but R-30's six open routes needs a login, by the address and not by the route: a route that a
-    later step adds is closed by itself, and an address that nobody has says AUTH_REQUIRED too.
-- The limit on a body, the innermost layer (S-20 round 2; `BodyLimit`; api/bodies.py): it counts a body while a route reads it, whatever Content-Length says.
-  With a named length above the limit nothing is read, else at most one piece too many: IMAGE_TOO_LARGE for a photo, REQUEST_INVALID for any other body. A sender who
-  goes away halfway leaves nothing stored, and the log has its request line alone, with the status null. Starlette's own limit answers in plain text, without a code.
+- The login's cookie, the two guards, the limit on a body (S-25, S-26 and S-32 need them): moved verbatim to HISTORY `[DOC r87]` (CLAUDE.md §5 item 12).
 - The command for a forgotten password (S-26 and S-32 need it): moved verbatim to HISTORY `[DOC r78]` (CLAUDE.md §5 item 12).
 - The setup is refused (FORBIDDEN) once there is an account, and whenever the program listens beyond this machine.
 - Headers, built in S-18 round 4: `Content-Security-Policy: default-src 'self'; frame-ancestors 'none'` and
@@ -352,16 +296,7 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   eval/local/smoke/).
 
 4.12 Error codes. Built in S-10 round 2 and S-11 round 2: moved verbatim to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12); JOB_COST_CEILING comes with S-22.
-- S-18 round 2: DB_BUSY, DB_ERROR, DATABASE_UNUSABLE and INSTANCE_LOCKED (`DatabaseErrorCode`, libtool/db/errors.py); DB_BUSY can end a start or a restore too. Their details are safe
-  English: a rule, a version, a backup's name or SQLite's name for the error, never a path or a value.
-- S-18 round 4: the codes an answer can hold so far (`ErrorCode`, libtool/api/errors.py): REQUEST_INVALID (422), FORBIDDEN
-  (403), NOT_FOUND (404), METHOD_NOT_ALLOWED (405), PRECONDITION_REQUIRED (428), stage `request`; DB_BUSY (503, the one with
-  `retryable` true) and DB_ERROR (500), stage `database`; INTERNAL (500), stage null. FORBIDDEN and PRECONDITION_REQUIRED
-  have no route yet. Any other 4xx becomes REQUEST_INVALID. Since S-19 round 2 the setup answers FORBIDDEN.
-- S-20 round 2, stage `upload`, none `retryable`: CLAUDE_V3 §4.12's eight upload codes, with its statuses, from `ItemErrorCode` (libtool/items/items.py; its NOT_FOUND has
-  stage `request`), `ImageErrorCode` (libtool/images/errors.py) and, for IMAGE_TOO_LARGE, api/bodies.py. `detail` says it in numbers, as "the photo is larger than 25,000,000 bytes".
-- S-20 round 3, stage `view`: IMAGE_IN_USE (503, `retryable`; `ItemErrorCode`; owner, 2026-12-30). DB_BUSY does not fit: it tells of the database. Any other failure to read a photo's
-  file stays INTERNAL.
+- The codes of S-18 and S-20 with their statuses and stages (S-26 and S-27 need them): moved verbatim to HISTORY `[DOC r87]` (CLAUDE.md §5 item 12).
 - S-21: `JobErrorCode` (libtool/jobs/rows.py): NOT_FOUND (stage `request`; since round 2) and two that no address answers with before S-22, EXTRACTION_IN_PROGRESS, which carries the running
   job's number, and JOBS_LIMIT_REACHED; `JobCode` (libtool/jobs/states.py), on a job and on each part that was cut off: JOB_DEADLINE_EXCEEDED, JOB_CANCELLED, JOB_INTERRUPTED and INTERNAL.
 - S-19 round 2, stage `auth`, none `retryable`: AUTH_REQUIRED and AUTH_INVALID_CREDENTIALS (401), AUTH_RATE_LIMITED (429), CSRF_REJECTED

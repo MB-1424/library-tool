@@ -11794,3 +11794,323 @@ it passes. A test of `names_folder` on two Windows paths, in the program's own l
 - R-12 (reported, never a stop; added lines): code 109, tests 371, docs 109: 589 in all, against the estimate of about 630 (500 to 850). The two rounds and the fix round are S-21's; nothing is left to build.
 - Size at the end: CLAUDE_V3.md 140,353 bytes and 1,076 lines, over its limit; CLAUDE_V3_BUILT.md 47,146 bytes and 394 lines, over its budget; the next kickoff resolves them
   (item 12). CLAUDE.md 19,914 bytes and 116 lines.
+
+## [S-21 RECORD] 2026-12-30 — archived verbatim from CLAUDE_V3 §9 at the S-22 spec kickoff (r87)
+
+### S-21 — Jobs: states, recovery, the limit, cancel
+Type: build · Phase: P2 · Branch: v3-step-21-jobs-worker · Depends on: S-18, S-20 · Decision output: D-18 amended (`[DOC r84]`)
+
+Goal: a reading belongs to the program and no longer to the page that asked for it. It runs once, goes on when the page is closed or loaded anew, shows each
+part as soon as it is read, can be cancelled, and always ends with a true word: after a fault, a hang or a restart too. No screen (S-27) and no call (S-22).
+Why now:
+- Observed (V2; H1, K-161): any click during the wait read the item twice and threw the first result away. S-22 can start a paid reading only when something holds it.
+- Observed (S-15's runs, `[DOC r73]`): with the chosen setup the slower part of an item, its abstract, takes 13 s at p95; with another setup it once took 294 s, and
+  the limits allow 310 s (§4.6). So a wait is short as a rule and long at times; two readings at once are rare, and three hardly happen to one person.
+- Observed (2026-12-30, a stub, no call): when today's `ExtractionService.extract` is cancelled or passes a time limit, a metadata answer that has already come is
+  lost with the rest (I-99). S-22 repairs it, since that changes the extraction and needs a live run (R-28).
+- Observed (the same day, the Mac): storing a part of 11 KB takes 0.06 ms in the middle and 0.54 at most, so each part can be stored the moment it is read.
+- By design: one program per data folder (S-18's lock). So every job that a start finds "running" was left by a program that has ended.
+- Plausible (unverified): a PC goes to sleep in the middle of a reading. On the Mac the clock of the limits stands still meanwhile.
+What it builds, for one user on one PC (owner, decision 2 of `[DOC r83]`): each part of the outline and of §4.7 as it was, with what a librarian sees go wrong without it.
+Q1 to Q4 of `[DOC r83]` are all answered (a) (owner, 2026-12-30, decisions 1 to 4 of `[DOC r84]`), so what the last column drops or moves is dropped or moved:
+
+| Part | Without it, a librarian sees | Here |
+|---|---|---|
+| a job of its own, with a state | a page loaded anew during the wait reads the item twice, or what was read is gone | build |
+| a state and a result for each part (the metadata, each abstract page) | the one word "reading" until the last part is done, and nothing to review before | build |
+| at most one running job for an item | a double click is paid twice and gives two results | build |
+| the deadline | "reading" for ever when something hangs, and the item cannot be read again | build, as a limit inside the job |
+| an end when this program has a fault (new) | the same | build |
+| a result that waits while the database is in use (new) | what was read and paid for is gone, because another program held the file for 6 s | build |
+| cancel | after a wrong click, a wait of up to 5 minutes for something nobody wants, and its price | build |
+| recovery after a restart | "reading" for ever after a power cut, and the item cannot be read again | build |
+| a discarded item ends its job (new) | an item that was given up is read to its end and paid for | build |
+| the queue: a job that waits its turn | with two running, a third is told to wait for one of them; it does not wait by itself | drop (Q1) |
+| claiming, and worker tasks that compete | nothing: inside one program nobody competes for a job | drop (Q2) |
+| the boot id | nothing: the lock already says whose jobs they are | drop (Q2) |
+| the heartbeat every 5 s | nothing: when the program is gone, no page gets an answer anyway | drop (Q2) |
+| a sweeper that looks for overdue jobs | nothing: each job has its limit inside | drop (Q2) |
+| the mark `cancel_requested` | nothing: the button and the job are in the same program | drop (Q2) |
+| the caps for each user (2 jobs at once, 60 an hour) | nothing: there is one user. Two at once stays, for the whole program | move to I-95 (Q2) |
+| the second program's exit | two programs write the same data | built in S-18, nothing left to do |
+
+Decided (binding: R-10, R-14 to R-16, R-19, R-23, R-25, R-28 to R-32; D-18, D-19, D-23, D-34; §4.3, §4.6, §4.8, §4.9, §4.12):
+- D-18 holds: jobs in SQLite, inside the program, one program per folder, interrupted after a restart and never read again by themselves (R-19), polling.
+- No call, no key, no new package. libtool/provider/, extraction/ and the prompts stay byte for byte. A job is handed its work, and in this step only the tests hand
+  one over: nothing in the running program can start a job before S-22, and no pretend reading is offered (R-14).
+- The ends: succeeded, partial, failed, cancelled, interrupted. An end never changes. A component is ok when each of its parts is: all ok, succeeded; some, partial; none, failed
+  (§4.4; K-162). An empty, cut-off or looping part is never ok (K-174, K-175).
+- Each part is stored the moment it is final, and stays whatever ends the job, a cancel too: it was paid for (R-15).
+- The limit is §4.6's job deadline, 310 s from the start. Parts that are not final by then get JOB_DEADLINE_EXCEEDED, by a cancel JOB_CANCELLED, by a restart JOB_INTERRUPTED, by a
+  fault of the program INTERNAL, with its type and place in the log (§4.11).
+- The program's end waits for no reading. A job that it cuts off is found and marked by the next start, on the same road as after a kill.
+- Every write runs in a worker thread (R-32). Two log lines for a job, its begin and its end: numbers, state, code and time, never what was read.
+- Tests that wait follow the guard (decision 3 of `[DOC r68]`): each waits for an event, or is told the time, and checks an order; it also runs with slowed thread starts and
+  under load before it counts. No test waits 310 s. One that sets an event loop's clock takes `threads_that_pause` (`[DOC r80]`).
+- No test's name grows with its data: a long value in `parametrize` has an `id` (`[DOC r75]`).
+- A test that looks at a place in the log takes a path as Windows writes it too; `places_as_windows_writes_them` shows every test that form (`[DOC r85]`).
+- What only the CI jobs can confirm, named again in each round's report. Round 1: on Linux the order of threads and loop, on Windows a database that another program really holds
+  while a part is stored. Round 2: on both, the whole program killed and stopped in the middle of a job, and its next start; on Windows also how a killed program lets go
+  of the file. What no job can: a PC that sleeps in the middle of a reading, a power cut, a slow answer of Claude (S-22's live job).
+- Ledger (A.1), applied: K-145, K-161, K-162, K-174 and K-175 (their job part), K-177, K-182, NC-17, H1, MF-22, PM-14. Left to S-22: K-178 and L6 (a key for each click), OD-20 and MF-26.
+- Accepted by the owner (2026-12-30, decision 5 of `[DOC r84]`): what was read before a cancel stays; a discarded item ends its job; a job whose end cannot be stored tries again until
+  the database takes it or the program ends; GET /api/items/{id} names the item's newest job, so that a page loaded anew finds it. Two at once†, a setting, is Q1's answer.
+- Accepted by the owner after round 1 (2026-12-30, decision 2 of `[DOC r86]`): a cancel answers with the job as it ended, which is succeeded when the end came first; two tables and not one.
+Open for proposal:
+- Suggested (non-binding): libtool/jobs/{jobs, states}.py, libtool/api/jobs.py; a `[jobs]` table in settings.toml; migration 5, the table `jobs`: item, account, state, code, the
+  parts with their outcome, code and result, begin and end; an index that allows one running job for an item. S-22 adds its own columns by a migration of its own.
+Out of scope (home):
+- S-22: the address that starts a job, with its key and its answers 409 and 429 · the photos handed to the extraction (its pages count from 0) · I-99 · what a job does to its item
+  (its state, and `changed_at`, from which D-21's days count) · photos changed while they are read · reading some parts again · the budget · /api/health beside a real reading.
+- S-27: the screen, its Arabic copy and its timer; that a cancelled reading may still be billed; the one-call test · I-95: whose job a person sees · S-24: a page on another machine, whose clock
+  may differ from the program's · Not now (§1.5): a batch or queue screen.
+Acceptance criteria:
+- AC-1 [integration] (r1) migration 5: a new file, V2's, and those of S-18, S-19 and S-20 reach the same tables, a backup first; a second start changes nothing. By hand on the Mac:
+  the migration check on a copy of V2's real database, every value equal (counts and hashes only).
+- AC-2 [unit, integration] (r1) a job's life: each part is in the database while the others still run; the end is right for every combination of parts; an end never changes.
+- AC-3 [integration] (r1) of 20 starts at once for one item one runs, and 19 are told its number; with two running a third item is refused (JOBS_LIMIT_REACHED), and taken once one has ended.
+- AC-4 [integration] (r1) a cancel stops the work, keeps the final parts and marks the others; one that meets the job's own end leaves one end, never two; one after the end changes nothing.
+- AC-5 [integration] (r1) the time passed in: a moment before 310 s the job runs, at 310 s it has ended; a planted fault ends it as INTERNAL, its text nowhere in the log or the answer;
+  after each of the two the item can be read again.
+- AC-6 [integration] (r1) while another program holds the database, or the disk refuses the write, a part and the end wait and are stored once it is free; nothing is lost while the
+  program runs, and /api/health answers meanwhile.
+- AC-7 [integration] (r1) a start marks every running job as interrupted before the program answers, one from a restored backup too; its final parts stay and nothing is read again by
+  itself; a second program that is refused changes no job of the first.
+- AC-8 [integration] (r2) GET /api/jobs/{id} and POST /api/jobs/{id}/cancel, with each refusal's code and `ref`; the item names its newest job; a discard ends the item's job.
+- AC-9 [integration] (r2) the whole program as a second process on a real port, killed in the middle of a job, and stopped by Ctrl-C (exit code 0, without waiting for the
+  reading): the next start shows the job interrupted, with the part that was final, and takes a new one.
+- AC-10 [static] (each round) ruff, format, mypy, pytest, `uv lock --check`, doc lint, scope proof (A.2), the R-12 count; [manual] both CI jobs green.
+Evidence to show: each AC's command and result; the two log lines of one job; AC-1's counts and hashes; the deliberate breaks, each caught.
+Rollback: revert the PR. S-20's program refuses a file with migration 5; its backup from before the upgrade goes back by the restore command. No photo and no record is touched.
+Stop conditions: Q1 or Q2 is unanswered, or not answered (a): then this spec changes first; a package is needed; a table that exists would change; provider/ or extraction/ would
+  change; a route beyond AC-8 is needed; Windows treats a killed program or a held file in another way than S-18 to S-20 found. Never R-12.
+Touches: backend/libtool/{jobs/ (new), api/, db/ (migration 5), server_settings.py, settings.py, main.py}, settings.toml, tests, the docs. Earlier steps' tests change in two ways: the
+  count of migrations goes up by one, and the item's answer names its newest job. Must not touch: libtool/provider/, extraction/, images/, items/, auth/, the prompt
+  files, evals/, eval/, data/, V2's runtime, tools/, backend/.env (never read).
+Rounds (R-12; counted lines). S-20's rounds counted 1,144, 1,109 and 943 against 1,000, 950 and 650, each time through its tests, so they get a larger share here:
+
+  | Round | What it builds | ACs | Code | Tests | Docs | Estimate |
+  |---|---|---|---|---|---|---|
+  | 1 | the job: its table, parts and ends, one for an item, two at once, cancel, limit, faults, a database in use, recovery | 1 to 7 | 190 | 510 | 150 | about 850 (700 to 1,100) |
+  | 2 | its two addresses, the item's newest job, the discard, the whole program killed and stopped, STATUS In review | 8, 9 | 100 | 360 | 170 | about 630 (500 to 850) |
+  | fix | a red CI job; S-18 had one after 3 of 4 rounds, S-19 and S-20 after 1 of 3 | 10 | | | | 80 to 250 each, 0 to 2 of them |
+
+  Between them the owner commits each round, opens the Draft PR after round 1 and merges on green after round 2.
+
+STATUS · written 2026-12-30 on v3-step-21-jobs-worker · round 2 of 2, after a fix round, In review
+Merged: PR #39 · 722c98e · 2026-12-30
+Result: a reading belongs to the program and no longer to a page: one for an item, two at once, each part stored and shown as it comes. It is looked at and cancelled by its own address, its item
+  names it, and a discarded item ends it. After a cancel, the limit, a fault, a database in use, a kill or a Ctrl-C it ends with a true word · nothing starts one before S-22, no screen (S-27), no call made
+Evidence: - r1 and its fix round [unit, integration, by hand] AC-1 to AC-7, test by test: `[DOC r84]`, `[DOC r85]`; on 5322669 both CI jobs green (2,738 and 2,500 passed)
+  - r2 [integration] AC-8 9 tests in test_job_routes.py, each three times by `threads_that_pause`; a cancel by its address while a second program holds the database (test_jobs_database.py)
+  - r2 [integration] AC-9 2 in test_jobs_left_over.py: the real program over a real port, killed and stopped by Ctrl-C in the middle of a job, then started again · [by hand] in a real terminal too
+  - r2 [static] AC-10 ruff, format, mypy (271 files), pytest 2,770 passed, `uv lock --check`, doc lint PASS · 21 deliberate breaks, each caught · I-100's four checks repaired, each seen to fail
+Not verified: on Windows, until CI runs, a program killed or stopped in the middle of a job and its next start; a PC that sleeps in a reading, a power cut, a disk really full; a slow answer (S-22)
+Deviations from spec: only from what was suggested: two tables, `jobs` and `job_parts`, for one, so that plain SQL keeps a final row as it is; jobs/rows.py beside the two files (owner: accepted)
+Scope proof: `git status --short` and untracked files → Touches and docs; untouched: libtool/provider/, extraction/, images/, items/, auth/, evals/, eval/, data/, tools/; backend/.env never opened
+Current-truth updates: BUILT §4.1, §4.3, §4.6 to §4.9, §4.11, §4.12, §4.14; CLAUDE_V3 §4.3, §4.6 to §4.9, §4.12, §8 · Rules/decisions: D-18 amended · Follow-ups: closed I-100; I-95 longer; I-99 accepted
+Later evidence (r87, 2026-12-30): CI green on round 2's commit 0207a0d, both jobs (read with `gh`): 2,769 tests passed and 1 skipped on Linux, 2,531 passed and
+  1 skipped on Windows, the numbers that `[DOC r86]` expected there; merged by the owner as 722c98e (PR #39, a merge commit, 2026-12-30 14:47 +0300)
+
+## [DOC r87] 2026-12-30 — S-22 spec round: kickoff (S-21 Done and archived; both plan docs compacted); the S-22 spec
+
+- Kickoff (CLAUDE.md §5 items 0, 9 and 12): branch v3-step-22-extraction-api at 722c98e, equal to `origin/v3` and to its origin branch, clean, docs at r86. `git fetch`: S-21's PR #39 is merged into `v3` as a merge
+  commit, and 722c98e is that commit (2026-12-30 14:47 +0300; its title names the PR and the branch v3-step-21-jobs-worker), so this branch contains it; no other PR is open. The doc lint passed at the start.
+- CI on 0207a0d, S-21's last commit (read with `gh`): both jobs green; 2,769 tests passed and 1 skipped on Linux, 2,531 passed and 1 skipped on Windows, as `[DOC r86]` expected. So what round 2 left to them is shown:
+  the whole program killed and stopped in the middle of a job, and its next start, on both systems.
+- State changes: S-21 In review → Done (Merged: PR #39 · 722c98e · 2026-12-30); S-22 Proposed → Planned (the §9 spec replaces its §6 outline); header Now S-22 (Planned), Next S-23 (the lowest-# Proposed or Planned
+  step that is not an owner step).
+- S-21 had no hand check (the owner's word; Q3 (a) of `[DOC r83]`), so its record has none.
+- Archival (item 9): `[S-21 RECORD]` (114 lines without its heading, 14,829 bytes, SHA-256
+  f2fde0a50eb4d22dba6a2c1df07b5918eebb8a0bcc94bd46162916ebde49431c) moved verbatim, above this entry. It equals §9 lines 911–1022 at 722c98e but for the
+  kickoff's edits: the Merged line, and one Later evidence entry at its end.
+- Compaction (item 12), done before any decision was recorded or any new text written, as the prompt asks. Both plan docs were over at r86, CLAUDE_V3.md over its limit and CLAUDE_V3_BUILT.md over its budget. 9 blocks,
+  10,253 bytes, moved verbatim to the end of this entry, a pointer left for each:
+
+  | Doc | Block | Bytes | SHA-256 |
+  |---|---|---|---|
+  | CLAUDE_V3.md | §3.4, the gates of a decision run | 1,267 | 9420c16f90cc199a… |
+  | CLAUDE_V3_BUILT.md | §4.1, the start, its end and the hourly looks | 1,379 | 17e6dbd67b8dd3e6… |
+  | CLAUDE_V3_BUILT.md | §4.2, the commands for a restore and for a new password | 752 | 6c4a337ec352e35a… |
+  | CLAUDE_V3_BUILT.md | §4.4, deleting in time | 934 | 797639295fdb5086… |
+  | CLAUDE_V3_BUILT.md | §4.8, the lock, the start's checks, a crash, files in use | 1,969 | 30a96c2ca8da283d… |
+  | CLAUDE_V3_BUILT.md | §4.8, the logins after a restore | 371 | 4fe7a785904695b6… |
+  | CLAUDE_V3_BUILT.md | §4.9, the two status pages | 916 | 12211b93077fda1f… |
+  | CLAUDE_V3_BUILT.md | §4.10, the cookie, the guards, the limit on a body | 1,341 | 0d50c150b7e7b806… |
+  | CLAUDE_V3_BUILT.md | §4.12, the codes of S-18 and S-20 | 1,324 | 4d82f6fa15812799… |
+
+  | Doc | r86 | after item 9 | after item 12 |
+  |---|---|---|---|
+  | CLAUDE_V3.md (budget 125,000, limit 135,000) | 140,353 bytes, 1,076 lines | 125,860 | 124,761 bytes, 951 lines |
+  | CLAUDE_V3_BUILT.md (budget 40,000, limit 50,000) | 47,146 bytes, 394 lines | unchanged | 39,364 bytes, 329 lines |
+  | CLAUDE.md (limit 20,000) | 19,914 bytes, 116 lines | unchanged | unchanged |
+
+  S-22 and S-23 rely on none of them. Later steps may need them, and each pointer names those: S-40 and S-30 the gates; S-24 and S-32 the start, the lock, the waits and the deleting; S-26 and S-32 the commands; S-29
+  and S-32 the status pages; S-25, S-26 and S-32 the cookie, the guards and the limit on a body; S-26 and S-27 the codes.
+- The proof: a second script of the session's own took the r86 files from git and found each block exactly once in its old file, once in this file's new text, byte for byte, and no longer in the living docs; this
+  file's r86 bytes are the beginning of the new one.
+- Read for this round: CLAUDE.md, CLAUDE_V3.md and CLAUDE_V3_BUILT.md in full to their END lines, by this session; of HISTORY `[DOC r83]` to `[DOC r86]`, the owner decisions and the rows I-65 to I-79 of `[DOC r65]`,
+  S-15's results in `[DOC r73]`, and by search every line that names S-22, every ledger row whose home names it or one of §4.3 to §4.12, and the lines on the credit; of the code provider/, extraction/{service, flags,
+  year, compose, validators, schemas}.py, jobs/, items/, api/{app, errors, items, jobs, health, guards}.py, main.py, settings.toml, evals/{costs, rescore}.py, and the tests' helpers.
+- Owner decisions (the prompt, 2026-12-30), each cited "decision k of `[DOC r87]`":
+  1. The scope rule holds: build what one user on one PC needs, and build it well. Each part of the outline says in one line what a librarian would see go wrong without it; a part without such a line, or one for
+     several users or a later deployment alone, is proposed for dropping or moving.
+  2. The measuring tools make no paid run before S-40's repairs; the few live items of S-22 through the app are allowed (decisions 2 and 7 of `[DOC r65]`, unchanged). The credit expires on 2027-01-03 06:29 UTC. The
+     key and backend/.env are never read, printed or logged.
+  3. What S-18 to S-21 taught is carried over: tests that wait follow the guards, no test's name grows with its data, a test that sets a clock takes the guard for threads, paths are checked as Windows writes them
+     too, and every part that touches files or processes says what only the CI jobs can confirm.
+- One older decision met: I-63 was to be repaired "before S-22" (decision 4 (a) of `[DOC r60]`), and §6 named it as something S-22 depends on. `[DOC r65]` put it into S-22, and so does this prompt. It is repaired in
+  round 1, before anything can start a call, and leaves the column "Depends". The other decisions contradict no binding text.
+- The S-22 spec (§9), drafted from its §6 outline (removed, not Done: 6 lines; git keeps it), the prompt's points, §4.3 to §4.12, §4.14 and the ledger rows it names. Its premises, checked in scratch, nothing in the
+  repo changed, no call:
+  - On a synthetic database of the program's own: `rows.begin` begins a job for an item in the state discarded, and `changed_at` stays 29 days old after it.
+  - A server on loopback with a made-up certificate that says nothing after the handshake: httpx2's ReadTimeout carries `SSLWantReadError`, and `classify_failure` says `tls` (I-63). A certificate that nobody trusts
+    carries `SSLCertVerificationError`, so the two can be told apart.
+  - The price of the live reading by evals/costs.py with today's prices, prompts and cap, each photo at its limit of 4,784 visual tokens: metadata $0.1299 and a page $0.1049 at the most for one try, so $0.3398 for
+    the three calls and $0.6796 when each is tried twice. As measured: $0.0531 for a metadata call with the cover (S-15), $0.0430 for a page (S-37), so about $0.14.
+  - item12 has a cover, a title page and two abstract pages, both in English (letters counted, nothing printed).
+  - The credit: by the owner's checks of 2026-10-23 and 2026-11-07, one expired on 2026-11-06 and the next was granted on 2026-11-03, three days before that. Whether and when the next one comes now was not looked up;
+    only the Console shows it.
+- Owner questions raised in the report, not applied (the next round records the answers); the spec is written for each (a):
+  - Q1 The money guards inside the program. (a) Neither: the monthly budget goes to I-03, where it is settled who pays for production, and the ceiling of a job is dropped, since a job cannot make more than six
+    attempts; §4.6 and §4.12 lose BUDGET_EXCEEDED and JOB_COST_CEILING (recommended). (b) The monthly budget alone; by estimate 150 lines more, tests included. (c) Both; by estimate 230.
+  - Q2 The usage page, the key's expiry, the last result in readiness and the provider check. (a) To S-29, which builds the screen that shows them; the check for an admin to I-95 (recommended). (b) Here; by estimate
+    350 lines and one round more, and until S-29 nobody sees them without typing an address.
+  - Q3 What a second reading reads. (a) What is missing, and nothing else: a part that failed, that is suspect, or whose photo changed; a start has no body (recommended). (b) §4.7 as planned: the page names
+    `components`, and a part that is good can be read again from the same photo; by estimate 120 lines more, a fingerprint of the request among them.
+  - Q4 The live reading. (a) One item, by the owner, after round 2, and it counts as the step's live smoke of R-28 (recommended). (b) The same after round 3: round 3 is in it too, but the credit has more likely
+    expired by then. (c) It does not count, and S-22 is not Done before the smoke script may run again, after S-40's repairs.
+  - Q5 The rounds. (a) Three, of about 730, 1,130 and 710 lines, the live reading between the second and the third (recommended). (b) Four, the second one cut in two: one commit and one wait for CI more, before the
+    credit's end.
+- Chosen in the spec and named to the owner, who can object: an item stays a draft until it is saved, so the state `extracted` is never used; a photo may be replaced while it is read, and what was read then counts as
+  read from the older photo; a page with keywords alone does not make an abstract when no other page has one; a program that is killed loses the rows of the attempts under way, three for each reading at most; a
+  made-up private key for loopback stands among the tests.
+- Corrected in place (not Done; CLAUDE.md §5 item 7): the S-22 outline, replaced by the §9 spec; the row S-22 (I-63 out of "Depends", above); §7's owner queue.
+- Current-truth updates (item 10): none of a built part in a spec round; CLAUDE_V3_BUILT by the compaction alone.
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §3.4 (moved); §6 (rows S-21 and S-22; the outline S-22); §7 the owner queue; §9 S-21 (archived), S-22 (spec added). CLAUDE_V3_BUILT: header; §4.1, §4.2, §4.4, §4.8,
+  §4.9, §4.10 and §4.12 (moved). This file: `[S-21 RECORD]`, this entry.
+- Checked and left unchanged, until Q1 to Q4 are answered: §4.6's cost guards; §4.7's `components`; §4.8's columns and the state `extracted`; §4.9's usage page and provider check; §4.10's `PROVIDER_KEY_EXPIRES`;
+  §4.12's BUDGET_EXCEEDED and JOB_COST_CEILING; S-29's outline; I-03; I-95; the title of S-22. Left unchanged for good: R-19, R-28; D-18, D-34, D-36; the code, the settings, the tests, eval/, data/, V2's files.
+- Dismissed:
+  - dismissed: a row for each attempt before it is sent, so that a killed program loses none — one more write for each call, against at most three rows after a kill, and nothing rests on their sum with Q1 (a).
+  - dismissed: refusing a new photo while the item is read — the librarian would have to wait or to cancel, and a photo can be replaced after the reading as well, so each part must know its photos in any case.
+  - dismissed: a second live item in Arabic — S-15 measured Arabic pages with the same requests, and S-27 has three live items.
+- Documentation domains: none
+- R-12 (reported, never a stop): docs 212 counted lines (CLAUDE.md 1, CLAUDE_V3.md 113, CLAUDE_V3_BUILT.md 9, this file 89), the verbatim moves left out; no code, no test; a spec round has no estimate.
+- Size at the end: CLAUDE_V3.md 140,058 bytes and 1,063 lines, over its budget and its limit through this round's own text (the S-22 spec,
+  16,007 bytes), which item 12 allows inside a step; CLAUDE_V3_BUILT.md 39,364 bytes and 329 lines, under its budget; CLAUDE.md 19,914 bytes and 116 lines;
+  CLAUDE_V3_HISTORY.md 4,716 lines, frozen; this file 12,116 lines.
+- For the next round: from 2027-01-01 a new entry goes into CLAUDE_V3_HISTORY_2027Q1.md (this file's header), which that round then creates and names in CLAUDE.md §0 and in the header lines.
+- From CLAUDE_V3.md §3.4, the gates of a decision run:
+```
+- Gates per configuration, all required (15 items × 3 runs = 45 item-runs):
+  - G-R: ≥ 44/45 item-runs succeed within the retry policy; no unhandled exception; no untyped failure.
+  - G-A: pooled `abstract_acc@v3` ≥ max(92.0%, B_abs − 2.0 points); Arabic pages ≥ B_abs_ar − 2.0 points. Catastrophic
+    page-runs: none translated, summarised or looped; page-runs that are empty while a page exists, below 50% accuracy
+    or with `longest_deletion_run@v3` ≥ 8 words (about one line) are allowed at most once per run, counted over all
+    abstract page-runs (1 run: ≤ 1; 2 runs: ≤ 2; 3 runs: ≤ 3), and never on the same page in two runs; a page-run with
+    several of these counts once (owner, 2026-10-23).
+  - G-M: pooled lenient ≥ max(80%, B_meta) on the same subset; wrong-digit years ≤ 1/45 item-runs; invented values
+    ≤ 1/45 item-runs.
+  - G-L: item wall-clock p95 ≤ 120 s. A failure of G-R or G-L alone is re-measured once before it counts; both runs are
+    reported, and a looped page still fails G-A (decision 7 of `[DOC r55]`; the S-15 spec, definition 4).
+  - Cost is reported, never gated (G-C became report-only; owner, 2026-10-19): mean cost per item per configuration; a
+    cost bar is revisited before the pilot (I-03).
+```
+- From CLAUDE_V3_BUILT.md §4.1, the start, its end and the hourly looks:
+```
+- One command (§4.2) starts the program, in this order: settings, console log, DATA_DIR, instance lock, log files, the
+  database (checked, backed up, upgraded), the jobs that an earlier run left (§4.7), today's backup and, last, the port. What fails on the way ends it with exit code
+  1 and one CRITICAL line with a code of §4.12; whatever was open by then is closed, the lock last.
+- "the program runs; stop it with Ctrl-C", with its address, is logged only once it answers. Ctrl-C, SIGTERM and, on
+  Windows, Ctrl-Break all end it the same way, during the start too: a backup under way is waited for, the database is
+  closed, exit code 0.
+- The program opens the port itself, so that a refusal has a code (CONFIG_INVALID, `server.port`). One that an ending
+  program still has is waited for, up to `busy_timeout_ms`.
+- uvicorn is told what it would else take from the environment: one worker, asyncio, h11, no websockets, no access log, no
+  Server header, no trust in proxy headers.
+- While it runs, the app looks every `backup_check_minutes` (60†) whether today's backup is there and makes it when it is
+  not. A second look, for photos whose days are over (§4.4; S-20 round 3), comes right after the start and then as often; neither
+  waits for the other or holds up the start or a request. The program's end waits for a look under way, and for no reading (§4.7).
+```
+- From CLAUDE_V3_BUILT.md §4.2, the commands for a restore and for a new password:
+```
+- Restore a backup (S-18 round 3; by hand, with the program stopped and no other program holding library.db open), in `backend/`:
+  `.venv/bin/python -X warn_default_encoding -m scripts.restore` lists the backups in DATA_DIR/backups and BACKUP_DIR, the newest first, and
+  says which are damaged or cannot be read; with a name from that list it brings that one back and keeps the replaced database in DATA_DIR/replaced-<time>;
+  the next start ends every login (§4.8)
+- A new password for whoever forgot it (S-19 round 3; by hand, with the program stopped), in `backend/`: `.venv/bin/python -m scripts.set_password`,
+  on Windows `.venv\Scripts\python -m scripts.set_password`. It names the account, asks twice, hidden, and takes no argument (§4.10)
+```
+- From CLAUDE_V3_BUILT.md §4.4, deleting in time:
+```
+- Deleting in time (S-20 round 3; D-21; items/retention.py). Each look marks the photos of every item whose `saved_at`, or without one `changed_at`, is `photos_kept_days`
+  (30†) old; then the files of all marked photos go, each tried once, and `purged_at` is set for those that are gone. One in use stays for the next look and stops no other.
+  Files that no row names, left by a kill or a restore, go once the younger of the two is as old as those days. They are listed before the rows are read, so a photo stored
+  meanwhile is safe. Only files with names of our own making count. So a photo can stay up to an hour longer, or until the next start.
+  - It goes by the database that is there and the machine's clock. After a restore of an older backup, an item that has rested for 30 days in that one loses its photos at
+    the first start, though the newer database may have had them longer; a clock set far ahead deletes early.
+```
+- From CLAUDE_V3_BUILT.md §4.8, the lock, the start's checks, a crash, files in use:
+```
+- One process per DATA_DIR: the system's lock on DATA_DIR/instance.lock, held as long as the process runs and gone when it ends,
+  however it ends; the file stays. A second start waits up to `busy_timeout_ms`, since the first one may be ending, then says
+  INSTANCE_LOCKED and ends; it opens neither the log files nor the database. On Windows a virtual
+  environment's python.exe is only a starter and the program its child: when the starter is killed, the program holds the lock a moment longer.
+- The start checks before it changes anything: `quick_check`, the version (`user_version`), every table and index by its text, and the
+  migrations' SHA-256 in `schema_meta`. A file that is damaged, foreign, changed, from a newer program or not writable is refused
+  (DATABASE_UNUSABLE) and keeps every byte, its `-wal` too: closing a connection writes a WAL back only once the file is known to be ours.
+- After a crash the first start empties `library.db-shm`. Windows refuses that while any program has it mapped into memory (a virus
+  scanner, or a killed program that is still ending); macOS and Linux do not. The start tries again for up to `busy_timeout_ms`, then
+  ends as DB_BUSY with nothing changed. SQLite itself does not try again there (SQLITE_IOERR_TRUNCATE; `[DOC r69]`).
+- Every other operation on a file waits in the same way (db/waiting.py; decision 1 of `[DOC r72]`): opening, locking,
+  copying, reading, renaming, deleting, making a folder, the log files' opening too. Only an old backup in use is left for
+  the next turn. After the wait the message says "another program may be using it, or this account may have no right to it",
+  since Windows gives one answer for both, and never damaged or unusable. Then: a start or a restore ends as DB_BUSY with
+  nothing changed; a daily backup that cannot be read is made again; a restore takes the good copy of the other folder; the
+  list says "cannot be read". A read-only library.db is refused at once.
+```
+- From CLAUDE_V3_BUILT.md §4.8, the logins after a restore:
+```
+- The start after a restore ends every login that the file holds (S-19 round 1), since some of them had ended by hand or by a new
+  password. It knows the file by the missing mark of a WAL and sets the mark only afterwards, so a killed start does it again. A
+  library.db moved back by hand out of a replaced folder has the mark, and its logins go on until their limits.
+```
+- From CLAUDE_V3_BUILT.md §4.9, the two status pages:
+```
+- GET /api/health: `{"status": "ok"}`. It runs on the event loop and touches nothing, so neither a backup, a long write nor
+  40 worker threads that hang hold it up (tested). Measured on 2026-12-27 on the Mac, the real program with a database of
+  623 MB, 20 answers while a backup and a write were both open: the middle one 0.4 ms, the slowest 5.0 ms (with nothing else
+  to do 0.3 ms and, its very first answer, 10.5 ms).
+- GET /api/health/ready: `status` and five checks, each `ok` with a `problem` in words, never a path or a value: `database`
+  (read anew), `migrations` (its version), `settings` (checked again from memory: the data folder, a CA file),
+  `provider_key` (is there one), `backup` (the last one's problem, and `age_hours` of the newest). `not_ready` with 503 when
+  one of the first three fails; `attention` with 200 when the app works but has no key or a backup failed; else `ready` with
+  200.
+```
+- From CLAUDE_V3_BUILT.md §4.10, the cookie, the guards, the limit on a body:
+```
+- The cookie `library_tool_login` holds the token alone: HttpOnly, SameSite=Strict, Path=/, Max-Age 7 days, no `Secure` before there is
+  HTTPS. A browser sends it to every port of 127.0.0.1, so another program that the user opens there could read it.
+- Two guards inside the three outer layers, before a route is looked for and before a body is read (api/guards.py):
+  - `OwnPage`: Host must be exactly the program's own address and port, else HOST_REJECTED; `localhost` is not it. Every method but GET
+    needs `X-Requested-With` and, where sent, its own Origin and `Sec-Fetch-Site: same-origin`, else CSRF_REJECTED.
+  - `LoginNeeded`: everything under /api but R-30's six open routes needs a login, by the address and not by the route: a route that a
+    later step adds is closed by itself, and an address that nobody has says AUTH_REQUIRED too.
+- The limit on a body, the innermost layer (S-20 round 2; `BodyLimit`; api/bodies.py): it counts a body while a route reads it, whatever Content-Length says.
+  With a named length above the limit nothing is read, else at most one piece too many: IMAGE_TOO_LARGE for a photo, REQUEST_INVALID for any other body. A sender who
+  goes away halfway leaves nothing stored, and the log has its request line alone, with the status null. Starlette's own limit answers in plain text, without a code.
+```
+- From CLAUDE_V3_BUILT.md §4.12, the codes of S-18 and S-20:
+```
+- S-18 round 2: DB_BUSY, DB_ERROR, DATABASE_UNUSABLE and INSTANCE_LOCKED (`DatabaseErrorCode`, libtool/db/errors.py); DB_BUSY can end a start or a restore too. Their details are safe
+  English: a rule, a version, a backup's name or SQLite's name for the error, never a path or a value.
+- S-18 round 4: the codes an answer can hold so far (`ErrorCode`, libtool/api/errors.py): REQUEST_INVALID (422), FORBIDDEN
+  (403), NOT_FOUND (404), METHOD_NOT_ALLOWED (405), PRECONDITION_REQUIRED (428), stage `request`; DB_BUSY (503, the one with
+  `retryable` true) and DB_ERROR (500), stage `database`; INTERNAL (500), stage null. FORBIDDEN and PRECONDITION_REQUIRED
+  have no route yet. Any other 4xx becomes REQUEST_INVALID. Since S-19 round 2 the setup answers FORBIDDEN.
+- S-20 round 2, stage `upload`, none `retryable`: CLAUDE_V3 §4.12's eight upload codes, with its statuses, from `ItemErrorCode` (libtool/items/items.py; its NOT_FOUND has
+  stage `request`), `ImageErrorCode` (libtool/images/errors.py) and, for IMAGE_TOO_LARGE, api/bodies.py. `detail` says it in numbers, as "the photo is larger than 25,000,000 bytes".
+- S-20 round 3, stage `view`: IMAGE_IN_USE (503, `retryable`; `ItemErrorCode`; owner, 2026-12-30). DB_BUSY does not fit: it tells of the database. Any other failure to read a photo's
+  file stays INTERNAL.
+```
