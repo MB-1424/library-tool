@@ -88,6 +88,7 @@ ITEMS = """
 [items]
 max_photo_bytes = 25_000_000
 max_body_bytes = 1_000_000
+photos_kept_days = 30
 """
 # A valid [provider] table (S-10), appended last; one model row is enough here (test_provider_pricing.py reads the
 # committed table).
@@ -165,6 +166,7 @@ def test_committed_settings_file_loads() -> None:
     assert (settings.login.idle_hours, settings.login.longest_days) == (8, 7)  # §4.10; the owner's numbers
     assert (settings.login.wrong_tries, settings.login.wrong_tries_minutes) == (5, 15)  # §4.10
     assert (settings.items.max_photo_bytes, settings.items.max_body_bytes) == (25_000_000, 1_000_000)  # §4.4
+    assert settings.items.photos_kept_days == 30  # D-21; the owner's number
     images = settings.images
     assert (images.max_pixels, images.jpeg_quality, images.thumbnail_long_edge_px) == (64_000_000, 90, 480)
     # One setting per slot (D-33), all three starting at Claude's tier (Q3 of [DOC r11]).
@@ -443,6 +445,10 @@ def test_login_settings_refusals_name_the_setting(tmp_path: Path, old: str, new:
         ("max_body_bytes = 1_000_000\n", "", "items.max_body_bytes: Field required"),
         ("= 1_000_000", "= 9_999", f"items.max_body_bytes: {AT_LEAST} 10000"),
         ("= 1_000_000", "= 10_000_001", f"items.max_body_bytes: {AT_MOST} 10000000"),
+        ("photos_kept_days = 30\n", "", "items.photos_kept_days: Field required"),
+        ("= 30", "= 0", f"items.photos_kept_days: {AT_LEAST} 1"),
+        ("= 30", "= 3_651", f"items.photos_kept_days: {AT_MOST} 3650"),
+        ("= 30", "= 30.5", "items.photos_kept_days: Input should be a valid integer"),
         ("[items]\n", "[items]\ndays = 30\n", "items.days: Extra inputs are not permitted"),
         (ITEMS, "", "items: Field required"),
     ],

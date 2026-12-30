@@ -25,7 +25,12 @@ from libtool.images.crop import CropDecision, decide_crop
 TOLD = {
     "version": libtool.VERSION,
     "provider": "Anthropic",
-    "photo": {"kinds": ["JPEG", "PNG", "WEBP", "HEIF"], "max_bytes": 25_000_000, "max_pixels": 64_000_000},
+    "photo": {
+        "kinds": ["JPEG", "PNG", "WEBP", "HEIF"],
+        "max_bytes": 25_000_000,
+        "max_pixels": 64_000_000,
+        "kept_days": 30,
+    },
     "places": [
         {"role": "title_page", "pages": []},
         {"role": "cover", "pages": []},

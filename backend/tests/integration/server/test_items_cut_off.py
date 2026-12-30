@@ -27,7 +27,7 @@ def test_a_program_killed_at_any_step_leaves_the_old_photo_or_the_new_one(tmp_pa
     for stop_at in count():
         data_dir = tmp_path / str(stop_at)
         shutil.copytree(ready, data_dir)
-        with child("store-photo", data_dir, str(sent), str(stop_at)) as process:
+        with child("store-photo", data_dir, str(stop_at), str(sent)) as process:
             said = heard(process)
             process.kill()
             process.wait()
@@ -40,7 +40,7 @@ def test_a_program_killed_at_any_step_leaves_the_old_photo_or_the_new_one(tmp_pa
             after = put(items, item, TITLE, photo(BLUE))
             assert items.item(item).photos == [after]
         assert colour_of(data_dir, after) == "blue"
-    assert said == f"stored after {len(left)}"
+    assert said == f"done after {len(left)}"
     old = left.count("red")
     assert left == ["red"] * old + ["green"] * (len(left) - old)  # it changes once, by one step
     assert old >= 10 and len(left) - old >= 4  # before the row: the files, twice in halves; after it: the old ones

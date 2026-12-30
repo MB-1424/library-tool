@@ -3,7 +3,7 @@ libtool/main.py starts it; a test calls it without a port."""
 
 import asyncio
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 
@@ -38,12 +38,18 @@ def create_app(settings: Settings, database: Database, clock: Clock = _utc_now) 
 
     @asynccontextmanager
     async def running(_: FastAPI) -> AsyncIterator[None]:
-        looking = asyncio.create_task(_keep_backing_up(database, settings.server.backup_check_minutes))
+        # Two, so that neither waits for the other. The start has just made today's backup.
+        every = settings.server.backup_check_minutes
+        looking = [
+            asyncio.create_task(_keep_looking("photos", items.delete_due, every, clock, at_once=True)),
+            asyncio.create_task(_keep_looking("backup", database.back_up_daily, every, clock, at_once=False)),
+        ]
         try:
             yield
         finally:
-            looking.cancel()
-            await asyncio.gather(looking, return_exceptions=True)
+            for task in looking:
+                task.cancel()
+            await asyncio.gather(*looking, return_exceptions=True)
 
     app = FastAPI(
         title="Library Tool",
@@ -75,12 +81,16 @@ def create_app(settings: Settings, database: Database, clock: Clock = _utc_now) 
     return app
 
 
-async def _keep_backing_up(database: Database, every_minutes: int) -> None:
-    """The start has made today's backup; this makes the next day's when nobody restarts the program."""
+async def _keep_looking(
+    what: str, look: Callable[[datetime], None], every_minutes: int, clock: Clock, *, at_once: bool
+) -> None:
+    """What the days bring when nobody restarts the program: a new backup, and photos whose days are over."""
     while True:
-        await asyncio.sleep(every_minutes * 60)
+        if not at_once:
+            await asyncio.sleep(every_minutes * 60)
+        at_once = False
         try:
-            await asyncio.to_thread(database.back_up_daily, datetime.now(UTC))
-        except Exception as error:  # a fault of this program, and tomorrow's backup must come all the same
-            told = {"code": ErrorCode.INTERNAL, "fault": fault(error)}
-            logger.error("the look at today's backup failed by a fault of this program", extra=told)
+            await asyncio.to_thread(look, clock())
+        except Exception as error:  # a fault of this program, and the next look must come all the same
+            told = {"look": what, "code": ErrorCode.INTERNAL, "fault": fault(error)}
+            logger.error("a look failed by a fault of this program", extra=told)

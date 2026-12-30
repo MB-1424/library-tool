@@ -5,6 +5,7 @@ guard, database_world.py)."""
 import asyncio
 import hashlib
 import io
+import os
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import datetime
@@ -65,12 +66,21 @@ class Page:
     """The program's own page in a browser that is logged in, and one draft."""
 
     def __init__(self, database: Database, settings: Settings) -> None:
-        account, self.clock, self.database = add_account(database, stored="synthetic"), Clock(), database
-        self.app = create_app(settings, database, self.clock)
-        with database.writing() as connection:  # without the quarter of a second that a password takes
-            token = Sessions(database, LIMITS)._begin(connection, account, T0)
-        self.login = {"Cookie": f"{COOKIE}={token}"}
+        self._account, self.clock, self.database = add_account(database, stored="synthetic"), Clock(), database
+        self.restart(settings)
+        self.at(T0)
         self.item = f"/api/items/{self.ask('POST', '/api/items').json()['id']}"
+
+    def at(self, now: datetime) -> None:
+        """The time goes on, and with it a login ends: so the page has a new one."""
+        self.clock.now = now
+        with self.database.writing() as connection:  # without the quarter of a second that a password takes
+            token = Sessions(self.database, LIMITS)._begin(connection, self._account, now)
+        self.login = {"Cookie": f"{COOKIE}={token}"}
+
+    def restart(self, settings: Settings) -> None:
+        """The app anew, on the same database."""
+        self.settings, self.app = settings, create_app(settings, self.database, self.clock)
 
     def ask(self, method: str, path: str, headers: dict[str, str] | None = None, **more: Any) -> httpx2.Response:
         return ask(self.app, method, path, headers=self.login | (headers or {}), **more)
@@ -102,6 +112,19 @@ def files_in(data_dir: Path) -> set[str]:
 
 def files_of(*photos: Photo) -> set[str]:
     return {f"{photo.file_name}{end}" for photo in photos for end in (".jpg", "-small.jpg")}
+
+
+def left_without_a_row(data_dir: Path, name: str, at: datetime) -> set[str]:
+    """The two files of a photo that no row names, as a kill or a restore leaves them, last written at that time."""
+    for end in (".jpg", "-small.jpg"):
+        file = data_dir / "images" / f"{name}{end}"
+        file.write_bytes(b"synthetic")
+        written(file, at)
+    return {f"{name}.jpg", f"{name}-small.jpg"}
+
+
+def written(file: Path, at: datetime) -> None:
+    os.utime(file, (at.timestamp(), at.timestamp()))
 
 
 def colour_of(data_dir: Path, photo: Photo) -> str:

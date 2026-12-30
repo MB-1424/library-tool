@@ -11166,3 +11166,67 @@ of the shared pool taken ended as IMAGE_DECODE_TIMEOUT, and a program with a han
   their shares of 255 and 560.
 - Size at the end: CLAUDE_V3.md 142,477 bytes and 1,119 lines, CLAUDE_V3_BUILT.md 47,824 bytes and 427 lines and CLAUDE.md 19,914 bytes and 116 lines;
   the first over its limit and the second over its budget, as at r80: the next kickoff's compaction (item 12).
+
+## [CORRECTION r82] 2026-12-30 — a photo that lacks memory does not always end as INTERNAL
+
+- `[DOC r81]`, Q1 (a): was "it ends as INTERNAL, nothing is stored, the next one works" → is: nothing is stored and the next one works, but the code depends on
+the kind; source: this round's probe, the real normalization with each large request for memory refused above a budget, photos of 24 megapixels:
+
+| The photo | a little is missing | about half or more is missing |
+|---|---|---|
+| JPEG as cameras make it, PNG | INTERNAL | INTERNAL |
+| HEIC, as an iPhone makes it; WebP | INTERNAL | IMAGE_UNREADABLE |
+| progressive JPEG, one large block refused | IMAGE_UNREADABLE | IMAGE_UNREADABLE |
+
+- IMAGE_UNREADABLE blames a photo that is good: I-98. macOS itself swaps before it refuses, so on the Mac this had to be acted out; Linux may end the whole program instead.
+
+## [DOC r82] 2026-12-30 — S-20 build round 3 of 3: photos go when their days are over, also after a kill, a restore or a file in use; a photo in use has a code of its own; S-20 In review
+
+- Before the edits (CLAUDE.md §5 item 2): branch v3-step-20-uploads at d6cb34c (round 2's commit), equal to its origin branch and to the head of PR #38 (a Draft, open);
+  `git fetch`: `origin/v3` still d32a23c; docs at r81 and clean. A round inside a step: no kickoff, nothing to archive.
+- CI on d6cb34c (read with gh): backend-linux and backend-windows green.
+- Owner decisions (the prompt, 2026-12-30), cited "decision N of `[DOC r82]`"; none contradicts a binding text:
+  1. I-97: option (a), nothing is built for now. Librarians photograph with phones, and those photos stay near 730 MiB. The measured numbers go to S-24, where the PCs' memory is
+     known; option (b) stays open there.
+  2. A photo that another program holds for more than 5 seconds gets a truthful answer that can be tried again, as DB_BUSY is for the database.
+  3. Round 2's other flagged points are accepted: the days not yet named by /api/config/public, which names them in this round, and the two earlier test files changed.
+- State changes: S-20 In progress → In review. I-97 answered for now, home S-24. I-98 opened (Proposed). No rule and no decision row changed.
+- Built (backend/libtool/):
+  - items/retention.py (new): one look marks the photos whose days are over, deletes the files of every marked photo, and those that no row has once they are as old.
+  - items/items.py: an item says until when it keeps its photos and when they went; IMAGE_IN_USE. items/store.py: which files here are ours, and how old they are.
+  - api/app.py: the look at the photos, right after the start and then hourly, beside the one for the backup. api/config.py: `kept_days`. api/errors.py: the code.
+  - server_settings.py, settings.toml: `photos_kept_days` = 30, from 1 to 3,650.
+- Chosen in this round, inside what the spec leaves open:
+  - IMAGE_IN_USE is new, 503 and `retryable`, stage `view`: DB_BUSY says "the database is in use", which would be untrue here. A read that fails for any other reason stays INTERNAL.
+  - Two looks, not one: a backup onto a slow network disk does not hold up the photos, nor they the backup.
+  - Each file is tried once in a look, not for 5 seconds: the next look comes in an hour at the latest, and a hundred files in use would else hold up the program's end.
+  - `photos_deleted_at` is set only when their days were over: a photo that somebody takes away is itself the item's last change.
+- Found by a test while building: the first version read the rows before it listed the files, so a photo stored in between was safe only by its age. Now the files are listed first.
+- Corrected: which code a person gets when a photo cannot be made ready for lack of memory (`[CORRECTION r82]`).
+- Checked:
+  - [unit, integration] the two tests of IMAGE_IN_USE failed on round 2's code (INTERNAL, 500) and pass after the repair (R-28).
+  - [unit, integration] 2,642 tests pass (29 more than at r81). ruff, format, mypy (260 files) and `uv lock --check` are clean; no package was added.
+  - 40 deliberate breaks in scratch copies, one at a time. 39 were caught at once. One was not: that a folder with a photo's name is tried at all; the test is stricter now. The unchanged
+    copy passed.
+  - The guard: the seven files whose tests wait (125 tests) passed with every thread's starter held up for 0.05 s, with every thread's work 0.15 s late and with the shared pool's work 0.1 s late,
+    in the second program too, and three times beside 8 busy programs. No new test sets a loop's clock; no test has a name that grows with its data.
+  - [by hand] the lines for AC-13 (the report) ran from start to end on the real program, in a real terminal session with a home folder of its own: a drawn JPEG that lies on its
+    side, a HEIC turned as an iPhone turns it, and a real HEIC from the eval set. Each was stored upright, as the Mac's own tool shows it. The window that picks a photo and `open`
+    were replaced; the first of them was only compiled.
+- Only the CI jobs can confirm, for this round: on Windows, the files of a killed program deleted by the next start; a photo that another program really holds told as in use and shown at the next
+  try, and one held at one look gone at the next; the whole program killed in the middle of a photo; on Linux, all of it. Expected: 2,641 passed and 1 skipped there, 2,403 and 1 on Windows.
+- Not verified: AC-13 itself, which is the owner's; a real virus scanner; a power cut; a disk that is really full; a real browser (S-27); the memory on Windows, or on a PC with
+  little of it; HEIC photos of the library's phones.
+- Known limits, now in CLAUDE_V3_BUILT §4.4: a photo can stay up to an hour longer, or until the next start; the look goes by the database that is there and by the machine's clock.
+- Corrected in place (not Done; CLAUDE.md §5 item 7): the S-20 spec: Open for proposal (one line new), the STATUS (rounds 1 and 2 shortened to pointers); §7's owner queue;
+  S-24's outline.
+- Current-truth updates (item 10): CLAUDE_V3_BUILT §4.1, §4.3, §4.4, §4.8, §4.9, §4.11, §4.12, §4.14; CLAUDE_V3 §4.4, §4.12.
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §4.4, §4.12; §6 S-20, S-24; §7 the owner queue, I-97, I-98 (new); §9 S-20. CLAUDE_V3_BUILT: header; the sections above. This file: this entry.
+- Dismissed:
+  - dismissed: DB_BUSY for a photo in use — it would tell a person that the database is in use, which is not so (R-14).
+  - dismissed: a program that stands still while its terminal takes no text, met again while the hand check was tried — I-94 has it.
+- Documentation domains: none
+- R-12 (reported, never a stop; added lines): code 155, tests 676, docs 112: 943 in all, against the estimate of about 650 (500 to 850). The tests are over their share of 330: files
+  really held, a kill at each step of a look, and the whole program killed twice over a real port. The three rounds and the fix round are S-20's; nothing is left to build.
+- Size at the end: CLAUDE_V3.md 143,605 bytes and 1,122 lines, CLAUDE_V3_BUILT.md 50,532 bytes and 444 lines, CLAUDE.md 19,914 bytes and 116 lines; the first two over
+  their limits, which the next kickoff resolves (item 12).

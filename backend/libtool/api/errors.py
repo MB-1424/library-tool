@@ -48,6 +48,7 @@ class ErrorCode(StrEnum):
     IMAGE_DECODE_TIMEOUT = "IMAGE_DECODE_TIMEOUT"
     IMAGE_DECODER_STUCK = "IMAGE_DECODER_STUCK"
     IMAGE_NOT_STORED = "IMAGE_NOT_STORED"
+    IMAGE_IN_USE = "IMAGE_IN_USE"
     ITEM_CLOSED = "ITEM_CLOSED"
     DB_BUSY = "DB_BUSY"
     DB_ERROR = "DB_ERROR"
@@ -80,6 +81,7 @@ _KINDS: Mapping[ErrorCode, _Kind] = {
     ErrorCode.IMAGE_DECODE_TIMEOUT: _Kind(422, "upload", "the photo was not made ready in time"),
     ErrorCode.IMAGE_DECODER_STUCK: _Kind(503, "upload", "earlier photos hang; restart the program"),
     ErrorCode.IMAGE_NOT_STORED: _Kind(500, "upload", "the photo cannot be stored"),
+    ErrorCode.IMAGE_IN_USE: _Kind(503, "view", "the photo's file is in use; try again in a moment", retryable=True),
     ErrorCode.ITEM_CLOSED: _Kind(409, "upload", "the item can no longer be changed"),
     ErrorCode.DB_BUSY: _Kind(503, "database", "the database is in use; try again in a moment", retryable=True),
     ErrorCode.DB_ERROR: _Kind(500, "database", "the database reported an error"),

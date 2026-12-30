@@ -18,6 +18,7 @@ class PhotoLimits(BaseModel):
     kinds: list[SourceFormat]  # told by the content, never by a file's name; HEIF: an iPhone's HEIC
     max_bytes: int
     max_pixels: int
+    kept_days: int  # after the item was saved or, without a save, after its last change (D-21)
 
 
 class RolePages(BaseModel):
@@ -44,6 +45,7 @@ def config_routes(settings: Settings) -> APIRouter:
                 kinds=list(SourceFormat),
                 max_bytes=settings.items.max_photo_bytes,
                 max_pixels=settings.images.max_pixels,
+                kept_days=settings.items.photos_kept_days,
             ),
             places=[
                 RolePages(role=role, pages=[page for page in pages if page is not None])

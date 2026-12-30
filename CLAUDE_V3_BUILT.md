@@ -1,6 +1,6 @@
 # CLAUDE_V3_BUILT.md — Library Tool V3 · As built (current truth)
 
-Doc set revision: r81 · 2026-12-29 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
+Doc set revision: r82 · 2026-12-30 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
 
 What the steps built, measured or proved live, under CLAUDE_V3.md's section numbers (D-35); a bare "§N" here means
 CLAUDE_V3 §N, as the moved text was written there. Read at every kickoff after CLAUDE_V3.md, to the END line. Binding (CLAUDE.md §0), below CLAUDE_V3.md in precedence: targets, decisions, steps and
@@ -57,7 +57,8 @@ S-30 need it): moved verbatim to HISTORY `[DOC r73]` (CLAUDE.md §5 item 12).
 - uvicorn is told what it would else take from the environment: one worker, asyncio, h11, no websockets, no access log, no
   Server header, no trust in proxy headers.
 - While it runs, the app looks every `backup_check_minutes` (60†) whether today's backup is there and makes it when it is
-  not.
+  not. A second look, for photos whose days are over (§4.4; S-20 round 3), comes right after the start and then as often; neither
+  waits for the other or holds up the start or a request. The program's end waits for a look under way.
 
 4.2 Repo layout.
 Built in S-07 to S-10, file by file: moved verbatim to HISTORY `[DOC r27]` (CLAUDE.md §5 item 12).
@@ -100,12 +101,12 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
 
 | Module | Built |
 |---|---|
-| settings | `load_settings` reads settings.toml, named environment variables and backend/.env and raises CONFIG_INVALID listing every problem by name, never by value (settings.py, settings_files.py). The tables: `[server]` (a loopback address, the port, `backup_check_minutes`), `[database]` (`busy_timeout_ms`, the backups kept), `[login]` (when a login ends, how many wrong tries; S-19) and `[items]` (the most bytes of a photo and of any other body; S-20), all four in server_settings.py, `[images]`, `[logging]`, `[provider]`, `[extraction]`. From the environment or backend/.env alone: the key, a proxy, a CA file, `DATA_DIR` (`require_data_dir`, for the server and the commands on its data) and `BACKUP_DIR`; every name starting `ANTHROPIC_` is refused. Round by round, with each rule: HISTORY `[DOC r73]` |
+| settings | `load_settings` reads settings.toml, named environment variables and backend/.env and raises CONFIG_INVALID listing every problem by name, never by value (settings.py, settings_files.py). The tables: `[server]` (a loopback address, the port, `backup_check_minutes`), `[database]` (`busy_timeout_ms`, the backups kept), `[login]` (when a login ends, how many wrong tries; S-19) and `[items]` (the most bytes of a photo and of any other body, and the days a photo is kept; S-20), all four in server_settings.py, `[images]`, `[logging]`, `[provider]`, `[extraction]`. From the environment or backend/.env alone: the key, a proxy, a CA file, `DATA_DIR` (`require_data_dir`, for the server and the commands on its data) and `BACKUP_DIR`; every name starting `ANTHROPIC_` is refused. Round by round, with each rule: HISTORY `[DOC r73]` |
 | api | built in S-18 round 4 (§4.9 to §4.12): the app (`create_app`; api/app.py), what surrounds every request (`LastCatch`, `RequestLine`, `SecurityHeaders`; api/middleware.py), the error answers (`ErrorCode`, `error_answer`; api/errors.py) and the two status pages (api/health.py); S-19 round 2: the guards (`OwnPage`, `LoginNeeded`; api/guards.py), the account's routes (api/auth.py), `Refusal` for a code of one's own; S-20 round 2: the limit on a body (`BodyLimit`, `photo_in`; api/bodies.py), the item's and its photos' routes (api/items.py), /api/config/public (api/config.py) |
 | extraction | built in S-08, S-11, S-12, S-14 and S-18: §2's language rule and compositions, the schemas, the flags, the prompt files with their loader, which knows each file's SHA-256 (`KNOWN_SHA256`), and the service (`ExtractionService.extract` → `ItemResult`); round by round: HISTORY `[DOC r73]` |
 | provider | built in S-10: the cost of a call, the request contract, the outcome classifier, the retry policy, the client (the one module that imports the SDK, public names only) and the adapter (`Adapter.call` → `CallResult`, one log line per attempt); round by round: HISTORY `[DOC r73]` |
 | images | built in S-09: `sniff_format` and `decode_image` (pixel limit, orientation, 8-bit RGB, no metadata), `normalize_image` (Claude's size per slot, JPEG, thumbnail), `decide_crop` (the page crop, each side at a verified page edge), `normalize_image_async` (the decode timeout); S-20 round 1: `Normalizer`, one photo at a time (§4.4) |
-| items | built in S-20 round 1 (§4.4, §4.8): an item and the places of its photos (`Items`: `begin`, `add_photo`, and since round 2 `item`, `picture`, `remove_photo`, `discard`; `PAGES`, `Place`, `Photo`, `Item`; items/items.py) and a photo's two files (`PhotoFiles`; items/store.py); it knows nothing of HTTP |
+| items | built in S-20 round 1 (§4.4, §4.8): an item and the places of its photos (`Items`: `begin`, `add_photo`, and since round 2 `item`, `picture`, `remove_photo`, `discard`; `PAGES`, `Place`, `Photo`, `Item`; items/items.py), a photo's two files (`PhotoFiles`; items/store.py) and, since round 3, their deleting (`purge`, `delete_due`; items/retention.py); it knows nothing of HTTP |
 | records | built in S-08: duplicates and the CSV export, pure |
 | auth | built in S-08: password hashing (`passwords`); S-19 round 1 (§4.10): the account (`Account`, `any_account`, `rename`; auth/accounts.py) and its logins (`Sessions`: `set_up`, `log_in`, `account`, `log_out`, `change_password`; auth/sessions.py); round 2: the throttle (`Throttle`; auth/throttle.py); round 3: `all_accounts` and `set_password`, which the command alone uses; it knows nothing of HTTP |
 | domain | built in S-08: Levenshtein and 1 − CER (`edit_distance`) |
@@ -140,11 +141,18 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   digits>.jpg` and `<the same>-small.jpg`, each forced onto the disk; last their row, which alone makes the photo the item's, after a
   second look whether the item is still a draft. No file is renamed. The photo whose place it takes is marked `removed_at` in the same
   change; then its files go, tried once, and `purged_at` says that they are gone. A file in use is left with its mark and a log line.
-  A stop at any point leaves the old photo or the new one, and at worst files that no row names (S-20 round 3 clears both away).
+  A stop at any point leaves the old photo or the new one, and at worst files that no row names; the look below clears both away.
   Refused by the disk: IMAGE_NOT_STORED, and nothing is kept. The original stays in memory; nobody asks for its file name.
 - Showing, removing, discarding (S-20 round 2): a picture is read whole before it is sent, so no file is open while a slow browser takes it,
   and on Windows its photo can still be replaced; while another program holds it, the read waits as a write would. A photo that is removed, or whose draft is
   discarded, is marked first and its files go at once, as those of a replaced one. Each of them, and each new photo, sets the item's `changed_at`.
+- Deleting in time (S-20 round 3; D-21; items/retention.py). Each look marks the photos of every item whose `saved_at`, or without one `changed_at`, is `photos_kept_days`
+  (30†) old; then the files of all marked photos go, each tried once, and `purged_at` is set for those that are gone. One in use stays for the next look and stops no other.
+  Files that no row names, left by a kill or a restore, go once the younger of the two is as old as those days. They are listed before the rows are read, so a photo stored
+  meanwhile is safe. Only files with names of our own making count. So a photo can stay up to an hour longer, or until the next start.
+  - It goes by the database that is there and the machine's clock. After a restore of an older backup, an item that has rested for 30 days in that one loses its photos at
+    the first start, though the newer database may have had them longer; a clock set far ahead deletes early.
+- While another program holds a photo that is viewed for longer than `busy_timeout_ms`, the answer is IMAGE_IN_USE (§4.12), and the photo stays (S-20 round 3; owner).
 - Memory through the real address (S-20 round 2, 2026-12-29, the Mac, the most the process ever held, compressed memory included): 191 MiB after the setup. The largest
   eval photo (7.3 MB, 36.6 megapixels) 455, four of them at once with logins 629. A photo at both limits (25 MB, 64 megapixels): JPEG and HEIC as phones make
   them 573 to 645 alone, 767 at the most with others and logins; WebP, and pictures with transparency, up to 1,396 alone and 1,681 with others (I-97; the table: `[DOC r81]`).
@@ -285,6 +293,7 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   (`items` and `item_images`; S-20). A merged migration file never changes; a new one is a file and a row of `KNOWN_SHA256`.
 - `item_images` (S-20 round 1): one row for each photo that an item has or had. `page` is 1 or 2 for an abstract page, else NULL; the extraction
   counts its pages from 0, which S-22 has to translate. An index allows one photo in each place, those with `removed_at` left out.
+  `purged_at` says that its files are gone. S-23 sets the item's `saved_at` once, at the first save, written as the other times are (`text`, items/retention.py): the days count from it.
   `sha256`, `width`, `height` and `crop_box` describe the JPEG that Claude reads, the `source_…` columns the original. The row outlives the files.
 - V2's rows: a file with exactly one account makes it admin and the owner of every record; with none or several, nobody gets a right or
   a record by guess. Their `created_at_utc` stays NULL: V2 stored its machine's clock without a time zone.
@@ -326,15 +335,16 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
 - The account (S-19 round 2). GET /api/auth/state, POST /api/auth/setup, /login and /logout and POST /api/me/password answer with one shape:
   `state` (`setup`: no account yet; `login`: this browser is not logged in; `logged_in`) and `account` (`username`, `display_name`, `role`, or
   null). PATCH /api/me changes `display_name` and answers with the account. The three that begin a login set the cookie (§4.10).
-- The item (S-20 round 2; api/items.py). POST /api/items begins a draft (201); GET /api/items/{id} shows it: `id`, `state`, `created_at`, `changed_at` and `photos`, each with
+- The item (S-20 round 2; api/items.py). POST /api/items begins a draft (201); GET /api/items/{id} shows it: `id`, `state`, `created_at`, `changed_at`, `photos_kept_until` (null without photos),
+  `photos_deleted_at` (when their days were over; null when somebody took them away) and `photos`, each with
   `id`, `role`, `page` (1 or 2 for an abstract page, else null), `width`, `height` and `stored_at`. POST /api/items/{id}/discard gives a draft up for good. Both of the
   last answer with the item, and so does DELETE /api/items/{id}/images/{image_id}.
 - An upload is POST /api/items/{id}/images?role=…&page=… with the plain file as its body (201, the photo as above). Its kind comes from the content, whatever
   Content-Type says. A place that an item does not have is REQUEST_INVALID, `query.page: not_allowed`. One in a place that is taken replaces it.
 - GET …/images/{image_id}/full is the JPEG that Claude reads, …/thumb the small one, both with `Cache-Control: private, no-store` and `nosniff`. A photo that was replaced or
   removed, or that another item has, is NOT_FOUND. Whose item it is, nobody asks yet (I-95).
-- GET /api/config/public, without a login: `version`, `provider` ("Anthropic"), `photo` (`kinds`, `max_bytes`, `max_pixels`) and `places` (each role with its pages),
-  taken from what the refusals themselves use (K-143). The days of D-21 come with S-20's round 3, which deletes.
+- GET /api/config/public, without a login: `version`, `provider` ("Anthropic"), `photo` (`kinds`, `max_bytes`, `max_pixels`, `kept_days`) and `places` (each role with its pages),
+  taken from what the refusals themselves use (K-143).
 - While photos of 48 and 64 megapixels were really decoded, /api/health and an item were answered in 0.6 to 1.8 ms in the middle; the slowest took 24 ms, and 286 ms
   beside a WebP with transparency (2026-12-29, the Mac, over a real port).
 - An error answer is CLAUDE_V3 §4.9's envelope. `detail` is a fixed sentence; for REQUEST_INVALID it names the fields and
@@ -376,6 +386,8 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   account's events (made, a login began or ended, a new password) have `ref` and the account's number, never its name.
 - An error nobody expected, of a request, the start or the hourly look, is logged as `fault`: its type and the places in our
   own files, with what caused it, at most 10; never its text, which could hold a path, a key or a record.
+- S-20 round 3, of a look: INFO `photos were deleted` with how many, and how many had no row, only when some went; WARNING `removed photos are left for the next look`, once a
+  look, with their number, `deleted photos are not marked yet` and `the look at the photos was cut short`; ERROR `a look failed by a fault of this program`, with which one.
 - The log files, a line that cannot be written, a home folder's path (S-32 needs them): moved verbatim to HISTORY `[DOC r78]` (CLAUDE.md §5 item 12).
 - Cost from usage fields × a dated price table in settings, built in S-10 round 1 (`cost_micro_usd`: micro-dollars,
   rounded half up; thinking billed as output; a model or geography without a price refused).
@@ -392,6 +404,8 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   have no route yet. Any other 4xx becomes REQUEST_INVALID. Since S-19 round 2 the setup answers FORBIDDEN.
 - S-20 round 2, stage `upload`, none `retryable`: CLAUDE_V3 §4.12's eight upload codes, with its statuses, from `ItemErrorCode` (libtool/items/items.py; its NOT_FOUND has
   stage `request`), `ImageErrorCode` (libtool/images/errors.py) and, for IMAGE_TOO_LARGE, api/bodies.py. `detail` says it in numbers, as "the photo is larger than 25,000,000 bytes".
+- S-20 round 3, stage `view`: IMAGE_IN_USE (503, `retryable`; `ItemErrorCode`; owner, 2026-12-30). DB_BUSY does not fit: it tells of the database. Any other failure to read a photo's
+  file stays INTERNAL.
 - S-19 round 2, stage `auth`, none `retryable`: AUTH_REQUIRED and AUTH_INVALID_CREDENTIALS (401), AUTH_RATE_LIMITED (429), CSRF_REJECTED
   (403) and HOST_REJECTED (400).
 
@@ -419,6 +433,9 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
 - S-20 round 2, in tests/integration/server/, asked as a logged-in page (`Page`, items_world.py): test_item_routes.py; test_body_limits.py, which counts the pieces
   that are read and at the end refuses an upload over a real port before all of it is sent; test_public_config.py, with a 48-megapixel HEIC held in its thread;
   a scene and a test with files really held, for a photo that is shown, in test_files_in_use.py.
+- S-20 round 3, in the same folder: test_photo_days.py (D-21 with the time passed in, a restore, files in use, foreign files) and test_photos_killed.py (a look killed at each step;
+  the whole program killed in the middle of an upload and of a file, then started again); in test_files_in_use.py five with files really held and two scenes. `Page.at` logs
+  in at another time; `serve` in database_child.py can stop in the middle of a photo's file.
 - `.gitattributes` (S-18 round 1; I-62): the prompt files and the migrations' SQL files keep LF line ends on every system.
 - CI: Built in S-07: `.github/workflows/ci.yml` with
   the jobs backend-linux and backend-windows of S-07's CI item; since S-18 round 1 the Windows job also fails when a prompt file has

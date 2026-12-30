@@ -42,6 +42,8 @@ class ItemShown(BaseModel):
     created_at: str
     changed_at: str
     photos: list[PhotoShown]
+    photos_kept_until: str | None  # D-21; null when it has none
+    photos_deleted_at: str | None  # when their days were over
 
 
 def _place(role: ImageRole, page: int | None = None) -> Place:

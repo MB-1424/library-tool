@@ -1,6 +1,6 @@
 # CLAUDE_V3.md — Library Tool V3 · Plan of record
 
-Doc set revision: r81 · 2026-12-29 · Now: S-20 (In progress) · Next: S-21
+Doc set revision: r82 · 2026-12-30 · Now: S-20 (In review) · Next: S-21
 Rules: CLAUDE.md (auto-loaded) · Current truth: CLAUDE_V3_BUILT.md · Full records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md · Frozen: CLAUDE_V2.md, CLAUDE_V1.md
 
 ## §0 How to use this file
@@ -337,9 +337,8 @@ with a per-library export stays possible.
 
 4.4 Extraction pipeline.
 - Roles are validated before a job is accepted (ITEM_INCOMPLETE): a `title_page`, or a `cover` standing in for it (§2).
-- Built (the image normalization, one photo at a time, its two files and their row, the calls, the message layout, the prompts, the
-  validators): CLAUDE_V3_BUILT §4.4. Of the original only its SHA-256, format, byte size and dimensions are kept (D-21).
-- Not built yet (S-20's round 3): the two files deleted in time.
+- Built (the image normalization, one photo at a time, its two files and their row, their deleting in time (D-21), the calls, the message
+  layout, the prompts, the validators): CLAUDE_V3_BUILT §4.4. Of the original only its SHA-256, format, byte size and dimensions are kept (D-21).
 - Not built yet (S-22; owner, 2026-12-27, decision 4 of `[DOC r65]`; I-70): an abstract page that holds only keywords is a good page. Its
   keywords are entered, the other page's abstract is shown, and the page is flagged. Until then it counts as empty.
 - Result: an outcome per component and per abstract page (ok, failed, suspect) plus flags, fingerprint, usage and cost.
@@ -485,6 +484,7 @@ committed client differs.
 - upload: IMAGE_UNSUPPORTED_TYPE (415), IMAGE_UNREADABLE (422; the slot stays empty), IMAGE_TOO_LARGE (413),
   IMAGE_TOO_MANY_PIXELS (422), IMAGE_DECODE_TIMEOUT (422); since S-20 (owner, 2026-12-29) IMAGE_NOT_STORED (500; the disk is full or
   refuses, nothing was kept), ITEM_CLOSED (409; no longer a draft), IMAGE_DECODER_STUCK (503; two photos hang: restart the program). Built: CLAUDE_V3_BUILT §4.12.
+- view, since S-20 (owner, 2026-12-30): IMAGE_IN_USE (503, retryable; another program holds the photo's file). Built: CLAUDE_V3_BUILT §4.12.
 - extract: ITEM_INCOMPLETE (422), EXTRACTION_IN_PROGRESS (409; silent re-attach), BUDGET_EXCEEDED (429),
   JOBS_LIMIT_REACHED (429; per-user caps), IDEMPOTENCY_MISMATCH (422).
 - component outcomes: PROVIDER_TIMEOUT, PROVIDER_UNREACHABLE, PROVIDER_OVERLOADED, PROVIDER_SERVER_ERROR,
@@ -691,7 +691,7 @@ depend on S-15, and S-24 once S-06 and IT have answered (D-26), may start; front
 | 17 | S-17 | Independent review after P1 (read-only) | diagnose | P1 | Done | S-15 | v3-step-17-p1-review | PR #35 · 48a59a3 · 2026-12-27 |
 | 18 | S-18 | App factory, middleware, database layer, migrations, backups, instance lock | build | P2 | Done | S-08 | v3-step-18-backend-app | PR #36 · ea6a30d · 2026-12-27 |
 | 19 | S-19 | Accounts, sessions, CSRF, throttling | build | P2 | Done | S-18, I-07 | v3-step-19-auth | PR #37 · d32a23c · 2026-12-28 |
-| 20 | S-20 | Items and images API: upload, thumbnails, full images, retention | build | P2 | In progress | S-19, S-09, I-08 | v3-step-20-uploads | — |
+| 20 | S-20 | Items and images API: upload, thumbnails, full images, retention | build | P2 | In review | S-19, S-09, I-08 | v3-step-20-uploads | PR #38 |
 | 21 | S-21 | Jobs and worker: states, claiming, recovery, deadlines, cancel | build | P2 | Proposed | S-18 | v3-step-21-jobs-worker | — |
 | 22 | S-22 | Extraction API: idempotency, partial retry, budget, attempt log, usage | build | P2 | Proposed | S-20, S-21, S-15, I-63 | v3-step-22-extraction-api | — |
 | 23 | S-23 | Records API: save, edit with revisions, search, duplicates, CSV, correction telemetry | build | P2 | Proposed | S-19, I-10 | v3-step-23-records-api | — |
@@ -746,7 +746,8 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
 - S-24: deployment decision record with IT, addressing key custody, capture path, HTTPS and clipboard, accounts (one
   or several, with where the tool runs: I-95), backups, updates, licences and approvals (§4.16); V2's account or a new one (I-96); if the
   tool moves to a server, how long the images are kept there, and where, decided again (D-21; owner, 2026-12-29), and what an upload
-  then needs: from the phone's own browser, over HTTPS, a sender who trickles (decision 3 of `[DOC r79]`).
+  then needs: from the phone's own browser, over HTTPS, a sender who trickles (decision 3 of `[DOC r79]`); how much memory the PCs have, against what a
+  photo needs, and what a person is told when there is too little (I-97, I-98).
 - S-25: re-verify §4.15 and decide D-22; Vite toolchain, tokens, fonts, RTL, static pre-paint theme script, shell and
   routing, generated client, Playwright with the fake provider, CI jobs; RTL in both themes, zero console errors
   [browser-e2e, stub].
@@ -796,7 +797,7 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
 
 ## §7 Open-issue register
 
-Owner queue, in order: the r81 commit (S-20's round 2), both CI jobs green on PR #38 · I-97 before S-20's round 3 · now that P1 has
+Owner queue, in order: the r82 commit (S-20's round 3), both CI jobs green on PR #38 · the hand check AC-13 · PR #38 merged · now that P1 has
 ended, the doc copies in the claude.ai Project replaced (§0) · I-10 and I-46 before S-23 · at S-24: whether V3 starts on V2's database with
 the one account it holds, which is not in the owner's name, or with a new account (I-96) · later, before S-30:
 S-40, Opus 5.6 against S-15's pick, its repairs first (I-61, I-64), and the holdout with I-19, until which D-36 stays provisional
@@ -871,7 +872,8 @@ in the rows as they were, HISTORY `[DOC r65]`. A: before S-40's paid run; B: bef
 | I-94 | risk | M | The program writes each log line to its console from its event loop. While that console takes no text, the whole program stands still at its next line, /api/health too, and goes on when the console does; nothing is lost. Seen on the Mac, with Ctrl-S in a terminal and with a pipe that nobody read (`[DOC r72]`). In Windows' classic console a click into the window stops the output by design (microsoft/terminal, issue 34); this program in such a window: not tried | S-32: on Windows it runs without a console window, or its console lines go through a thread of their own | — |
 | I-95 | question | M | Several accounts. V3 starts with one, the owner's (owner, 2026-12-28, decision 1 of `[DOC r74]`). Taken out of S-19 and waiting here: adding, listing, closing and reopening accounts; names that differ by capitals alone; a last admin who cannot be closed; how one account becomes several (Q1 of `[DOC r73]`: by itself, or by a setting, as §4.1 and §4.10 have it). Ready for it: `user_id`, `role` and `disabled_at` in the tables (§4.8), logins and wrong tries kept by account and by name. Waiting here too, from S-20 (owner, 2026-12-29, decision 3 of `[DOC r79]`): whose items and photos a person sees, and a limit on how many uploads wait or on one person's | S-24 decides it together with where the tool runs (owner, 2026-12-28, decision 1 of `[DOC r76]`; §4.16: one account per PC, or a central server with several); if several, a small step of its own builds it before S-32 | S-32 |
 | I-96 | question | M | V2's database holds one account, and it is not in the owner's name. V3 takes such a database over with that account as its admin and the owner of its 9 records (CLAUDE_V3_BUILT §4.8). The shown name can be changed (§4.9), the login name cannot, and the first setup is open only while there is no account (§4.10) | S-24 (owner, 2026-12-29, decision 2 of `[DOC r78]`): V3 starts on V2's database with that account, or with a new one; with a new one, what becomes of V2's 9 records | S-32 |
-| I-97 | question | M | A photo inside both limits (25 MB and 64 megapixels) can need much more memory than the 680 MiB of `[DOC r79]`. As phones make them it is 573 to 645 MiB alone and at most 767 with others and password checks; a kind that no camera makes needs up to 1,396 alone and 1,681 with others: WebP, and pictures with transparency (the table in `[DOC r81]`). Each needs it for 1 to 2 s | The owner picks one of the options (a) to (d) of `[DOC r81]`; recommended: (b), transparency flattened in strips, about 8 lines in images/decode.py, which S-20's Touches does not name | — |
+| I-97 | question | M | A photo inside both limits (25 MB and 64 megapixels) can need much more memory than the 680 MiB of `[DOC r79]`. As phones make them it is 573 to 645 MiB alone and at most 767 with others and password checks; a kind that no camera makes needs up to 1,396 alone and 1,681 with others: WebP, and pictures with transparency (the table in `[DOC r81]`). Each needs it for 1 to 2 s. Owner (2026-12-30, decision 1 of `[DOC r82]`): (a), nothing is built for now, since librarians photograph with phones | S-24, where the PCs' memory is known: these numbers against it; option (b) of `[DOC r81]` stays open there (transparency flattened in strips, about 8 lines in images/decode.py: PNG 673, HEIC 790 and WebP 1,078 MiB alone) | S-32 |
+| I-98 | risk | M | Proposed (S-20 round 3). A photo that cannot be made ready for lack of memory is told by two codes. JPEG as cameras make it, and PNG: INTERNAL. HEIC and WebP: INTERNAL when a little is missing, but IMAGE_UNREADABLE when about half of it or more is, and that blames a good photo (R-14). Nothing is stored either way, and the next photo works. Acted out on the Mac (`[DOC r82]`); a real PC that is short of memory: not tried | S-24, with I-97: a code of its own, a few lines in images/decode.py and the code table; before S-27 writes the Arabic copy | S-27 |
 
 ## §8 Glossary
 
@@ -990,6 +992,7 @@ Open for proposal:
   - A new photo for a place that is taken replaces the old one once it is stored; one that fails leaves the old one.
   - The 30 days count from the first save; a later edit does not begin them anew.
   - Limits: 25 MB† for a photo (the largest eval photo has 7.3), 1 MB† for any other body.
+  - A fourth, from round 3: IMAGE_IN_USE (503, retryable; another program holds the photo's file while it is viewed; owner, decision 2 of `[DOC r82]`).
   - Three codes that §4.12 does not have: IMAGE_NOT_STORED (500; the disk is full or refuses, nothing was kept), ITEM_CLOSED (409; the item is saved or
     discarded), IMAGE_DECODER_STUCK (503; two photos hang at once: restart the program).
   - Files without a row, left by a kill or by a restore, go once they are as old as the days of D-21, so a wrong restore can be taken back.
@@ -1050,19 +1053,19 @@ Rounds (R-12; counted lines; three: decision 4 of `[DOC r79]`). Estimated as in 
 
   Between them the owner commits each round, opens the Draft PR after round 1 and merges on green after round 3.
 
-STATUS · written 2026-12-29 on v3-step-20-uploads · round 2 of 3, In progress
+STATUS · written 2026-12-30 on v3-step-20-uploads · round 3 of 3, In review
 Merged: —
-Result: r1 the inner part of the photos: upright and small in their four places, never the original; one at a time; a stop or a full disk costs no stored photo · r2 the
-  addresses: whoever is logged in begins an item, uploads, sees, replaces and removes its photos, discards the draft; a refusal says why; no screen yet (S-27) · no call made
-Evidence: - r1 and its fix round [unit, integration, by hand] AC-1 to AC-6, test by test: `[DOC r79]`, `[DOC r80]`; on 3d7143c both CI jobs green (2,559 and 2,321 passed)
-  - r2 [integration] AC-7 20 tests in test_item_routes.py, 3 on a photo in use in test_files_in_use.py · AC-8 16 in test_body_limits.py, one over a real port · AC-9 5 in test_public_config.py
-  - r2 [by hand] while photos of 48 and 64 MP are really decoded /api/health answers in 0.6 to 0.9 ms in the middle, the slowest 286 ms
-  - r2 [by hand] memory through the real address, 4 photos at once with logins: the largest eval photo 629 MiB, JPEGs of 25 MB and 64 MP 767, rare kinds up to 1,681 (I-97)
-  - r2 [static] AC-14 ruff, format, mypy (257 files), pytest 2,613 passed, `uv lock --check`, doc lint PASS · 37 deliberate breaks, each caught, one only after a new test
-Not verified: AC-10 to AC-13 (r3); on Windows, until CI runs, a photo replaced while it is sent and an upload refused before its end; a real browser; memory there; the library's phones
-Deviations from spec: a file is never renamed: accepted, now under Decided · the days in `[items]` and /api/config/public come with r3, which deletes; until then they would be untrue (R-14)
+Result: a logged-in person begins an item, uploads, sees, replaces and removes its photos and discards the draft; each photo is kept upright and small in one of four places, never the
+  original; it goes 30 days after the save or the last change, by itself; a stop, a kill or a full disk costs no stored photo; no screen yet (S-27) · no call made
+Evidence: - r1, r2 [unit, integration, by hand] AC-1 to AC-9, test by test: `[DOC r79]`, `[DOC r80]`, `[DOC r81]`; on d6cb34c both CI jobs green
+  - r3 [integration] AC-10 and AC-11 12 tests in test_photo_days.py, 2 in test_photos_killed.py, 5 with files really held and 2 scenes in test_files_in_use.py
+  - r3 [integration] AC-12 2 in test_photos_killed.py: the real program over a real port, killed while a photo is sent and in the middle of its file, then started again
+  - r3 [static] AC-14 ruff, format, mypy (260 files), pytest 2,642 passed, `uv lock --check`, doc lint PASS · 40 deliberate breaks, each caught, one only after a stricter test
+Not verified: AC-13, the owner's hand check (its lines ran here with drawn photos and a real one); on Windows, until CI runs, a killed program's files deleted by the next start and a file
+  in use at one look and gone at the next; a real virus scanner; a power cut; a disk really full; a real browser; memory there; the library's phones
+Deviations from spec: a file is never renamed: accepted, under Decided · a code more, IMAGE_IN_USE (owner) · the photos have an hourly look of their own beside the backup's, so that neither waits for the other
 Scope proof: `git status --short` and untracked files → Touches and docs; untouched: libtool/provider/, extraction/, auth/, evals/, eval/, data/, V2's runtime, tools/; backend/.env never opened
-Current-truth updates: BUILT §4.3, §4.4, §4.8 to §4.12, §4.14; CLAUDE_V3 §4.3, §4.4, §4.8 to §4.12 · Rules/decisions: D-21, a third end · Follow-ups: closed I-92; opened I-97; I-74, I-81 shorter
+Current-truth updates: BUILT §4.1, §4.3, §4.4, §4.8 to §4.12, §4.14; CLAUDE_V3 §4.3, §4.4, §4.8 to §4.12 · Rules/decisions: D-21, a third end · Follow-ups: closed I-92; opened I-97 (S-24), I-98; I-74, I-81 shorter
 
 ## Appendix A — Templates
 

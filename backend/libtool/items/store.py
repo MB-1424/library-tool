@@ -7,8 +7,10 @@ half written has no row, and nobody ever sees it. While another program has a fi
 (R-32)."""
 
 import os
+import re
 import secrets
 from contextlib import suppress
+from datetime import datetime
 from functools import partial
 from pathlib import Path
 
@@ -16,6 +18,7 @@ from libtool.db.waiting import until_free
 from libtool.images.normalize import NormalizedImage
 
 IMAGES_FOLDER = "images"
+_OWN_FILE = re.compile(r"([0-9a-f]{32})(?:-small)?\.jpg")
 
 
 class PhotoFiles:
@@ -49,6 +52,18 @@ class PhotoFiles:
         """Both, as far as they are still there; an OSError when one cannot go now."""
         for path in self.paths(name):
             path.unlink(missing_ok=True)
+
+    def last_written_by(self, limit: datetime) -> set[str]:
+        """The names here whose files were all written by then. Only names of `write`'s own making count: a file of any
+        other name is someone else's."""
+        if not self._folder.exists():
+            return set()
+        newest: dict[str, float] = {}
+        for path in self._folder.iterdir():
+            if (own := _OWN_FILE.fullmatch(path.name)) and path.is_file():
+                with suppress(FileNotFoundError):  # its photo has just been replaced
+                    newest[own[1]] = max(newest.get(own[1], 0.0), path.stat().st_mtime)
+        return {name for name, at in newest.items() if at <= limit.timestamp()}
 
 
 def _write(path: Path, jpeg: bytes) -> None:

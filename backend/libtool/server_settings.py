@@ -66,13 +66,14 @@ class LoginSettings(BaseModel):
 
 
 class ItemSettings(BaseModel):
-    """The [items] table (S-20; 4.4): how much one request may bring. No code default (R-23)."""
+    """The [items] table (S-20; 4.4): how much one request may bring, how long photos stay. No code default (R-23)."""
 
     model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
 
     # The lower bounds refuse typos such as 25 for 25 MB. A body is held in memory as a whole (D-21).
     max_photo_bytes: int = Field(ge=1_000_000, le=100_000_000)
     max_body_bytes: int = Field(ge=10_000, le=10_000_000)  # of any other request
+    photos_kept_days: int = Field(ge=1, le=3650)  # after the save or, without one, after the last change (D-21)
 
 
 def checked_data_dir(value: str) -> str:

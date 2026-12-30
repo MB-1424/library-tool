@@ -2,6 +2,7 @@
 goes on when a line comes in, so neither side waits for a time."""
 
 import asyncio
+import json
 import os
 import signal
 import socket
@@ -119,10 +120,21 @@ def restore(data_dir: Path, backup: str, stop_at: str) -> None:
     say(f"restored after {changes}")
 
 
-def serve(data_dir: Path, settings_file: str) -> None:
+def serve(data_dir: Path, settings_file: str, stop_in_file: str = "0") -> None:
     """The whole program (libtool/main.py) on a port that the system picks, its log on stdout. The line that comes in
-    names the signal that ends it. Its settings name that port, since it answers to its own address alone."""
-    port = socket.create_server(("127.0.0.1", 0))
+    names the signal that ends it. Its settings name that port, since it answers to its own address alone. It stops for
+    good in the middle of the photos' file number `stop_in_file`, for the test to kill it there; 0: in none."""
+    port, files = socket.create_server(("127.0.0.1", 0)), 0
+    whole = store._write
+
+    def write(path: Path, jpeg: bytes) -> None:
+        nonlocal files
+        files += 1
+        if files == int(stop_in_file):
+            path.write_bytes(jpeg[: len(jpeg) // 2])
+            say(json.dumps({"level": "INFO", "event": "stopped in a file", "fields": {}}))  # among the log's lines
+            threading.Event().wait()
+        whole(path, jpeg)
 
     def end() -> None:
         signal.raise_signal(getattr(signal, sys.stdin.readline().strip()))
@@ -136,6 +148,7 @@ def serve(data_dir: Path, settings_file: str) -> None:
         there = settings.server.model_copy(update={"port": port.getsockname()[1]})
         return settings.model_copy(update={"server": there})
 
+    store._write = write
     program.open_port = open_port
     program.load_settings = load  # type: ignore[attr-defined]
     sys.stderr = sys.stdout
@@ -153,9 +166,9 @@ def hang(data_dir: Path) -> None:
         say(f"ended with {error.code}")
 
 
-def store_photo(data_dir: Path, photo: str, stop_at: str) -> None:
-    """A title page for item 1, which stops for good before step number `stop_at`, for the test to kill it. A step is
-    each statement of the database, each file or folder that is made or deleted, and the second half of each file."""
+def in_steps(data_dir: Path, stop_at: str, work: Callable[[Items], object]) -> None:
+    """Work on the photos which stops for good before step number `stop_at`, for the test to kill it. A step is each
+    statement of the database, each file or folder that is made or deleted, and the second half of each file."""
     steps, counting = 0, False
 
     def step(*_: object) -> None:
@@ -191,9 +204,19 @@ def store_photo(data_dir: Path, photo: str, stop_at: str) -> None:
     with InstanceLock(data_dir, SETTINGS.busy_timeout_ms) as lock:
         items = Items(module.open_database(lock, SETTINGS), settings, data_dir)
         counting = True
-        place = Place(normalize.ImageRole.TITLE_PAGE)
-        asyncio.run(items.add_photo(1, place, Path(photo).read_bytes(), datetime.now(UTC)))
-    say(f"stored after {steps}")
+        work(items)
+    say(f"done after {steps}")
+
+
+def store_photo(data_dir: Path, stop_at: str, photo: str) -> None:
+    """A title page for item 1."""
+    place, data = Place(normalize.ImageRole.TITLE_PAGE), Path(photo).read_bytes()
+    in_steps(data_dir, stop_at, lambda items: asyncio.run(items.add_photo(1, place, data, datetime.now(UTC))))
+
+
+def delete_photos(data_dir: Path, stop_at: str, now: str) -> None:
+    """The look at the photos whose days are over."""
+    in_steps(data_dir, stop_at, lambda items: items.delete_due(datetime.fromisoformat(now)))
 
 
 def set_password(data_dir: Path, settings_file: str, *answers: str) -> None:
@@ -216,6 +239,7 @@ if __name__ == "__main__":
         "set-password": set_password,
         "hang": hang,
         "store-photo": store_photo,
+        "delete-photos": delete_photos,
         "who": lambda data_dir: say(str(os.getpid())),
     }
     jobs[sys.argv[1]](Path(sys.argv[2]), *sys.argv[3:])

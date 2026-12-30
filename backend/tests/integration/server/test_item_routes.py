@@ -9,10 +9,12 @@ from typing import Any
 
 import pytest
 from app_world import OWN, lines, log_of, settings_for
+from database_world import MAY_BE, Clock
 from items_world import BLUE, GREEN, RED, Page, error_of, files_in, page_on, photo
 from login_world import MINUTE, rows
 from PIL import Image
 
+from libtool.db import waiting
 from libtool.images import normalize
 from libtool.images.errors import ImageError, ImageErrorCode
 from libtool.items.store import PhotoFiles
@@ -24,6 +26,7 @@ PICTURE = {
     "x-content-type-options": "nosniff",
     "content-security-policy": "default-src 'self'; frame-ancestors 'none'",
 }
+NO_DAYS = {"photos_kept_until": None, "photos_deleted_at": None}  # of an item without photos (D-21)
 NO_ITEM, NO_PHOTO = (404, "NOT_FOUND", "there is no such item"), (404, "NOT_FOUND", "the item has no such photo")
 
 
@@ -47,7 +50,7 @@ def test_a_photo_goes_in_and_comes_out_again_upright_in_both_sizes(tmp_path: Pat
     }
     with page_on(tmp_path) as page:
         made = page.ask("POST", "/api/items")
-        empty = {"id": 2, "state": "draft", "created_at": AT, "changed_at": AT, "photos": []}
+        empty = {"id": 2, "state": "draft", "created_at": AT, "changed_at": AT, "photos": []} | NO_DAYS
         assert (made.status_code, made.json()) == (201, empty)
         page.clock.now += MINUTE
         stored = []
@@ -59,7 +62,8 @@ def test_a_photo_goes_in_and_comes_out_again_upright_in_both_sizes(tmp_path: Pat
             assert (answer.status_code, answer.json()) == (201, where | size)
             stored.append(answer.json())
         item = page.ask("GET", page.item).json()
-        assert item == empty | {"id": 1, "changed_at": "2027-03-01T08:01:00Z", "photos": stored}
+        days = {"photos_kept_until": "2027-03-31T08:01:00Z"}  # 30 from the last change
+        assert item == empty | {"id": 1, "changed_at": "2027-03-01T08:01:00Z", "photos": stored} | days
         for one in stored:
             answers = _pictures(page, one["id"])
             assert tuple(answer.content for answer in answers) == _on_the_disk(page, tmp_path, one["id"])
@@ -95,7 +99,7 @@ def test_a_photo_is_replaced_and_removed_and_a_draft_is_discarded(tmp_path: Path
             "created_at": AT,
             "changed_at": "2027-03-01T08:02:00Z",
             "photos": [],
-        }
+        } | NO_DAYS
         assert (gone.status_code, gone.json()) == (200, discarded)
         assert files_in(tmp_path) == set()
         assert [error_of(answer) for answer in _pictures(page, 2)] == [NO_PHOTO] * 2
@@ -223,6 +227,46 @@ def test_a_photo_whose_file_is_lost_is_told_and_not_a_fault(tmp_path: Path) -> N
             path.unlink()
         lost = (404, "NOT_FOUND", "the photo's file is not there")
         assert [error_of(answer) for answer in _pictures(page, 1)] == [lost] * 2
+
+
+def test_a_photo_that_another_program_holds_is_told_as_something_to_try_again(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """As on Windows, until the answer has come. The time is the test's own."""
+    real, waited = Path.read_bytes, Clock(monkeypatch)
+
+    def held(path: Path) -> bytes:
+        if path.suffix == ".jpg":
+            raise PermissionError(13, f"synthetic {tmp_path}")
+        return real(path)
+
+    monkeypatch.setattr(waiting, "ON_WINDOWS", True)
+    detail = f"the photo's file cannot be read now (PermissionError: {MAY_BE})"
+    with log_of(settings_for(tmp_path)) as console, page_on(tmp_path) as page:
+        page.upload(photo())
+        whole = _on_the_disk(page, tmp_path, 1)
+        for which, bytes_of_it in zip(("full", "thumb"), whole, strict=True):
+            began = waited.now
+            with pytest.MonkeyPatch.context() as patch:
+                patch.setattr(Path, "read_bytes", held)
+                answer = page.ask("GET", f"{page.item}/images/1/{which}")
+            assert 5 <= waited.now - began < 5.5
+            assert error_of(answer) == (503, "IMAGE_IN_USE", detail)
+            assert (answer.json()["error"]["stage"], answer.json()["error"]["retryable"]) == ("view", True)
+            why = lines(console.getvalue())[-2]
+            assert (why["level"], why["fields"]["code"], why["fields"]["detail"]) == ("ERROR", "IMAGE_IN_USE", detail)
+            assert page.ask("GET", f"{page.item}/images/1/{which}").content == bytes_of_it
+
+
+def test_a_photo_that_cannot_be_read_though_nobody_holds_it_stays_a_fault(tmp_path: Path) -> None:
+    def broken(_: Path) -> bytes:
+        raise OSError(errno.EIO, f"synthetic {tmp_path}")
+
+    with page_on(tmp_path) as page:
+        page.upload(photo())
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr(Path, "read_bytes", broken)
+            assert error_of(page.ask("GET", f"{page.item}/images/1/full")) == (500, "INTERNAL", None)
 
 
 def test_a_photo_that_is_replaced_while_it_is_sent_arrives_whole_and_its_files_go(tmp_path: Path) -> None:
