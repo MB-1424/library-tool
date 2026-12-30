@@ -1,15 +1,20 @@
 """Session guards. An implicit text encoding must fail the run (R-27), so pytest refuses to start without the flag. And
-a test whose name Windows cannot take fails on every system, not in the Windows job alone. `threads_that_pause` shows on
-every system what a slower machine shows by chance."""
+a test whose name Windows cannot take fails on every system, not in the Windows job alone; so does one that knows a
+place in the log only as the Mac writes it. `threads_that_pause` shows on every system what a slower machine shows by
+chance."""
 
 import asyncio
 import sys
 import threading
 import time
+import traceback
 from collections.abc import Callable
 from contextvars import Context
+from types import SimpleNamespace, TracebackType
 
 import pytest
+
+from libtool.observability import faults
 
 # Before each test pytest writes the test's name into this environment variable, and Python on Windows refuses to set
 # more than 32,767 characters, the variable's own name and "=" included. A long value in `parametrize` becomes a part of
@@ -29,6 +34,23 @@ def pytest_runtest_setup(item: pytest.Item) -> None:
     length = len(_LONGEST_FORM.format(item.nodeid))
     if length > _WINDOWS_LIMIT:
         pytest.fail(f"Windows cannot take this test's name ({length:,} characters): give the case an id", pytrace=False)
+
+
+@pytest.fixture(autouse=True)
+def places_as_windows_writes_them(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The log names a place in our files as the system writes a path: libtool/jobs/jobs.py on the Mac and Linux,
+    libtool\\jobs\\jobs.py on Windows. A test that took only the first was red in the Windows job alone (S-21,
+    `[DOC r85]`). So every test sees the second: `fault` itself writes it, from file names with backslashes. On Windows
+    this changes nothing, and a second program that a test starts writes what its system writes."""
+
+    def extract_tb(where: TracebackType | None) -> list[traceback.FrameSummary]:
+        return [
+            traceback.FrameSummary(one.filename.replace("/", "\\"), one.lineno, one.name, lookup_line=False)
+            for one in traceback.extract_tb(where)
+        ]
+
+    monkeypatch.setattr(faults, "traceback", SimpleNamespace(extract_tb=extract_tb))
+    monkeypatch.setattr(faults, "_BACKEND", faults._BACKEND.replace("/", "\\"))
 
 
 @pytest.fixture(params=[(0, 0), (_PAUSE_S, 0), (0, _PAUSE_S)], ids=["as it comes", "pause before", "pause after"])

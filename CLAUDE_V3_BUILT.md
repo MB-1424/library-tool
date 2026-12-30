@@ -1,6 +1,6 @@
 # CLAUDE_V3_BUILT.md — Library Tool V3 · As built (current truth)
 
-Doc set revision: r84 · 2026-12-30 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
+Doc set revision: r85 · 2026-12-30 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
 
 What the steps built, measured or proved live, under CLAUDE_V3.md's section numbers (D-35); a bare "§N" here means
 CLAUDE_V3 §N, as the moved text was written there. Read at every kickoff after CLAUDE_V3.md, to the END line. Binding (CLAUDE.md §0), below CLAUDE_V3.md in precedence: targets, decisions, steps and
@@ -331,7 +331,7 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   S-20 round 2, its `detail` where it has one, at ERROR where the fault is not the request's (a full disk, photos that hang); the
   account's events (made, a login began or ended, a new password) have `ref` and the account's number, never its name.
 - An error nobody expected, of a request, the start or the hourly look, is logged as `fault`: its type and the places in our
-  own files, with what caused it, at most 10; never its text, which could hold a path, a key or a record.
+  own files, with what caused it, at most 10; never its text, which could hold a path, a key or a record. A place is written as the system writes a path: with backslashes on Windows.
 - S-20 round 3, of a look: INFO `photos were deleted` with how many, and how many had no row, only when some went; WARNING `removed photos are left for the next look`, once a
   look, with their number, `deleted photos are not marked yet` and `the look at the photos was cut short`; ERROR `a look failed by a fault of this program`, with which one.
 - S-21 round 1, of a job: INFO `a job began` (`job`, `item`, `parts`) and `a job ended` (`job`, `state`, `code`, `parts`, `parts_ok`, `ms`); WARNING `a job waits for the database`, once
@@ -370,6 +370,8 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   tests/conftest.py fails such a test on every system: a long value in `parametrize` needs an `id`.
 - S-20's fix round (`[DOC r80]`): `threads_that_pause` (tests/conftest.py) runs a test three times: as the machine has it, and with a pause before or
   after each thing that a thread tells an event loop, where a slower machine may stop it. Whoever sets a loop's clock takes it (test_repo_hygiene.py).
+- S-21's fix round (`[DOC r85]`): `places_as_windows_writes_them` (tests/conftest.py) shows every test the places in the log (§4.11) with backslashes, on every system, so a test that
+  knows only slashes fails on the Mac too. It does not reach a second program that a test starts.
 - S-21 round 1: test_job_states.py (unit: how a job ends, for every combination of its parts); in tests/integration/server/ test_jobs.py (a job's life, one for an item, two at once,
   cancel, the limit with the time passed in, faults), test_jobs_database.py (a file really held, a full disk) and test_jobs_left_over.py (what a start finds, the program's end); their helper
   jobs_world.py has a reading that says what the test tells it (`Reading`) and tells of each try to store (`World.hears`), so no test waits for a time.

@@ -348,7 +348,8 @@ def test_a_fault_ends_the_job_and_only_its_kind_and_place_are_logged(scene_on: P
     told = line["fields"]
     assert isinstance(told, dict) and (line["event"], told["job"]) == ("a job failed by a fault of this program", 1)
     assert (told["code"], told["fault"][0]["error"]) == (FAULT, error)
-    assert told["fault"][0]["at"][0].startswith("libtool/jobs/jobs.py:")
+    place = told["fault"][0]["at"][0].replace("\\", "/")  # Windows writes a path with backslashes
+    assert place.startswith("libtool/jobs/jobs.py:")
     assert "synthetic" not in json.dumps(log) and "عنوان" not in json.dumps(log, ensure_ascii=False)
 
 

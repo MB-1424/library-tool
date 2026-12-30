@@ -11687,3 +11687,41 @@ Later evidence (r83, 2026-12-30): CI green on round 3's commit 6c80d8d, both job
     CLAUDE_V3_BUILT.md 36, CLAUDE.md 1. Round 2's estimate, about 630, comes from the same hand and may be as far off.
 - Size at the end: CLAUDE_V3.md 139,779 bytes and 1,074 lines, over its limit; CLAUDE_V3_BUILT.md 44,684 bytes and 381 lines, over its budget; both through this step's own text, and the
   next kickoff resolves them (item 12). CLAUDE.md 19,914 bytes and 116 lines.
+
+## [DOC r85] 2026-12-30 — S-21, fix round after round 1: the red Windows CI job; one test knew a place in the log only as the Mac writes it; no product code changed
+
+- Before the edits (CLAUDE.md §5 item 2): branch v3-step-21-jobs-worker at b76add0 (round 1's commit), equal to its origin branch and to the head of PR #39 (a Draft, open); `git fetch`:
+  `origin/v3` still 3bf2fc2; docs at r84 and clean. A round inside a step: no kickoff, nothing to archive.
+- From the prompt (owner, 2026-12-30): a repair round for the red Windows job only; no new feature, no paid call; no test may wait longer or be skipped on Windows. None does. Round 2 waits.
+- CI on b76add0 (both logs read with gh): backend-linux green, 2,737 passed and 1 skipped. backend-windows red: 2,478 passed, 1 skipped, 21 failed, all of them the cases of one test (7 faults, each
+  three times by `threads_that_pause`): test_jobs.py, test_a_fault_ends_the_job_and_only_its_kind_and_place_are_logged. Each says "AssertionError: assert False", where
+  `'libtool\\jobs\\jobs.py:120 _read'.startswith` was asked for `'libtool/jobs/jobs.py:'` (three of them name line 122).
+- The cause is a fault in the test, not in the program and not in a helper. The log names the place of a fault as the system writes a path, with slashes on the Mac and Linux and with backslashes on
+  Windows. It has done so since S-18, whose own test takes both (test_faults.py). Round 1's test took the first form only.
+- What a librarian would have seen: nothing. In all 21 cases the job had ended as it should, its state, codes and results right, the item free again and one line in the log; those checks
+  stand before the one that failed.
+- Why the Mac and Linux did not show it: both write a path with slashes, so the text that the test had was right there. Round 1's guards slow threads and measure names; none looked at a path. `[DOC r84]`
+  named two things that only the Windows job could show, and this was not one of them.
+- The guard, new: `places_as_windows_writes_them` in tests/conftest.py, for every test. The program's own `fault` runs, on file names with backslashes, so a test sees on every system what the Windows log
+  says. Put before b76add0's tests on the Mac it gives the job's own result: the same 21 cases, the same message, no other (R-28). A new test in test_repo_hygiene.py holds the guard to its form, and
+  the form of the system without it.
+- The repair: the test takes a place with either form. It still asks for the right file.
+- The same cause elsewhere: no other test of round 1 compares a path as text, and libtool/jobs/ handles none; on Windows all other tests of round 1 passed. The whole suite passes with the guard.
+- Found by that search, in older tests: four checks that cannot fail on Windows (I-100, proposed). Not repaired here (R-07).
+- Confirmed by the same Windows log, open since `[DOC r84]`: a part and an end wait while another program really holds the database, and are stored afterwards (test_jobs_database.py, all 6); a start as a
+  second process ends the jobs left over (test_jobs_left_over.py, all 4); 0005_jobs.sql keeps its LF line ends. On Linux the order of threads and loop: all of test_jobs.py.
+- Checked: 2,739 tests pass (2,738 at r84, one is new); ruff, format, mypy (269 files) and `uv lock --check` are clean; 8 deliberate breaks in scratch copies, two of the guard, one the test as it was and
+  five of `fault`, each caught; the unchanged copy passed. With the guard off the repaired test passes too, so it takes both forms.
+- Only the Windows job can confirm: the repaired test there, with its last two checks, that the log holds nothing of what was read, which stand after the line that failed and have not run on Windows yet.
+  Expected: 2,500 passed and 1 skipped on Windows, 2,738 and 1 on Linux.
+- State changes: none. S-21 stays In progress. I-100 opened (Proposed). No rule and no decision row changed.
+- Corrected in place (not Done; CLAUDE.md §5 item 7): the S-21 spec: a line under Decided on places in the log, the STATUS; §7's owner queue.
+- Current-truth updates (item 10): CLAUDE_V3_BUILT §4.11, §4.14.
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §7 the owner queue, I-100; §9 S-21. CLAUDE_V3_BUILT: header; §4.11, §4.14. This file: this entry.
+- Dismissed:
+  - dismissed: the program writes slashes on every system — it would hide such a mistake too, but it changes the program to suit a test, and a place that the reader's own system can open is the better one.
+  - dismissed: a guard that a test has to ask for, as `threads_that_pause` is — who forgets the backslash forgets the guard too, and this one costs no second run.
+- Documentation domains: none
+- R-12 (reported, never a stop; added lines): code 0, tests 42, docs 51: 93 in all, against the 80 to 250 that the spec names for a fix round.
+- Size at the end: CLAUDE_V3.md 140,580 bytes and 1,078 lines, over its limit; CLAUDE_V3_BUILT.md 45,043 bytes and 383 lines, over its budget; the next kickoff resolves them
+  (item 12). CLAUDE.md 19,914 bytes and 116 lines.

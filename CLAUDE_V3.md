@@ -1,6 +1,6 @@
 # CLAUDE_V3.md — Library Tool V3 · Plan of record
 
-Doc set revision: r84 · 2026-12-30 · Now: S-21 (In progress) · Next: S-22
+Doc set revision: r85 · 2026-12-30 · Now: S-21 (In progress) · Next: S-22
 Rules: CLAUDE.md (auto-loaded) · Current truth: CLAUDE_V3_BUILT.md · Full records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md · Frozen: CLAUDE_V2.md, CLAUDE_V1.md
 
 ## §0 How to use this file
@@ -765,7 +765,7 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
 
 ## §7 Open-issue register
 
-Owner queue, in order: the r84 commit (S-21's round 1), its Draft PR, both CI jobs green on it · then S-21's round 2 · now that P1 has
+Owner queue, in order: the r85 commit (S-21's fix round), both CI jobs green on PR #39 · then S-21's round 2 · now that P1 has
 ended, the doc copies in the claude.ai Project replaced (§0) · I-10 and I-46 before S-23 · at S-24: whether V3 starts on V2's database with
 the one account it holds, which is not in the owner's name, or with a new account (I-96) · later, before S-30:
 S-40, Opus 5.6 against S-15's pick, its repairs first (I-61, I-64), and the holdout with I-19, until which D-36 stays provisional
@@ -843,6 +843,7 @@ in the rows as they were, HISTORY `[DOC r65]`. A: before S-40's paid run; B: bef
 | I-97 | question | M | A photo inside both limits (25 MB and 64 megapixels) can need much more memory than the 680 MiB of `[DOC r79]`. As phones make them it is 573 to 645 MiB alone and at most 767 with others and password checks; a kind that no camera makes needs up to 1,396 alone and 1,681 with others: WebP, and pictures with transparency (the table in `[DOC r81]`). Each needs it for 1 to 2 s. Owner (2026-12-30, decision 1 of `[DOC r82]`): (a), nothing is built for now, since librarians photograph with phones | S-24, where the PCs' memory is known: these numbers against it; option (b) of `[DOC r81]` stays open there (transparency flattened in strips, about 8 lines in images/decode.py: PNG 673, HEIC 790 and WebP 1,078 MiB alone) | S-32 |
 | I-98 | risk | M | A photo that cannot be made ready for lack of memory is told by two codes. JPEG as cameras make it, and PNG: INTERNAL. HEIC and WebP: INTERNAL when a little is missing, but IMAGE_UNREADABLE when about half of it or more is, and that blames a good photo (R-14). Nothing is stored either way, and the next photo works. Acted out on the Mac (`[DOC r82]`); a real PC that is short of memory: not tried | S-24, with I-97 (owner, 2026-12-30, decision 1 of `[DOC r83]`): a code of its own, a few lines in images/decode.py and the code table; before S-27 writes the Arabic copy | S-27 |
 | I-99 | debt | M | A reading that is cancelled or passes its limit loses what was already read: extraction/service.py hands its answers over only when every call has ended, and provider/adapter.py a call's attempts only when that call has (the first shown with a stub, `[DOC r83]`; the second read in the code). So a job could neither show the metadata first (§4.13) nor keep it, and the attempt log would miss attempts that were paid for. Nothing cancels a reading yet | S-22 (owner, 2026-12-30, decision 6 of `[DOC r84]`): each part and each attempt is handed over the moment it is final, a test failing first (R-28), the requests unchanged byte for byte; its live job is the evidence | S-22 |
+| I-100 | debt | L | Proposed (S-21's fix round). Four checks that no log line or answer holds the data folder's path cannot fail on Windows: they look for the path in JSON text, where each backslash stands twice (test_backups.py:212 and 281, test_main.py:118, test_app_health.py:34). On the Mac and Linux they work, and the code is the same | S-21's round 2, if the owner agrees: the path is looked for as JSON writes it, about 6 lines in the tests | — |
 
 ## §8 Glossary
 
@@ -958,6 +959,7 @@ Decided (binding: R-10, R-14 to R-16, R-19, R-23, R-25, R-28 to R-32; D-18, D-19
 - Tests that wait follow the guard (decision 3 of `[DOC r68]`): each waits for an event, or is told the time, and checks an order; it also runs with slowed thread starts and
   under load before it counts. No test waits 310 s. One that sets an event loop's clock takes `threads_that_pause` (`[DOC r80]`).
 - No test's name grows with its data: a long value in `parametrize` has an `id` (`[DOC r75]`).
+- A test that looks at a place in the log takes a path as Windows writes it too; `places_as_windows_writes_them` shows every test that form (`[DOC r85]`).
 - What only the CI jobs can confirm, named again in each round's report. Round 1: on Linux the order of threads and loop, on Windows a database that another program really holds
   while a part is stored. Round 2: on both, the whole program killed and stopped in the middle of a job, and its next start; on Windows also how a killed program lets go
   of the file. What no job can: a PC that sleeps in the middle of a reading, a power cut, a slow answer of Claude (S-22's live job).
@@ -1006,7 +1008,7 @@ Rounds (R-12; counted lines). S-20's rounds counted 1,144, 1,109 and 943 against
 
   Between them the owner commits each round, opens the Draft PR after round 1 and merges on green after round 2.
 
-STATUS · written 2026-12-30 on v3-step-21-jobs-worker · round 1 of 2, In progress
+STATUS · written 2026-12-30 on v3-step-21-jobs-worker · round 1 of 2 and its fix round, In progress
 Merged: —
 Result: r1 a reading can belong to the program and no longer to a page: one for an item, two at once, each part stored as it comes, and always an end with a true word, after a cancel, the
   limit, a fault, a database in use or a kill too. Nothing starts one before S-22, so there is nothing to see or to try yet · no call made
@@ -1014,7 +1016,9 @@ Evidence: - r1 [integration] AC-1 test_database_start.py: six kinds of file reac
   - r1 [unit, integration] AC-2 32 tests · AC-3 6 · AC-4 12 · AC-5 27 (test_job_states.py; test_jobs.py, each three times by `threads_that_pause`)
   - r1 [integration] AC-6 6 tests, a second program really holding the file or SQLite's own page limit (test_jobs_database.py) · AC-7 4, three with the whole program as a second process (test_jobs_left_over.py)
   - r1 [static] AC-10 ruff, format, mypy (269 files), pytest 2,738 passed, `uv lock --check`, doc lint PASS · 32 deliberate breaks, each caught
-Not verified: AC-8, AC-9 (r2); until CI runs, the order of threads on Linux and a file that another program holds on Windows; a PC that sleeps in a reading, a power cut; a slow answer (S-22)
+  - fix round (`[DOC r85]`) CI on b76add0: Linux green, 2,737 passed; Windows red by one test in its 21 cases, which knew a place in the log only with slashes · repaired, with a guard; no
+    product code changed; 2,739 passed
+Not verified: AC-8, AC-9 (r2); the repaired test on Windows, until CI runs; a PC that sleeps in a reading, a power cut; a slow answer (S-22)
 Deviations from spec: only from what was suggested: two tables, `jobs` and `job_parts`, for one, so that plain SQL keeps a final row as it is; jobs/rows.py beside the two files
 Scope proof: `git status --short` and untracked files → Touches and docs; untouched: libtool/provider/, extraction/, images/, items/, auth/, evals/, eval/, data/, tools/; backend/.env never opened
 Current-truth updates: BUILT §4.1, §4.3, §4.6 to §4.8, §4.11, §4.12, §4.14; CLAUDE_V3 §4.3, §4.6 to §4.8, §4.12, §8 · Rules/decisions: D-18 amended · Follow-ups: I-95 longer; I-99 accepted
