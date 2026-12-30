@@ -44,13 +44,13 @@ from libtool.observability.logs import JsonFormatter
 from libtool.server_settings import DatabaseSettings
 
 FAILS = Migration(
-    5,
-    "0005_fails.sql",
+    6,
+    "0006_fails.sql",
     "ALTER TABLE records ADD COLUMN extra TEXT; UPDATE records SET final_json = 'lost'; DELETE FROM users;"
     " INSERT INTO nowhere VALUES (1);",
 )
 BREAKS_A_REFERENCE = Migration(
-    5, "0005_reference.sql", "PRAGMA defer_foreign_keys = ON; UPDATE records SET user_id = 77;"
+    6, "0006_reference.sql", "PRAGMA defer_foreign_keys = ON; UPDATE records SET user_id = 77;"
 )
 
 
@@ -79,12 +79,12 @@ def _backups(data_dir: Path) -> list[Path]:
 
 
 def test_a_new_file_v2s_and_an_older_versions_reach_the_same_tables(tmp_path: Path) -> None:
-    kinds = ("new", "v2", "v2-before-accounts", "s-18", "s-19")
+    kinds = ("new", "v2", "v2-before-accounts", "s-18", "s-19", "s-20")
     for name in kinds:
         (tmp_path / name).mkdir()
     v2_file(database_file(tmp_path / "v2"))
     v2_file(database_file(tmp_path / "v2-before-accounts"), accounts=-1)
-    for name, known in (("s-18", 2), ("s-19", 3)):
+    for name, known in (("s-18", 2), ("s-19", 3), ("s-20", 4)):
         with started(tmp_path / name, load_migrations()[:known]):
             pass
     found = []
@@ -93,7 +93,7 @@ def test_a_new_file_v2s_and_an_older_versions_reach_the_same_tables(tmp_path: Pa
             pass
         file = database_file(tmp_path / name)
         assert _rows(file, "SELECT migration, sha256 FROM schema_meta") == [*enumerate(KNOWN_SHA256.values(), start=1)]
-        assert _rows(file, "PRAGMA user_version") == [(4,)]
+        assert _rows(file, "PRAGMA user_version") == [(5,)]
         found.append(_tables(file))
     assert found == [found[0]] * len(kinds)
     assert not _backups(tmp_path / "new")  # nothing was there to lose
@@ -116,7 +116,11 @@ def test_every_value_of_v2_stays_and_its_account_owns_its_records(tmp_path: Path
     assert _rows(file, "SELECT role, disabled_at, password_changed_at FROM users") == [("admin", None, None)]
 
 
-@pytest.mark.parametrize(("known", "new"), [(2, {"sessions"}), (3, {"items", "item_images"})], ids=["s-18", "s-19"])
+@pytest.mark.parametrize(
+    ("known", "new"),
+    [(2, {"sessions"}), (3, {"items", "item_images"}), (4, {"jobs", "job_parts"})],
+    ids=["s-18", "s-19", "s-20"],
+)
 def test_the_file_of_the_version_before_gets_the_new_tables_and_a_backup_first(
     tmp_path: Path, known: int, new: set[str]
 ) -> None:
@@ -174,7 +178,7 @@ def test_an_upgrade_is_logged_by_its_versions_and_its_backups_name_only(
             pass
     [line] = [json.loads(JsonFormatter().format(record)) for record in caplog.records]
     [backup] = _backups(tmp_path)
-    assert line["fields"] == {"from_version": 0, "to_version": 4, "backup": backup.name}
+    assert line["fields"] == {"from_version": 0, "to_version": 5, "backup": backup.name}
 
 
 @pytest.mark.parametrize("start_from", ["V2's file", "this version's file"])
@@ -213,7 +217,7 @@ def test_an_upgrade_that_is_cut_off_halfway_is_undone_by_the_next_start(tmp_path
     with started(tmp_path):
         pass
     assert v2_values(file) == values
-    assert _rows(file, "PRAGMA user_version") == [(4,)]
+    assert _rows(file, "PRAGMA user_version") == [(5,)]
     assert all(v2_values(backup) == values for backup in _backups(tmp_path))
 
 
@@ -311,7 +315,7 @@ CHANGED: dict[str, tuple[str, str]] = {
         "the file has version 9, from a newer program; this one knows up",
     ),
     "with a version below zero": ("PRAGMA user_version = -1", "the file's tables are not the ones of version -1"),
-    "without a table": ("DROP TABLE users", "the file's tables are not the ones of version 4"),
+    "without a table": ("DROP TABLE users", "the file's tables are not the ones of version 5"),
     "with an index of someone's": (
         "CREATE INDEX mine ON records (status)",
         "the file's tables are not the ones of vers",
@@ -534,5 +538,5 @@ def test_the_migrations_are_the_known_files_and_only_add(tmp_path: Path) -> None
         (tmp_path / name).write_bytes((SQL / name).read_bytes())
     last = tmp_path / list(KNOWN_SHA256)[-1]
     last.write_bytes(last.read_bytes().replace(b"\n", b"\r\n"))  # a Windows checkout without .gitattributes (I-62)
-    with pytest.raises(DatabaseError, match=r"0004_items\.sql is not the file this version"):
+    with pytest.raises(DatabaseError, match=r"0005_jobs\.sql is not the file this version"):
         load_migrations(tmp_path)

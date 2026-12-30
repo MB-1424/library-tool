@@ -78,7 +78,7 @@ def stop_halfway(data_dir: Path) -> None:
         return connection
 
     module.connect = small  # type: ignore[attr-defined]
-    stops = Migration(5, "0005_stops.sql", "UPDATE records SET extracted_json = 'lost'; SELECT halfway();")
+    stops = Migration(6, "0006_stops.sql", "UPDATE records SET extracted_json = 'lost'; SELECT halfway();")
     with InstanceLock(data_dir, SETTINGS.busy_timeout_ms) as lock:
         module.open_database(lock, SETTINGS, [*load_migrations(), stops])
 

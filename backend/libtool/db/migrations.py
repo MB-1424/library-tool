@@ -23,6 +23,7 @@ KNOWN_SHA256: Mapping[str, str] = {
     "0002_v3_columns.sql": "2722a0ab8ab2b5808e6452b5b02d0e8a64c4372f2a12833f0975910520d1913b",
     "0003_sessions.sql": "13c86998ceae4eb378d2044c2e2c60fa1db3c90fdfe15d62551cbb9aad337445",
     "0004_items.sql": "93ebe854b754a93531f3602c5f4743e0a5ebf8c7facfc5852ec37870b7a14d56",
+    "0005_jobs.sql": "cfd0cd134970c0cddf53bf5d669425dc8ae862ed7d7bdcc93d3bfb53d24cea66",
 }
 
 

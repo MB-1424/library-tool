@@ -11625,3 +11625,65 @@ Later evidence (r83, 2026-12-30): CI green on round 3's commit 6c80d8d, both job
   the whole program killed in the middle of an upload and of a file, then started again); in test_files_in_use.py five with files really held and two scenes. `Page.at` logs
   in at another time; `serve` in database_child.py can stop in the middle of a photo's file.
 ```
+
+## [DOC r84] 2026-12-30 — S-21 build round 1 of 2: a reading belongs to the program: its job, its parts and ends, the limit, cancel, a database in use, recovery; D-18 amended
+
+- Before the edits (CLAUDE.md §5 item 2): branch v3-step-21-jobs-worker at 121df03 (the r83 commit), equal to its origin branch; `git fetch`: `origin/v3` still 3bf2fc2; docs at r83
+  and clean; no PR open. A round inside a step: no kickoff, nothing to archive.
+- Owner decisions (the prompt, 2026-12-30), cited "decision N of `[DOC r84]`"; they answer `[DOC r83]`, whose spec was written for each (a), and contradict no binding text but the ones they were
+  asked about:
+  1. Q1 (a): no queue. Up to two readings at once, and a third item is told to wait for one of them.
+  2. Q2 (a): the five technical parts are dropped (claiming with worker tasks that compete, the boot id, the heartbeat, the sweeper, the mark `cancel_requested`), and the caps for each user go to I-95.
+  3. Q3 (a): S-21 stays a step of its own, without a call and without a hand check.
+  4. Q4 (a): two rounds.
+  5. The four choices that the r83 report named are accepted: what was read before a cancel stays; a discarded item ends its job; a result that cannot be stored is tried again; an item names its
+     newest job. The spec's own list had two others in their place: two at once† is Q1's answer, and that a cancel answers with the job as it ended was not named to the owner before.
+  6. I-99 is accepted, home S-22.
+- Amendment of `[D-18]` (decisions 1 and 2; the record itself is append-only). It stays Accepted: jobs in SQLite, run inside the program, one program per DATA_DIR, interrupted after a restart, two-layer
+  idempotency, polling. Taken out of its Decision: "jobs claimed with a boot id" and "a deadline sweeper", and of CLAUDE_V3 §4.7 the state "queued", the competing tasks, the heartbeat and `cancel_requested`.
+  Why: one program for one user runs per folder, held by the lock, so nobody competes for a job, and each job has its limit inside. The revisit trigger stays, more than one process
+  needed, and the row now says that it brings those parts back.
+- State changes: S-21 Planned → In progress. D-18 stays Accepted, its row amended. I-99 Proposed → open, home S-22. No rule changed.
+- Built (backend/libtool/):
+  - jobs/states.py, pure: what a job and its parts can be, and how a job ends. jobs/rows.py: their rows, and what a start does with the jobs that an earlier run left. jobs/jobs.py: the jobs that run.
+  - db/sql/0005_jobs.sql: the tables `jobs` and `job_parts` (SHA-256 cfd0cd134970c0cddf53bf5d669425dc8ae862ed7d7bdcc93d3bfb53d24cea66).
+  - server_settings.py, settings.toml: `[jobs]` with `at_once` = 2 (1 to 10) and `store_again_s` = 1.0 (above 0, to 60), both †. api/app.py: the app has the jobs and lets go of them at its end.
+    main.py: the jobs left over are ended after the database is open and before the backup and the port.
+- Chosen in this round, inside what the spec leaves open:
+  - Two tables, not the one suggested: "a final row never changes" and "every open part is interrupted" are then plain SQL, and storing one part does not write the others again.
+  - A job begins in a task of its own, so a page that goes away in that very moment leaves a job that runs and is known, or none.
+  - Once every part is final, a cancel, the limit or a fault no longer changes how the job ends: everything was read.
+  - What cannot be stored is tried again whatever the error is, not only for DB_BUSY: what was read is only in memory.
+  - The app's end marks nothing: the next start does it, on the same road as after a kill.
+- Found while building, repaired in this round, a test for each:
+  - `asyncio.shield` (Python 3.14) logs the exception of a start whose caller has gone with its whole text. It is looked at now, so nothing is logged.
+  - A reading that the program stopped at its end, and that then ended as if nothing had been, was logged as a fault of this program.
+- Checked:
+  - [integration] AC-1: a new file, V2's (with its account and without), and those of S-18, S-19 and S-20 reach the same tables, a backup first; a second start changes nothing.
+  - [by hand] AC-1, `scripts.migration_check` on a temporary copy of V2's real database (counts and hashes only): records 9 before and 9 after, 7 of 7 columns equal (fingerprint a65b0d766a9193d4 both
+    times), `extracted_json` and `final_json` 9 of 9 equal byte for byte, users 1 and 1, 5 of 5 (9b86e362a8cc7b4e), the backup holds the same values, now version 5, a second start changed no byte; the
+    original's SHA-256 c265d3bd144d04fd… is unchanged.
+  - [unit, integration] 2,738 tests pass (96 more than before): AC-2 32, AC-3 6, AC-4 12, AC-5 27, AC-6 6, AC-7 4, the settings 8, the upgrade from S-20's file 1. ruff, format, mypy (269 files) and
+    `uv lock --check` are clean; no package was added.
+  - 32 deliberate breaks in scratch copies, one at a time, each caught; the unchanged copy passed. The first run of that script proved nothing: its copies lacked a folder, so tests failed
+    whatever was broken; since then the unchanged copy is run too. The next run caught 29 of 31: one test became stricter, and one break was none (the log's redaction hid it).
+  - The guards (the prompt): test_jobs.py, which sets the loop's clock, takes `threads_that_pause`. The 82 tests that run jobs also passed in four runs at once beside 4 busy programs, two of the runs
+    with every thread starting late. Each waits for a word, never for a time; none waits 310 s; no name grows with its data.
+- The two log lines of one job, as the program writes them, without `time`, `level` and `logger`: `a job began` {job 1, item 1, parts 3}; `a job ended` {job 1, state partial, code null, parts 3, parts_ok 2, ms 1}.
+- Only the CI jobs can confirm, for this round: on Linux the order of threads and loop; on Windows a database that another program really holds while a part is stored, and a start as a second process
+  that ends the jobs left over. Expected: 2,737 passed and 1 skipped on Linux, 2,499 and 1 on Windows.
+- Not verified: AC-8 and AC-9, which are round 2's; a PC that sleeps in the middle of a reading; a power cut; a disk that is really full (SQLite's own page limit stood in for it); a slow answer of Claude (S-22).
+- Known limits, now in CLAUDE_V3_BUILT §4.7: what still waits for the database when the program ends is lost; a kill between the last part and the end leaves a job interrupted though all was read.
+- Corrected in place (not Done; CLAUDE.md §5 item 7): S-21's title, which named the claiming, here and in §6; its Decision output, the line on Q1 to Q4 and the accepted choices; §4.3, §4.6, §4.7, §4.8,
+  §4.12, §8; I-95, I-99; §7's owner queue.
+- Current-truth updates (item 10): CLAUDE_V3_BUILT §4.1, §4.3, §4.6, §4.7 (new), §4.8, §4.11, §4.12, §4.14; CLAUDE_V3 §4.3, §4.6 to §4.8, §4.12, §8.
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; the sections above; D-18; §6 S-21; §7 the owner queue, I-95, I-99; §9 S-21. CLAUDE_V3_BUILT: header; the sections above. This file: this entry.
+- Dismissed:
+  - dismissed: marking the jobs interrupted at the program's own end too — a second road to the same end, which a kill would not take, and one more write while the program stops.
+  - dismissed: keeping a part that waits for the database in a file, so that the program's end does not lose it — a second store for a case that needs a held file and an end at the same moment.
+- Documentation domains: none
+- R-12 (reported, never a stop; added lines): code 418, tests 780, docs 141: 1,339 in all, against the estimate of about 850 (700 to 1,100).
+  - Its parts were estimated at 190, 510 and 150. The code: jobs.py 162, rows.py 131, states.py 59, the migration 32, the settings, the app, the start and the rest 34. This file 62, CLAUDE_V3.md 42,
+    CLAUDE_V3_BUILT.md 36, CLAUDE.md 1. Round 2's estimate, about 630, comes from the same hand and may be as far off.
+- Size at the end: CLAUDE_V3.md 139,779 bytes and 1,074 lines, over its limit; CLAUDE_V3_BUILT.md 44,684 bytes and 381 lines, over its budget; both through this step's own text, and the
+  next kickoff resolves them (item 12). CLAUDE.md 19,914 bytes and 116 lines.

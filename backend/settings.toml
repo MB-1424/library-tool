@@ -36,6 +36,13 @@ max_photo_bytes = 25_000_000
 max_body_bytes = 1_000_000
 photos_kept_days = 30
 
+# The jobs (S-21; CLAUDE_V3.md 4.7; both †): how many items are read at the same time, in the whole program; and, when the
+# database cannot take what was read, how many seconds until the next try, which itself waits up to busy_timeout_ms. How
+# long a job may take follows from [provider]: its job deadline, 310 s.
+[jobs]
+at_once = 2
+store_again_s = 1.0
+
 # Image normalization (S-09; CLAUDE_V3.md 4.4). The values are the plan's starting points (†), to be re-measured.
 [images]
 # The most pixels accepted (64 MP), counted from the file header before any pixel data is decoded.
