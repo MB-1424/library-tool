@@ -7,6 +7,7 @@ each waits for a word from the other side, never for a time; the limit only ends
 import hashlib
 import locale
 import os
+import re
 import shutil
 import sqlite3
 import subprocess
@@ -15,7 +16,7 @@ import threading
 from collections.abc import Iterator, Sequence
 from contextlib import closing, contextmanager
 from datetime import UTC, datetime
-from pathlib import Path
+from pathlib import Path, PurePath
 
 import pytest
 
@@ -113,6 +114,13 @@ def sha256(path: Path) -> str:
 
 def names(folder: Path) -> set[str]:
     return {path.name for path in folder.iterdir()}
+
+
+def names_folder(said: str, folder: PurePath) -> bool:
+    """Whether a text names the folder, by its last two names. The whole path would be missed on Windows (I-100): JSON
+    writes each backslash twice, and the log writes a home folder, where Windows keeps its temporary files, as `~`."""
+    said, path = (re.sub(r"[\\/]+", "/", text) for text in (said, str(folder)))
+    return "/".join(path.split("/")[-2:]) in said
 
 
 @contextmanager

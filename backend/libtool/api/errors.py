@@ -1,7 +1,7 @@
 """The one shape of every error answer (S-18; CLAUDE_V3.md 4.9, 4.12): {"error": {code, stage, retryable, ref, detail}}.
 
 `ref` is the answer's X-Request-ID, and the log lines of that request hold it too. `detail` is a fixed text, the names
-of fields, or what an ImageError or an ItemError says of a photo in numbers; never a path, a value that was sent or an
+of fields, or what an ImageError, an ItemError or a JobError says, in numbers; never a path, a value that was sent or an
 unexpected error's own text (R-16): those who may see more read the log."""
 
 import logging
@@ -22,6 +22,7 @@ from starlette.types import Scope
 from libtool.db.errors import DatabaseError, DatabaseErrorCode
 from libtool.images.errors import ImageError
 from libtool.items.items import ItemError
+from libtool.jobs.rows import JobError
 
 _MAX_FIELDS = 20
 _OUR_NAMES = re.compile(r"[a-z][a-z0-9_]{0,39}")
@@ -173,7 +174,7 @@ async def _by_code(request: Request, refusal: Refusal) -> JSONResponse:
     return refused(request.scope, refusal)
 
 
-async def _photo(request: Request, error: ImageError | ItemError) -> JSONResponse:
+async def _coded(request: Request, error: ImageError | ItemError | JobError) -> JSONResponse:
     return refused(request.scope, Refusal(ErrorCode(error.code), error.detail))
 
 
@@ -185,7 +186,8 @@ HANDLERS: dict[int | type[Exception], Callable[[Request, Any], Coroutine[Any, An
     HTTPException: _by_status,
     Refusal: _by_code,
     RequestValidationError: _invalid,
-    ImageError: _photo,
-    ItemError: _photo,
+    ImageError: _coded,
+    ItemError: _coded,
+    JobError: _coded,
     DatabaseError: _database,
 }

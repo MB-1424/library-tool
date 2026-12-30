@@ -2,8 +2,9 @@
 `.venv\\Scripts\\python -m libtool.main`. Ctrl-C stops it.
 
 In this order: the settings, the log on the console, DATA_DIR, the instance lock, the log files, the database (checked,
-backed up and upgraded), today's backup, and the port last. What fails on the way ends the process with one log line
-that holds a stable code (4.12) and with exit code 1; whatever was open by then is closed."""
+backed up and upgraded), the jobs that an earlier run left, today's backup, and the port last. What fails on the way
+ends the process with one log line that holds a stable code (4.12) and with exit code 1; whatever was open by then is
+closed."""
 
 import errno
 import logging
@@ -24,6 +25,7 @@ from libtool.db.database import open_database
 from libtool.db.errors import DatabaseError, error_name
 from libtool.db.instance import InstanceLock
 from libtool.db.waiting import until_free
+from libtool.jobs.rows import interrupt_left_over
 from libtool.observability.faults import fault
 from libtool.observability.logs import configure_logging, open_log_files, reset_logging, write_startup_error
 from libtool.server_settings import ServerSettings
@@ -64,6 +66,7 @@ def main(settings_file: Path, env_file: Path | None, environ: Mapping[str, str])
 def _run(settings: Settings, lock: InstanceLock) -> None:
     second = None if settings.backup_dir is None else Path(settings.backup_dir)
     with closing(open_database(lock, settings.database, backup_dir=second)) as database:
+        interrupt_left_over(database, datetime.now(UTC))
         database.back_up_daily(datetime.now(UTC))
         config = uvicorn.Config(
             create_app(settings, database),

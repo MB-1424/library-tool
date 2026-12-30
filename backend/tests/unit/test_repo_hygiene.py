@@ -1,14 +1,18 @@
 """MF-47: no file under backend/ or .github/ carries a doc lint item 6 pattern (a key, a quoted api_key value, a pod or
 tunnel host, an IP address with a port). The patterns come from tools/check_docs.py, so they have one definition.
-And the guards of tests/conftest.py: on the tests' names, and on threads beside a clock that a test sets."""
+And the guards of tests/conftest.py: on the tests' names, on the places in the log, and on threads beside a clock that a
+test sets."""
 
 import importlib.util
+import os
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 from typing import cast
 
 import pytest
 from conftest import pytest_runtest_setup
+
+from libtool.observability.faults import fault
 
 REPO = Path(__file__).resolve().parents[3]
 SKIPPED_DIRS = {".venv", ".tools", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache"}
@@ -59,6 +63,17 @@ def test_a_name_that_windows_refuses_fails_its_test_on_every_system() -> None:
     pytest_runtest_setup(cast(pytest.Item, SimpleNamespace(nodeid="x" * longest)))
     with pytest.raises(pytest.fail.Exception, match="give the case an id"):
         pytest_runtest_setup(cast(pytest.Item, SimpleNamespace(nodeid="x" * (longest + 1))))
+
+
+def test_every_test_sees_a_place_in_the_log_as_windows_writes_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    def place() -> str:
+        with pytest.raises(KeyError) as caught:
+            raise KeyError
+        return cast(list[str], fault(caught.value)[0]["at"])[0]
+
+    assert place().startswith("tests\\unit\\test_repo_hygiene.py:")
+    monkeypatch.undo()  # without the guard, as this system writes it
+    assert place().startswith(f"tests{os.sep}unit{os.sep}test_repo_hygiene.py:")
 
 
 def test_whoever_sets_the_clock_of_an_event_loop_runs_with_threads_that_pause() -> None:

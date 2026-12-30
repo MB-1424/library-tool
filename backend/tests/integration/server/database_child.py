@@ -13,7 +13,10 @@ from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
 from pathlib import Path
 
+from fastapi import FastAPI
+
 from libtool import main as program
+from libtool.api.app import create_app
 from libtool.db import database as module
 from libtool.db import restore as restoring
 from libtool.db.connection import Mode, connect
@@ -24,6 +27,7 @@ from libtool.images import normalize
 from libtool.images.errors import ImageError
 from libtool.items import store
 from libtool.items.items import Items, Place
+from libtool.jobs.states import PartResult
 from libtool.server_settings import DatabaseSettings, ServerSettings
 from libtool.settings import Settings, load_settings
 from scripts import set_password as command
@@ -78,7 +82,7 @@ def stop_halfway(data_dir: Path) -> None:
         return connection
 
     module.connect = small  # type: ignore[attr-defined]
-    stops = Migration(5, "0005_stops.sql", "UPDATE records SET extracted_json = 'lost'; SELECT halfway();")
+    stops = Migration(6, "0006_stops.sql", "UPDATE records SET extracted_json = 'lost'; SELECT halfway();")
     with InstanceLock(data_dir, SETTINGS.busy_timeout_ms) as lock:
         module.open_database(lock, SETTINGS, [*load_migrations(), stops])
 
@@ -153,6 +157,32 @@ def serve(data_dir: Path, settings_file: str, stop_in_file: str = "0") -> None:
     program.load_settings = load  # type: ignore[attr-defined]
     sys.stderr = sys.stdout
     sys.exit(program.main(Path(settings_file), None, {"DATA_DIR": str(data_dir)}))
+
+
+def serve_reading(data_dir: Path, settings_file: str) -> None:
+    """The whole program with one address more, since nothing in it begins a job before S-22: POST /api/items/1/read
+    begins one whose metadata is final at once and whose abstract pages never are. It answers with the job's number once
+    the metadata is in the database: from then on the program is in the middle of the job."""
+    from jobs_world import METADATA, PARTS, ok
+
+    async def work(final: Callable[[PartResult], None]) -> None:
+        final(ok(METADATA))
+        await asyncio.Event().wait()
+
+    def with_a_reading(settings: Settings, database: module.Database) -> FastAPI:
+        app = create_app(settings, database)
+
+        @app.post("/api/items/{item_id}/read")
+        async def read(item_id: int) -> int:
+            job: int = await app.state.jobs.start(item_id, 1, PARTS, work)
+            while (await asyncio.to_thread(app.state.jobs.job, job)).parts[0].outcome is None:
+                pass
+            return job
+
+        return app
+
+    program.create_app = with_a_reading  # type: ignore[attr-defined,assignment]
+    serve(data_dir, settings_file)
 
 
 def hang(data_dir: Path) -> None:
@@ -236,6 +266,7 @@ if __name__ == "__main__":
         "stop-before": stop_before,
         "restore": restore,
         "serve": serve,
+        "serve-reading": serve_reading,
         "set-password": set_password,
         "hang": hang,
         "store-photo": store_photo,

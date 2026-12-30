@@ -29,6 +29,7 @@ from libtool.extraction.settings import ExtractionSettings
 from libtool.server_settings import (
     DatabaseSettings,
     ItemSettings,
+    JobSettings,
     LoginSettings,
     ServerSettings,
     checked_backup_dir,
@@ -229,6 +230,7 @@ class Settings(BaseModel):
     database: DatabaseSettings
     login: LoginSettings
     items: ItemSettings
+    jobs: JobSettings
     images: ImageSettings
     logging: LoggingSettings
     provider: ProviderSettings

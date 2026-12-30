@@ -10,7 +10,7 @@ import sys
 from collections.abc import Callable
 from contextlib import closing
 from datetime import timedelta
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 import pytest
 from database_world import (
@@ -23,11 +23,13 @@ from database_world import (
     database_file,
     everything,
     names,
+    names_folder,
     started,
     v2_file,
     whole,
     windows_says_in_use,
 )
+from fastapi.responses import JSONResponse
 
 from libtool.db.backup import backups_in, made_at
 from libtool.db.connection import Mode, connect
@@ -209,7 +211,7 @@ def test_a_backup_that_fails_deletes_nothing_is_logged_and_stops_nothing(
         assert (line["level"], line["event"]) == ("ERROR", "the daily backup failed")
         assert database.backups.problem == f"the daily backup failed ({line['fields']['error']})"
         assert harm or database.backups.problem == DISK_FULL
-        assert str(tmp_path) not in json.dumps(line)
+        assert not names_folder(json.dumps(line), tmp_path)
         add_records(database, "the program goes on")
         database.back_up_daily(DAY + timedelta(days=3))  # the next try, an hour later, finds the disk in order
         newest = _in(tmp_path)[-1] if "daily" in _in(tmp_path)[-1].name else _in(tmp_path)[-2]
@@ -238,6 +240,16 @@ def test_what_a_crash_left_of_a_backup_is_taken_away_and_never_counts(tmp_path: 
         database.back_up_daily(DAY)
         assert database.backups.problem is None
     assert names(tmp_path / "backups") == {backup.name for backup in _in(tmp_path)}
+
+
+@pytest.mark.parametrize("folder", ["C:/Users/synthetic/Temp/test_0/data", "D:/library/test_0/data"])
+def test_a_folder_of_windows_is_found_in_a_log_line_and_in_an_answer(folder: str) -> None:
+    """By `names_folder`, on which the checks here, of the start and of readiness rest; `in` alone would miss it."""
+    path = PureWindowsPath(folder)
+    line = JsonFormatter().format(logging.makeLogRecord({"msg": "synthetic", "at": str(path)}))
+    for said in (line, bytes(JSONResponse({"at": str(path)}).body).decode()):
+        assert str(path) not in said
+        assert names_folder(said, path) and not names_folder(said, path.with_name("other"))
 
 
 # --- the second folder ----------------------------------------------------------------------------------------------
@@ -278,7 +290,7 @@ def test_a_second_folder_that_is_not_there_stops_nothing_and_gets_todays_copy_la
         assert [line["fields"] for line in lines] == [
             {"kind": kind, "error": "FileNotFoundError"} for kind in ("before-upgrade", "daily")
         ]
-        assert str(tmp_path) not in json.dumps(lines)
+        assert not names_folder(json.dumps(lines), tmp_path)
         assert len(_in(data_dir)) == 2
         second.mkdir()
         database.back_up_daily(DAY + timedelta(hours=1))

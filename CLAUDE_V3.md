@@ -1,6 +1,6 @@
 # CLAUDE_V3.md — Library Tool V3 · Plan of record
 
-Doc set revision: r82 · 2026-12-30 · Now: S-20 (In review) · Next: S-21
+Doc set revision: r86 · 2026-12-30 · Now: S-21 (In review) · Next: S-22
 Rules: CLAUDE.md (auto-loaded) · Current truth: CLAUDE_V3_BUILT.md · Full records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md · Frozen: CLAUDE_V2.md, CLAUDE_V1.md
 
 ## §0 How to use this file
@@ -201,24 +201,7 @@ scored as its entries joined by a newline in printed order.
   so do the single quotation marks, which are the same characters; stored values and references do not change. Not built
   yet: the next measure step lists the characters in its spec, builds the version before its run and scores again the
   stored runs that it compares with. Nothing was scored again when this was decided.
-- `field_strict@v3`: exact match after L1. `field_lenient@v1`: strict plus field folds (tatweel, dash forms, digit
-  script, punctuation, letter case). Both are reported per field.
-- `abstract_acc@v3`: accuracy = 1 − CER on L1+L2 text, clamped to [0, 1]; V2's metric code ported unchanged in S-08
-  (backend/evals/abstract_metric.py, Levenshtein and 1 − CER in libtool/domain/edit_distance.py; empty-text semantics
-  confirmed in S-05). "Pooled" = total edits over total reference characters.
-- `longest_deletion_run@v3`: the longest run of consecutive reference words deleted in a word-level Levenshtein
-  alignment (substitutions do not count); it detects dropped lines. `word_recall@v3` (diagnostic): share of reference
-  word tokens (after L1+L2, a word ending at whitespace or after a mark, as a multiset) present in the output; a single
-  character error makes a word "missing", so it is reported against the V2 baseline, never gated on an absolute number.
-- `edit_burden@v3` (primary): sum over the eight extracted fields of the field contract (title, author, supervisors,
-  year, college, department, abstract, keywords; defined over V2's seven before any run computed it) of
-  Levenshtein(L1(expected), L1(actual)) = characters the librarian must change per item; reported in total and split
-  into metadata and abstract (keywords, from the abstract calls, with the abstract), and also without L1 as a
-  diagnostic (tashkeel still ignored on both sides).
-- Critical errors: wrong digits in `year`; a value where the truth is null; a label word, title or rank inside a value.
-- Reliability: item-run outcomes by code; retries used. Stability: per-field agreement across repeats; per-item
-  abstract spread; for S-15's tie-break one count, the items whose three runs agree on all eight fields as edit_burden@v3
-  compares them (the S-15 spec, definition 13). Latency p50/p95 per item and per call. Cost per item; tokens by type.
+- The metrics one by one, with the critical errors, reliability, stability, times and cost (S-40 and S-30 need them): moved verbatim to HISTORY `[DOC r83]` (CLAUDE.md §5 item 12).
 
 3.3 Baseline on the same ruler (S-12, S-15, done; S-40 and S-30 may need its rules): moved verbatim to
 HISTORY `[DOC r65]` (CLAUDE.md §5 item 12). Built: CLAUDE_V3_BUILT §3.3.
@@ -233,17 +216,8 @@ pre-registration checklist (A.3) and every deviation from r19's rule.
 - Prompts v1 and schemas v1, frozen since S-14 (a change is a new version, measured again, R-21): moved verbatim to HISTORY `[DOC r78]` (CLAUDE.md §5 item 12).
   Built: CLAUDE_V3_BUILT §4.4.
 - Decision runs (S-15, done): moved verbatim to HISTORY `[DOC r61]` (CLAUDE.md §5 item 12).
-- Accounting: model-attributable outcomes (schema_invalid, empty, truncated at `max_tokens`, refused, suspect, a 400
-  that rejects an image) count toward G-R. Infrastructure outcomes (timeout, unreachable, any 5xx with 500, 504 and 529
-  documented, a 429 with `retry-after`) are reported and the item-run is repeated once; at most 2 item-runs of a setup may
-  stay lost, and with more it is run again whole, within the cap (Q6 (a) of `[DOC r53]`). Any other 4xx (a billing, quota
-  or configuration code: the spend-limit and credit-balance 400s, 401, 402, 403, 404, 409, 413, a 429 without
-  `retry-after`) aborts the run. A run that stops before its plan's end, by an abort, its cap, an outage (two item-runs
-  in a row lost) or a crash, is not scored: the same command goes on from what it finished, pays for no finished call
-  again, and the run that finishes the plan is scored whole (decision 3 of `[DOC r53]`, owner, 2026-12-23). Before each
-  paid run (S-04, S-37 and S-15 included) the owner confirms in the Console that the remaining plan credit and the
-  workspace spend-limit headroom are each at least twice the run's expected cost, that the run ends before the credit
-  expires (I-39) and that the key expires in more than 14 days; otherwise the run waits for the next credit.
+- Accounting, going on after a stop, and the Console check before each paid run (S-40 and S-30 need them; they bind through this line):
+  moved verbatim to HISTORY `[DOC r83]` (CLAUDE.md §5 item 12).
   No paid run of the measuring tools (the evaluation, the drift canary, the live check, the smoke) starts before the repairs of
   group A are done in S-40's build: I-64, I-72, I-80, I-84 to I-89 (owner, 2026-12-27, decisions 2 and 7 of `[DOC r65]`). The few live
   items that S-22, S-27 and S-28 need through the app itself are allowed.
@@ -323,7 +297,7 @@ Built (each step's files and the commands): CLAUDE_V3_BUILT §4.2.
 | provider | one Messages API call → typed outcome; usage and request ids; retry policy; dated price table | interpret domain meaning |
 | images | sniff → decode → orient → normalize → thumbnail; one photo at a time; limits | trust file extensions or MIME types |
 | items | an item, the places of its photos, their two files and their row, D-21's deleting (S-20) | know HTTP; write an original to the disk |
-| jobs | job states, claiming, heartbeat, deadlines, cancel, restart recovery | call the provider outside the worker |
+| jobs | a job's states and ends, its parts, one running job for an item, the limit, cancel, what a restart finds | call the provider: a job is handed its work |
 | records | save, edit with revisions, search, duplicates, CSV export, correction telemetry | change `extracted_json` after creation |
 | auth | accounts, sessions, CSRF, throttling, password hashing | expose password hashes |
 | domain | pure logic shared by the app and the eval tooling | import other libtool modules or tooling |
@@ -352,33 +326,28 @@ with `timeout_error` counts as a timeout; a 429 without `retry-after` is PROVIDE
 spend-cap code or message, otherwise PROVIDER_RATE_LIMITED, neither retried; an unexpected `stop_reason` is
 OUTPUT_INVALID, not retried; 502 and 503 are not retried).
 - Built (the outcomes, retries and deadlines, with S-04's and S-37's timeout proposals): CLAUDE_V3_BUILT §4.6.
-- Not built yet: what ends at the job's deadline (JOB_DEADLINE_EXCEEDED, §4.7; S-21); the UI saying "retried once" (S-27).
+- Not built yet: the UI saying "retried once" (S-27).
 - Cost guards: the plan credit itself (requests stop when it runs out; no payment method is on file, so nothing is
   charged), the dev workspace's monthly spend limit ($80) and the organization's ($90), with spend alerts on the
   organization at $45 and $72 (S-03; the default workspace cannot take a limit); an app soft budget
   (MONTHLY_BUDGET_USD, from the attempt log) refuses new jobs with BUDGET_EXCEEDED before the provider limit is hit;
-  JOB_COST_CEILING_USD stops a job issuing attempts; per-user caps of 2 running jobs and 60 jobs per hour†.
+  JOB_COST_CEILING_USD stops a job issuing attempts. Caps for each user wait with the accounts (I-95).
 
-4.7 Jobs (D-18).
-- States: queued → running → succeeded | partial | failed | cancelled; interrupted is set only by restart recovery.
-  Terminal states never change.
+4.7 Jobs (D-18, amended by the owner on 2026-12-30: decisions 1 and 2 of `[DOC r84]`).
+- Built (states and ends, the parts stored one by one, one running job for an item, two at once†, the limit, cancel, faults, a database in use,
+  what a restart finds, its two addresses, the item's newest job, the discard that ends one): CLAUDE_V3_BUILT §4.7, §4.9. There is no queue: with two running, a third item is refused (JOBS_LIMIT_REACHED).
+- Not built yet: the address that starts a job (S-22).
 - Idempotency, two layers: an `Idempotency-Key` per extract click with UNIQUE(user_id, key), so a repeated POST returns
-  the same job (a reused key with a different request body returns 422 IDEMPOTENCY_MISMATCH); and at most one queued or
+  the same job (a reused key with a different request body returns 422 IDEMPOTENCY_MISMATCH); and at most one
   running job per item (partial unique index), so a second POST returns 409 with the running job's id and the UI
   re-attaches.
-- Worker: 2† async tasks started in the app lifespan; atomic claim in a short BEGIN IMMEDIATE transaction; each claimed
-  job stores the boot id of its process; heartbeat every 5 s; stage per component and page. When a running job passes
-  its deadline, its unfinished components fail with JOB_DEADLINE_EXCEEDED, finished components keep their results, and
-  the job ends partial if any component is ok, otherwise failed.
-- Restart recovery: at startup every running job from an earlier boot becomes interrupted and is never re-run silently;
-  queued jobs run unless past their deadline.
 - Retry and re-extraction are explicit user actions (possible because normalized images are kept, D-21). The extraction
   request names `components` (metadata, abstract; default both); an abstract retry re-runs only the pages without an ok
   outcome and reuses earlier ok pages. A new result never overwrites a field the librarian has edited; the UI shows the
   new value beside the edited one.
 - Progress: the UI polls `GET /api/jobs/{id}` about every 1.5 s until a terminal state; elapsed time comes from server
-  timestamps; each component's result is returned as soon as it is final (progressive delivery, §4.13). Cancel sets
-  `cancel_requested` and cancels in-flight calls; tokens already generated may still be billed (unverified for
+  timestamps; each component's result is returned as soon as it is final (progressive delivery, §4.13). Cancel
+  ends the calls in flight; tokens already generated may still be billed (unverified for
   Anthropic), and the UI says so.
 
 4.8 Data model (D-19).
@@ -387,11 +356,11 @@ OUTPUT_INVALID, not retried; 502 and 503 are not retried).
   in UTC ISO-8601.
 - One connection writes, open as long as the app runs and behind one lock; every other one is read-only, so two never write or
   checkpoint at the same instant (owner, 2026-12-27, decision 1 of `[DOC r66]`; the SQLite bug behind it: `[DOC r65]`).
-- Built (the lock, the start's checks, the upgrade, migrations 1 to 4, writing and reading, backups, restore): CLAUDE_V3_BUILT §4.8.
+- Built (the lock, the start's checks, the upgrade, migrations 1 to 5, writing and reading, backups, restore): CLAUDE_V3_BUILT §4.8.
 - Migrations and backups as planned (built in S-18: CLAUDE_V3_BUILT §4.8): moved verbatim to HISTORY `[DOC r73]` (CLAUDE.md §5 item 12).
 - Tables: `users` (V2 columns + role, disabled_at, password_changed_at); `sessions`; `items` (draft, extracted, saved,
-  discarded); `item_images` (role, page, hashes, dimensions, a random file name, never a path, removed_at, purged_at); `jobs` (state, stages, boot id,
-  idempotency key and request fingerprint, deadline, settings fingerprint, result, error code); `provider_calls` = the
+  discarded); `item_images` (role, page, hashes, dimensions, a random file name, never a path, removed_at, purged_at); `jobs` (state, code, begin, end;
+  S-22 adds the idempotency key, the request fingerprint and the settings fingerprint); `job_parts` (component, page, outcome, code, result); `provider_calls` = the
   attempt log (kind, page, attempt, model requested and returned, effort, thinking mode, max_tokens, prompt and schema
   versions, crop and image sizes, timings, HTTP status, outcome, error type and code, stop_reason and refusal category,
   `request-id`, `anthropic-workspace-id`, service tier and inference geo returned, input, output (thinking included),
@@ -417,7 +386,7 @@ under /api answers AUTH_REQUIRED, one that nobody has too (owner, 2026-12-28, de
 | GET /api/config/public | accepted types, limits, provider display name, version: one source for UI hints |
 | GET /api/auth/state; POST /api/auth/setup, /login, /logout | first-run account and session lifecycle |
 | PATCH /api/me; POST /api/me/password | display name; password change (revokes other sessions) |
-| POST /api/items; GET /api/items/{id}; POST /api/items/{id}/events; POST /api/items/{id}/discard | create a draft item; item with images, job and result; timing events (no field values; S-23); discard a draft (its images are deleted at once, D-21) |
+| POST /api/items; GET /api/items/{id}; POST /api/items/{id}/events; POST /api/items/{id}/discard | create a draft item; item with its images and the number of its newest job (S-21); timing events (no field values; S-23); discard a draft (its images are deleted at once, D-21) |
 | POST /api/items/{id}/images; DELETE .../{image_id}; GET .../{image_id}/thumb, .../full | upload one role-tagged file; remove; thumbnail; normalized image for review |
 | POST /api/items/{id}/extractions | start a job (Idempotency-Key; `components`): 202 new, 200 same key, 409 already running |
 | GET /api/jobs/{id}; POST /api/jobs/{id}/cancel | poll; cancel |
@@ -426,7 +395,7 @@ under /api answers AUTH_REQUIRED, one that nobody has too (owner, 2026-12-28, de
 | GET /api/records/export.csv | all records: V2's 13 Arabic-headed columns plus keywords, with the supervisors' layout (one column or one per name) decided at S-23 (I-10) and no classification column now (Q9 (a) of `[DOC r28]`, I-53); UTF-8 with BOM, CRLF (V2 format) |
 | GET /api/admin/usage; POST /api/admin/provider-check | calls, failures by code, tokens and cost per day, month-to-date spend, key-expiry days, last backup age; key, model and network check |
 
-Built (the two status pages, the account's routes, the item's and its photos', /api/config/public, the error envelope): CLAUDE_V3_BUILT §4.9.
+Built (the two status pages, the account's routes, the item's, its photos' and a job's, /api/config/public, the error envelope): CLAUDE_V3_BUILT §4.9.
 
 Every Idempotency-Key (extract and save) is stored with a request fingerprint; a reused key with a different body
 returns 422 IDEMPOTENCY_MISMATCH. Error envelope: `{"error": {"code", "stage", "retryable", "ref", "detail"}}` with the HTTP status; `ref` equals the
@@ -486,7 +455,7 @@ committed client differs.
   refuses, nothing was kept), ITEM_CLOSED (409; no longer a draft), IMAGE_DECODER_STUCK (503; two photos hang: restart the program). Built: CLAUDE_V3_BUILT §4.12.
 - view, since S-20 (owner, 2026-12-30): IMAGE_IN_USE (503, retryable; another program holds the photo's file). Built: CLAUDE_V3_BUILT §4.12.
 - extract: ITEM_INCOMPLETE (422), EXTRACTION_IN_PROGRESS (409; silent re-attach), BUDGET_EXCEEDED (429),
-  JOBS_LIMIT_REACHED (429; per-user caps), IDEMPOTENCY_MISMATCH (422).
+  JOBS_LIMIT_REACHED (429; as many items are being read as the setting allows), IDEMPOTENCY_MISMATCH (422).
 - component outcomes: PROVIDER_TIMEOUT, PROVIDER_UNREACHABLE, PROVIDER_OVERLOADED, PROVIDER_SERVER_ERROR,
   PROVIDER_RATE_LIMITED (offer Retry after the automatic retry); PROVIDER_QUOTA_EXHAUSTED (402, the spend-limit and
   credit-balance 400s, the spend-cap 429), PROVIDER_AUTH, PROVIDER_MODEL_UNAVAILABLE, PROVIDER_REQUEST_REJECTED (any
@@ -495,7 +464,7 @@ committed client differs.
   JOB_COST_CEILING (not attempted). Built: CLAUDE_V3_BUILT §4.12.
 - result warning: RESULT_ALL_NULL ("nothing was extracted, check the photos"; never a silent success).
 - job: JOB_INTERRUPTED, JOB_CANCELLED (honest state plus Retry); JOB_DEADLINE_EXCEEDED (set on each unfinished
-  component; the job ends partial or failed, §4.7).
+  component; the job ends partial or failed, §4.7). Built: CLAUDE_V3_BUILT §4.12.
 - save: RECORD_REQUIRED_FIELDS (422), RECORD_CONFLICT (412), IDEMPOTENCY_MISMATCH (422), DB_BUSY (503), DB_ERROR (500);
   edits stay on screen.
 - auth (statuses confirmed in S-19): AUTH_REQUIRED (401), AUTH_INVALID_CREDENTIALS (401; one unified message), AUTH_RATE_LIMITED (429; with
@@ -637,7 +606,7 @@ it had when written, and later state changes are listed in `[DOC rN]` entries. I
 | D-15 | Superseded (by D-33) | moved verbatim to HISTORY `[DOC r65]` | — | — |
 | D-16 | Superseded (by D-32) | moved verbatim to HISTORY `[DOC r65]` | — | — |
 | D-17 | Superseded (by D-34) | moved verbatim to HISTORY `[DOC r65]` | — | — |
-| D-18 | Accepted (explicit, 2026-10-16; I-02) | Jobs in SQLite with an in-process worker; single instance; two-layer idempotency; interrupted after restart; polling | BackgroundTasks; Celery, RQ, Huey; provider background or batch modes (shelved; R-22); SSE or WebSocket (shelved) | More than one process needed; restart losses observed |
+| D-18 | Accepted (explicit, 2026-10-16; I-02; without a queue and the parts for several processes 2026-12-30) | Jobs in SQLite, run inside the program; single instance; two-layer idempotency; interrupted after restart; polling. Amended by the owner, 2026-12-30 (decisions 1 and 2 of `[DOC r84]`): no queue, no claiming, no boot id, no heartbeat, no sweeper | BackgroundTasks; Celery, RQ, Huey; provider background or batch modes (shelved; R-22); SSE or WebSocket (shelved) | More than one process needed (it brings the dropped parts back); restart losses observed |
 | D-19 | Accepted (explicit, 2026-10-16; I-02) | Plain sqlite3 with user_version migrations; additive changes to V2 tables; `user_id` from day one | SQLAlchemy and Alembic | More than 15 migrations; another database |
 | D-20 | Accepted (explicit, 2026-10-16; I-02) | Server-side sessions; HttpOnly SameSite=Strict cookie; CSRF header; TrustedHost; one origin, no CORS | Signed-cookie sessions (no revocation); JWT; separate origins with CORS | A second client application |
 | D-21 | Accepted (explicit, 2026-12-29; I-08, decision 1 of `[DOC r78]`; the third end: decision 1 of `[DOC r79]`) | For now (owner): the normalized images are kept until 30 days after the record is saved, until the item is discarded, or, when it is neither, until nothing has changed on it for the same 30 days; then the files are deleted and their hashes kept, and what was read stays; the originals are never kept; the number of days is a setting | Store no images (no retry possible, as in V2) | The tool moves to a server: the owner decides at S-24 again how long the images are kept, and where |
@@ -691,8 +660,8 @@ depend on S-15, and S-24 once S-06 and IT have answered (D-26), may start; front
 | 17 | S-17 | Independent review after P1 (read-only) | diagnose | P1 | Done | S-15 | v3-step-17-p1-review | PR #35 · 48a59a3 · 2026-12-27 |
 | 18 | S-18 | App factory, middleware, database layer, migrations, backups, instance lock | build | P2 | Done | S-08 | v3-step-18-backend-app | PR #36 · ea6a30d · 2026-12-27 |
 | 19 | S-19 | Accounts, sessions, CSRF, throttling | build | P2 | Done | S-18, I-07 | v3-step-19-auth | PR #37 · d32a23c · 2026-12-28 |
-| 20 | S-20 | Items and images API: upload, thumbnails, full images, retention | build | P2 | In review | S-19, S-09, I-08 | v3-step-20-uploads | PR #38 |
-| 21 | S-21 | Jobs and worker: states, claiming, recovery, deadlines, cancel | build | P2 | Proposed | S-18 | v3-step-21-jobs-worker | — |
+| 20 | S-20 | Items and images API: upload, thumbnails, full images, retention | build | P2 | Done | S-19, S-09, I-08 | v3-step-20-uploads | PR #38 · 3bf2fc2 · 2026-12-30 |
+| 21 | S-21 | Jobs: states, recovery, the limit, cancel | build | P2 | In review | S-18, S-20 | v3-step-21-jobs-worker | PR #39 |
 | 22 | S-22 | Extraction API: idempotency, partial retry, budget, attempt log, usage | build | P2 | Proposed | S-20, S-21, S-15, I-63 | v3-step-22-extraction-api | — |
 | 23 | S-23 | Records API: save, edit with revisions, search, duplicates, CSV, correction telemetry | build | P2 | Proposed | S-19, I-10 | v3-step-23-records-api | — |
 | 24 | S-24 | Deployment decision with IT (gate) | docs | P3 | Proposed | S-06, I-12 | v3-step-24-deployment-decision | — |
@@ -730,12 +699,12 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
   records the results in §3.1 and its `[DOC rN]` entry.
 - S-16: stays Dropped (owner, 2026-12-26, decision 3 of `[DOC r61]`); its outline: moved verbatim to HISTORY `[DOC r61]`
   (CLAUDE.md §5 item 12).
-- S-21: job states, claiming, boot id, heartbeat, deadline sweeper, cancel, restart recovery, second-instance exit
-  [integration].
 - S-22: extraction endpoint, idempotency (20 parallel POSTs, one key → one job), single-flight, partial retry, budget
   and cost ceiling, attempt log, usage endpoint with the check that an admin asks (§4.9), the key's expiry; fault scenarios [integration, stub]; one live job [integration,
   live], after the review's repairs that wait for this step: I-63, I-65, I-66, I-68 (every calendar mark kept), I-69, I-70 (a page
-  with keywords alone), I-73 and I-75; I-68 to I-70 score the stored runs again without a call.
+  with keywords alone), I-73 and I-75; I-68 to I-70 score the stored runs again without a call. From S-21's spec (`[DOC r83]`): I-99, what a job does to its item
+  (its state, `changed_at`), and photos changed while they are read. From its round 2 (`[DOC r86]`): a start looks at the item's state in the same write that
+  begins the job, so that an item given up at that instant is not read.
 - S-23: save with the field contract's required fields (§2; a required field the item does not print saved empty only
   after the reviewer's explicit "not printed", Q7 (a) of `[DOC r28]`; a language choice required, Q8 (a)); `supervisors` stored as a list and `keywords` (V2's rows read as stored, I-46); edit = same
   record, version bump and revision row [integration]; CSV: V2's columns plus keywords, the supervisors' layout and
@@ -797,7 +766,7 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
 
 ## §7 Open-issue register
 
-Owner queue, in order: the r82 commit (S-20's round 3), both CI jobs green on PR #38 · the hand check AC-13 · PR #38 merged · now that P1 has
+Owner queue, in order: the r86 commit (S-21's round 2), both CI jobs green on PR #39 · PR #39 merged · now that P1 has
 ended, the doc copies in the claude.ai Project replaced (§0) · I-10 and I-46 before S-23 · at S-24: whether V3 starts on V2's database with
 the one account it holds, which is not in the owner's name, or with a new account (I-96) · later, before S-30:
 S-40, Opus 5.6 against S-15's pick, its repairs first (I-61, I-64), and the holdout with I-19, until which D-36 stays provisional
@@ -870,10 +839,11 @@ in the rows as they were, HISTORY `[DOC r65]`. A: before S-40's paid run; B: bef
 | I-90 | debt | L | Three sentences of the docs say more than the code does (T2, T3 and T6 of `[S-17 FINDINGS]`); the other five, T1, T4, T5, T7 and T8, are corrected (owner, 2026-12-27, decision 6 of `[DOC r65]`) | C: they become true with I-75, I-69 and I-88. | — |
 | I-93 | risk | M | SQLite's WAL needs every program on one machine (§4.8), and a DATA_DIR on a network share can damage the database. Since S-18's round 2 a path that names its server (`\\server\...`) is refused; a mapped drive letter, or a link or mount that leads to a share, still looks like a local disk and is accepted | S-32: the installer asks the system what kind of drive it is and refuses a network one (owner, 2026-12-27, decision 4 of `[DOC r68]`) | — |
 | I-94 | risk | M | The program writes each log line to its console from its event loop. While that console takes no text, the whole program stands still at its next line, /api/health too, and goes on when the console does; nothing is lost. Seen on the Mac, with Ctrl-S in a terminal and with a pipe that nobody read (`[DOC r72]`). In Windows' classic console a click into the window stops the output by design (microsoft/terminal, issue 34); this program in such a window: not tried | S-32: on Windows it runs without a console window, or its console lines go through a thread of their own | — |
-| I-95 | question | M | Several accounts. V3 starts with one, the owner's (owner, 2026-12-28, decision 1 of `[DOC r74]`). Taken out of S-19 and waiting here: adding, listing, closing and reopening accounts; names that differ by capitals alone; a last admin who cannot be closed; how one account becomes several (Q1 of `[DOC r73]`: by itself, or by a setting, as §4.1 and §4.10 have it). Ready for it: `user_id`, `role` and `disabled_at` in the tables (§4.8), logins and wrong tries kept by account and by name. Waiting here too, from S-20 (owner, 2026-12-29, decision 3 of `[DOC r79]`): whose items and photos a person sees, and a limit on how many uploads wait or on one person's | S-24 decides it together with where the tool runs (owner, 2026-12-28, decision 1 of `[DOC r76]`; §4.16: one account per PC, or a central server with several); if several, a small step of its own builds it before S-32 | S-32 |
+| I-95 | question | M | Several accounts. V3 starts with one, the owner's (owner, 2026-12-28, decision 1 of `[DOC r74]`). Taken out of S-19 and waiting here: adding, listing, closing and reopening accounts; names that differ by capitals alone; a last admin who cannot be closed; how one account becomes several (Q1 of `[DOC r73]`: by itself, or by a setting, as §4.1 and §4.10 have it). Ready for it: `user_id`, `role` and `disabled_at` in the tables (§4.8), logins and wrong tries kept by account and by name. Waiting here too, from S-20 (owner, 2026-12-29, decision 3 of `[DOC r79]`): whose items and photos a person sees, and a limit on how many uploads wait or on one person's; from S-21 (owner, 2026-12-30, decision 2 of `[DOC r84]`): the caps for each user, 2 jobs at once and 60 an hour, and whose job a person sees | S-24 decides it together with where the tool runs (owner, 2026-12-28, decision 1 of `[DOC r76]`; §4.16: one account per PC, or a central server with several); if several, a small step of its own builds it before S-32 | S-32 |
 | I-96 | question | M | V2's database holds one account, and it is not in the owner's name. V3 takes such a database over with that account as its admin and the owner of its 9 records (CLAUDE_V3_BUILT §4.8). The shown name can be changed (§4.9), the login name cannot, and the first setup is open only while there is no account (§4.10) | S-24 (owner, 2026-12-29, decision 2 of `[DOC r78]`): V3 starts on V2's database with that account, or with a new one; with a new one, what becomes of V2's 9 records | S-32 |
 | I-97 | question | M | A photo inside both limits (25 MB and 64 megapixels) can need much more memory than the 680 MiB of `[DOC r79]`. As phones make them it is 573 to 645 MiB alone and at most 767 with others and password checks; a kind that no camera makes needs up to 1,396 alone and 1,681 with others: WebP, and pictures with transparency (the table in `[DOC r81]`). Each needs it for 1 to 2 s. Owner (2026-12-30, decision 1 of `[DOC r82]`): (a), nothing is built for now, since librarians photograph with phones | S-24, where the PCs' memory is known: these numbers against it; option (b) of `[DOC r81]` stays open there (transparency flattened in strips, about 8 lines in images/decode.py: PNG 673, HEIC 790 and WebP 1,078 MiB alone) | S-32 |
-| I-98 | risk | M | Proposed (S-20 round 3). A photo that cannot be made ready for lack of memory is told by two codes. JPEG as cameras make it, and PNG: INTERNAL. HEIC and WebP: INTERNAL when a little is missing, but IMAGE_UNREADABLE when about half of it or more is, and that blames a good photo (R-14). Nothing is stored either way, and the next photo works. Acted out on the Mac (`[DOC r82]`); a real PC that is short of memory: not tried | S-24, with I-97: a code of its own, a few lines in images/decode.py and the code table; before S-27 writes the Arabic copy | S-27 |
+| I-98 | risk | M | A photo that cannot be made ready for lack of memory is told by two codes. JPEG as cameras make it, and PNG: INTERNAL. HEIC and WebP: INTERNAL when a little is missing, but IMAGE_UNREADABLE when about half of it or more is, and that blames a good photo (R-14). Nothing is stored either way, and the next photo works. Acted out on the Mac (`[DOC r82]`); a real PC that is short of memory: not tried | S-24, with I-97 (owner, 2026-12-30, decision 1 of `[DOC r83]`): a code of its own, a few lines in images/decode.py and the code table; before S-27 writes the Arabic copy | S-27 |
+| I-99 | debt | M | A reading that is cancelled or passes its limit loses what was already read: extraction/service.py hands its answers over only when every call has ended, and provider/adapter.py a call's attempts only when that call has (the first shown with a stub, `[DOC r83]`; the second read in the code). So a job could neither show the metadata first (§4.13) nor keep it, and the attempt log would miss attempts that were paid for. Nothing cancels a reading yet | S-22 (owner, 2026-12-30, decision 6 of `[DOC r84]`): each part and each attempt is handed over the moment it is final, a test failing first (R-28), the requests unchanged byte for byte; its live job is the evidence | S-22 |
 
 ## §8 Glossary
 
@@ -891,7 +861,7 @@ in the rows as they were, HISTORY `[DOC r65]`. A: before S-40's paid run; B: bef
 - ds@vN, metric@vN, field-contract@vN: dataset, metric and field-contract (§2) versions. Dev set: the 15 items. Holdout: new items scored only at decision points.
 - Edit burden (§3.2); drift canary (§3.6); correction telemetry: per-field differences between extracted and approved
   values, stored at save.
-- Single-flight: at most one queued or running job per item. Idempotency key: a client id that makes a repeated request return the
+- Single-flight: at most one running job per item. Idempotency key: a client id that makes a repeated request return the
   same job or record.
 - Sonnet, Opus, Haiku, Fable: the four model ids of §4.15. Effort: `output_config.effort`. Thinking mode: the `thinking`
   setting (adaptive; Sonnet's `between_tools`). Visual tokens: ⌈w/28⌉ × ⌈h/28⌉ per image. Setup and configuration
@@ -938,134 +908,118 @@ Checklist (one visit of about an hour, plus three messages):
 Done when: answers, or "asked, waiting", are given to the planning chat; Claude Code records facts in §1.2 and §4.16
 (people by role, never by name: R-10) and questions in their I-rows at its next doc edit.
 
-### S-20 — Items and images API: upload, thumbnails, full images, retention
-Type: build · Phase: P2 · Branch: v3-step-20-uploads · Depends on: S-19, S-09, I-08 (answered: D-21) · Decision output: none
+### S-21 — Jobs: states, recovery, the limit, cancel
+Type: build · Phase: P2 · Branch: v3-step-21-jobs-worker · Depends on: S-18, S-20 · Decision output: D-18 amended (`[DOC r84]`)
 
-Goal: a photo gets into the program and comes out again. An item takes its photos by role, keeps them upright and in the size that Claude
-reads, shows them large and small, and deletes them when D-21 says so. No screens yet (S-27); no call.
+Goal: a reading belongs to the program and no longer to the page that asked for it. It runs once, goes on when the page is closed or loaded anew, shows each
+part as soon as it is read, can be cancelled, and always ends with a true word: after a fault, a hang or a restart too. No screen (S-27) and no call (S-22).
 Why now:
-- Observed: S-22 can extract only what is stored. V2 kept no photo, so nothing could be tried again (K-99).
-- Observed (2026-12-29, the Mac, the 48 eval photos, numbers only): normalizing one takes 0.3 to 1.7 s. One at a time the process peaks at
-  419 MiB, two at once at 913, four at 1,381, eight at 2,012. Stored, a photo with its thumbnail has 0.56 MB on average and 1.3 at most,
-  so 30 theses a day, at 3.2 photos each, are about 1.6 GB in 30 days.
-- Observed (I-92, and the same day): a photo's 20 s count while it still waits for a thread; and a thread of the shared pool that hangs
-  keeps the program from ending (a probe whose thread hung for 5 s ended after 5.2 s; with a daemon thread after 0.2 s).
-- Observed (Starlette 1.11.2's source): a multipart form needs one more package and writes each file over 1 MB into a temporary file, so the
-  original would reach the disk. The file as the plain body of the request needs neither.
-- Observed: a browser that goes away in mid-upload raises `ClientDisconnect`, which the last catch would log as a fault of this program.
-- By design: a backup holds the database and no photo, so a restore can bring back rows without files and leave files without rows.
-- Plausible (unverified): Windows refuses to delete a photo that a virus scanner or a picture viewer has open.
-Decided (binding: R-10, R-11, R-14 to R-16, R-23, R-25, R-28 to R-32; D-18 to D-21, D-23, D-28, D-33; §2's inputs, §4.3, §4.4, §4.8 to §4.12):
-- For one user on one PC (decision 1 of `[DOC r74]`; owner, 2026-12-29). An item has its `user_id`, so several accounts stay possible (I-95).
-- D-21 (owner, 2026-12-29): the normalized photo and its thumbnail stay until 30 days after the record is saved, or until the item is
-  discarded; then the files go and the hashes stay, with the format, the sizes and the times. The number of days is a setting; a restart
-  binds photos already stored to a new number. The original is never kept: it is read into memory and never written to the disk.
-- No provider call, no key, no new package. libtool/provider/, extraction/ and the prompts stay byte for byte (R-28's smoke does not apply).
-- An upload is one photo: the file is the body; its role, and for an abstract page its number, 1 or 2, stand in the address. The kind comes from
-  the content alone, HEIC named .jpg included; no file name is asked for, stored or logged (K-34, K-142).
-- An item that is neither saved nor discarded: its photos go when nothing has changed on it for the same 30 days; what was read stays
-  (decision 1 of `[DOC r79]`). A photo stored or taken away is a change; looking is none.
-- The backup holds no photos (decision 2 of `[DOC r79]`): a lost disk loses the photos of the last 30 days, never a record.
-- Four places (§2; K-33, K-169, NC-07): one title page, one cover, two abstract pages. Photos change only while the item is a draft.
-- Both files are stored and then their row, or nothing. A stop at any point leaves a whole photo or none, never half of one (R-15).
-- No file is ever renamed: a photo is the item's by its row alone, which is written last (owner, decision 1 of `[DOC r81]`).
-- One photo is normalized at a time, in a thread of its own. The 20 s count from the moment that thread takes it (I-92). A photo that passes them
-  ends as IMAGE_DECODE_TIMEOUT and gives its turn away; its thread runs on but keeps neither the next photo nor the program's end waiting.
-- The size limits hold while the body is read, whatever Content-Length says; without a login no body is read at all (S-19).
-- §4.9's routes, but for the events. Photos go out with `nosniff` and `Cache-Control: private, no-store`: else the browser's own cache could
-  keep a photo that D-21 has deleted. GET /api/config/public gives the kinds, the limits, the places, the days, the provider's name and
-  the version, from the very settings that the refusals use (K-143, L4).
-- Deleting: the database marks the photo first, then the files go, then the mark is completed. A file that is in use is left for the next look,
-  which comes at the start and with the hourly look for the backup. Only files with names of the program's own making are ever deleted.
-- Tests that wait follow the guard (decision 3 of `[DOC r68]`): each waits for an event, or is told the time, and checks an order; it also runs with
-  slowed thread starts and under load before it counts. No test waits 20 seconds or 30 days: the time is passed in. A test that sets an event
-  loop's clock also runs with threads that pause before and after each word to the loop (`threads_that_pause`, tests/conftest.py; `[DOC r80]`).
-- No test's name grows with its data: photo bytes in `parametrize` have an `id` (`[DOC r75]`; tests/conftest.py fails one that has none and is too long).
-- What only the Windows CI job can confirm, named again in each round's report. Round 1: a photo's files deleted there, and left while
-  another program really has them open; a program that ends although one of its threads hangs. Round 2: a photo replaced while it is being
-  sent; an upload refused before its end over a real port. Round 3: the files of a killed program, deleted by the next start; a file in use at one
-  look and gone at the next. What no job can: a real virus scanner, a disk that is really full (both acted out), HEIC photos of the library's phones.
-- Ledger (A.1), applied: K-13 (a corrupt photo; a stop in between), K-33, K-34, K-67, K-99, K-142, K-143, K-169, NC-07, H2, L4, MF-24, MF-36, MF-53,
-  OD-07 (D-21), PM-14 and PM-15.
+- Observed (V2; H1, K-161): any click during the wait read the item twice and threw the first result away. S-22 can start a paid reading only when something holds it.
+- Observed (S-15's runs, `[DOC r73]`): with the chosen setup the slower part of an item, its abstract, takes 13 s at p95; with another setup it once took 294 s, and
+  the limits allow 310 s (§4.6). So a wait is short as a rule and long at times; two readings at once are rare, and three hardly happen to one person.
+- Observed (2026-12-30, a stub, no call): when today's `ExtractionService.extract` is cancelled or passes a time limit, a metadata answer that has already come is
+  lost with the rest (I-99). S-22 repairs it, since that changes the extraction and needs a live run (R-28).
+- Observed (the same day, the Mac): storing a part of 11 KB takes 0.06 ms in the middle and 0.54 at most, so each part can be stored the moment it is read.
+- By design: one program per data folder (S-18's lock). So every job that a start finds "running" was left by a program that has ended.
+- Plausible (unverified): a PC goes to sleep in the middle of a reading. On the Mac the clock of the limits stands still meanwhile.
+What it builds, for one user on one PC (owner, decision 2 of `[DOC r83]`): each part of the outline and of §4.7 as it was, with what a librarian sees go wrong without it.
+Q1 to Q4 of `[DOC r83]` are all answered (a) (owner, 2026-12-30, decisions 1 to 4 of `[DOC r84]`), so what the last column drops or moves is dropped or moved:
+
+| Part | Without it, a librarian sees | Here |
+|---|---|---|
+| a job of its own, with a state | a page loaded anew during the wait reads the item twice, or what was read is gone | build |
+| a state and a result for each part (the metadata, each abstract page) | the one word "reading" until the last part is done, and nothing to review before | build |
+| at most one running job for an item | a double click is paid twice and gives two results | build |
+| the deadline | "reading" for ever when something hangs, and the item cannot be read again | build, as a limit inside the job |
+| an end when this program has a fault (new) | the same | build |
+| a result that waits while the database is in use (new) | what was read and paid for is gone, because another program held the file for 6 s | build |
+| cancel | after a wrong click, a wait of up to 5 minutes for something nobody wants, and its price | build |
+| recovery after a restart | "reading" for ever after a power cut, and the item cannot be read again | build |
+| a discarded item ends its job (new) | an item that was given up is read to its end and paid for | build |
+| the queue: a job that waits its turn | with two running, a third is told to wait for one of them; it does not wait by itself | drop (Q1) |
+| claiming, and worker tasks that compete | nothing: inside one program nobody competes for a job | drop (Q2) |
+| the boot id | nothing: the lock already says whose jobs they are | drop (Q2) |
+| the heartbeat every 5 s | nothing: when the program is gone, no page gets an answer anyway | drop (Q2) |
+| a sweeper that looks for overdue jobs | nothing: each job has its limit inside | drop (Q2) |
+| the mark `cancel_requested` | nothing: the button and the job are in the same program | drop (Q2) |
+| the caps for each user (2 jobs at once, 60 an hour) | nothing: there is one user. Two at once stays, for the whole program | move to I-95 (Q2) |
+| the second program's exit | two programs write the same data | built in S-18, nothing left to do |
+
+Decided (binding: R-10, R-14 to R-16, R-19, R-23, R-25, R-28 to R-32; D-18, D-19, D-23, D-34; §4.3, §4.6, §4.8, §4.9, §4.12):
+- D-18 holds: jobs in SQLite, inside the program, one program per folder, interrupted after a restart and never read again by themselves (R-19), polling.
+- No call, no key, no new package. libtool/provider/, extraction/ and the prompts stay byte for byte. A job is handed its work, and in this step only the tests hand
+  one over: nothing in the running program can start a job before S-22, and no pretend reading is offered (R-14).
+- The ends: succeeded, partial, failed, cancelled, interrupted. An end never changes. A component is ok when each of its parts is: all ok, succeeded; some, partial; none, failed
+  (§4.4; K-162). An empty, cut-off or looping part is never ok (K-174, K-175).
+- Each part is stored the moment it is final, and stays whatever ends the job, a cancel too: it was paid for (R-15).
+- The limit is §4.6's job deadline, 310 s from the start. Parts that are not final by then get JOB_DEADLINE_EXCEEDED, by a cancel JOB_CANCELLED, by a restart JOB_INTERRUPTED, by a
+  fault of the program INTERNAL, with its type and place in the log (§4.11).
+- The program's end waits for no reading. A job that it cuts off is found and marked by the next start, on the same road as after a kill.
+- Every write runs in a worker thread (R-32). Two log lines for a job, its begin and its end: numbers, state, code and time, never what was read.
+- Tests that wait follow the guard (decision 3 of `[DOC r68]`): each waits for an event, or is told the time, and checks an order; it also runs with slowed thread starts and
+  under load before it counts. No test waits 310 s. One that sets an event loop's clock takes `threads_that_pause` (`[DOC r80]`).
+- No test's name grows with its data: a long value in `parametrize` has an `id` (`[DOC r75]`).
+- A test that looks at a place in the log takes a path as Windows writes it too; `places_as_windows_writes_them` shows every test that form (`[DOC r85]`).
+- What only the CI jobs can confirm, named again in each round's report. Round 1: on Linux the order of threads and loop, on Windows a database that another program really holds
+  while a part is stored. Round 2: on both, the whole program killed and stopped in the middle of a job, and its next start; on Windows also how a killed program lets go
+  of the file. What no job can: a PC that sleeps in the middle of a reading, a power cut, a slow answer of Claude (S-22's live job).
+- Ledger (A.1), applied: K-145, K-161, K-162, K-174 and K-175 (their job part), K-177, K-182, NC-17, H1, MF-22, PM-14. Left to S-22: K-178 and L6 (a key for each click), OD-20 and MF-26.
+- Accepted by the owner (2026-12-30, decision 5 of `[DOC r84]`): what was read before a cancel stays; a discarded item ends its job; a job whose end cannot be stored tries again until
+  the database takes it or the program ends; GET /api/items/{id} names the item's newest job, so that a page loaded anew finds it. Two at once†, a setting, is Q1's answer.
+- Accepted by the owner after round 1 (2026-12-30, decision 2 of `[DOC r86]`): a cancel answers with the job as it ended, which is succeeded when the end came first; two tables and not one.
 Open for proposal:
-- Chosen in this spec and accepted, with the plain file as the body (owner, 2026-12-29, decision 5 of `[DOC r79]`):
-  - A new photo for a place that is taken replaces the old one once it is stored; one that fails leaves the old one.
-  - The 30 days count from the first save; a later edit does not begin them anew.
-  - Limits: 25 MB† for a photo (the largest eval photo has 7.3), 1 MB† for any other body.
-  - A fourth, from round 3: IMAGE_IN_USE (503, retryable; another program holds the photo's file while it is viewed; owner, decision 2 of `[DOC r82]`).
-  - Three codes that §4.12 does not have: IMAGE_NOT_STORED (500; the disk is full or refuses, nothing was kept), ITEM_CLOSED (409; the item is saved or
-    discarded), IMAGE_DECODER_STUCK (503; two photos hang at once: restart the program).
-  - Files without a row, left by a kill or by a restore, go once they are as old as the days of D-21, so a wrong restore can be taken back.
-- Suggested (non-binding): libtool/items/{items, store, retention}.py; libtool/api/{items, config}.py; the limit beside the guards; an `[items]` table
-  in settings.toml, not `[images]`, which the evaluation reads. Migration 4: §4.8's `items` and `item_images`. §4.3's table gets a row
-  `items`, which takes the purge over from `jobs`. A row holds the files' random name, never a path, and the sent photo's SHA-256, for S-22.
+- Suggested (non-binding): libtool/jobs/{jobs, states}.py, libtool/api/jobs.py; a `[jobs]` table in settings.toml; migration 5, the table `jobs`: item, account, state, code, the
+  parts with their outcome, code and result, begin and end; an index that allows one running job for an item. S-22 adds its own columns by a migration of its own.
 Out of scope (home):
-- Only for several users or for a later deployment (homes: decision 3 of `[DOC r79]`): whose items and photos a person sees, and a limit on how many
-  uploads wait or on one person's (I-95) · an upload from the phone's own browser, HTTPS, uploads that trickle, photos kept anywhere but in
-  DATA_DIR, how long a server keeps them (S-24; D-21) · the timing events with their table and route, which only the pilot reads (S-23).
-- Else: the screens, their Arabic copy, the reminder for a cover alone (S-27) · whether an item has all it needs (ITEM_INCOMPLETE), new
-  photos after an extraction (S-22) · what sets an item to saved (S-23).
+- S-22: the address that starts a job, with its key and its answers 409 and 429 · the photos handed to the extraction (its pages count from 0) · I-99 · what a job does to its item
+  (its state, and `changed_at`, from which D-21's days count) · photos changed while they are read · reading some parts again · the budget · /api/health beside a real reading.
+- S-27: the screen, its Arabic copy and its timer; that a cancelled reading may still be billed; the one-call test · I-95: whose job a person sees · S-24: a page on another machine, whose clock
+  may differ from the program's · Not now (§1.5): a batch or queue screen.
 Acceptance criteria:
-- AC-1 [integration] (r1) migration 4: a new file, V2's and S-19's reach the same tables, a backup first; a second start changes nothing. By hand on the
-  Mac: S-18's check on a copy of V2's real database again, every value equal (counts and hashes only).
-- AC-2 [integration] (r1) each kind of §2, HEIC named .jpg among them, gives an upright photo and thumbnail without metadata, and a row with the
-  original's hash, format, size and dimensions; a list of every file that the program opens to write shows the original nowhere.
-- AC-3 [integration] (r1) the places: a third abstract page has none; a replacement that fails leaves the old photo; of two at once for one place one stays;
-  a closed item takes none, also when it is closed while its photo is being normalized.
-- AC-4 [integration] (r1) killed at each step of storing, and with each write refused as on a full disk: a whole photo or none; the next upload works.
-- AC-5 [unit] (r1) of 8 photos at once never two are normalized together; one that waits longer than 20 s behind others succeeds; one that hangs
-  times out and the next goes on; with two hanging the third is told at once; the program still ends. By hand: the 48 eval photos keep every byte (hashes).
-- AC-6 [unit] (r1) I-74's three faults in images, planted one by one, each fail a test: 16-bit transparency, the uncropped thumbnail, the bottom margin.
-- AC-7 [integration] (r2) the routes: create, upload, look at the item, both pictures byte for byte with their headers, remove, discard; each refusal with
-  its code and `ref`: a text file named .jpg, a GIF, a cut-off JPEG, too many pixels, too large, a wrong role, an item that nobody has.
-- AC-8 [integration] (r2) the limits, with a length, without one and with a false one: refused after at most one piece too many; a browser that goes away
-  leaves nothing stored and no error in the log; no log line holds a photo's bytes or a name that the client sent.
-- AC-9 [integration] (r2) /api/config/public answers without a login, and a changed setting changes both what it says and what is refused; while a 48 MP
-  HEIC is held open in its thread, /api/health answers 20 times, the middle one under 200 ms (R-32), and a route that reads the database answers.
-- AC-10 [integration] (r3) D-21, the time passed in: a minute before 30 days after the save the photo is there, at 30 days it is gone and its hashes are
-  not; the item says when; another number binds old photos; a discard deletes at once; the photos of an item on
-  which nothing has changed for 30 days go likewise, and a change begins the days anew.
-- AC-11 [integration] (r3) a file in use stays for the next look and stops neither the start nor a request; killed between mark and file, the next start
-  ends it; after a restore a row without its file says so, a newer photo without its row waits out its days; a foreign file stays.
-- AC-12 [integration] (r3) the whole program as a second process on a real port: photos sent, a kill in the middle of one, a new start: the item has the
-  photos that were answered for, and takes the next one.
-- AC-13 [manual] (r3) the owner, with lines to paste that the report gives, on an empty folder: a photo of the owner's own goes in; the
-  folder shows it upright and small beside it, and no original; a text file named .jpg is refused; after the discard the folder is empty.
-- AC-14 [static] (each round) ruff, format, mypy, pytest, `uv lock --check`, doc lint, scope proof (A.2), the R-12 count; [manual] both CI jobs green.
-Evidence to show: each AC's command and result; the failing runs before the repair of I-92; one refused upload's log line; the peak memory of the real
-  program with 4 photos sent at once; AC-1's and AC-5's counts and hashes.
-Rollback: revert the PR. S-19's program refuses a file with migration 4; its backup from before the upgrade goes back by the restore command, and the
-  folder DATA_DIR/images can then be deleted by hand.
-Stop conditions: a package is needed; a table that exists would change; a normalized eval photo changes by one byte; a route or a decision beyond this spec
-  is needed; Windows treats a file or a hanging thread in another way than S-18 and S-19 found. Never R-12.
-Touches: backend/libtool/{items/ (new), images/ (the timeout, two old comments of I-81), api/, db/ (migration 4), server_settings.py, settings.py, main.py},
-  settings.toml, tests, the docs. Earlier steps' tests change in three ways: the count of migrations goes up by one; the test on the version before
-  now takes S-18's file and S-19's; the one on files in use gets the photos' files. Must not touch: libtool/provider/, extraction/,
-  auth/, the prompt files, evals/, eval/, data/, V2's runtime, tools/, backend/.env (never read).
-Rounds (R-12; counted lines; three: decision 4 of `[DOC r79]`). Estimated as in S-19, whose three rounds counted 944, 1,222 and 579 lines against 1,100, 1,400 and 600:
+- AC-1 [integration] (r1) migration 5: a new file, V2's, and those of S-18, S-19 and S-20 reach the same tables, a backup first; a second start changes nothing. By hand on the Mac:
+  the migration check on a copy of V2's real database, every value equal (counts and hashes only).
+- AC-2 [unit, integration] (r1) a job's life: each part is in the database while the others still run; the end is right for every combination of parts; an end never changes.
+- AC-3 [integration] (r1) of 20 starts at once for one item one runs, and 19 are told its number; with two running a third item is refused (JOBS_LIMIT_REACHED), and taken once one has ended.
+- AC-4 [integration] (r1) a cancel stops the work, keeps the final parts and marks the others; one that meets the job's own end leaves one end, never two; one after the end changes nothing.
+- AC-5 [integration] (r1) the time passed in: a moment before 310 s the job runs, at 310 s it has ended; a planted fault ends it as INTERNAL, its text nowhere in the log or the answer;
+  after each of the two the item can be read again.
+- AC-6 [integration] (r1) while another program holds the database, or the disk refuses the write, a part and the end wait and are stored once it is free; nothing is lost while the
+  program runs, and /api/health answers meanwhile.
+- AC-7 [integration] (r1) a start marks every running job as interrupted before the program answers, one from a restored backup too; its final parts stay and nothing is read again by
+  itself; a second program that is refused changes no job of the first.
+- AC-8 [integration] (r2) GET /api/jobs/{id} and POST /api/jobs/{id}/cancel, with each refusal's code and `ref`; the item names its newest job; a discard ends the item's job.
+- AC-9 [integration] (r2) the whole program as a second process on a real port, killed in the middle of a job, and stopped by Ctrl-C (exit code 0, without waiting for the
+  reading): the next start shows the job interrupted, with the part that was final, and takes a new one.
+- AC-10 [static] (each round) ruff, format, mypy, pytest, `uv lock --check`, doc lint, scope proof (A.2), the R-12 count; [manual] both CI jobs green.
+Evidence to show: each AC's command and result; the two log lines of one job; AC-1's counts and hashes; the deliberate breaks, each caught.
+Rollback: revert the PR. S-20's program refuses a file with migration 5; its backup from before the upgrade goes back by the restore command. No photo and no record is touched.
+Stop conditions: Q1 or Q2 is unanswered, or not answered (a): then this spec changes first; a package is needed; a table that exists would change; provider/ or extraction/ would
+  change; a route beyond AC-8 is needed; Windows treats a killed program or a held file in another way than S-18 to S-20 found. Never R-12.
+Touches: backend/libtool/{jobs/ (new), api/, db/ (migration 5), server_settings.py, settings.py, main.py}, settings.toml, tests, the docs. Earlier steps' tests change in two ways: the
+  count of migrations goes up by one, and the item's answer names its newest job. Must not touch: libtool/provider/, extraction/, images/, items/, auth/, the prompt
+  files, evals/, eval/, data/, V2's runtime, tools/, backend/.env (never read).
+Rounds (R-12; counted lines). S-20's rounds counted 1,144, 1,109 and 943 against 1,000, 950 and 650, each time through its tests, so they get a larger share here:
 
   | Round | What it builds | ACs | Code | Tests | Docs | Estimate |
   |---|---|---|---|---|---|---|
-  | 1 | migration 4, the places of an item, the two files on the disk, one photo at a time, I-92 and I-74's images | 1 to 6 | 290 | 580 | 150 | about 1,000 (850 to 1,250) |
-  | 2 | the routes, the size limits, the codes, the pictures served, /api/config/public | 7 to 9 | 255 | 560 | 140 | about 950 (800 to 1,200) |
-  | 3 | D-21's deleting and its days in /api/config/public, what a kill or a restore leaves, the whole program tried as a second process, STATUS In review | 10 to 13 | 110 | 330 | 190 | about 650 (500 to 850) |
-  | fix | a red CI job; S-18 had one after 3 of 4 rounds, S-19 after 1 of 3; here the Linux job after round 1 (`[DOC r80]`) | 14 | | | | 80 to 250 each, 0 to 2 of them |
+  | 1 | the job: its table, parts and ends, one for an item, two at once, cancel, limit, faults, a database in use, recovery | 1 to 7 | 190 | 510 | 150 | about 850 (700 to 1,100) |
+  | 2 | its two addresses, the item's newest job, the discard, the whole program killed and stopped, STATUS In review | 8, 9 | 100 | 360 | 170 | about 630 (500 to 850) |
+  | fix | a red CI job; S-18 had one after 3 of 4 rounds, S-19 and S-20 after 1 of 3 | 10 | | | | 80 to 250 each, 0 to 2 of them |
 
-  Between them the owner commits each round, opens the Draft PR after round 1 and merges on green after round 3.
+  Between them the owner commits each round, opens the Draft PR after round 1 and merges on green after round 2.
 
-STATUS · written 2026-12-30 on v3-step-20-uploads · round 3 of 3, In review
+STATUS · written 2026-12-30 on v3-step-21-jobs-worker · round 2 of 2, after a fix round, In review
 Merged: —
-Result: a logged-in person begins an item, uploads, sees, replaces and removes its photos and discards the draft; each photo is kept upright and small in one of four places, never the
-  original; it goes 30 days after the save or the last change, by itself; a stop, a kill or a full disk costs no stored photo; no screen yet (S-27) · no call made
-Evidence: - r1, r2 [unit, integration, by hand] AC-1 to AC-9, test by test: `[DOC r79]`, `[DOC r80]`, `[DOC r81]`; on d6cb34c both CI jobs green
-  - r3 [integration] AC-10 and AC-11 12 tests in test_photo_days.py, 2 in test_photos_killed.py, 5 with files really held and 2 scenes in test_files_in_use.py
-  - r3 [integration] AC-12 2 in test_photos_killed.py: the real program over a real port, killed while a photo is sent and in the middle of its file, then started again
-  - r3 [static] AC-14 ruff, format, mypy (260 files), pytest 2,642 passed, `uv lock --check`, doc lint PASS · 40 deliberate breaks, each caught, one only after a stricter test
-Not verified: AC-13, the owner's hand check (its lines ran here with drawn photos and a real one); on Windows, until CI runs, a killed program's files deleted by the next start and a file
-  in use at one look and gone at the next; a real virus scanner; a power cut; a disk really full; a real browser; memory there; the library's phones
-Deviations from spec: a file is never renamed: accepted, under Decided · a code more, IMAGE_IN_USE (owner) · the photos have an hourly look of their own beside the backup's, so that neither waits for the other
-Scope proof: `git status --short` and untracked files → Touches and docs; untouched: libtool/provider/, extraction/, auth/, evals/, eval/, data/, V2's runtime, tools/; backend/.env never opened
-Current-truth updates: BUILT §4.1, §4.3, §4.4, §4.8 to §4.12, §4.14; CLAUDE_V3 §4.3, §4.4, §4.8 to §4.12 · Rules/decisions: D-21, a third end · Follow-ups: closed I-92; opened I-97 (S-24), I-98; I-74, I-81 shorter
+Result: a reading belongs to the program and no longer to a page: one for an item, two at once, each part stored and shown as it comes. It is looked at and cancelled by its own address, its item
+  names it, and a discarded item ends it. After a cancel, the limit, a fault, a database in use, a kill or a Ctrl-C it ends with a true word · nothing starts one before S-22, no screen (S-27), no call made
+Evidence: - r1 and its fix round [unit, integration, by hand] AC-1 to AC-7, test by test: `[DOC r84]`, `[DOC r85]`; on 5322669 both CI jobs green (2,738 and 2,500 passed)
+  - r2 [integration] AC-8 9 tests in test_job_routes.py, each three times by `threads_that_pause`; a cancel by its address while a second program holds the database (test_jobs_database.py)
+  - r2 [integration] AC-9 2 in test_jobs_left_over.py: the real program over a real port, killed and stopped by Ctrl-C in the middle of a job, then started again · [by hand] in a real terminal too
+  - r2 [static] AC-10 ruff, format, mypy (271 files), pytest 2,770 passed, `uv lock --check`, doc lint PASS · 21 deliberate breaks, each caught · I-100's four checks repaired, each seen to fail
+Not verified: on Windows, until CI runs, a program killed or stopped in the middle of a job and its next start; a PC that sleeps in a reading, a power cut, a disk really full; a slow answer (S-22)
+Deviations from spec: only from what was suggested: two tables, `jobs` and `job_parts`, for one, so that plain SQL keeps a final row as it is; jobs/rows.py beside the two files (owner: accepted)
+Scope proof: `git status --short` and untracked files → Touches and docs; untouched: libtool/provider/, extraction/, images/, items/, auth/, evals/, eval/, data/, tools/; backend/.env never opened
+Current-truth updates: BUILT §4.1, §4.3, §4.6 to §4.9, §4.11, §4.12, §4.14; CLAUDE_V3 §4.3, §4.6 to §4.9, §4.12, §8 · Rules/decisions: D-18 amended · Follow-ups: closed I-100; I-95 longer; I-99 accepted
 
 ## Appendix A — Templates
 

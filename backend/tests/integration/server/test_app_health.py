@@ -16,7 +16,7 @@ from typing import Any
 import httpx2
 import pytest
 from app_world import app_on, ask, client, lines, log_of, settings_for
-from database_world import DAY, LIMIT_S, add_records, database_file, started, v2_file
+from database_world import DAY, LIMIT_S, add_records, database_file, names_folder, started, v2_file
 
 from libtool.api.app import create_app
 from libtool.api.health import readiness
@@ -31,7 +31,7 @@ THREADS = 40  # as many requests as anyio lets run in worker threads at once
 
 def _ready(data_dir: Path, database: Database, /, **changes: object) -> tuple[int, dict[str, Any]]:
     answer = ask(create_app(settings_for(data_dir, **changes), database), "GET", "/api/health/ready")
-    assert str(data_dir) not in answer.text
+    assert not names_folder(answer.text, data_dir)
     return answer.status_code, answer.json()
 
 

@@ -2,6 +2,8 @@
 addresses. An upload is the plain file as the body of its request: the place stands in the address, the kind comes from
 the content, and nobody asks for a file's name (K-34, K-142)."""
 
+import asyncio
+from dataclasses import asdict
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Path, Request, Response
@@ -12,6 +14,7 @@ from libtool.api.errors import ErrorCode, Refusal
 from libtool.api.guards import Asking, Clock
 from libtool.images.normalize import ImageRole
 from libtool.items.items import Items, Place
+from libtool.jobs.jobs import Jobs
 from libtool.settings import Settings
 
 Number = Annotated[int, Path(ge=1, le=2**63 - 1)]  # what SQLite can look for
@@ -44,6 +47,7 @@ class ItemShown(BaseModel):
     photos: list[PhotoShown]
     photos_kept_until: str | None  # D-21; null when it has none
     photos_deleted_at: str | None  # when their days were over
+    newest_job_id: int | None  # so that a page that is loaded anew finds its reading (GET /api/jobs/{id})
 
 
 def _place(role: ImageRole, page: int | None = None) -> Place:
@@ -57,11 +61,11 @@ class _Picture(Response):
     media_type = "image/jpeg"
 
 
-def item_routes(settings: Settings, items: Items, clock: Clock) -> APIRouter:
+def item_routes(settings: Settings, items: Items, jobs: Jobs, clock: Clock) -> APIRouter:
     router = APIRouter(prefix="/api/items")
 
     def shown(item_id: int) -> ItemShown:
-        return ItemShown.model_validate(items.item(item_id), from_attributes=True)
+        return ItemShown.model_validate(asdict(items.item(item_id)) | {"newest_job_id": jobs.newest(item_id)})
 
     @router.post("", status_code=201, operation_id="begin_item")
     def begin(asking: Asking) -> ItemShown:
@@ -72,9 +76,10 @@ def item_routes(settings: Settings, items: Items, clock: Clock) -> APIRouter:
         return shown(item_id)
 
     @router.post("/{item_id}/discard", operation_id="discard_item")
-    def discard(item_id: Number) -> ItemShown:
-        items.discard(item_id, clock())
-        return shown(item_id)
+    async def discard(item_id: Number) -> ItemShown:
+        await asyncio.to_thread(items.discard, item_id, clock())
+        await jobs.cancel_of(item_id)  # only now: an item that cannot be discarded keeps its reading
+        return await asyncio.to_thread(shown, item_id)
 
     @router.post("/{item_id}/images", status_code=201, operation_id="add_photo", openapi_extra=_PHOTO_BODY)
     async def add_photo(item_id: Number, place: Annotated[Place, Depends(_place)], request: Request) -> PhotoShown:
