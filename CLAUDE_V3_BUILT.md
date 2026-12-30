@@ -1,6 +1,6 @@
 # CLAUDE_V3_BUILT.md — Library Tool V3 · As built (current truth)
 
-Doc set revision: r87 · 2026-12-30 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
+Doc set revision: r88 · 2026-12-30 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
 
 What the steps built, measured or proved live, under CLAUDE_V3.md's section numbers (D-35); a bare "§N" here means
 CLAUDE_V3 §N, as the moved text was written there. Read at every kickoff after CLAUDE_V3.md, to the END line. Binding (CLAUDE.md §0), below CLAUDE_V3.md in precedence: targets, decisions, steps and
@@ -42,6 +42,9 @@ moved verbatim to HISTORY `[DOC r73]` (CLAUDE.md §5 item 12).
 
 3.5 Run records. Built in S-04, S-37, S-12, S-14 and S-15: what a run writes, its caps, going on after a stop, the blind plan (S-40 and
 S-30 need it): moved verbatim to HISTORY `[DOC r73]` (CLAUDE.md §5 item 12).
+- S-22 round 1 scored the five stored runs again on ds@v2.1, without a call, with the code after its repairs; every value, flag and score is
+  the same as with the code before (`[DOC r88]`): s22-rescore-20261230T144722Z (S-04's run), s22-rescore-20261230T144724Z (S-37's),
+  s22-rescore-20261230T144731Z (S-14's), s22-rescore-20261230T144732Z and s22-rescore-20261230T144738Z (S-15's first and second).
 
 ## §4 Architecture (as built)
 
@@ -86,8 +89,8 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
 |---|---|
 | settings | `load_settings` reads settings.toml, named environment variables and backend/.env and raises CONFIG_INVALID listing every problem by name, never by value (settings.py, settings_files.py). The tables: `[server]` (a loopback address, the port, `backup_check_minutes`), `[database]` (`busy_timeout_ms`, the backups kept), `[login]` (when a login ends, how many wrong tries; S-19), `[items]` (the most bytes of a photo and of any other body, and the days a photo is kept; S-20) and `[jobs]` (how many items are read at once, and how soon storing is tried again; S-21), all five in server_settings.py, `[images]`, `[logging]`, `[provider]`, `[extraction]`. From the environment or backend/.env alone: the key, a proxy, a CA file, `DATA_DIR` (`require_data_dir`, for the server and the commands on its data) and `BACKUP_DIR`; every name starting `ANTHROPIC_` is refused. Round by round, with each rule: HISTORY `[DOC r73]` |
 | api | built in S-18 round 4 (§4.9 to §4.12): the app (`create_app`; api/app.py), what surrounds every request (`LastCatch`, `RequestLine`, `SecurityHeaders`; api/middleware.py), the error answers (`ErrorCode`, `error_answer`; api/errors.py) and the two status pages (api/health.py); S-19 round 2: the guards (`OwnPage`, `LoginNeeded`; api/guards.py), the account's routes (api/auth.py), `Refusal` for a code of one's own; S-20 round 2: the limit on a body (`BodyLimit`, `photo_in`; api/bodies.py), the item's and its photos' routes (api/items.py), /api/config/public (api/config.py); S-21: the app has the jobs (`app.state.jobs`) and lets go of them at its end; round 2: a job's two routes (api/jobs.py) |
-| extraction | built in S-08, S-11, S-12, S-14 and S-18: §2's language rule and compositions, the schemas, the flags, the prompt files with their loader, which knows each file's SHA-256 (`KNOWN_SHA256`), and the service (`ExtractionService.extract` → `ItemResult`); round by round: HISTORY `[DOC r73]` |
-| provider | built in S-10: the cost of a call, the request contract, the outcome classifier, the retry policy, the client (the one module that imports the SDK, public names only) and the adapter (`Adapter.call` → `CallResult`, one log line per attempt); round by round: HISTORY `[DOC r73]` |
+| extraction | built in S-08, S-11, S-12, S-14 and S-18: §2's language rule and compositions, the schemas, the flags, the prompt files with their loader, which knows each file's SHA-256 (`KNOWN_SHA256`), and the service (`ExtractionService.extract` → `ItemResult`); round by round: HISTORY `[DOC r73]`; S-22 round 1: whoever starts a reading is told each part and each attempt the moment it is final (`on_part`, `on_attempt`), so a cancel loses none |
+| provider | built in S-10: the cost of a call, the request contract, the outcome classifier, the retry policy, the client (the one module that imports the SDK, public names only) and the adapter (`Adapter.call` → `CallResult`, one log line per attempt); round by round: HISTORY `[DOC r73]`; S-22 round 1: each attempt told at once, a cancelled one too, and which have no known price (`unpriced_attempts`) |
 | images | built in S-09: `sniff_format` and `decode_image` (pixel limit, orientation, 8-bit RGB, no metadata), `normalize_image` (Claude's size per slot, JPEG, thumbnail), `decide_crop` (the page crop, each side at a verified page edge), `normalize_image_async` (the decode timeout); S-20 round 1: `Normalizer`, one photo at a time (§4.4) |
 | items | built in S-20 round 1 (§4.4, §4.8): an item and the places of its photos (`Items`: `begin`, `add_photo`, and since round 2 `item`, `picture`, `remove_photo`, `discard`; `PAGES`, `Place`, `Photo`, `Item`; items/items.py), a photo's two files (`PhotoFiles`; items/store.py) and, since round 3, their deleting (`purge`, `delete_due`; items/retention.py); it knows nothing of HTTP |
 | jobs | built in S-21 (§4.7): what a job and its parts can be and how a job ends, pure (`JobState`, `JobCode`, `Part`, `PartResult`, `end_of`; jobs/states.py); their rows (`begin`, `store`, `job`, `newest`, `interrupt_left_over`, `JobError`; jobs/rows.py); the jobs that run (`Jobs`: `start`, `cancel`, `cancel_of` an item, `job`, `newest`, `close`; jobs/jobs.py). It knows nothing of HTTP, the extraction or the provider |
@@ -124,7 +127,7 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
     printed after their label, each a string or null.
     Code joins the texts of the pages in the template's language (`language`) in page-index order with "\n\n" into
     `abstract` and their keywords into `keywords`; a page in the other language is not entered, stays in the job result
-    and is shown flagged (`other_language`); a page whose text holds both languages is entered whatever the template
+    and is shown flagged (`other_language`); a page with keywords alone goes by the script of its keywords (S-22 round 1); a page whose text holds both languages is entered whatever the template
     and flagged (`two_languages_on_page`), the reviewer removing the other language's part (decision 1 of
     `[DOC r30]`); with `language` null the reviewer's choice composes them (S-28); the abstract is shown only when
     every page is ok.
@@ -134,10 +137,11 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   dropped, printed order kept; exact keys; title composition (§2: main title, the printed separator or one space where
   the line breaks with nothing printed, subtitle; a line break inside a part likewise one space; never the parallel
   title; Q3 of `[DOC r28]`); the year composition (§2: the 4-digit year numbers of `date_printed` with their markers,
-  joined with " / "; Q6); the template-language choice of college and department; language derivation (§2's binary
+  joined with " / "; Q6; since S-22 round 1 the markers are ه, م, the words هجري and ميلادي, feminine too, AH, AD, CE, H and G, each kept as it
+  came, behind at most one space, a no-break one too, and marks of direction; one printed before the digits falls); the template-language choice of college and department; language derivation (§2's binary
   rule); the abstract and keywords composition; the catalogued fields' tashkeel removed, and
   tatweel from five of them (§2). Flags: label_leak (a label word in a value, an academic title, rank or
-  degree suffix in a name, the abstract's heading or the keywords label in those fields), foreign_script (neither
+  degree suffix in a name, since S-22 round 1 also one written onto it without a space, never initials such as J.M., the abstract's heading or the keywords label in those fields), foreign_script (neither
   Arabic nor Latin), year_no_digits, year_implausible (no 4-digit year, a year outside 1300–1500 Hijri and 1900–2100
   Gregorian†, or two of one calendar), all_null_metadata, language_conflict (the title's script differs from that of
   college and department; the title wins), other_language (author, a supervisor, the keywords or an abstract page in
@@ -145,8 +149,9 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   bilingual theses gave way to the template-language rule, `[DOC r27]`), abstract_repetition (a loop: a passage of any
   length at least `repeat_times`, 3, times back to back, `repeat_words` × `repeat_times`, 24, words or more in all; decision
   2 (a) of `[DOC r52]`),
-  abstract_length_abnormal, page_partly_illegible, abstract_empty (no_text, or null or blank text, on an uploaded
-  abstract page), two_languages_on_page (the smaller script holds at least `two_languages_min_share`, 0.10†, of the
+  abstract_length_abnormal, page_partly_illegible, abstract_empty (an uploaded abstract page with neither text nor keywords,
+  or with the status no_text beside a text; since S-22 round 1 also the composed abstract, when no page entered in it has a text), keywords_alone (a
+  page with keywords and no text; never suspect; S-22 round 1), two_languages_on_page (the smaller script holds at least `two_languages_min_share`, 0.10†, of the
   Arabic and Latin letters of an abstract page's text or, as the keywords' own flag, of its keywords; never
   suspect, its text must be shown; decision 1 of `[DOC r30]`). A
   repetition or abstract_empty flag makes the page outcome `suspect`: its text stays in the job
@@ -190,6 +195,9 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   call_deadline = 2 × attempt_timeout + maximum backoff; job_deadline = call_deadline + 30 s (components run
   concurrently). A timeout is retried only if the remaining call deadline ≥ attempt_timeout. Settings validation
   enforces these relations; the eval uses the same times (its cap: 4.5). What ends at the job's deadline: §4.7.
+- Since S-22 round 1 (`[DOC r88]`): a wait that TLS reports (`SSLWantReadError`) is a timeout, and only a handshake or a certificate that failed is `tls`. An
+  answer that cannot be unpacked is unreachable (`not_api`), tried once more. A 502 or 503 of the API is tried once whatever its body says; a foreign page with that status, a gateway's, is
+  unreachable and tried once more, as before.
 
 4.7 Jobs. Built in S-21 (libtool/jobs/), for one program and one user. Nothing starts a job before S-22. Its addresses: §4.9.
 - A job is one reading of an item. It is handed its parts (the metadata, abstract page 1, abstract page 2) and its work: code that reads, and that tells each part the moment it is
@@ -290,12 +298,13 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   many. Never what was read.
 - The log files, a line that cannot be written, a home folder's path (S-32 needs them): moved verbatim to HISTORY `[DOC r78]` (CLAUDE.md §5 item 12).
 - Cost from usage fields × a dated price table in settings, built in S-10 round 1 (`cost_micro_usd`: micro-dollars,
-  rounded half up; thinking billed as output; a model or geography without a price refused).
+  rounded half up; thinking billed as output; a model or geography without a price refused). S-22 round 1: an attempt without an answer (a silence, a lost connection, a
+  cancel) may have been billed, and nobody knows how much; a call's and an item's sum hold what is known, and `unpriced_attempts` counts the others.
 - Scripts: the live check (built in S-10 round 5: scripts/live_check.py, by hand on the Mac, never CI);
   the S-11 live smoke (built in S-11 round 3: scripts/smoke.py, by hand on the Mac, never CI; values only in the gitignored
   eval/local/smoke/).
 
-4.12 Error codes. Built in S-10 round 2 and S-11 round 2: moved verbatim to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12); JOB_COST_CEILING comes with S-22.
+4.12 Error codes. Built in S-10 round 2 and S-11 round 2: moved verbatim to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12).
 - The codes of S-18 and S-20 with their statuses and stages (S-26 and S-27 need them): moved verbatim to HISTORY `[DOC r87]` (CLAUDE.md §5 item 12).
 - S-21: `JobErrorCode` (libtool/jobs/rows.py): NOT_FOUND (stage `request`; since round 2) and two that no address answers with before S-22, EXTRACTION_IN_PROGRESS, which carries the running
   job's number, and JOBS_LIMIT_REACHED; `JobCode` (libtool/jobs/states.py), on a job and on each part that was cut off: JOB_DEADLINE_EXCEEDED, JOB_CANCELLED, JOB_INTERRUPTED and INTERNAL.
@@ -321,6 +330,8 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   stopped in the middle of a job; database_child.py's `serve-reading` is that program with one address more, which begins a reading that never ends and answers once its first part is stored.
 - A test that asks whether a text names a folder uses `names_folder` (database_world.py; I-100): on Windows a plain `in` never finds one in a log line or an answer, since JSON writes each backslash
   twice and the log writes a home folder, where Windows keeps its temporary files, as `~`. It looks for the folder's last two names, with either slash.
+- S-22 round 1: test_tls.py in tests/integration/server/, so that both CI jobs run it: a real TLS server on 127.0.0.1 with a certificate and a key made up for it, one that stays silent and one that nobody
+  trusts; the loop's clock is set, so nothing waits. What is told, and when: test_extraction_service.py; prices and faults: test_provider_faults.py.
 - `.gitattributes` (S-18 round 1; I-62): the prompt files and the migrations' SQL files keep LF line ends on every system.
 - CI: Built in S-07: `.github/workflows/ci.yml` with
   the jobs backend-linux and backend-windows of S-07's CI item; since S-18 round 1 the Windows job also fails when a prompt file has

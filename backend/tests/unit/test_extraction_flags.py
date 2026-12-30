@@ -41,6 +41,19 @@ def _page(**values: object) -> CleanPage:
         ("author", "Example Name Ph.D."),
         ("author", "Example Name MA"),
         ("author", "Prepared by Example Name"),
+        ("author", "د.اسم تجريبي"),  # written onto the name (I-69): the review's forms, and with a vowel sign
+        ("author", "د.مُحمد تجريبي"),
+        ("author", "د/اسم تجريبي"),
+        ("author", "أ.د/اسم تجريبي"),
+        ("author", "أ.د.اسم تجريبي"),
+        ("author", "م.اسم تجريبي"),
+        ("author", "إعداد:اسم تجريبي"),
+        ("author", "Dr.Example Name"),
+        ("author", "Prof.Dr. Example Name"),
+        ("author", "Example Name,PhD"),
+        ("author", "Example Name,M.Sc"),
+        ("author", "Example Name(MA)"),
+        ("supervisors", ["اسم تجريبي", "د.اسم آخر"]),
         ("supervisors", ["اسم تجريبي", "أ.د/ اسم آخر"]),
         ("supervisors", ["Example Name", "Associate Professor Other Name"]),
         ("title_main", "إعداد"),
@@ -59,6 +72,12 @@ def test_label_leak_fires(field: str, value: object) -> None:
         ("author", "Example Name"),
         ("author", "Ma Example"),  # a surname, not the degree "MA"
         ("author", "Md Example Name"),
+        ("author", "J.M.Example"),  # initials written onto the name (I-69)
+        ("author", "M.A.Example"),  # a degree comes after a name, so these are initials too
+        ("author", "D.Example"),
+        ("author", "م.ع.اسم تجريبي"),
+        ("author", "ع.د. اسم تجريبي"),
+        ("author", "Example,J."),
         ("supervisors", ["اسم تجريبي", "اسم آخر"]),
         ("title_main", "دور الإشراف التربوي في التعليم"),  # a topic word, not the label «إشراف»
         ("title_main", "The Student Experience of Doctors"),  # words inside a title are its topic
@@ -67,6 +86,17 @@ def test_label_leak_fires(field: str, value: object) -> None:
 )
 def test_label_leak_stays_off(field: str, value: object) -> None:
     assert not metadata_flags(validate_metadata({"title_main": "Title", field: value}), rules=RULES)
+
+
+def test_every_title_rank_and_degree_of_the_contract_is_one() -> None:
+    # I-74: a rank that fell out of the list was noticed by no test. §2's words, written out here a second time.
+    words = """د أ.د الدكتور الدكتورة دكتور دكتورة الأستاذ الأستاذة أستاذ أستاذة سعادة معالي فضيلة المهندس المهندسة م
+        Dr Doctor Prof Professor Mr Mrs Ms Miss Eng Sheikh MSc M.Sc PhD Ph.D BSc B.Sc MBA MPhil M.Ed Ed.D
+        MA M.A MD M.D BA B.A BS B.S"""
+    names = {
+        word: metadata_flags(validate_metadata({"author": f"{word} Example"}), rules=RULES) for word in words.split()
+    }
+    assert [word for word, flags in names.items() if ("label_leak", "author") not in _named(flags)] == []
 
 
 @pytest.mark.parametrize(
@@ -148,6 +178,22 @@ def test_each_page_flag_fires(values: dict[str, object], name: str, suspect: boo
     assert (name, "abstract") in _named(flags)
     assert all(flag.page == 3 for flag in flags)
     assert is_suspect(flags) is suspect
+
+
+@pytest.mark.parametrize("status", ["transcribed", "no_text", "partly_illegible"])
+def test_a_page_with_keywords_alone_is_good_and_flagged(status: str) -> None:
+    # Decision 4 of [DOC r65] (I-70). The prompt tells the model to answer `no_text` there, so every status counts.
+    flags = page_flags(1, _page(page_status=status, text=None, keywords="تعلم آلي، بيانات"), rules=RULES)
+    partly = [Flag(FlagName.PAGE_PARTLY_ILLEGIBLE, "abstract", 1)] if status == "partly_illegible" else []
+    assert flags == [*partly, Flag(FlagName.KEYWORDS_ALONE, "abstract", 1)]
+    assert not is_suspect(flags)
+
+
+def test_the_keywords_of_a_page_without_a_text_are_looked_at_too() -> None:
+    flags = page_flags(1, _page(text=None, keywords="Keywords: learning, שלום"), rules=RULES)
+    assert _named(flags) == {("keywords_alone", "abstract"), ("label_leak", "keywords"), ("foreign_script", "keywords")}
+    # A text that the model calls none stays suspect, with keywords beside it too.
+    assert is_suspect(page_flags(1, _page(page_status="no_text", keywords="learning"), rules=RULES))
 
 
 # --- I-56: a loop is copies of one passage back to back (S-14's AC-2; decision 2 (a) of [DOC r52]) ------------------

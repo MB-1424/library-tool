@@ -7,7 +7,7 @@ import asyncio
 import io
 import json
 import random
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -53,13 +53,14 @@ def message(
     stop: str = "end_turn",
     content: list[dict[str, Any]] | None = None,
     stop_details: dict[str, Any] | None = None,
+    model: str = "claude-sonnet-5-5",
 ) -> dict[str, Any]:
     """A message body: one text block, or the `content` given (a thinking block, say)."""
     return {
         "type": "message",
         "id": "msg_synthetic",
         "role": "assistant",
-        "model": "claude-sonnet-5-5",
+        "model": model,
         "content": content if content is not None else [{"type": "text", "text": text}],
         "stop_reason": stop,
         "stop_sequence": None,
@@ -75,10 +76,21 @@ def ok(
     request_id: str = "req_synthetic_1",
     content: list[dict[str, Any]] | None = None,
     stop_details: dict[str, Any] | None = None,
+    model: str = "claude-sonnet-5-5",
 ) -> httpx2.Response:
     headers = {"request-id": request_id, "anthropic-workspace-id": "wrkspc_synthetic"}
-    body = message(text, stop=stop, content=content, stop_details=stop_details)
+    body = message(text, stop=stop, content=content, stop_details=stop_details, model=model)
     return httpx2.Response(200, json=body, headers=headers)
+
+
+class _Damaged(httpx2.AsyncByteStream):
+    async def __aiter__(self) -> AsyncIterator[bytes]:
+        yield b"synthetic, and no gzip"
+
+
+def damaged() -> httpx2.Response:
+    """An answer whose body says that it is packed and cannot be unpacked; that shows only when it is read (I-65)."""
+    return httpx2.Response(200, headers={"content-encoding": "gzip"}, stream=_Damaged())
 
 
 def error(

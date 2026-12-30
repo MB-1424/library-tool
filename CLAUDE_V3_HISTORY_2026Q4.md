@@ -12114,3 +12114,139 @@ Later evidence (r87, 2026-12-30): CI green on round 2's commit 0207a0d, both job
 - S-20 round 3, stage `view`: IMAGE_IN_USE (503, `retryable`; `ItemErrorCode`; owner, 2026-12-30). DB_BUSY does not fit: it tells of the database. Any other failure to read a photo's
   file stays INTERNAL.
 ```
+
+## [I-63 CLOSED] 2026-12-30 — A silence of Claude is a timeout, and no longer a failure of TLS
+
+Row at closing:
+| I-63 | bug | M | A call that waits until the attempt timeout is recorded as PROVIDER_UNREACHABLE (`tls`) and not as PROVIDER_TIMEOUT: over TLS such a wait carries Python's `SSLWantReadError`, and libtool/provider/classify.py looks for `ssl.SSLError` before it looks for a timeout (`[DOC r59]`; shown on loopback, no call; 3 of S-15's 4 attempts without an answer). Retries, costs and S-15's numbers stay right, since both outcomes are tried once more and count as infrastructure; the attempt log, the health view and the Arabic message (§4.12) would blame the network for an answer that came too late | before S-22 (owner, decision 4 (a) of `[DOC r60]`): a test over TLS on loopback that fails first (R-28), then the fix; a real handshake or certificate failure stays `tls` | S-22 |
+
+Answer (S-22 round 1, `[DOC r88]`): libtool/provider/classify.py no longer counts Python's `SSLWantReadError` and `SSLWantWriteError`, which only say that TLS waits for bytes, as a failure of TLS. test_tls.py runs a
+  real TLS server on 127.0.0.1 with a certificate and a key made up for it: one that says nothing after the handshake is `timeout`, PROVIDER_TIMEOUT, at the attempt's 130 s, where it was `tls` before the repair; one
+  whose certificate nobody trusts stays `tls`, PROVIDER_UNREACHABLE. The loop's clock is set, so no test waits. Both CI jobs run it.
+
+## [I-65 CLOSED] 2026-12-30 — An answer that cannot be unpacked has a code and a log line, and takes no other part with it
+
+Row at closing:
+| I-65 | bug | L | An answer whose body cannot be unpacked (damaged gzip) gets no code: provider/adapter.py raises the SDK's own error, the attempt has no log line, and the item's other paid answers are lost with it (F1). | B: S-22, with I-63, the damaged body as the test that fails first. | S-22 |
+
+Answer (S-22 round 1, `[DOC r88]`): such an answer reaches the program as the SDK's connection error with httpx2's `DecodingError` behind it. The classifier now knows that one: unreachable, kind `not_api`,
+  PROVIDER_UNREACHABLE, tried once more (D-34), like any body that is not the API's. The attempt has its log line, and the item's other parts stay (test_provider_faults.py, test_extraction_service.py). A body that is
+  cut short was already handled.
+
+## [I-66 CLOSED] 2026-12-30 — What nobody knows of a cost is counted, and never taken for nothing
+
+Row at closing:
+| I-66 | bug | M | A call's cost counts an attempt that got no answer as 0, though the provider may bill it; the attempt itself keeps "unknown" (F2; provider/adapter.py:58-60). | B: S-22, which builds the budget and the job's ceiling on this number. | S-22 |
+
+Answer (S-22 round 1, `[DOC r88]`): an attempt says `unpriced` when it may have been billed and has no known price: a silence, a lost connection, a cancel. A call and an item give the sum of what is known and, beside
+  it, `unpriced_attempts`. Attempts that never reached Claude, or that the API refused before a model read them, are not among them; that list (`UNBILLED`) moved from evals/costs.py to the provider, and the
+  evaluation's own cap uses the same word. The attempt log of round 2 stores both. What Claude really bills for such an attempt is still not known.
+
+## [I-68 CLOSED] 2026-12-30 — Every calendar mark printed after the year is kept
+
+Row at closing:
+| I-68 | bug | M | A calendar marker that extraction/year.py does not know is dropped without a flag: `1445H - 2024G` gives `1445H / 2024` (F4); so are the words هجري and ميلادي, and a marker behind a no-break space or a direction mark. | B: every calendar mark printed after the year is kept, the words included (owner, 2026-12-27, decision 3 of `[DOC r65]`): S-22, the stored runs scored again without a call (R-21). | S-22 |
+
+Answer (S-22 round 1, `[DOC r88]`): extraction/year.py now knows H and G, and the words «هجري» and «ميلادي», feminine too (with ة or ه), beside the marks it had, behind at most one space, which may be a no-break one,
+  and marks of direction. Each is kept as it came (R-17), and none runs on into a word («مايو»). A mark printed before the digits falls, as §2 has it. The stored runs scored again: no value changed (AC-3, `[DOC
+  r88]`), so the field contract stays @v2.
+
+## [I-69 CLOSED] 2026-12-30 — A title or a degree written onto a name is flagged
+
+Row at closing:
+| I-69 | bug | L | A title or degree written without a space is not flagged (label_leak): `د.محمد`, `أ.د/محمد`, `Dr.John`, `Smith,PhD`; with the space it is (F5; extraction/flags.py:53-67). | B: S-22. | S-22 |
+
+Answer (S-22 round 1, `[DOC r88]`): the flag label_leak now looks behind a dot too when a word of two letters or more follows, and at a slash, a comma, a semicolon, a colon and brackets: the four forms of the row and
+  those of `[S-17 FINDINGS]` are flagged. Initials are not (J.M.X, M.A.X, م.ع.X): a degree in capitals comes after a name, so before one the same letters are initials. The value itself is never changed. No stored run
+  got a new flag (AC-3, `[DOC r88]`).
+
+## [I-70 CLOSED] 2026-12-30 — A page with keywords alone is a good page
+
+Row at closing:
+| I-70 | bug | M | A second abstract page that holds only the keywords counts as empty, so the whole abstract is withheld, page 1 included (F6; extraction/flags.py:131-133, service.py:211-212). No such page among the 15 items | B: it is a good page: the abstract is shown and the page flagged (owner, 2026-12-27, decision 4 of `[DOC r65]`): S-22 (its message: S-28). | S-22 |
+
+Answer (S-22 round 1, `[DOC r88]`): such a page is ok and flagged `keywords_alone`; its keywords are entered, and the other page's abstract is shown. Which template it belongs to is told by its keywords. When no page
+  that is entered has a text, the abstract is missing and says so (`abstract_empty`; decision 6 of `[DOC r88]`). Tested as page 1, as page 2 and alone. No page of the 15 items is one, so no real page has shown it
+  yet. Its message: S-28.
+
+## [I-73 CLOSED] 2026-12-30 — Three faults in failure handling each have a test that notices them
+
+Row at closing:
+| I-73 | debt | M | No test notices three faults in failure handling: a programming error taken for a cancel, a bare connection error left without a code, the first attempt's model recorded in place of the last's (F9). | B: S-22, with I-63. | S-22 |
+
+Answer (S-22 round 1, `[DOC r88]`): a programming error stays an error and is never taken for a cancel (test_provider_faults.py); a bare connection error is unreachable, with a code (test_provider_classify.py); a
+  call names the model of its last answer (test_extraction_service.py). The code was right in all three, so the tests pass on it as it was, and each fails when its fault is planted.
+
+## [I-75 CLOSED] 2026-12-30 — A 502 or a 503 of the API is tried once, whatever its body says
+
+Row at closing:
+| I-75 | bug | L | A 502 or 503 whose body says `overloaded_error` gets a second, paid attempt; D-34 and its table say 502 and 503 never do (F11; provider/classify.py:134) | B: S-22, with I-63: the code follows D-34, or the owner amends it. | S-22 |
+
+Answer (S-22 round 1, `[DOC r88]`): libtool/provider/classify.py looks at these two statuses before it looks at the body's `error.type`: PROVIDER_SERVER_ERROR, never a second attempt, as D-34 and its table say; a
+  body with `overloaded_error` or `timeout_error` no longer changes that. A page that is not the API's own, a gateway's, with one of these statuses stays unreachable and is tried once more (D-34; decision 2 (a) of
+  `[DOC r23]`).
+
+## [DOC r88] 2026-12-30 — S-22 build round 1 of 3: the review's eight repairs, the stored runs scored again, each part and attempt told at once; I-63, I-65, I-66, I-68, I-69, I-70, I-73 and I-75 closed
+
+- Before the edits (CLAUDE.md §5 item 2): branch v3-step-22-extraction-api at ae82725 (the r87 commit), equal to its origin branch; docs at r87 and clean; no PR of this branch open. A round inside a step: no
+  kickoff, nothing to archive.
+- Owner decisions (the prompt, 2026-12-30), cited "decision N of `[DOC r88]`"; they answer `[DOC r87]`, whose spec was written for each (a):
+  1. Q1 (a): the program has no money guard of its own. The monthly budget goes to I-03; the ceiling of a job is dropped. §4.6 and §4.12 lose BUDGET_EXCEEDED and JOB_COST_CEILING, which no code ever had.
+  2. Q2 (a): the usage page, the key's expiry, the last result in readiness and the provider check go to S-29; the check that an admin asks goes to I-95.
+  3. Q3 (a): a second reading reads what is missing and nothing else, and a start has no body.
+  4. Q4 (a): one live item, read by the owner after round 2; it is the step's live smoke (R-28).
+  5. Q5 (a): three rounds, the live reading between the second and the third.
+  6. The five choices that `[DOC r87]` named are accepted: an item stays a draft until it is saved; a photo may be replaced while it is read, and what was read then counts as read from the older photo; a page with
+     keywords alone makes no abstract when no other page has one; a program that is killed loses the rows of the attempts under way, three for each reading at most; a made-up private key for loopback stands among
+     the tests.
+- State changes: S-22 Planned → In progress. I-63, I-65, I-66, I-68, I-69, I-70, I-73, I-75 closed (above). I-99 stays open: built with a stub, its live reading is the evidence. No rule and no decision row changed.
+- The ledger's homes that follow (append-only, so named here): K-184 → I-03; K-170 and MF-27 → S-29.
+- Requests to the Messages API: byte for byte the same. The 29 requests of the 15 evaluation items, built from their real photos by the code before and after this round, with a made-up key and no network: 29 of 29
+  bodies (30,907,023 bytes) and 29 of 29 sets of headers equal. No prompt, no schema and no setting was edited. The pinned test on the wire bytes passes unchanged, and now runs with the new callbacks too.
+- Built (backend/):
+  - libtool/provider/classify.py (I-63, I-65, I-75 and the list `UNBILLED`), adapter.py (`unpriced`, `unpriced_attempts`, `on_attempt`; I-66, I-99).
+  - libtool/extraction/year.py (I-68), flags.py (I-69, I-70), compose.py (I-70), service.py (`on_part`, `on_attempt`, `unpriced_attempts`; I-99); two comments that I-81 names.
+  - evals/costs.py: takes the provider's word for an attempt that may have been billed.
+- Chosen in this round, inside what the spec leaves open:
+  - A page with keywords alone goes by its keywords' script. In the other language it is left out and flagged `other_language`, as a page with a text is (§2).
+  - The feminine words are taken with ه too («هجريه»), as they are often printed; a mark is kept with the space that it came with.
+  - An attempt is told as its call's record with that attempt alone, so round 2 has the model, effort, prompt, schema and photos beside it without asking again.
+  - The three tests of I-73 came first and passed: that code was right, so nothing but the tests was added.
+- Checked:
+  - [unit, integration] AC-1: 27 new tests. On the code before the repairs 19 cases failed: 8 of the classifier, 8 of the calls, 3 over real TLS.
+  - [unit, integration] AC-2: 45 new tests; 32 cases failed on the code before.
+  - [eval] AC-3, without a call: the five stored runs on ds@v2.1 with the code before and after AC-2, and again with the finished code. 1,429 executions, 7,505 values, 567 pages, 1,429 score rows; every value, flag,
+    outcome, score and report is the same, and each scores.json is byte-identical. Not one new flag appeared.
+
+    | Run | Of | Executions | Values | SHA-256 of scores.json |
+    |---|---|---|---|---|
+    | s22-rescore-20261230T144722Z | S-04, s04-smoke-20261116T064411Z | 61 | 311 | 32cf806d8157f67a… |
+    | s22-rescore-20261230T144724Z | S-37, s37-full-20261117T054335Z | 666 | 3,558 | 41897a8101a10431… |
+    | s22-rescore-20261230T144731Z | S-14, s14-named-20261223T083312Z | 180 | 1,320 | 557022c77ba75992… |
+    | s22-rescore-20261230T144732Z | S-15's first, s15-named-20261224T140514Z | 441 | 1,938 | d766290b5703d6ce… |
+    | s22-rescore-20261230T144738Z | S-15's second, s15-second-20261224T153135Z | 81 | 378 | 5e25b02e0927f647… |
+
+    Against what S-37 itself stored in November, 35 executions are composed otherwise, 18 abstracts among them: by S-14's rules, the same numbers as in the rescores of S-14 and S-15. This round adds none.
+  - [integration] AC-4: 3 new tests. The metadata is told while two pages wait and is still there after a cancel; each part and each attempt is told once and is the result's own; a cancel between two attempts
+    tells the first and no other. That the old way, everything at the end, fails them was shown by planting it.
+  - [static] AC-14: 2,844 tests pass on the Mac (2,770 at r87); ruff, format (278 files), mypy (272 files) and `uv lock --check` are clean; no package was added.
+  - 24 deliberate breaks in scratch copies, one at a time, each caught; the unchanged copy passed. The tests that wait ran 24 times beside 8 busy programs, all green.
+- Only the CI jobs can confirm, for this round, both jobs: a silence over real TLS is a timeout there too, and each system's own store of certificates refuses the unknown one (Windows asks its own store). Expected:
+  2,843 passed and 1 skipped on Linux, 2,591 and 1 on Windows.
+- Not verified: Claude itself (no call was made): a real silence, a real damaged answer, and whether an attempt without an answer is billed; a real page with keywords alone, and a real year with one of the new marks,
+  which no item of the 15 has; AC-5 to AC-13, which are the later rounds' and the owner's.
+- Corrected in place (not Done; CLAUDE.md §5 item 7): S-22's title, here and in §6, its Decision output, the line above its table, its Stop conditions; the texts that waited for Q1 to Q3: §4.6's cost guards, §4.7's
+  second reading and key, §4.8's states and columns, §4.9, §4.10, §4.11, §4.12, §4.14, S-29's outline; I-03, I-74, I-81, I-90, I-95, I-99; §7's owner queue.
+- Current-truth updates (item 10): CLAUDE_V3_BUILT §3.5, §4.3, §4.4, §4.6, §4.11, §4.12, §4.14; CLAUDE_V3 §2 (the year row; the line on the version), §4.4.
+- IDs changed: CLAUDE.md header. CLAUDE_V3: header; §2, §4.4, §4.6 to §4.12, §4.14; §6 S-22, the outline S-29; §7 the owner queue, the six rows above, eight rows removed; §9 S-22. CLAUDE_V3_BUILT: header; the
+  sections above. This file: eight closings and this entry.
+- Checked and left unchanged: R-19, R-21, R-22, R-28; D-18, D-34, D-36; field-contract@v2; the prompts, the schemas as they are sent, settings.toml; I-81's third comment, since S-22 may not touch scripts/.
+- Dismissed:
+  - dismissed: trying a gateway's foreign page with status 502 or 503 once only — it is not the API's answer, and D-34 tries what is unreachable once more.
+  - dismissed: taking a mark that is printed before the year («هـ 1445») — §2 keeps the mark printed after it, and which year a mark between two belongs to would be a guess.
+  - dismissed: a flag of its own for an abstract that no page has — `abstract_empty` says the same, and the page beside it says why.
+- Documentation domains: none
+- R-12 (reported, never a stop; added lines): code 188, tests 477, docs 224: 889 in all, against the estimate of about 730 (600 to 1,000). Its parts were estimated at 150, 430 and 150. The docs: this file 136,
+  CLAUDE_V3.md 66, CLAUDE_V3_BUILT.md 21, CLAUDE.md 1. AC-3's five folders, run records, are left out.
+- Size at the end: CLAUDE_V3.md 139,780 bytes and 1,071 lines, over its limit; CLAUDE_V3_BUILT.md 41,588 bytes and 340 lines, over its budget; both through this step's own text, and the next kickoff resolves them
+  (item 12). CLAUDE.md 19,914 bytes and 116 lines; this file 12,252 lines.

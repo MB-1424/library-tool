@@ -29,6 +29,14 @@ LIMIT_MESSAGES = (
 CREDIT_MESSAGE = "Your credit balance is too low"
 _IMAGE = re.compile(r"\bimage\b", re.IGNORECASE)
 _THINKING = frozenset({"thinking", "redacted_thinking"})
+# How Python says that nothing has come yet over TLS: every wait there carries one of the two, so neither is a failure
+# of TLS (I-63).
+_TLS_WAITS = (ssl.SSLWantReadError, ssl.SSLWantWriteError)
+# The kinds of an attempt that cannot have been billed: it never reached the API, or the API refused the request itself,
+# before any model read it. Every other attempt without a price may have been billed: nobody knows (I-66).
+UNBILLED = frozenset(
+    {"dns", "proxy", "connect_timeout", "auth", "image", "model", "quota", "rate_limited", "rejected"},
+)
 
 CANCELLED = Classification(Outcome.CANCELLED, None, transient=False)
 
@@ -107,6 +115,8 @@ def classify_response(
             Outcome.PROVIDER_ERROR, code, transient, kind, status, error_type, error_code, retry_after_s=after
         )
 
+    if status in (502, 503):  # tried once, whatever the body says (D-34; I-75)
+        return failed(Code.PROVIDER_SERVER_ERROR, "server")
     if error_type == "timeout_error":
         return Classification(Outcome.TIMEOUT, Code.PROVIDER_TIMEOUT, True, "timeout", status, error_type, error_code)
     if 400 <= status < 500 and message.startswith(CREDIT_MESSAGE):
@@ -137,7 +147,7 @@ def classify_response(
         return failed(Code.PROVIDER_SERVER_ERROR, "server", transient=True)
     if status == 504:
         return Classification(Outcome.TIMEOUT, Code.PROVIDER_TIMEOUT, True, "timeout", status, error_type, error_code)
-    if status > 500:  # 502, 503 and every other 5xx: not retried (D-34)
+    if status > 500:  # every other 5xx: not retried (D-34)
         return failed(Code.PROVIDER_SERVER_ERROR, "server")
     return _unreachable("not_api", status)
 
@@ -151,7 +161,7 @@ def classify_failure(error: BaseException, *, proxy_configured: bool) -> Classif
     def has(*kinds: type[BaseException]) -> bool:
         return any(isinstance(item, kinds) for item in chain)
 
-    if has(ssl.SSLError):
+    if any(isinstance(item, ssl.SSLError) and not isinstance(item, _TLS_WAITS) for item in chain):
         return _unreachable("tls")
     if has(httpx2.ProxyError):
         return _unreachable("proxy")
@@ -165,6 +175,8 @@ def classify_failure(error: BaseException, *, proxy_configured: bool) -> Classif
         return _unreachable("proxy" if proxy_configured else "connect")
     if has(httpx2.NetworkError, httpx2.RemoteProtocolError, ConnectionError):
         return _unreachable("connect")
+    if has(httpx2.DecodingError):  # a body that cannot be unpacked is not the API's JSON (D-34; I-65)
+        return _unreachable("not_api")
     return None
 
 

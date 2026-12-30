@@ -61,6 +61,21 @@ def test_the_title_composition(
         ("15/05/2022", "2022"),
         ("2022", "2022"),
         ("1445 AH / 2024 AD", "1445 AH / 2024 AD"),
+        # Every mark printed after the year is kept (decision 3 of [DOC r65]; I-68), as it came.
+        ("1445H - 2024G", "1445H / 2024G"),
+        ("2024 G.", "2024 G."),
+        ("1445 هجري - 2024 ميلادي", "1445 هجري / 2024 ميلادي"),
+        ("سنة 1445 هجرية، 2024 ميلادية", "1445 هجرية / 2024 ميلادية"),
+        ("1445 هجريه", "1445 هجريه"),
+        ("1445\u00a0هـ / 2024\u202fم", "1445\u00a0هـ / 2024\u202fم"),  # a no-break space, a narrow one
+        ("1445\u200fهـ", "1445\u200fهـ"),  # a direction mark, which nobody sees
+        ("2024\u200e \u200fم", "2024\u200e \u200fم"),
+        ("1445 هجرته", "1445"),  # words that only begin like a mark
+        ("2024 ميلاديات", "2024"),
+        ("2024 Graduation", "2024"),
+        ("2024\u00a0مايو", "2024"),
+        ("2024\u200fمايو", "2024"),
+        ("هـ1445", "1445"),  # a mark printed before the digits is none of theirs (§2)
         ("الثاني", None),
         ("22", None),
         (None, None),
@@ -187,6 +202,36 @@ def test_an_empty_page_enters_nothing_and_no_page_gives_no_abstract() -> None:
         None, None, (), (), ()
     )
     assert compose_abstract({}, "english", extraction=EXTRACTION) == AbstractResult(None, None, (), (), ())
+
+
+KEYWORDS = "تعلم، بيانات"
+MISSING = (Flag(FlagName.ABSTRACT_EMPTY, "abstract"),)
+
+
+@pytest.mark.parametrize(
+    ("pages", "expected"),
+    [
+        (((0, None, KEYWORDS), (1, ARABIC_PAGE, None)), AbstractResult(ARABIC_PAGE, KEYWORDS, (0, 1), (), ())),
+        (((0, ARABIC_PAGE, None), (1, None, KEYWORDS)), AbstractResult(ARABIC_PAGE, KEYWORDS, (0, 1), (), ())),
+        (
+            ((0, ARABIC_PAGE, "أولى"), (1, None, KEYWORDS)),
+            AbstractResult(ARABIC_PAGE, f"أولى\n{KEYWORDS}", (0, 1), (), ()),
+        ),
+        (((0, None, KEYWORDS),), AbstractResult(None, KEYWORDS, (0,), (), MISSING)),
+        (((0, None, KEYWORDS), (1, None, "أخرى")), AbstractResult(None, f"{KEYWORDS}\nأخرى", (0, 1), (), MISSING)),
+        (
+            ((0, ARABIC_PAGE, None), (1, None, "learning, data")),
+            AbstractResult(ARABIC_PAGE, None, (0,), (1,), (Flag(FlagName.OTHER_LANGUAGE, "abstract", 1),)),
+        ),
+    ],
+    ids=["as page 1", "as page 2", "after other keywords", "alone", "two of them", "in the other language"],
+)
+def test_a_page_with_keywords_alone_gives_its_keywords(
+    pages: tuple[tuple[int, str | None, str | None], ...], expected: AbstractResult
+) -> None:
+    # Decision 4 of [DOC r65] (I-70): it is a page like any other, so §2's rule on the template's language holds for it
+    # too; and where no page has a text, the abstract is missing and says so.
+    assert compose_abstract(_pages(*pages), "arabic", extraction=EXTRACTION) == expected
 
 
 def _vocalized(plain: str) -> str:

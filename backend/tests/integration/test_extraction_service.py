@@ -5,17 +5,18 @@ requests each scenario needs, a cancel, and nothing extracted in the log even at
 
 import asyncio
 import base64
+import dataclasses
 import hashlib
 import io
 import json
 import logging
 import re
-from collections.abc import Collection, Sequence
+from collections.abc import Callable, Collection, Sequence
 from typing import Any
 
 import httpx2
 import pytest
-from fake_api import KEY, RoutedAPI, Scripted, Sleeps, at_debug, error, ok, provider_settings, seeded_rng
+from fake_api import KEY, RoutedAPI, Scripted, Sleeps, at_debug, damaged, error, ok, provider_settings, seeded_rng
 from PIL import Image
 
 from libtool.extraction.compose import AbstractResult
@@ -24,12 +25,15 @@ from libtool.extraction.language import Language
 from libtool.extraction.prompts import load_prompt
 from libtool.extraction.schemas import AbstractPageV1, MetadataV1
 from libtool.extraction.service import (
+    CallRecord,
     Component,
     ExtractionService,
     ImageFacts,
     ItemImages,
     ItemIncomplete,
     ItemResult,
+    MetadataOutcome,
+    PageOutcome,
     ResultCode,
 )
 from libtool.images.crop import CropDecision
@@ -101,6 +105,8 @@ def run_item(
     components: Collection[Component] = ("metadata", "abstract"),
     language: Language | None = None,
     settings: Settings = SETTINGS,
+    on_part: Callable[[MetadataOutcome | PageOutcome], None] | None = None,
+    on_attempt: Callable[[CallRecord], None] | None = None,
 ) -> tuple[ItemResult, RoutedAPI]:
     fake = RoutedAPI(script, together=together)
 
@@ -110,7 +116,10 @@ def run_item(
         service = ExtractionService(adapter, settings.extraction)
         try:
             # A bound, so calls that waited for each other in turn would fail here instead of hanging.
-            return await asyncio.wait_for(service.extract(images, components=components, language=language), 20)
+            asked = service.extract(
+                images, components=components, language=language, on_part=on_part, on_attempt=on_attempt
+            )
+            return await asyncio.wait_for(asked, 20)
         finally:
             await client.close()
 
@@ -311,6 +320,15 @@ def test_a_suspect_page(page: dict[str, Any], flag: FlagName) -> None:
     assert (result.abstract.outcome, result.abstract.result) == ("suspect", None)
 
 
+def test_a_page_with_keywords_alone_never_withholds_the_abstract() -> None:
+    # Decision 4 of [DOC r65] (I-70); `no_text` is what the frozen prompt tells the model to answer there.
+    alone = {"page_status": "no_text", "header": None, "text": None, "keywords": "مفتاح، تجريبي"}
+    result, _ = run_item(routes(None, [answer(PAGE_0)], [answer(alone)]))
+    assert result.abstract is not None and result.abstract.outcome == "ok"
+    assert result.abstract.pages[1].flags == (Flag(FlagName.KEYWORDS_ALONE, "abstract", 1),)
+    assert result.abstract.result == AbstractResult(FIRST, "مفتاح، تجريبي", (0, 1), (), ())
+
+
 def test_all_null_metadata_is_never_a_silent_success() -> None:
     images = ItemImages(title_page=TITLE, cover=None, abstract_pages={})
     result, fake = run_item({"Title page": [answer(EMPTY_METADATA)]}, images)
@@ -351,6 +369,34 @@ def test_schema_invalid_output_is_retried_once() -> None:
     assert result.metadata.call.cost_micro_usd == 2 * COST  # both attempts are billed
 
 
+def test_a_call_names_the_model_of_its_last_answer() -> None:
+    # I-73: what a part says comes from the last attempt, so the model beside it is that one's too.
+    result, _ = run_item(
+        routes([ok("not the schema", model="synthetic-first"), answer(METADATA, model="synthetic-last")])
+    )
+    assert result.metadata is not None and result.metadata.outcome == "ok"
+    assert result.metadata.call.returned_model == "synthetic-last"
+
+
+def test_a_damaged_answer_fails_its_own_part_alone() -> None:
+    # I-65: it got no code and no line in the log, and took the other parts, read and paid for, with it.
+    stream = io.StringIO()
+    configure_logging(SETTINGS, stream=stream)
+    try:
+        result, fake = run_item(routes([damaged(), damaged()]))
+    finally:
+        reset_logging()
+    assert fake.counts() == {"Title page": 2, "Abstract page 1": 1, "Abstract page 2": 1}
+    assert result.metadata is not None and result.abstract is not None
+    assert (result.metadata.outcome, result.metadata.code) == ("failed", Code.PROVIDER_UNREACHABLE)
+    assert [page.outcome for page in result.abstract.pages] == ["ok", "ok"]
+    assert (result.cost_micro_usd, result.unpriced_attempts) == (2 * COST, 2)  # I-66: both may have been billed
+    kinds = [
+        json.loads(line)["fields"]["kind"] for line in stream.getvalue().splitlines() if "provider attempt" in line
+    ]
+    assert sorted(kinds, key=str) == [None, None, "not_api", "not_api"]
+
+
 def test_a_cover_stands_in_for_a_missing_title_page() -> None:
     images = ItemImages(title_page=None, cover=COVER, abstract_pages={})
     result, fake = run_item({"Cover": [answer(METADATA)]}, images)
@@ -383,6 +429,103 @@ def test_an_item_is_refused_before_any_call(images: ItemImages, refusal: type[Ex
     with pytest.raises(refusal) as raised:
         run_item({}, images)
     assert refusal is ValueError or getattr(raised.value, "code", None) == "ITEM_INCOMPLETE"
+
+
+def _ends(calls: Sequence[CallRecord]) -> list[tuple[str, int, str]]:
+    """Each attempt that was told: its call, its number, its outcome. Each comes alone, in its call's record."""
+    assert all(len(call.attempts) == 1 for call in calls)
+    return [(call.label, call.attempts[0].number, call.attempts[0].classification.outcome.value) for call in calls]
+
+
+def test_every_part_and_attempt_is_told_once_and_is_the_results_own() -> None:
+    # I-99. Page 1's first attempt is silent; the second one is asked only when the first has been told.
+    parts: list[MetadataOutcome | PageOutcome] = []
+    calls: list[CallRecord] = []
+
+    async def second(request: httpx2.Request) -> httpx2.Response:
+        assert ("abstract page 0", 1, "timeout") in _ends(calls)
+        return answer(PAGE_0)
+
+    script = routes(None, [httpx2.ReadTimeout("synthetic"), second], [answer(PAGE_1)])
+    result, _ = run_item(script, on_part=parts.append, on_attempt=calls.append)
+    assert result.metadata is not None and result.abstract is not None
+    whole: list[MetadataOutcome | PageOutcome] = [result.metadata, *result.abstract.pages]
+    assert len(parts) == 3 and all(any(told is part for told in parts) for part in whole)
+    for part in whole:
+        told = [call for call in calls if call.label == part.call.label]
+        assert tuple(attempt for call in told for attempt in call.attempts) == part.call.attempts
+        # What a row of the attempt log needs beside the attempt (S-22): the call's model, prompt, schema and photos.
+        last = dataclasses.replace(
+            part.call, attempts=part.call.attempts[-1:], cost_micro_usd=part.call.attempts[-1].cost_micro_usd or 0
+        )
+        assert told[-1] == last
+    assert len(calls) == 4
+
+
+def test_what_was_read_is_told_while_the_pages_wait_and_is_kept_after_a_cancel() -> None:
+    # I-99: a cancel threw away the metadata that had been read and paid for; and nobody saw it before the last page.
+    parts: list[MetadataOutcome | PageOutcome] = []
+    calls: list[CallRecord] = []
+
+    async def hang(request: httpx2.Request) -> httpx2.Response:
+        await asyncio.Event().wait()
+        raise AssertionError("never answered")
+
+    fake = RoutedAPI({"Title page": [answer(METADATA)], "Abstract page 1": [hang], "Abstract page 2": [hang]}, 3)
+
+    async def run() -> None:
+        first = asyncio.Event()
+
+        def told(part: MetadataOutcome | PageOutcome) -> None:
+            parts.append(part)
+            first.set()
+
+        client = build_client(SETTINGS, transport=fake.transport(), environ={})
+        service = ExtractionService(Adapter(SETTINGS, client, sleep=Sleeps()), SETTINGS.extraction)
+        reading = asyncio.create_task(service.extract(ITEM, on_part=told, on_attempt=calls.append))
+        try:
+            await asyncio.wait_for(first.wait(), 20)  # only a fault waits this long
+            assert not reading.done() and _ends(calls) == [("metadata", 1, "ok")]
+            reading.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await reading
+        finally:
+            await client.close()
+
+    asyncio.run(run())
+    [metadata] = parts
+    assert isinstance(metadata, MetadataOutcome) and metadata.result is not None
+    assert (metadata.outcome, metadata.result.author) == ("ok", METADATA["author"])
+    cancelled = [("abstract page 0", 1, "cancelled"), ("abstract page 1", 1, "cancelled")]
+    assert sorted(_ends(calls)[1:]) == cancelled
+    assert [call.unpriced_attempts for call in calls] == [0, 1, 1]  # a cancelled call may still be billed (I-66)
+
+
+def test_a_cancel_between_two_attempts_tells_the_first_and_no_other() -> None:
+    calls: list[CallRecord] = []
+
+    async def run() -> None:
+        waits = asyncio.Event()
+
+        async def wait(seconds: float) -> None:
+            waits.set()
+            await asyncio.Event().wait()
+
+        fake = RoutedAPI({"Title page": [error(500, "api_error")]})
+        client = build_client(SETTINGS, transport=fake.transport(), environ={})
+        service = ExtractionService(Adapter(SETTINGS, client, sleep=wait), SETTINGS.extraction)
+        images = ItemImages(title_page=TITLE, cover=None, abstract_pages={})
+        reading = asyncio.create_task(service.extract(images, on_attempt=calls.append))
+        try:
+            await asyncio.wait_for(waits.wait(), 20)  # only a fault waits this long
+            reading.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await reading
+        finally:
+            await client.close()
+
+    asyncio.run(run())
+    assert _ends(calls) == [("metadata", 1, "provider_error")]
 
 
 def test_a_cancel_stops_every_call() -> None:
@@ -431,7 +574,9 @@ def test_the_requests_on_the_wire_are_byte_for_byte_the_measured_ones() -> None:
         abstract_pages={0: fixed(ImageRole.ABSTRACT_PAGE, b"synthetic page")},
     )
     _, fake = run_item(routes(None, [answer(PAGE_0)]), item)
-    assert {label: hashlib.sha256(raw).hexdigest() for label, raw in fake.raw.items()} == WIRE_SHA256
+    _, told = run_item(routes(None, [answer(PAGE_0)]), item, on_part=lambda part: None, on_attempt=lambda call: None)
+    for sent in (fake, told):  # to be told of each part and attempt changes nothing of what is asked (I-99)
+        assert {label: hashlib.sha256(raw).hexdigest() for label, raw in sent.raw.items()} == WIRE_SHA256
 
 
 def test_nothing_extracted_reaches_the_log_even_at_debug() -> None:

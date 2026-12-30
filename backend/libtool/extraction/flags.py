@@ -30,6 +30,7 @@ class FlagName(StrEnum):
     ABSTRACT_LENGTH_ABNORMAL = "abstract_length_abnormal"
     PAGE_PARTLY_ILLEGIBLE = "page_partly_illegible"
     ABSTRACT_EMPTY = "abstract_empty"
+    KEYWORDS_ALONE = "keywords_alone"
     TWO_LANGUAGES_ON_PAGE = "two_languages_on_page"
 
 
@@ -48,6 +49,11 @@ SUSPECT = frozenset({FlagName.ABSTRACT_REPETITION, FlagName.ABSTRACT_EMPTY})
 _EDGE_PUNCTUATION = ".,:;!?()[]{}<>\"'/\\|-_*\u00ab\u00bb\u060c\u061b\u061f\u2013\u2014\u2018\u2019\u201c\u201d"
 _MARKS = re.compile("[\u0640\u064b-\u0652\u0670]")  # tatweel, the short vowels, shadda, sukun, the dagger alef
 _ALEFS = str.maketrans("\u0623\u0625\u0622\u0671", "\u0627\u0627\u0627\u0627")
+# Where a title or a degree meets a name (I-69): at a space or one of these marks («د/محمد», "Smith,PhD"), and behind a
+# dot when a word of two letters or more follows («د.محمد», "Dr.John"); a dot between single letters joins initials or a
+# degree ("J.M.", "Ph.D").
+_BETWEEN_WORDS = re.compile("[\\s/,\u060c;\u061b:()]+")
+_BEFORE_A_WORD = re.compile(r"(?<=\.)(?=[^\W\d_]{2})")
 
 
 def _word(token: str) -> str:
@@ -123,21 +129,19 @@ def metadata_flags(clean: CleanMetadata, *, rules: FlagSettings) -> list[Flag]:
 
 
 def page_flags(index: int, page: CleanPage, *, rules: FlagSettings) -> list[Flag]:
-    """The page flags of one abstract output; abstract_repetition and abstract_empty make it suspect (`is_suspect`)."""
+    """The page flags of one abstract output; abstract_repetition and abstract_empty make it suspect (`is_suspect`).
+    A page that holds keywords alone is good (decision 4 of [DOC r65]; I-70), whatever status the model gave it."""
     flags: list[Flag] = []
     if page["page_status"] == "partly_illegible":
         flags.append(Flag(FlagName.PAGE_PARTLY_ILLEGIBLE, "abstract", index))
     text, keywords = page["text"], page["keywords"]
-    if page["page_status"] == "no_text" or text is None:
+    if text is None and keywords is not None:
+        flags.append(Flag(FlagName.KEYWORDS_ALONE, "abstract", index))
+    elif text is None or page["page_status"] == "no_text":
         flags.append(Flag(FlagName.ABSTRACT_EMPTY, "abstract", index))
         return flags
-    words = _words(text)
-    if _loops(words, rules.repeat_words, rules.repeat_times):
-        flags.append(Flag(FlagName.ABSTRACT_REPETITION, "abstract", index))
-    if not rules.page_min_chars <= len(text) <= rules.page_max_chars:
-        flags.append(Flag(FlagName.ABSTRACT_LENGTH_ABNORMAL, "abstract", index))
-    if (words and words[0] in _HEADINGS) or any(_holds(words, label) for label in KEYWORDS_LABELS):
-        flags.append(Flag(FlagName.LABEL_LEAK, "abstract", index))
+    else:
+        flags += [Flag(name, "abstract", index) for name in _text_flags(text, rules)]
     if keywords is not None and any(_words(keywords)[: len(label)] == list(label) for label in KEYWORDS_LABELS):
         flags.append(Flag(FlagName.LABEL_LEAK, "keywords", index))
     texts = (("abstract", text), ("keywords", keywords))
@@ -147,6 +151,17 @@ def page_flags(index: int, page: CleanPage, *, rules: FlagSettings) -> list[Flag
         for field, value in texts
         if value is not None and holds_two_languages(value, rules=rules)
     ]
+    return flags
+
+
+def _text_flags(text: str, rules: FlagSettings) -> list[FlagName]:
+    words, flags = _words(text), []
+    if _loops(words, rules.repeat_words, rules.repeat_times):
+        flags.append(FlagName.ABSTRACT_REPETITION)
+    if not rules.page_min_chars <= len(text) <= rules.page_max_chars:
+        flags.append(FlagName.ABSTRACT_LENGTH_ABNORMAL)
+    if (words and words[0] in _HEADINGS) or any(_holds(words, label) for label in KEYWORDS_LABELS):
+        flags.append(FlagName.LABEL_LEAK)
     return flags
 
 
@@ -165,9 +180,12 @@ def holds_two_languages(text: str, *, rules: FlagSettings) -> bool:
 
 
 def _names_a_label(value: str | None) -> bool:
-    if value is None:
-        return False
-    return any(is_label_word(token) for token in value.split())
+    """A title or a degree in a name, with a space or written onto it. A degree in capitals comes after the name, so
+    before one the same letters are initials ("M.A.Smith")."""
+    for part in _BETWEEN_WORDS.split(_MARKS.sub("", value or "")):
+        if is_label_word(part) or any(_word(piece) in _NAME_WORDS for piece in _BEFORE_A_WORD.split(part)):
+            return True
+    return False
 
 
 def _edges_a_label(value: str | None) -> bool:

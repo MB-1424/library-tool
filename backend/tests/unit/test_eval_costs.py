@@ -10,7 +10,6 @@ from evals.costs import (
     FULL_RUN_CAP_MICRO_USD,
     RUN_CAP_MICRO_USD,
     STEP_CAPS_MICRO_USD,
-    UNBILLED,
     call_costs,
     charged,
     text_tokens,
@@ -18,6 +17,7 @@ from evals.costs import (
 from libtool.extraction.prompts import load_prompt
 from libtool.extraction.service import CallRecord
 from libtool.provider.adapter import Attempt
+from libtool.provider.classify import UNBILLED
 from libtool.provider.types import Classification, Code, Outcome
 from libtool.settings import load_settings
 
@@ -55,12 +55,6 @@ def test_an_attempt_that_reported_no_cost_counts_at_its_ceiling(kind: str) -> No
 @pytest.mark.parametrize("kind", sorted(UNBILLED))
 def test_a_request_that_no_model_read_counts_as_nothing(kind: str) -> None:
     assert charged([_call((kind, None), (None, 20_000))], [CEILING]) == 20_000
-
-
-def test_every_unbilled_kind_is_one_the_classifier_gives() -> None:
-    """A kind renamed in classify.py must not go on counting as free under its old name."""
-    source = (BACKEND / "libtool" / "provider" / "classify.py").read_text(encoding="utf-8")
-    assert [kind for kind in sorted(UNBILLED) if f'"{kind}"' not in source] == []
 
 
 def test_a_longer_prompt_raises_the_ceiling_by_at_least_its_tokens() -> None:
