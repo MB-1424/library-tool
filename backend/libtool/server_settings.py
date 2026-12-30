@@ -1,6 +1,6 @@
-"""The settings only the server needs (S-18, S-19; CLAUDE_V3.md 4.1, 4.8, 4.10): the [server], [database] and [login]
-tables and the rule for DATA_DIR. A file of its own, so that settings.py stays small (R-31) and nothing that loads the
-settings imports the server or the database (R-25)."""
+"""The settings only the server needs (S-18 to S-20; CLAUDE_V3.md 4.1, 4.4, 4.8, 4.10): the [server], [database],
+[login] and [items] tables and the rule for DATA_DIR. A file of its own, so that settings.py stays small (R-31) and
+nothing that loads the settings imports the server or the database (R-25)."""
 
 import ipaddress
 from pathlib import Path
@@ -63,6 +63,17 @@ class LoginSettings(BaseModel):
     longest_days: int = Field(ge=1, le=90)  # however much it is used
     wrong_tries: int = Field(ge=1, le=100)  # within the next line's time; then no further one is checked
     wrong_tries_minutes: int = Field(ge=1, le=1440)
+
+
+class ItemSettings(BaseModel):
+    """The [items] table (S-20; 4.4): how much one request may bring, how long photos stay. No code default (R-23)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
+
+    # The lower bounds refuse typos such as 25 for 25 MB. A body is held in memory as a whole (D-21).
+    max_photo_bytes: int = Field(ge=1_000_000, le=100_000_000)
+    max_body_bytes: int = Field(ge=10_000, le=10_000_000)  # of any other request
+    photos_kept_days: int = Field(ge=1, le=3650)  # after the save or, without one, after the last change (D-21)
 
 
 def checked_data_dir(value: str) -> str:

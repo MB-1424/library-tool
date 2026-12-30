@@ -200,6 +200,15 @@ def test_sixteen_bit_png_keeps_its_high_byte_instead_of_clipping() -> None:
     assert [_pixel(colour, x, 0) for x in range(2)] == [(255, 128, 0), (0, 1, 127)]
 
 
+def test_a_transparent_grey_of_16_bits_makes_no_other_grey_transparent() -> None:
+    """The key is a 16-bit value, 200 here; after the scaling to 8 bits another grey has that number (I-74)."""
+    grey = Image.new("I;16", (2, 1), 200 * 256)
+    data = _encode(grey, "PNG", transparency=200)
+    with Image.open(io.BytesIO(data)) as opened:
+        assert opened.info["transparency"] == 200
+    assert _pixel(decode_image(data, LIMIT).image, 0, 0) == (200, 200, 200)
+
+
 QUADRANTS = (RED, GREEN, BLUE, YELLOW)  # top left, top right, bottom left, bottom right
 
 

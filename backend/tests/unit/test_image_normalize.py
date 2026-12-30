@@ -161,6 +161,8 @@ def test_a_cropped_page_is_what_gets_sized_and_recorded() -> None:
     assert left < 120 and top < 250 and right > 780 and bottom > 1350
     assert (result.image.width, result.image.height) == resized_size(right - left, bottom - top, 2576, 4784)
     assert (result.source_width, result.source_height) == (900, 1600)
+    scale = 480 / result.image.height  # the thumbnail shows the same page, never the whole photo (I-74)
+    assert (result.thumbnail.width, result.thumbnail.height) == (round(result.image.width * scale), 480)
 
 
 def test_with_the_crop_off_the_whole_photo_is_sized() -> None:

@@ -64,13 +64,13 @@ class Running:
     """The whole program in a second process (`child("serve", ...)`), asked over its real port as its own page would."""
 
     def __init__(self, process: subprocess.Popen[str]) -> None:
-        self._process, self._address = process, logged(process, RUNS)["address"]
+        self._process, self.address = process, logged(process, RUNS)["address"]
 
     def ask(self, method: str, path: str, login: dict[str, str] | None = None, **more: Any) -> httpx2.Response:
         """No cookie but the one in `login`. The program's log is read up to this request's line: a pipe that nobody
         reads fills up, how soon depends on the system, and the program stands still at its next line (I-94)."""
         headers = OURS | (login or {})
-        address = self._address + path
+        address = self.address + path
         answer = httpx2.request(method, address, headers=headers, timeout=LIMIT_S, trust_env=False, **more)
         while logged(self._process, "request")["ref"] != answer.headers["x-request-id"]:
             pass

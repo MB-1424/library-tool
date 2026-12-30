@@ -23,6 +23,7 @@ from libtool.api.health import readiness
 from libtool.db import backup
 from libtool.db.backup import backups_in
 from libtool.db.database import Database
+from libtool.items.items import Items
 
 GOOD = {"ok": True, "problem": None}
 THREADS = 40  # as many requests as anyio lets run in worker threads at once
@@ -184,15 +185,18 @@ def test_health_answers_while_every_worker_thread_hangs(tmp_path: Path, monkeypa
         assert {answer.status_code for answer in asyncio.run(run())} == {200}
 
 
-def test_the_running_app_looks_for_the_days_backup_every_hour_and_survives_a_fault(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize(
+    ("what", "owner", "name"), [("backup", Database, "back_up_daily"), ("photos", Items, "delete_due")]
+)
+def test_the_running_app_looks_for_the_days_backup_and_at_the_photos_every_hour_and_survives_a_fault(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, what: str, owner: type, name: str
 ) -> None:
     looked: list[datetime] = []
     slept: set[float] = set()
     third = threading.Event()
     at_once = asyncio.sleep
 
-    def back_up_daily(_: Database, now: datetime) -> None:
+    def look(_: object, now: datetime) -> None:
         looked.append(now)
         if len(looked) == 3:
             third.set()
@@ -208,12 +212,13 @@ def test_the_running_app_looks_for_the_days_backup_every_hour_and_survives_a_fau
 
     began = datetime.now(UTC)
     with log_of(settings_for(tmp_path)) as console, app_on(tmp_path) as (app, _):
-        monkeypatch.setattr(Database, "back_up_daily", back_up_daily)
+        monkeypatch.setattr(owner, name, look)
         monkeypatch.setattr(asyncio, "sleep", sleep)
         asyncio.run(run())
     assert slept == {3600}
     assert began <= looked[0] <= looked[1] <= looked[2] <= datetime.now(UTC)
     faults = [line["fields"] for line in lines(console.getvalue()) if line["level"] == "ERROR"]
     assert len(faults) >= 3
-    assert {(told["code"], told["fault"][0]["error"]) for told in faults} == {("INTERNAL", "RuntimeError")}
+    seen = {(told["look"], told["code"], told["fault"][0]["error"]) for told in faults}
+    assert seen == {(what, "INTERNAL", "RuntimeError")}
     assert "synthetic: a record" not in console.getvalue()

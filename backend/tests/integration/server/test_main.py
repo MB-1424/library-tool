@@ -188,10 +188,10 @@ def test_a_fault_of_the_program_is_told_by_its_type_and_place(
 def test_a_fault_of_the_apps_own_start_leaves_no_text_in_the_log(
     data_dir: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def fails(*_: object) -> None:
+    def fails(*_: object, **__: object) -> None:
         raise RuntimeError(HIDDEN)
 
-    monkeypatch.setattr(app, "_keep_backing_up", fails)
+    monkeypatch.setattr(app, "_keep_looking", fails)
     monkeypatch.setattr(program, "open_port", lambda server, timeout_ms: socket.create_server((server.host, 0)))
     assert program.main(settings_file(data_dir.parent), None, {"DATA_DIR": str(data_dir)}) == 1
     err = capsys.readouterr().err

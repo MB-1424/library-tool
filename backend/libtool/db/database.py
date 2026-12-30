@@ -33,6 +33,7 @@ class Database:
     ) -> None:
         self.backups = backups
         self._version = version
+        self.data_dir = path.parent
         self._path = path
         self._writer = writer
         self._turn = threading.Lock()

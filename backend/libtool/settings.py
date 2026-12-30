@@ -28,6 +28,7 @@ from pydantic import (
 from libtool.extraction.settings import ExtractionSettings
 from libtool.server_settings import (
     DatabaseSettings,
+    ItemSettings,
     LoginSettings,
     ServerSettings,
     checked_backup_dir,
@@ -227,6 +228,7 @@ class Settings(BaseModel):
     server: ServerSettings
     database: DatabaseSettings
     login: LoginSettings
+    items: ItemSettings
     images: ImageSettings
     logging: LoggingSettings
     provider: ProviderSettings
