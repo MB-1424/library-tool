@@ -33,7 +33,7 @@ logger = logging.getLogger("libtool.provider")
 
 @dataclass(frozen=True)
 class Attempt:
-    """One attempt as the attempt log will keep it (S-22): its outcome and what the response said about itself; its
+    """One attempt as the attempt log keeps it (S-22): its outcome and what the response said about itself; its
     thinking and redacted-thinking blocks counted, never read, None without a message (Q2 (a) of [DOC r37])."""
 
     number: int

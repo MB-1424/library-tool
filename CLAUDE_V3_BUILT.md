@@ -1,6 +1,6 @@
 # CLAUDE_V3_BUILT.md — Library Tool V3 · As built (current truth)
 
-Doc set revision: r88 · 2026-12-30 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
+Doc set revision: r89 · 2027-01-02 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
 
 What the steps built, measured or proved live, under CLAUDE_V3.md's section numbers (D-35); a bare "§N" here means
 CLAUDE_V3 §N, as the moved text was written there. Read at every kickoff after CLAUDE_V3.md, to the END line. Binding (CLAUDE.md §0), below CLAUDE_V3.md in precedence: targets, decisions, steps and
@@ -88,12 +88,13 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
 | Module | Built |
 |---|---|
 | settings | `load_settings` reads settings.toml, named environment variables and backend/.env and raises CONFIG_INVALID listing every problem by name, never by value (settings.py, settings_files.py). The tables: `[server]` (a loopback address, the port, `backup_check_minutes`), `[database]` (`busy_timeout_ms`, the backups kept), `[login]` (when a login ends, how many wrong tries; S-19), `[items]` (the most bytes of a photo and of any other body, and the days a photo is kept; S-20) and `[jobs]` (how many items are read at once, and how soon storing is tried again; S-21), all five in server_settings.py, `[images]`, `[logging]`, `[provider]`, `[extraction]`. From the environment or backend/.env alone: the key, a proxy, a CA file, `DATA_DIR` (`require_data_dir`, for the server and the commands on its data) and `BACKUP_DIR`; every name starting `ANTHROPIC_` is refused. Round by round, with each rule: HISTORY `[DOC r73]` |
-| api | built in S-18 round 4 (§4.9 to §4.12): the app (`create_app`; api/app.py), what surrounds every request (`LastCatch`, `RequestLine`, `SecurityHeaders`; api/middleware.py), the error answers (`ErrorCode`, `error_answer`; api/errors.py) and the two status pages (api/health.py); S-19 round 2: the guards (`OwnPage`, `LoginNeeded`; api/guards.py), the account's routes (api/auth.py), `Refusal` for a code of one's own; S-20 round 2: the limit on a body (`BodyLimit`, `photo_in`; api/bodies.py), the item's and its photos' routes (api/items.py), /api/config/public (api/config.py); S-21: the app has the jobs (`app.state.jobs`) and lets go of them at its end; round 2: a job's two routes (api/jobs.py) |
+| api | built in S-18 round 4 (§4.9 to §4.12): the app (`create_app`; api/app.py), what surrounds every request (`LastCatch`, `RequestLine`, `SecurityHeaders`; api/middleware.py), the error answers (`ErrorCode`, `error_answer`; api/errors.py) and the two status pages (api/health.py); S-19 round 2: the guards (`OwnPage`, `LoginNeeded`; api/guards.py), the account's routes (api/auth.py), `Refusal` for a code of one's own; S-20 round 2: the limit on a body (`BodyLimit`, `photo_in`; api/bodies.py), the item's and its photos' routes (api/items.py), /api/config/public (api/config.py); S-21: the app has the jobs (`app.state.jobs`) and lets go of them at its end; round 2: a job's two routes (api/jobs.py); S-22 round 2: the address that starts a reading (api/readings.py) |
 | extraction | built in S-08, S-11, S-12, S-14 and S-18: §2's language rule and compositions, the schemas, the flags, the prompt files with their loader, which knows each file's SHA-256 (`KNOWN_SHA256`), and the service (`ExtractionService.extract` → `ItemResult`); round by round: HISTORY `[DOC r73]`; S-22 round 1: whoever starts a reading is told each part and each attempt the moment it is final (`on_part`, `on_attempt`), so a cancel loses none |
 | provider | built in S-10: the cost of a call, the request contract, the outcome classifier, the retry policy, the client (the one module that imports the SDK, public names only) and the adapter (`Adapter.call` → `CallResult`, one log line per attempt); round by round: HISTORY `[DOC r73]`; S-22 round 1: each attempt told at once, a cancelled one too, and which have no known price (`unpriced_attempts`) |
 | images | built in S-09: `sniff_format` and `decode_image` (pixel limit, orientation, 8-bit RGB, no metadata), `normalize_image` (Claude's size per slot, JPEG, thumbnail), `decide_crop` (the page crop, each side at a verified page edge), `normalize_image_async` (the decode timeout); S-20 round 1: `Normalizer`, one photo at a time (§4.4) |
 | items | built in S-20 round 1 (§4.4, §4.8): an item and the places of its photos (`Items`: `begin`, `add_photo`, and since round 2 `item`, `picture`, `remove_photo`, `discard`; `PAGES`, `Place`, `Photo`, `Item`; items/items.py), a photo's two files (`PhotoFiles`; items/store.py) and, since round 3, their deleting (`purge`, `delete_due`; items/retention.py); it knows nothing of HTTP |
 | jobs | built in S-21 (§4.7): what a job and its parts can be and how a job ends, pure (`JobState`, `JobCode`, `Part`, `PartResult`, `end_of`; jobs/states.py); their rows (`begin`, `store`, `job`, `newest`, `interrupt_left_over`, `JobError`; jobs/rows.py); the jobs that run (`Jobs`: `start`, `cancel`, `cancel_of` an item, `job`, `newest`, `close`; jobs/jobs.py). It knows nothing of HTTP, the extraction or the provider |
+| readings | built in S-22 round 2 (§4.7, §4.11): one click (`Readings.start`; readings/readings.py), the attempt log (`AttemptLog`, `row_of`; readings/attempts.py) and the one client for the whole program, made at the first reading (`Claude`; readings/claude.py). Of libtool, only readings, the extraction and the provider itself may import what calls Claude (test_module_boundaries.py). It knows nothing of HTTP |
 | records | built in S-08: duplicates and the CSV export, pure |
 | auth | built in S-08: password hashing (`passwords`); S-19 round 1 (§4.10): the account (`Account`, `any_account`, `rename`; auth/accounts.py) and its logins (`Sessions`: `set_up`, `log_in`, `account`, `log_out`, `change_password`; auth/sessions.py); round 2: the throttle (`Throttle`; auth/throttle.py); round 3: `all_accounts` and `set_password`, which the command alone uses; it knows nothing of HTTP |
 | domain | built in S-08: Levenshtein and 1 − CER (`edit_distance`) |
@@ -199,7 +200,7 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   answer that cannot be unpacked is unreachable (`not_api`), tried once more. A 502 or 503 of the API is tried once whatever its body says; a foreign page with that status, a gateway's, is
   unreachable and tried once more, as before.
 
-4.7 Jobs. Built in S-21 (libtool/jobs/), for one program and one user. Nothing starts a job before S-22. Its addresses: §4.9.
+4.7 Jobs. Built in S-21 (libtool/jobs/), for one program and one user. Since S-22 round 2 a click starts one (the last point). Its addresses: §4.9.
 - A job is one reading of an item. It is handed its parts (the metadata, abstract page 1, abstract page 2) and its work: code that reads, and that tells each part the moment it is
   final, with an outcome (ok, failed, suspect), a code and what was read. It goes on when whoever asked for it goes away, even while it is only beginning.
 - States: running, then one of succeeded, partial, failed, cancelled and interrupted, which never changes. A component is ok when each of its parts is: all ok, succeeded; some, partial;
@@ -217,6 +218,11 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   before the port opens, one from a restored backup too. Nothing is read again by itself (R-19).
 - Known limits: what still waits for the database when the program ends is lost. The limit goes by the event loop's clock, which may stand still while a PC sleeps (not tried). A kill
   between the last part and the end leaves a job interrupted though every part is final.
+- A start (S-22 round 2; libtool/readings/), in this order: the click's key, whose job is shown again whatever became of the item since; the item, a draft; its photos, a title page or a cover among them; the
+  key for Claude; all its photos into memory; then one write that looks again at the key, the draft, the running job and the limit, and stores the job with its parts and their photos. That write is
+  a change of the item, so its photos stay 30 days from then. Whatever refuses before that has begun nothing and called nobody.
+  - A part's result: of the metadata the record's fields, `language`, `language_step`, `flags` and, as `printed`, the parts they are composed from; of a page `page_status`, `header`, `text`, `keywords` and `flags`.
+  - A photo that is replaced while the item is read: what is read counts as read from the older one, whose row stays.
 
 4.8 Data model. Built in S-18 rounds 2 to 4 (libtool/db/).
 - The file is DATA_DIR/library.db, V2's own name, so a V2 file is copied there as it is. V2's real file is refused where it lies,
@@ -227,14 +233,17 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   and row counts). A failure or a kill at any point leaves the file as it was, and the error names the backup. A new file has no backup:
   nothing was there. Migrations: 0001_v2_tables.sql (V2's two tables, word for word), 0002_v3_columns.sql (`schema_meta`, `users`' three
   and `records`' four new columns, all nullable), 0003_sessions.sql (the table `sessions`; S-19), 0004_items.sql
-  (`items` and `item_images`; S-20), 0005_jobs.sql (`jobs` and `job_parts`; S-21). A merged migration file never changes; a new one is a file and a row of `KNOWN_SHA256`.
+  (`items` and `item_images`; S-20), 0005_jobs.sql (`jobs` and `job_parts`; S-21), 0006_readings.sql (S-22). A merged migration file never changes; a new one is a file and a row of `KNOWN_SHA256`.
 - `item_images` (S-20 round 1): one row for each photo that an item has or had. `page` is 1 or 2 for an abstract page, else NULL; the extraction
-  counts its pages from 0, which S-22 has to translate. An index allows one photo in each place, those with `removed_at` left out.
+  counts its pages from 0, which readings/ translates. An index allows one photo in each place, those with `removed_at` left out.
   `purged_at` says that its files are gone. S-23 sets the item's `saved_at` once, at the first save, written as the other times are (`text`, items/retention.py): the days count from it.
   `sha256`, `width`, `height` and `crop_box` describe the JPEG that Claude reads, the `source_…` columns the original. The row outlives the files.
 - `jobs` and `job_parts` (S-21 round 1): one row for each reading, and one for each of its parts, made when the job begins. A job has `ended_at` exactly when it no longer runs, and an
   index allows one running job for an item. `page` counts as in `item_images`. `outcome` is NULL until the part is final. `result` is JSON with everything outside ASCII escaped, so
   any text comes back as it was (R-17). Every change asks that the row is not final yet, so a final one stays.
+- Migration 6 (S-22 round 2): `jobs.idempotency_key`, one for each account and click; `job_parts.read_by`, the job that read the part, its own for now; `job_part_images`, the photos of a part as they were when its
+  job began; `provider_calls`, the attempt log: a row for each attempt, one for each number within a part. `unpriced` = 1: it may have been billed, and nobody knows how much; without it and without a cost it was not
+  billed. The crop and the sizes of what was sent stand with the part's photos.
 - V2's rows: a file with exactly one account makes it admin and the owner of every record; with none or several, nobody gets a right or
   a record by guess. Their `created_at_utc` stays NULL: V2 stored its machine's clock without a time zone.
 - `writing()`: the one writing connection, a turn at a time; everything inside is stored together or not at all. DB_BUSY when no turn
@@ -244,7 +253,7 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
 - The start after a restore ends every login (S-32 needs it): moved verbatim to HISTORY `[DOC r87]` (CLAUDE.md §5 item 12).
 - Measured on a copy of V2's real database, every value equal (`[DOC r68]`, `[DOC r70]`, `[DOC r72]`): moved verbatim to HISTORY `[DOC r73]`.
 
-4.9 API surface. Built in S-18 round 4, S-19 round 2, S-20 round 2 and S-21 round 2 (libtool/api/): two status pages, the account's routes, the item's, its photos' and a job's and
+4.9 API surface. Built in S-18 round 4, S-19 round 2, S-20 round 2, S-21 round 2 and S-22 round 2 (libtool/api/): two status pages, the account's routes, the item's, its photos', a reading's start and a job's and
   /api/config/public, and nothing else answers: no documentation page, no
   schema, no redirect for a slash too many, no CORS, no OpenTelemetry whatever the environment says.
 - The two status pages, GET /api/health and /api/health/ready (S-29 and S-32 need them): moved verbatim to HISTORY `[DOC r87]` (CLAUDE.md §5 item 12).
@@ -264,6 +273,8 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   ended; a second one changes nothing. An unknown number is NOT_FOUND, `there is no such job`. Whose job it is, nobody asks yet (I-95).
   - `result` comes to the letter: the answer escapes everything outside ASCII, as the row does, since half of a character pair fits no UTF-8 text and would fail each look at the job.
   - It comes for a suspect part too, with that outcome. That text is for diagnosis, and no screen shows it (§4.4; S-28).
+- A reading's start (S-22 round 2; api/readings.py): POST /api/items/{id}/extractions without a body, with an `Idempotency-Key` of 16 to 64 letters, digits, `-` and `_`. 202 for a new job and 200 for the one that the
+  same click began, both with the job as GET shows it and its address in `Location`; EXTRACTION_IN_PROGRESS names the running one there too. A key belongs to one account and one item.
 - How fast it answers while large photos are decoded (S-24): moved verbatim to HISTORY `[DOC r83]` (CLAUDE.md §5 item 12).
 - An error answer is CLAUDE_V3 §4.9's envelope. `detail` is a fixed sentence; for REQUEST_INVALID it names the fields and
   the rule each breaks, at most 20, a name that the client made up as `?`; INTERNAL has `ref` alone. `ref` is made here,
@@ -296,6 +307,10 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
 - S-21 round 1, of a job: INFO `a job began` (`job`, `item`, `parts`) and `a job ended` (`job`, `state`, `code`, `parts`, `parts_ok`, `ms`); WARNING `a job waits for the database`, once
   for each wait, with SQLite's name for the error; ERROR `a job failed by a fault of this program`, with `fault`; at a start, INFO `jobs that an earlier run left were interrupted`, with how
   many. Never what was read.
+- The attempt log (S-22 round 2; readings/attempts.py): each attempt's row is stored the moment the attempt is final, apart from its job, so one that is cut off by a cancel, the limit or the program's end has its row
+  too. While the database cannot take it, it is tried again every `store_again_s`: WARNING `the attempt log waits for the database`, once for each wait, with `error` and how many `attempts`. The program's end tries once
+  more, and what is lost then is an ERROR, `attempts are missing in the attempt log`, with their number. A killed program loses the rows of the attempts under way, three for each reading at most, and an attempt that
+  ends in a fault of this program has none.
 - The log files, a line that cannot be written, a home folder's path (S-32 needs them): moved verbatim to HISTORY `[DOC r78]` (CLAUDE.md §5 item 12).
 - Cost from usage fields × a dated price table in settings, built in S-10 round 1 (`cost_micro_usd`: micro-dollars,
   rounded half up; thinking billed as output; a model or geography without a price refused). S-22 round 1: an attempt without an answer (a silence, a lost connection, a
@@ -306,8 +321,10 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
 
 4.12 Error codes. Built in S-10 round 2 and S-11 round 2: moved verbatim to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12).
 - The codes of S-18 and S-20 with their statuses and stages (S-26 and S-27 need them): moved verbatim to HISTORY `[DOC r87]` (CLAUDE.md §5 item 12).
-- S-21: `JobErrorCode` (libtool/jobs/rows.py): NOT_FOUND (stage `request`; since round 2) and two that no address answers with before S-22, EXTRACTION_IN_PROGRESS, which carries the running
+- S-21: `JobErrorCode` (libtool/jobs/rows.py): NOT_FOUND (stage `request`; since round 2) and two that a start answers with, EXTRACTION_IN_PROGRESS, which carries the running
   job's number, and JOBS_LIMIT_REACHED; `JobCode` (libtool/jobs/states.py), on a job and on each part that was cut off: JOB_DEADLINE_EXCEEDED, JOB_CANCELLED, JOB_INTERRUPTED and INTERNAL.
+- S-22 round 2, a start that is refused, stage `extract`: ITEM_INCOMPLETE and IDEMPOTENCY_MISMATCH (422), EXTRACTION_IN_PROGRESS and ITEM_CLOSED (409), JOBS_LIMIT_REACHED (429, `retryable`), PROVIDER_AUTH (503; no key),
+  IMAGE_IN_USE (503, `retryable`). A photo's file that is gone is NOT_FOUND, stage `request`, `the photo's file is not there` (Q1 of `[DOC r89]`).
 - S-19 round 2, stage `auth`, none `retryable`: AUTH_REQUIRED and AUTH_INVALID_CREDENTIALS (401), AUTH_RATE_LIMITED (429), CSRF_REJECTED
   (403) and HOST_REJECTED (400).
 
@@ -332,6 +349,10 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   twice and the log writes a home folder, where Windows keeps its temporary files, as `~`. It looks for the folder's last two names, with either slash.
 - S-22 round 1: test_tls.py in tests/integration/server/, so that both CI jobs run it: a real TLS server on 127.0.0.1 with a certificate and a key made up for it, one that stays silent and one that nobody
   trusts; the loop's clock is set, so nothing waits. What is told, and when: test_extraction_service.py; prices and faults: test_provider_faults.py.
+- S-22 round 2, in tests/integration/server/: test_reading_start.py (a click, its refusals, twenty at once), test_reading_faults.py (each code of a call and of a result; it fails when a code has no case) and
+  test_reading_attempts.py (the attempt log after a cancel, the limit, a held database, the program's end; what the program answers meanwhile). Their helper readings_world.py is an item with its photos and a Claude made
+  up on this machine, whose answers come when the test lets them (`Later`); `nothing_private_in` searches what was said for every text, name and key, and prints how much. fake_api.py stands in tests/ now, for both
+  CI jobs.
 - `.gitattributes` (S-18 round 1; I-62): the prompt files and the migrations' SQL files keep LF line ends on every system.
 - CI: Built in S-07: `.github/workflows/ci.yml` with
   the jobs backend-linux and backend-windows of S-07's CI item; since S-18 round 1 the Windows job also fails when a prompt file has

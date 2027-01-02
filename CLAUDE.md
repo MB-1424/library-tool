@@ -1,6 +1,6 @@
 # CLAUDE.md — Library Tool · Rules for every session (V3 line)
 
-Doc set revision: r88 · 2026-12-30 · Plan of record: CLAUDE_V3.md · Built: CLAUDE_V3_BUILT.md · Records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md
+Doc set revision: r89 · 2027-01-02 · Plan of record: CLAUDE_V3.md · Built: CLAUDE_V3_BUILT.md · Records: CLAUDE_V3_HISTORY.md, then …_2026Q4.md, …_2027Q1.md
 
 Claude Code loads this file automatically in every session and again after /compact. It holds the rules.
 The plan lives in CLAUDE_V3.md and its current truth in CLAUDE_V3_BUILT.md (§0).
@@ -12,7 +12,7 @@ The plan lives in CLAUDE_V3.md and its current truth in CLAUDE_V3_BUILT.md (§0)
 | CLAUDE.md | Rules R-##, evidence vocabulary, doc-edit protocol, report format, commands | yes |
 | CLAUDE_V3.md | Plan of record: field contract, measurement, architecture, decisions D-##, steps S-##, issues I-## | yes |
 | CLAUDE_V3_BUILT.md | Current truth: what steps built, measured or proved live, by CLAUDE_V3's section numbers (D-35) | yes |
-| CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md (a file per quarter) | Append-only: decision records, step records and findings, closed issues, carry-over ledger, changelog | only where a binding doc cites an ID |
+| CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md, CLAUDE_V3_HISTORY_2027Q1.md (a file per quarter) | Append-only: decision records, step records and findings, closed issues, carry-over ledger, changelog | only where a binding doc cites an ID |
 | CLAUDE_V2.md, CLAUDE_V1.md | Frozen history (V2 roadmap, V1 spec). "CLAUDE.md §N" inside CLAUDE_V2.md means CLAUDE_V1.md §N | no |
 
 - Precedence: CLAUDE.md > CLAUDE_V3.md > CLAUDE_V3_BUILT.md > code comments > frozen docs > anything remembered.

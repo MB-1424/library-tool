@@ -176,7 +176,7 @@ class RoutedAPI:
 
 # --- one call through the fake ----------------------------------------------------------------------------------------
 
-BACKEND = Path(__file__).resolve().parents[2]
+BACKEND = Path(__file__).resolve().parents[1]
 KEY = "-".join(["sk", "ant", "test", "y" * 24])  # synthetic, built at runtime (MF-47)
 INSTRUCTION = "Return the synthetic word printed on the image."
 LABEL = "Image 1: the title page"

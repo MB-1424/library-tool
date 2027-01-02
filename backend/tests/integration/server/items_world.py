@@ -47,6 +47,13 @@ def photo(colour: tuple[int, int, int] = RED, fmt: str = "JPEG") -> bytes:
     return data.getvalue()
 
 
+def of_48_megapixels() -> bytes:
+    """As large as the largest that an iPhone takes, blank, and made in under a second."""
+    data = io.BytesIO()
+    Image.new("RGB", (8064, 6048), (250, 250, 250)).save(data, "HEIF", quality=50, enc_params={"preset": "ultrafast"})
+    return data.getvalue()
+
+
 @contextmanager
 def items_on(data_dir: Path, settings: DatabaseSettings = PATIENT) -> Iterator[tuple[Database, Items, int]]:
     """The program's items as far as they go without a route, and the number of one draft."""

@@ -9,7 +9,7 @@ import pytest
 from app_world import RUNS, Running, logged, settings_file
 from database_world import DAY, LIMIT_S, NOW, SHORT, child, heard, restored, sha256, started, tell
 from items_world import items_on
-from jobs_world import METADATA, PARTS, READ, STORED, Reading, World, ok, play, seen
+from jobs_world import METADATA, READ, STORED, Reading, World, a_click, nothing_more, ok, play, seen
 from login_world import NAME, PASSWORD, SHOWN, cookie
 from login_world import rows as values
 
@@ -25,7 +25,7 @@ OK, CUT = ("ok", None), ("failed", "JOB_INTERRUPTED")
 
 def _left_running(database: Database, item: int) -> int:
     """What a program that is killed in the middle of a job leaves: one part is final."""
-    job = rows.begin(database, item, 1, PARTS, 2, NOW)
+    job = rows.begin(database, a_click(item), 2, NOW, nothing_more).job_id
     rows.store(database, job, [rows.row_of(ok(METADATA))], None)
     return job
 

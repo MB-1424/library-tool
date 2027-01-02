@@ -11,7 +11,6 @@ the tests at the end hold real files, which only CI's Windows job minds."""
 import errno
 import io
 import logging
-import mmap
 import os
 import re
 import shutil
@@ -39,6 +38,7 @@ from database_world import (
     database_file,
     everything,
     heard,
+    held_by_another,
     never_opened,
     restored,
     started,
@@ -530,20 +530,6 @@ def test_a_start_waits_for_a_program_that_is_still_ending(tmp_path: Path, monkey
         assert len(waits) == 1
 
 
-def _held(path: Path, how: str) -> Callable[[], None]:
-    """Another program has it: open and shared with no one, or mapped into its memory. What is returned lets go."""
-    if how == "mapped":
-        with path.open("r+b") as file:
-            return mmap.mmap(file.fileno(), 0).close
-    if sys.platform == "win32":
-        import _winapi
-
-        null, there = _winapi.NULL, _winapi.OPEN_EXISTING
-        handle = _winapi.CreateFile(str(path), _winapi.GENERIC_READ, 0, null, there, 0, null)
-        return lambda: _winapi.CloseHandle(handle)
-    return path.open("rb").close
-
-
 @pytest.fixture
 def hold(monkeypatch: pytest.MonkeyPatch) -> Iterator[Callable[[Path, str], None]]:
     """Hold a file until the program meets it and waits, which only Windows makes it do; so no speed matters."""
@@ -556,7 +542,7 @@ def hold(monkeypatch: pytest.MonkeyPatch) -> Iterator[Callable[[Path, str], None
             held.pop()()
 
     monkeypatch.setattr(waiting, "sleep", let_go)
-    yield lambda path, how: held.append(_held(path, how))
+    yield lambda path, how: held.append(held_by_another(path, how))
     assert bool(waits) == (sys.platform == "win32")
     let_go()
 
@@ -600,7 +586,7 @@ def test_a_photo_that_a_program_really_holds_is_replaced_and_its_files_can_go_la
 ) -> None:
     with items_on(tmp_path) as (database, items, item):
         old, cover = put(items, item, TITLE, photo(RED)), put(items, item, COVER, photo(RED))
-        let_go = _held(tmp_path / "images" / f"{old.file_name}{end}", how)
+        let_go = held_by_another(tmp_path / "images" / f"{old.file_name}{end}", how)
         new = put(items, item, TITLE, photo(GREEN))  # Windows refuses to delete the old one, and nobody waits for that
         let_go()
         assert items.item(item).photos == [cover, new]
@@ -632,7 +618,7 @@ def test_a_photo_that_a_program_really_holds_for_too_long_is_told_and_shown_at_t
         stored = put(items, item, TITLE, photo(RED))
         file = tmp_path / "images" / f"{stored.file_name}{end}"
         whole = file.read_bytes()
-        let_go = _held(file, "open")  # until the answer has come
+        let_go = held_by_another(file, "open")  # until the answer has come
         try:
             shown: object = items.picture(item, stored.id, small=end == "-small.jpg")
         except ItemError as error:
@@ -650,7 +636,7 @@ def test_a_photo_that_a_program_really_holds_when_its_days_are_over_goes_at_the_
         stored, without_a_row = put(items, item, TITLE, photo(RED)), "a" * 32
         left_without_a_row(tmp_path, without_a_row, NOW)
         held = [tmp_path / "images" / f"{name}{end}" for name in (stored.file_name, without_a_row)]
-        let_go = [_held(file, how) for file in held]
+        let_go = [held_by_another(file, how) for file in held]
         items.delete_due(OVER)
         for lets_go in let_go:
             lets_go()

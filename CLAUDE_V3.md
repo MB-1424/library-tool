@@ -1,7 +1,7 @@
 # CLAUDE_V3.md — Library Tool V3 · Plan of record
 
-Doc set revision: r88 · 2026-12-30 · Now: S-22 (In progress) · Next: S-23
-Rules: CLAUDE.md (auto-loaded) · Current truth: CLAUDE_V3_BUILT.md · Full records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md · Frozen: CLAUDE_V2.md, CLAUDE_V1.md
+Doc set revision: r89 · 2027-01-02 · Now: S-22 (In progress) · Next: S-23
+Rules: CLAUDE.md (auto-loaded) · Current truth: CLAUDE_V3_BUILT.md · Full records: CLAUDE_V3_HISTORY.md, then CLAUDE_V3_HISTORY_2026Q4.md and CLAUDE_V3_HISTORY_2027Q1.md · Frozen: CLAUDE_V2.md, CLAUDE_V1.md
 
 ## §0 How to use this file
 
@@ -261,9 +261,9 @@ held. Built (the start, its order and its end): CLAUDE_V3_BUILT §4.1.
 
 4.2 Repo layout on the v3 line:
 ```
-CLAUDE.md  CLAUDE_V3.md  CLAUDE_V3_BUILT.md  CLAUDE_V3_HISTORY.md  CLAUDE_V3_HISTORY_2026Q4.md  CLAUDE_V1.md  CLAUDE_V2.md (frozen)  README.md
+CLAUDE.md  CLAUDE_V3.md  CLAUDE_V3_BUILT.md  CLAUDE_V3_HISTORY.md  CLAUDE_V3_HISTORY_2026Q4.md  CLAUDE_V3_HISTORY_2027Q1.md  CLAUDE_V1.md  CLAUDE_V2.md (frozen)  README.md
 backend/   pyproject + lock, .env.example; libtool/{main, settings, api, domain, extraction, provider, images,
-           jobs, records, auth, db, observability}; evals/; scripts/; spikes/; tests/{unit, integration, fakes}
+           items, jobs, readings, records, auth, db, observability}; evals/; scripts/; spikes/; tests/{unit, integration, fakes}
 frontend/  Vite app: src/{app, features/{auth, catalog, records, settings}, components, api, lib, copy, styles}; e2e/
 eval/      dataset item01–15 (images, expected.json, V2 actual/) + manifest.json + runs/<run_id>/; holdout/ (gitignored, R-10)
 tools/     check_docs.py (doc lint) and other repo tooling
@@ -286,11 +286,12 @@ Built (each step's files and the commands): CLAUDE_V3_BUILT §4.2.
 | images | sniff → decode → orient → normalize → thumbnail; one photo at a time; limits | trust file extensions or MIME types |
 | items | an item, the places of its photos, their two files and their row, D-21's deleting (S-20) | know HTTP; write an original to the disk |
 | jobs | a job's states and ends, its parts, one running job for an item, the limit, cancel, what a restart finds | call the provider: a job is handed its work |
+| readings | one click: an item's photos to the extraction service, each part to its job, each attempt to the attempt log (S-22) | know HTTP; log what was read |
 | records | save, edit with revisions, search, duplicates, CSV export, correction telemetry | change `extracted_json` after creation |
 | auth | accounts, sessions, CSRF, throttling, password hashing | expose password hashes |
 | domain | pure logic shared by the app and the eval tooling | import other libtool modules or tooling |
 | db | connections, PRAGMAs, migrations, backups, instance lock | run on a network share |
-| observability | request ids, JSON logs, redaction, attempt-log writer | log image bytes, abstract text, names, passwords or keys |
+| observability | request ids, JSON logs, redaction | log image bytes, abstract text, names, passwords or keys |
 
 Built in each module: CLAUDE_V3_BUILT §4.3.
 
@@ -323,8 +324,9 @@ OUTPUT_INVALID, not retried; 502 and 503 are not retried).
 
 4.7 Jobs (D-18, amended by the owner on 2026-12-30: decisions 1 and 2 of `[DOC r84]`).
 - Built (states and ends, the parts stored one by one, one running job for an item, two at once†, the limit, cancel, faults, a database in use,
-  what a restart finds, its two addresses, the item's newest job, the discard that ends one): CLAUDE_V3_BUILT §4.7, §4.9. There is no queue: with two running, a third item is refused (JOBS_LIMIT_REACHED).
-- Not built yet: the address that starts a job (S-22 round 2) and the second reading (round 3).
+  what a restart finds, its addresses, the one that starts it with its key among them, the item's newest job, the discard that ends one): CLAUDE_V3_BUILT §4.7, §4.9.
+  There is no queue: with two running, a third item is refused (JOBS_LIMIT_REACHED).
+- Not built yet: the second reading (S-22 round 3). Until then a second click with a key of its own reads the whole item again.
 - Idempotency, two layers: an `Idempotency-Key` per extract click with UNIQUE(user_id, key), so a repeated POST returns
   the same job (a start has no body; a key that was used for another item returns 422 IDEMPOTENCY_MISMATCH); and at most one
   running job per item (partial unique index), so a second POST returns 409 with the running job's id and the UI
@@ -344,13 +346,13 @@ OUTPUT_INVALID, not retried; 502 and 503 are not retried).
   in UTC ISO-8601.
 - One connection writes, open as long as the app runs and behind one lock; every other one is read-only, so two never write or
   checkpoint at the same instant (owner, 2026-12-27, decision 1 of `[DOC r66]`; the SQLite bug behind it: `[DOC r65]`).
-- Built (the lock, the start's checks, the upgrade, migrations 1 to 5, writing and reading, backups, restore): CLAUDE_V3_BUILT §4.8.
+- Built (the lock, the start's checks, the upgrade, migrations 1 to 6, writing and reading, backups, restore): CLAUDE_V3_BUILT §4.8.
 - Migrations and backups as planned (built in S-18: CLAUDE_V3_BUILT §4.8): moved verbatim to HISTORY `[DOC r73]` (CLAUDE.md §5 item 12).
 - Tables: `users` (V2 columns + role, disabled_at, password_changed_at); `sessions`; `items` (draft, saved, discarded; the table allows `extracted` too, which nothing uses: an item stays a draft until it is saved,
-  decision 6 of `[DOC r88]`); `item_images` (role, page, hashes, dimensions, a random file name, never a path, removed_at, purged_at); `jobs` (state, code, begin, end; S-22 adds the idempotency key); `job_parts`
-  (component, page, outcome, code, result; S-22 adds its photos and the job that read it); `provider_calls` = the attempt log (kind, page, attempt, model requested and returned, effort, thinking mode, max_tokens,
-  prompt and schema versions, crop and image sizes, timings, HTTP status, outcome, error type and code, stop_reason and refusal category, `request-id`, `anthropic-workspace-id`, service tier and inference geo
-  returned, input, output (thinking included), cache-creation and cache-read tokens, cost in micro-dollars; never image bytes or text); `records` (V2 columns + user_id, item_id with a partial UNIQUE index,
+  decision 6 of `[DOC r88]`); `item_images` (role, page, hashes, dimensions, a random file name, never a path, removed_at, purged_at); `jobs` (state, code, begin, end, the idempotency key); `job_parts`
+  (component, page, outcome, code, result, the job that read it), its photos in `job_part_images`; `provider_calls` = the attempt log (kind, page, attempt, model requested and returned, effort, thinking mode, max_tokens,
+  prompt and schema versions, crop and image sizes (by the part's photos), timings, HTTP status, outcome, error type and code, stop_reason and refusal category, `request-id`, `anthropic-workspace-id`, service tier and
+  inference geo returned, input, output (thinking included), cache-creation and cache-read tokens, cost in micro-dollars; never image bytes or text); `records` (V2 columns + user_id, item_id with a partial UNIQUE index,
   idempotency key and request fingerprint, created_at_utc, updated_at_utc, version, provenance_json, corrections_json; V3 writes V2's status value `extracted`); `record_revisions`; `item_events` (timing telemetry;
   S-23); `schema_meta`.
 - Record values: `extracted_json` and `final_json` hold the field contract's fields (§2: `title` with its parts,
@@ -381,7 +383,7 @@ a check that waits for a second account (I-95).
 | GET /api/records/export.csv | all records: V2's 13 Arabic-headed columns plus keywords, with the supervisors' layout (one column or one per name) decided at S-23 (I-10) and no classification column now (Q9 (a) of `[DOC r28]`, I-53); UTF-8 with BOM, CRLF (V2 format) |
 | GET /api/admin/usage; POST /api/admin/provider-check | calls, failures by code, tokens and cost per day, month-to-date spend, key-expiry days, last backup age; key, model and network check. Both with S-29 (owner, 2026-12-30, decision 2 of `[DOC r88]`) |
 
-Built (the two status pages, the account's routes, the item's, its photos' and a job's, /api/config/public, the error envelope): CLAUDE_V3_BUILT §4.9.
+Built (the two status pages, the account's routes, the item's, its photos', a reading's start and a job's, /api/config/public, the error envelope): CLAUDE_V3_BUILT §4.9.
 
 The Idempotency-Key of a start is kept with its item, that of a save with a request fingerprint; one that comes again for another
 item or with a different body returns 422 IDEMPOTENCY_MISMATCH. Error envelope: `{"error": {"code", "stage", "retryable", "ref", "detail"}}` with the HTTP status; `ref` equals the
@@ -421,7 +423,7 @@ committed client differs.
 - The attempt log (`provider_calls`) records every attempt, failures included: the data V2 never had.
 - One JSON log line per HTTP request and per provider attempt, rotating files in DATA_DIR/logs; `X-Request-ID` on every
   response; error screens show the `ref`.
-- Built (the per-attempt line, the request line, the redaction, the console log, the log files, the cost, the scripts): CLAUDE_V3_BUILT §4.11.
+- Built (the attempt log, the per-attempt line, the request line, the redaction, the console log, the log files, the cost, the scripts): CLAUDE_V3_BUILT §4.11.
 - Cost from usage fields × a dated price table in settings; totals per job and
   record, each with the number of attempts that have no known price; `/api/admin/usage` (S-29).
 - Health view (S-29): database, migrations, config, key present, configured model reachable (DNS, proxy, TLS and HTTP failures
@@ -441,7 +443,8 @@ committed client differs.
   refuses, nothing was kept), ITEM_CLOSED (409; no longer a draft), IMAGE_DECODER_STUCK (503; two photos hang: restart the program). Built: CLAUDE_V3_BUILT §4.12.
 - view, since S-20 (owner, 2026-12-30): IMAGE_IN_USE (503, retryable; another program holds the photo's file). Built: CLAUDE_V3_BUILT §4.12.
 - extract: ITEM_INCOMPLETE (422), EXTRACTION_IN_PROGRESS (409; silent re-attach),
-  JOBS_LIMIT_REACHED (429; as many items are being read as the setting allows), IDEMPOTENCY_MISMATCH (422).
+  JOBS_LIMIT_REACHED (429; as many items are being read as the setting allows), IDEMPOTENCY_MISMATCH (422);
+  PROVIDER_AUTH at a start (503; the program has no key). Built: CLAUDE_V3_BUILT §4.12.
 - component outcomes: PROVIDER_TIMEOUT, PROVIDER_UNREACHABLE, PROVIDER_OVERLOADED, PROVIDER_SERVER_ERROR,
   PROVIDER_RATE_LIMITED (offer Retry after the automatic retry); PROVIDER_QUOTA_EXHAUSTED (402, the spend-limit and
   credit-balance 400s, the spend-cap 429), PROVIDER_AUTH, PROVIDER_MODEL_UNAVAILABLE, PROVIDER_REQUEST_REJECTED (any
@@ -747,8 +750,9 @@ Outlines of later steps (non-binding until each gets a full spec in its spec rou
 
 ## §7 Open-issue register
 
-Owner queue, in order: the r88 commit (S-22's round 1), its Draft PR, both CI jobs green on it · S-22's live reading after its round 2, before the credit expires on
-2027-01-03 06:29 UTC if it can be (§9; I-39) · now that P1 has ended, the doc copies in the claude.ai Project replaced (§0) · I-10 and I-46 before S-23 · at S-24: whether V3 starts on V2's database with
+Owner queue, in order: the r89 commit (S-22's round 2), both CI jobs green on it · then S-22's live reading by the steps in round 2's report, before the credit expires on
+2027-01-03 06:29 UTC if it can be (§9; I-39) · a code of its own for a photo's file that is lost (Q1 of `[DOC r89]`), before S-22's round 3 ·
+now that P1 has ended, the doc copies in the claude.ai Project replaced (§0) · I-10 and I-46 before S-23 · at S-24: whether V3 starts on V2's database with
 the one account it holds, which is not in the owner's name, or with a new account (I-96) · later, before S-30:
 S-40, Opus 5.6 against S-15's pick, its repairs first (I-61, I-64), and the holdout with I-19, until which D-36 stays provisional
 (I-35) · kept in view (owner, decision 7 of `[DOC r60]`): the change since November in what the same models return (I-28);
@@ -816,7 +820,7 @@ in the rows as they were, HISTORY `[DOC r65]`. A: before S-40's paid run; B: bef
 | I-96 | question | M | V2's database holds one account, and it is not in the owner's name. V3 takes such a database over with that account as its admin and the owner of its 9 records (CLAUDE_V3_BUILT §4.8). The shown name can be changed (§4.9), the login name cannot, and the first setup is open only while there is no account (§4.10) | S-24 (owner, 2026-12-29, decision 2 of `[DOC r78]`): V3 starts on V2's database with that account, or with a new one; with a new one, what becomes of V2's 9 records | S-32 |
 | I-97 | question | M | A photo inside both limits (25 MB and 64 megapixels) can need much more memory than the 680 MiB of `[DOC r79]`. As phones make them it is 573 to 645 MiB alone and at most 767 with others and password checks; a kind that no camera makes needs up to 1,396 alone and 1,681 with others: WebP, and pictures with transparency (the table in `[DOC r81]`). Each needs it for 1 to 2 s. Owner (2026-12-30, decision 1 of `[DOC r82]`): (a), nothing is built for now, since librarians photograph with phones | S-24, where the PCs' memory is known: these numbers against it; option (b) of `[DOC r81]` stays open there (transparency flattened in strips, about 8 lines in images/decode.py: PNG 673, HEIC 790 and WebP 1,078 MiB alone) | S-32 |
 | I-98 | risk | M | A photo that cannot be made ready for lack of memory is told by two codes. JPEG as cameras make it, and PNG: INTERNAL. HEIC and WebP: INTERNAL when a little is missing, but IMAGE_UNREADABLE when about half of it or more is, and that blames a good photo (R-14). Nothing is stored either way, and the next photo works. Acted out on the Mac (`[DOC r82]`); a real PC that is short of memory: not tried | S-24, with I-97 (owner, 2026-12-30, decision 1 of `[DOC r83]`): a code of its own, a few lines in images/decode.py and the code table; before S-27 writes the Arabic copy | S-27 |
-| I-99 | debt | M | A reading that was cancelled or passed its limit lost what was already read: extraction/service.py handed its answers over only when every call had ended, and provider/adapter.py a call's attempts only when that call had. Since S-22 round 1 each part and each attempt is told the moment it is final (`[DOC r88]`; with a stub). Nothing stores what is told yet | S-22: round 2 stores it, its live reading is the evidence (owner, 2026-12-30, decision 6 of `[DOC r84]`) | S-22 |
+| I-99 | debt | M | A reading that was cancelled or passed its limit lost what was already read: extraction/service.py handed its answers over only when every call had ended, and provider/adapter.py a call's attempts only when that call had. Since S-22 round 1 each part and each attempt is told the moment it is final (`[DOC r88]`), and since round 2 each is stored at once, after a cancel, the limit and the program's end too (`[DOC r89]`; both with a stub) | S-22: its live reading is the evidence (owner, 2026-12-30, decision 6 of `[DOC r84]`) | S-22 |
 
 ## §8 Glossary
 
@@ -1000,21 +1004,20 @@ Rounds (R-12; counted lines). The last five build rounds (S-20, S-21) counted 5,
   | fix | a red CI job, as after 1 of 3 rounds in S-19 and S-20 and 1 of 2 in S-21, or what the live reading shows | 14 | | | | 80 to 250 each, 0 to 2 of them |
 
   Between them the owner commits each round, opens the Draft PR after round 1, and merges on green after round 3 and the live reading.
-STATUS · written 2026-12-30 on v3-step-22-extraction-api · round 1 of 3, In progress
+STATUS · written 2026-12-30, extended 2027-01-02 on v3-step-22-extraction-api · round 2 of 3, In progress
 Merged: —
-Result: r1 the program tells the truth about a slow Claude, a damaged answer and an unknown price; keeps more of what is printed; and hands over what was read at once. No address starts a reading before round 2 · no
-  call made
-Evidence: - r1 [unit, integration] AC-1 I-63, I-65, I-66, I-73, I-75: 27 tests, 19 of them failing before the repairs; I-73's three pass on the old code and catch the planted faults (test_tls.py,
-  test_provider_classify.py, test_provider_faults.py)
-  - r1 [unit, integration] AC-2 I-68, I-69, I-70: 45 tests, 32 cases failing before the repairs (test_extraction_compose.py, test_extraction_flags.py, test_extraction_service.py)
-  - r1 [eval] AC-3 ds@v2.1, five stored runs, no call: 1,429 executions, 7,505 values, 1,429 score rows, 0 differences — eval/runs/s22-rescore-20261230T1447{22,24,31,32,38}Z
-  - r1 [integration] AC-4 3 tests; 29 requests of the 15 items the same bytes and headers as before (30,907,023 bytes)
-  - r1 [static] AC-14 ruff, format (278 files), mypy (272), pytest 2,844 passed, `uv lock --check`, doc lint PASS · 24 deliberate breaks, each caught
-Not verified: AC-5 to AC-13 (r2, r3, live); until CI runs, a silence and an unknown certificate over TLS on Windows and Linux; whether Claude bills an attempt that got no answer; a real page with keywords alone
+Result: a click reads an item by its address (r2): each part is stored and shown when it is final, a click that is sent again is not read again, each failure has its code, and each attempt is in the database with
+  its price. Before that (r1) the program learned to tell the truth about a slow Claude, a damaged answer and an unknown price, and kept more of what is printed · no screen (S-27), no paid call made
+Evidence: - r1 [unit, integration, eval, static] AC-1 to AC-4 and AC-14, test by test: `[DOC r88]`; on cc8cdf5 both CI jobs green (2,843 and 2,591 passed)
+  - r2 [integration] AC-5 in test_database_start.py and test_migration_check.py; by hand on a copy of V2's real database, 9 records and 1 account: every value equal
+  - r2 [integration] AC-6, AC-7 30 cases in test_reading_start.py · 29 requests of the 15 items the same bytes and headers as round 1's, by the service and by the address (30,907,023 bytes)
+  - r2 [integration] AC-8 21 cases in test_reading_faults.py; 18 texts, names and keys searched for in rows, log and refusals: 0 found · AC-9 11 cases in test_reading_attempts.py
+  - r2 [static] AC-14 ruff, format, mypy (281 files), pytest 2,911 passed, `uv lock --check`, doc lint PASS · 24 deliberate breaks, two of them caught only after a test was added for each
+Not verified: AC-10 (live), AC-11 to AC-13 (r3); until CI runs on r2, what `[DOC r89]` names for each system; whether Claude bills an attempt that got no answer; a real page with keywords alone
 Deviations from spec: none
-Scope proof: `git status --short` and untracked files → Touches and docs; untouched: the prompts, the schemas as sent, settings.toml, images/, auth/, scripts/, the datasets, the stored runs, data/, tools/;
-  backend/.env never opened
-Current-truth updates: BUILT §3.5, §4.3, §4.4, §4.6, §4.11, §4.12, §4.14; CLAUDE_V3 §2, §4.4, §4.6 to §4.12, §4.14 · Rules/decisions: none · Follow-ups: closed I-63, I-65, I-66, I-68, I-69, I-70, I-73, I-75
+Scope proof: `git status --short` and untracked files → Touches and docs; untouched: the prompts, the schemas as sent, settings.toml, images/, auth/, scripts/, the datasets, data/, tools/; backend/.env never opened
+Current-truth updates: r1 `[DOC r88]`; r2 BUILT §4.3, §4.7 to §4.9, §4.11, §4.12, §4.14; CLAUDE_V3 §4.2, §4.3, §4.7 to §4.9, §4.11, §4.12 · Rules/decisions: none · Follow-ups: closed I-63, I-65,
+  I-66, I-68, I-69, I-70, I-73, I-75; I-99 waits for the live reading
 
 ## Appendix A — Templates
 

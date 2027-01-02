@@ -1,8 +1,8 @@
 """The one shape of every error answer (S-18; CLAUDE_V3.md 4.9, 4.12): {"error": {code, stage, retryable, ref, detail}}.
 
 `ref` is the answer's X-Request-ID, and the log lines of that request hold it too. `detail` is a fixed text, the names
-of fields, or what an ImageError, an ItemError or a JobError says, in numbers; never a path, a value that was sent or an
-unexpected error's own text (R-16): those who may see more read the log."""
+of fields, or what an ImageError, an ItemError, a JobError or a ReadingError says, in numbers; never a path, a value
+that was sent or an unexpected error's own text (R-16): those who may see more read the log."""
 
 import logging
 import re
@@ -23,6 +23,7 @@ from libtool.db.errors import DatabaseError, DatabaseErrorCode
 from libtool.images.errors import ImageError
 from libtool.items.items import ItemError
 from libtool.jobs.rows import JobError
+from libtool.readings.readings import ReadingError
 
 _MAX_FIELDS = 20
 _OUR_NAMES = re.compile(r"[a-z][a-z0-9_]{0,39}")
@@ -51,6 +52,11 @@ class ErrorCode(StrEnum):
     IMAGE_NOT_STORED = "IMAGE_NOT_STORED"
     IMAGE_IN_USE = "IMAGE_IN_USE"
     ITEM_CLOSED = "ITEM_CLOSED"
+    ITEM_INCOMPLETE = "ITEM_INCOMPLETE"
+    EXTRACTION_IN_PROGRESS = "EXTRACTION_IN_PROGRESS"
+    JOBS_LIMIT_REACHED = "JOBS_LIMIT_REACHED"
+    IDEMPOTENCY_MISMATCH = "IDEMPOTENCY_MISMATCH"
+    PROVIDER_AUTH = "PROVIDER_AUTH"
     DB_BUSY = "DB_BUSY"
     DB_ERROR = "DB_ERROR"
     INTERNAL = "INTERNAL"
@@ -84,6 +90,11 @@ _KINDS: Mapping[ErrorCode, _Kind] = {
     ErrorCode.IMAGE_NOT_STORED: _Kind(500, "upload", "the photo cannot be stored"),
     ErrorCode.IMAGE_IN_USE: _Kind(503, "view", "the photo's file is in use; try again in a moment", retryable=True),
     ErrorCode.ITEM_CLOSED: _Kind(409, "upload", "the item can no longer be changed"),
+    ErrorCode.ITEM_INCOMPLETE: _Kind(422, "extract", "the item has too few photos to be read"),
+    ErrorCode.EXTRACTION_IN_PROGRESS: _Kind(409, "extract", "the item is being read; Location names the job"),
+    ErrorCode.JOBS_LIMIT_REACHED: _Kind(429, "extract", "as many items are being read as may be", retryable=True),
+    ErrorCode.IDEMPOTENCY_MISMATCH: _Kind(422, "extract", "this Idempotency-Key was used for something else"),
+    ErrorCode.PROVIDER_AUTH: _Kind(503, "extract", "the program has no key for Claude"),
     ErrorCode.DB_BUSY: _Kind(503, "database", "the database is in use; try again in a moment", retryable=True),
     ErrorCode.DB_ERROR: _Kind(500, "database", "the database reported an error"),
     ErrorCode.INTERNAL: _Kind(500, None, None),
@@ -109,10 +120,16 @@ class ErrorEnvelope(BaseModel):
 
 
 def error_answer(
-    code: ErrorCode, ref: str, detail: str | None = None, headers: Mapping[str, str] | None = None
+    code: ErrorCode,
+    ref: str,
+    detail: str | None = None,
+    headers: Mapping[str, str] | None = None,
+    stage: str | None = None,
 ) -> JSONResponse:
     kind = _KINDS[code]
-    body = ErrorBody(code=code, stage=kind.stage, retryable=kind.retryable, ref=ref, detail=detail or kind.detail)
+    body = ErrorBody(
+        code=code, stage=stage or kind.stage, retryable=kind.retryable, ref=ref, detail=detail or kind.detail
+    )
     return JSONResponse(ErrorEnvelope(error=body).model_dump(mode="json"), kind.status, headers)
 
 
@@ -121,12 +138,22 @@ def ref_of(scope: Scope) -> str:
     return str(scope["state"]["ref"])
 
 
-class Refusal(Exception):
-    """A route or a guard refuses the request, by a code of its own."""
+def address_of(job_id: int) -> str:
+    return f"/api/jobs/{job_id}"
 
-    def __init__(self, code: ErrorCode, detail: str | None = None, headers: Mapping[str, str] | None = None) -> None:
+
+class Refusal(Exception):
+    """A route or a guard refuses the request, by a code of its own; `stage`, where it is not the code's usual one."""
+
+    def __init__(
+        self,
+        code: ErrorCode,
+        detail: str | None = None,
+        headers: Mapping[str, str] | None = None,
+        stage: str | None = None,
+    ) -> None:
         super().__init__(code)
-        self.code, self.detail, self.headers = code, detail, headers
+        self.code, self.detail, self.headers, self.stage = code, detail, headers, stage
 
 
 def refused(scope: Scope, refusal: Refusal) -> JSONResponse:
@@ -135,7 +162,7 @@ def refused(scope: Scope, refusal: Refusal) -> JSONResponse:
     # Its status alone would not say why. What is no fault of the request, a full disk, needs a look.
     level = logging.ERROR if _KINDS[refusal.code].status >= 500 else logging.INFO
     logger.log(level, "a request was refused", extra=told)
-    return error_answer(refusal.code, ref, refusal.detail, refusal.headers)
+    return error_answer(refusal.code, ref, refusal.detail, refusal.headers, refusal.stage)
 
 
 def database_failed(scope: Scope, error: DatabaseError) -> JSONResponse:
@@ -174,8 +201,10 @@ async def _by_code(request: Request, refusal: Refusal) -> JSONResponse:
     return refused(request.scope, refusal)
 
 
-async def _coded(request: Request, error: ImageError | ItemError | JobError) -> JSONResponse:
-    return refused(request.scope, Refusal(ErrorCode(error.code), error.detail))
+async def _coded(request: Request, error: ImageError | ItemError | JobError | ReadingError) -> JSONResponse:
+    running = error.job_id if isinstance(error, JobError) else None
+    headers = None if running is None else {"Location": address_of(running)}  # the page looks at that one instead
+    return refused(request.scope, Refusal(ErrorCode(error.code), error.detail, headers))
 
 
 async def _database(request: Request, error: DatabaseError) -> JSONResponse:
@@ -189,5 +218,6 @@ HANDLERS: dict[int | type[Exception], Callable[[Request, Any], Coroutine[Any, An
     ImageError: _coded,
     ItemError: _coded,
     JobError: _coded,
+    ReadingError: _coded,
     DatabaseError: _database,
 }

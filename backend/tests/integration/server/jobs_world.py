@@ -9,6 +9,7 @@ import threading
 from collections.abc import Callable, Coroutine, Sequence
 from functools import cached_property
 from pathlib import Path
+from secrets import token_hex
 from typing import Any
 
 import httpx2
@@ -19,13 +20,16 @@ from items_world import items_on, login_of
 from login_world import Clock
 
 from libtool.api.app import create_app
+from libtool.db.connection import Connection
 from libtool.db.database import Database
 from libtool.items.items import Items
 from libtool.jobs import rows
 from libtool.jobs.jobs import Jobs
-from libtool.jobs.rows import End, Job, Row
+from libtool.jobs.rows import Begun, End, Job, Row, Start
 from libtool.jobs.states import Part, PartResult
+from libtool.readings.claude import Claude
 from libtool.server_settings import DatabaseSettings, JobSettings
+from libtool.settings import Settings
 
 METADATA, FIRST, SECOND = Part("metadata"), Part("abstract", 1), Part("abstract", 2)
 PARTS = (METADATA, FIRST, SECOND)
@@ -40,6 +44,15 @@ def ok(part: Part) -> PartResult:
     return PartResult(part, "ok", result=READ)
 
 
+def a_click(item: int, parts: Sequence[Part] = PARTS) -> Start:
+    """A start with a key that no other has, of parts without photos."""
+    return Start(item, 1, token_hex(16), dict.fromkeys(parts, ()))
+
+
+def nothing_more(_: Connection) -> None:
+    """What belongs to the item is not asked where only its job matters."""
+
+
 class Reading:
     """The work of a job: it tells the parts that the test tells it, raises what the test gives it, ends with None."""
 
@@ -47,7 +60,7 @@ class Reading:
         self.began, self.stopped = 0, asyncio.Event()  # how often it began; it was stopped from outside
         self._words = asyncio.Queue[PartResult | BaseException | None]()
 
-    async def __call__(self, final: Callable[[PartResult], None]) -> None:
+    async def __call__(self, job_id: int, final: Callable[[PartResult], None]) -> None:
         self.began += 1
         try:
             while (word := await self._words.get()) is not None:
@@ -64,12 +77,21 @@ class Reading:
 
 
 class World:
-    def __init__(self, database: Database, items: Items, item: int, data_dir: Path, busy: DatabaseSettings) -> None:
-        self.database, self.items, self.item = database, items, item
+    def __init__(
+        self,
+        database: Database,
+        items: Items,
+        item: int,
+        data_dir: Path,
+        busy: DatabaseSettings,
+        claude: Callable[[Settings], Claude] = Claude,
+    ) -> None:
+        self.database, self.items, self.item, self.data_dir = database, items, item, data_dir
         self.clock, self.words, self.ends = Clock(), list[str](), 0
         self._loop, self._news = asyncio.get_running_loop(), asyncio.Event()
         again = JobSettings(at_once=2, store_again_s=0.001)
-        self.app = create_app(settings_for(data_dir, database=busy, jobs=again), database, self.clock)
+        self.settings = settings_for(data_dir, database=busy, jobs=again)
+        self.app = create_app(self.settings, database, self.clock, claude(self.settings))
         self.jobs: Jobs = self.app.state.jobs
 
     def store(self, database: Database, job_id: int, finals: Sequence[Row], end: End | None) -> None:
@@ -98,7 +120,8 @@ class World:
             await asyncio.sleep(0)
 
     async def start(self, work: Reading, item: int | None = None, parts: Sequence[Part] = PARTS) -> int:
-        return await self.jobs.start(item or self.item, 1, parts, work)
+        """By a click of its own."""
+        return (await self.jobs.start(a_click(item or self.item, parts), work, nothing_more)).job_id
 
     async def ended(self, job_id: int) -> Job:
         """The job once its end is stored and the program is done with it."""
@@ -110,10 +133,10 @@ class World:
     def login(self) -> dict[str, str]:
         return login_of(self.database, 1, self.clock.now)
 
-    async def ask(self, method: str, path: str) -> httpx2.Response:
-        """As the program's own page, logged in, on the loop where the jobs run."""
+    async def ask(self, method: str, path: str, **more: str) -> httpx2.Response:
+        """As the program's own page, logged in, on the loop where the jobs run; `more`: other headers."""
         async with client(self.app) as http:
-            return await http.request(method, path, headers=self.login)
+            return await http.request(method, path, headers=self.login | more)
 
     def job(self, job_id: int) -> tuple[str, str | None, list[tuple[str | None, str | None]]]:
         """Its state and code, and those of its parts, as the database has them now."""
@@ -131,7 +154,7 @@ def held_begin(monkeypatch: pytest.MonkeyPatch) -> tuple[threading.Event, thread
     """A new job's row is in the database, and the program does not know it yet: until the test says so."""
     real, there, go_on = rows.begin, threading.Event(), threading.Event()
 
-    def begin(*arguments: object) -> int:
+    def begin(*arguments: object) -> Begun:
         try:
             return real(*arguments)  # type: ignore[arg-type]
         finally:
@@ -149,9 +172,21 @@ def play(
     data_dir: Path, monkeypatch: pytest.MonkeyPatch, scene: Scene, busy: DatabaseSettings = PATIENT
 ) -> list[dict[str, Any]]:
     """One scene on an event loop of its own; the lines that the jobs logged meanwhile."""
+    said = play_in(World, data_dir, monkeypatch, scene, busy)
+    return [line for line in lines(said) if line["logger"].startswith("libtool.jobs")]
+
+
+def play_in[W: World](
+    make: Callable[[Database, Items, int, Path, DatabaseSettings], W],
+    data_dir: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    scene: Callable[[W], Coroutine[None, None, None]],
+    busy: DatabaseSettings = PATIENT,
+) -> str:
+    """The same in a world of the test's own; everything that the program logged meanwhile."""
 
     async def on_its_loop(database: Database, items: Items, item: int) -> None:
-        world = World(database, items, item, data_dir, busy)
+        world = make(database, items, item, data_dir, busy)
         monkeypatch.setattr(rows, "store", world.store)
 
         async def to_its_end() -> None:
@@ -159,6 +194,7 @@ def play(
                 await scene(world)
             finally:
                 await world.jobs.close()  # inside the limit too: it could be what hangs
+                await world.app.state.readings.close()
 
         loop, running = asyncio.get_running_loop(), asyncio.ensure_future(to_its_end())
         limit = threading.Timer(LIMIT_S, lambda: loop.call_soon_threadsafe(running.cancel))
@@ -170,4 +206,4 @@ def play(
 
     with log_of(settings_for(data_dir)) as console, items_on(data_dir, busy) as (database, items, item):
         asyncio.run(on_its_loop(database, items, item))
-    return [line for line in lines(console.getvalue()) if line["logger"].startswith("libtool.jobs")]
+    return console.getvalue()

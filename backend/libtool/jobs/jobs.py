@@ -1,24 +1,26 @@
 """The jobs that this program runs (S-21; D-18; CLAUDE_V3.md 4.7): each is a reading that goes on when the page that
 asked for it is gone, whose parts are stored one by one, and which always ends with a true word.
 
-A job is handed its work: code that reads, and that tells each part the moment it is final. Two tasks run for it. One
-does the work; the other alone writes the job's rows, and goes on trying while the database cannot take them (R-15)."""
+A job is handed its work: code that gets the job's number, reads, and tells each part the moment it is final. Two tasks
+run for it. One does the work; the other alone writes the job's rows, and goes on trying while the database cannot take
+them (R-15)."""
 
 import asyncio
 import logging
-from collections.abc import Awaitable, Callable, Sequence
+from collections.abc import Awaitable, Callable, Iterable, Sequence
 from datetime import datetime
 
+from libtool.db.connection import Connection
 from libtool.db.database import Database
 from libtool.db.errors import DatabaseError, DatabaseErrorCode, error_name
 from libtool.jobs import rows
-from libtool.jobs.rows import End, Job, Row
+from libtool.jobs.rows import Begun, End, Job, Row, Start
 from libtool.jobs.states import JobCode, Outcome, Part, PartResult, end_of
 from libtool.observability.faults import fault
 from libtool.settings import Settings
 
 logger = logging.getLogger(__name__)
-Work = Callable[[Callable[[PartResult], None]], Awaitable[None]]
+Work = Callable[[int, Callable[[PartResult], None]], Awaitable[None]]
 
 
 class _Running:
@@ -28,7 +30,7 @@ class _Running:
     reading: asyncio.Task[None]
     keeping: asyncio.Task[None]
 
-    def __init__(self, job_id: int, item_id: int, parts: Sequence[Part]) -> None:
+    def __init__(self, job_id: int, item_id: int, parts: Iterable[Part]) -> None:
         self.job_id, self.item_id = job_id, item_id
         self.open = list(parts)
         self.outcomes: dict[Part, Outcome] = {}
@@ -66,15 +68,16 @@ class Jobs:
         self._at_once, self._again_s = settings.jobs.at_once, settings.jobs.store_again_s
         self._limit_s = settings.provider.job_deadline_s
         self._patience_s = settings.database.busy_timeout_ms / 1000
-        self._beginning: set[asyncio.Task[int]] = set()
+        self._beginning: set[asyncio.Task[Begun]] = set()
         self._running: dict[int, _Running] = {}
 
-    async def start(self, item_id: int, account_id: int, parts: Sequence[Part], work: Work) -> int:
-        """The number of a job that has begun. It goes on when the caller goes away, even while this waits. A JobError
-        or a DatabaseError says that nothing has begun."""
-        if not parts:
+    async def start(self, start: Start, work: Work, also: Callable[[Connection], None]) -> Begun:
+        """A job that has begun, or the one that the same click began before; then `work` is not done. It goes on when
+        the caller goes away, even while this waits. A JobError, a DatabaseError or what `also` raises (`rows.begin`)
+        says that nothing has begun."""
+        if not start.parts:
             raise ValueError("a job reads one part at least")
-        beginning = asyncio.create_task(self._begin(item_id, account_id, parts, work))
+        beginning = asyncio.create_task(self._begin(start, work, also))
         self._beginning.add(beginning)
         beginning.add_done_callback(self._begun)
         return await asyncio.shield(beginning)
@@ -97,8 +100,12 @@ class Jobs:
             await self._cancelled(running)
 
     def job(self, job_id: int) -> Job:
-        """What the database has of it, or a JobError. It blocks, and so does the next one (R-32)."""
+        """What the database has of it, or a JobError. It blocks, and so do the next two (R-32)."""
         return rows.job(self._database, job_id)
+
+    def begun_by(self, account_id: int, key: str, item_id: int) -> int | None:
+        """The number of the job that this click began, if it began one."""
+        return rows.begun_by(self._database, account_id, key, item_id)
 
     def newest(self, item_id: int) -> int | None:
         """The number of the item's newest job, if it has one."""
@@ -119,24 +126,26 @@ class Jobs:
         _, late = await asyncio.wait({running.keeping}, timeout=self._patience_s)
         return not late
 
-    def _begun(self, beginning: asyncio.Task[int]) -> None:
+    def _begun(self, beginning: asyncio.Task[Begun]) -> None:
         self._beginning.discard(beginning)
         if not beginning.cancelled():
             beginning.exception()  # looked at: when the caller has gone, asyncio would log it with its whole text
 
-    async def _begin(self, item_id: int, account_id: int, parts: Sequence[Part], work: Work) -> int:
-        now, begun = self._clock(), asyncio.get_running_loop().time()
-        begin = asyncio.to_thread(rows.begin, self._database, item_id, account_id, parts, self._at_once, now)
-        running = _Running(await begin, item_id, parts)
-        self._running[running.job_id] = running
-        running.reading = asyncio.create_task(self._read(running, work))
-        running.keeping = asyncio.create_task(self._keep(running, begun))
-        logger.info("a job began", extra={"job": running.job_id, "item": item_id, "parts": len(parts)})
-        return running.job_id
+    async def _begin(self, start: Start, work: Work, also: Callable[[Connection], None]) -> Begun:
+        now, since = self._clock(), asyncio.get_running_loop().time()
+        begun = await asyncio.to_thread(rows.begin, self._database, start, self._at_once, now, also)
+        if begun.new:
+            running = _Running(begun.job_id, start.item_id, start.parts)
+            self._running[running.job_id] = running
+            running.reading = asyncio.create_task(self._read(running, work))
+            running.keeping = asyncio.create_task(self._keep(running, since))
+            told = {"job": running.job_id, "item": start.item_id, "parts": len(start.parts)}
+            logger.info("a job began", extra=told)
+        return begun
 
     async def _read(self, running: _Running, work: Work) -> None:
         try:
-            await work(running.final)
+            await work(running.job_id, running.final)
             if running.open and not running.reading.cancelling():
                 raise RuntimeError("the work ended before all its parts were final")
         except (Exception, asyncio.CancelledError) as error:

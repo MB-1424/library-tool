@@ -91,9 +91,9 @@ def test_an_end_never_changes(scene_on: Play, how: str) -> None:
     """Not by a reading that goes on although it was stopped, nor by a cancel, a second end or the next start."""
 
     class Deaf(Reading):
-        async def __call__(self, final: Callable[[PartResult], None]) -> None:
+        async def __call__(self, job_id: int, final: Callable[[PartResult], None]) -> None:
             try:
-                await super().__call__(final)
+                await super().__call__(job_id, final)
             except asyncio.CancelledError:
                 final(ok(SECOND))
                 self.stopped.set()
@@ -245,7 +245,7 @@ def test_a_job_goes_on_when_the_page_that_asked_for_it_goes_away(
 
     async def scene(w: World) -> None:
         work = Reading()
-        parts = PARTS if begins else (METADATA, METADATA)  # which the table refuses
+        parts = PARTS if begins else (METADATA, Part("metadata", 3))  # which the table refuses
         page = asyncio.ensure_future(w.start(work, parts=parts))
         await asyncio.to_thread(there.wait, LIMIT_S)
         page.cancel()
