@@ -1,6 +1,6 @@
 # CLAUDE_V3_BUILT.md — Library Tool V3 · As built (current truth)
 
-Doc set revision: r86 · 2026-12-30 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
+Doc set revision: r89 · 2027-01-02 · Plan of record: CLAUDE_V3.md · Rules: CLAUDE.md (auto-loaded)
 
 What the steps built, measured or proved live, under CLAUDE_V3.md's section numbers (D-35); a bare "§N" here means
 CLAUDE_V3 §N, as the moved text was written there. Read at every kickoff after CLAUDE_V3.md, to the END line. Binding (CLAUDE.md §0), below CLAUDE_V3.md in precedence: targets, decisions, steps and
@@ -42,23 +42,14 @@ moved verbatim to HISTORY `[DOC r73]` (CLAUDE.md §5 item 12).
 
 3.5 Run records. Built in S-04, S-37, S-12, S-14 and S-15: what a run writes, its caps, going on after a stop, the blind plan (S-40 and
 S-30 need it): moved verbatim to HISTORY `[DOC r73]` (CLAUDE.md §5 item 12).
+- S-22 round 1 scored the five stored runs again on ds@v2.1, without a call, with the code after its repairs; every value, flag and score is
+  the same as with the code before (`[DOC r88]`): s22-rescore-20261230T144722Z (S-04's run), s22-rescore-20261230T144724Z (S-37's),
+  s22-rescore-20261230T144731Z (S-14's), s22-rescore-20261230T144732Z and s22-rescore-20261230T144738Z (S-15's first and second).
 
 ## §4 Architecture (as built)
 
 4.1 Shape. Built in S-18 round 4 (libtool/main.py, libtool/api/app.py).
-- One command (§4.2) starts the program, in this order: settings, console log, DATA_DIR, instance lock, log files, the
-  database (checked, backed up, upgraded), the jobs that an earlier run left (§4.7), today's backup and, last, the port. What fails on the way ends it with exit code
-  1 and one CRITICAL line with a code of §4.12; whatever was open by then is closed, the lock last.
-- "the program runs; stop it with Ctrl-C", with its address, is logged only once it answers. Ctrl-C, SIGTERM and, on
-  Windows, Ctrl-Break all end it the same way, during the start too: a backup under way is waited for, the database is
-  closed, exit code 0.
-- The program opens the port itself, so that a refusal has a code (CONFIG_INVALID, `server.port`). One that an ending
-  program still has is waited for, up to `busy_timeout_ms`.
-- uvicorn is told what it would else take from the environment: one worker, asyncio, h11, no websockets, no access log, no
-  Server header, no trust in proxy headers.
-- While it runs, the app looks every `backup_check_minutes` (60†) whether today's backup is there and makes it when it is
-  not. A second look, for photos whose days are over (§4.4; S-20 round 3), comes right after the start and then as often; neither
-  waits for the other or holds up the start or a request. The program's end waits for a look under way, and for no reading (§4.7).
+- The start in its order, its end, what uvicorn is told, the two hourly looks (S-24 and S-32 need them): moved verbatim to HISTORY `[DOC r87]` (CLAUDE.md §5 item 12).
 
 4.2 Repo layout.
 Built in S-07 to S-10, file by file: moved verbatim to HISTORY `[DOC r27]` (CLAUDE.md §5 item 12).
@@ -90,24 +81,20 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   `.venv/bin/python -X warn_default_encoding -m scripts.migration_check ../data/library.db` copies the V2 database into a temporary
   folder, runs the program's own upgrade on the copy, compares every V2 value, restores the upgrade's backup over the copy (round 3),
   compares again and deletes the copy; it prints counts and fingerprints only
-- Restore a backup (S-18 round 3; by hand, with the program stopped and no other program holding library.db open), in `backend/`:
-  `.venv/bin/python -X warn_default_encoding -m scripts.restore` lists the backups in DATA_DIR/backups and BACKUP_DIR, the newest first, and
-  says which are damaged or cannot be read; with a name from that list it brings that one back and keeps the replaced database in DATA_DIR/replaced-<time>;
-  the next start ends every login (§4.8)
-- A new password for whoever forgot it (S-19 round 3; by hand, with the program stopped), in `backend/`: `.venv/bin/python -m scripts.set_password`,
-  on Windows `.venv\Scripts\python -m scripts.set_password`. It names the account, asks twice, hidden, and takes no argument (§4.10)
+- The commands that bring a backup back and that set a new password (S-26 and S-32 need them): moved verbatim to HISTORY `[DOC r87]` (CLAUDE.md §5 item 12).
 
 4.3 Backend modules.
 
 | Module | Built |
 |---|---|
 | settings | `load_settings` reads settings.toml, named environment variables and backend/.env and raises CONFIG_INVALID listing every problem by name, never by value (settings.py, settings_files.py). The tables: `[server]` (a loopback address, the port, `backup_check_minutes`), `[database]` (`busy_timeout_ms`, the backups kept), `[login]` (when a login ends, how many wrong tries; S-19), `[items]` (the most bytes of a photo and of any other body, and the days a photo is kept; S-20) and `[jobs]` (how many items are read at once, and how soon storing is tried again; S-21), all five in server_settings.py, `[images]`, `[logging]`, `[provider]`, `[extraction]`. From the environment or backend/.env alone: the key, a proxy, a CA file, `DATA_DIR` (`require_data_dir`, for the server and the commands on its data) and `BACKUP_DIR`; every name starting `ANTHROPIC_` is refused. Round by round, with each rule: HISTORY `[DOC r73]` |
-| api | built in S-18 round 4 (§4.9 to §4.12): the app (`create_app`; api/app.py), what surrounds every request (`LastCatch`, `RequestLine`, `SecurityHeaders`; api/middleware.py), the error answers (`ErrorCode`, `error_answer`; api/errors.py) and the two status pages (api/health.py); S-19 round 2: the guards (`OwnPage`, `LoginNeeded`; api/guards.py), the account's routes (api/auth.py), `Refusal` for a code of one's own; S-20 round 2: the limit on a body (`BodyLimit`, `photo_in`; api/bodies.py), the item's and its photos' routes (api/items.py), /api/config/public (api/config.py); S-21: the app has the jobs (`app.state.jobs`) and lets go of them at its end; round 2: a job's two routes (api/jobs.py) |
-| extraction | built in S-08, S-11, S-12, S-14 and S-18: §2's language rule and compositions, the schemas, the flags, the prompt files with their loader, which knows each file's SHA-256 (`KNOWN_SHA256`), and the service (`ExtractionService.extract` → `ItemResult`); round by round: HISTORY `[DOC r73]` |
-| provider | built in S-10: the cost of a call, the request contract, the outcome classifier, the retry policy, the client (the one module that imports the SDK, public names only) and the adapter (`Adapter.call` → `CallResult`, one log line per attempt); round by round: HISTORY `[DOC r73]` |
+| api | built in S-18 round 4 (§4.9 to §4.12): the app (`create_app`; api/app.py), what surrounds every request (`LastCatch`, `RequestLine`, `SecurityHeaders`; api/middleware.py), the error answers (`ErrorCode`, `error_answer`; api/errors.py) and the two status pages (api/health.py); S-19 round 2: the guards (`OwnPage`, `LoginNeeded`; api/guards.py), the account's routes (api/auth.py), `Refusal` for a code of one's own; S-20 round 2: the limit on a body (`BodyLimit`, `photo_in`; api/bodies.py), the item's and its photos' routes (api/items.py), /api/config/public (api/config.py); S-21: the app has the jobs (`app.state.jobs`) and lets go of them at its end; round 2: a job's two routes (api/jobs.py); S-22 round 2: the address that starts a reading (api/readings.py) |
+| extraction | built in S-08, S-11, S-12, S-14 and S-18: §2's language rule and compositions, the schemas, the flags, the prompt files with their loader, which knows each file's SHA-256 (`KNOWN_SHA256`), and the service (`ExtractionService.extract` → `ItemResult`); round by round: HISTORY `[DOC r73]`; S-22 round 1: whoever starts a reading is told each part and each attempt the moment it is final (`on_part`, `on_attempt`), so a cancel loses none |
+| provider | built in S-10: the cost of a call, the request contract, the outcome classifier, the retry policy, the client (the one module that imports the SDK, public names only) and the adapter (`Adapter.call` → `CallResult`, one log line per attempt); round by round: HISTORY `[DOC r73]`; S-22 round 1: each attempt told at once, a cancelled one too, and which have no known price (`unpriced_attempts`) |
 | images | built in S-09: `sniff_format` and `decode_image` (pixel limit, orientation, 8-bit RGB, no metadata), `normalize_image` (Claude's size per slot, JPEG, thumbnail), `decide_crop` (the page crop, each side at a verified page edge), `normalize_image_async` (the decode timeout); S-20 round 1: `Normalizer`, one photo at a time (§4.4) |
 | items | built in S-20 round 1 (§4.4, §4.8): an item and the places of its photos (`Items`: `begin`, `add_photo`, and since round 2 `item`, `picture`, `remove_photo`, `discard`; `PAGES`, `Place`, `Photo`, `Item`; items/items.py), a photo's two files (`PhotoFiles`; items/store.py) and, since round 3, their deleting (`purge`, `delete_due`; items/retention.py); it knows nothing of HTTP |
 | jobs | built in S-21 (§4.7): what a job and its parts can be and how a job ends, pure (`JobState`, `JobCode`, `Part`, `PartResult`, `end_of`; jobs/states.py); their rows (`begin`, `store`, `job`, `newest`, `interrupt_left_over`, `JobError`; jobs/rows.py); the jobs that run (`Jobs`: `start`, `cancel`, `cancel_of` an item, `job`, `newest`, `close`; jobs/jobs.py). It knows nothing of HTTP, the extraction or the provider |
+| readings | built in S-22 round 2 (§4.7, §4.11): one click (`Readings.start`; readings/readings.py), the attempt log (`AttemptLog`, `row_of`; readings/attempts.py) and the one client for the whole program, made at the first reading (`Claude`; readings/claude.py). Of libtool, only readings, the extraction and the provider itself may import what calls Claude (test_module_boundaries.py). It knows nothing of HTTP |
 | records | built in S-08: duplicates and the CSV export, pure |
 | auth | built in S-08: password hashing (`passwords`); S-19 round 1 (§4.10): the account (`Account`, `any_account`, `rename`; auth/accounts.py) and its logins (`Sessions`: `set_up`, `log_in`, `account`, `log_out`, `change_password`; auth/sessions.py); round 2: the throttle (`Throttle`; auth/throttle.py); round 3: `all_accounts` and `set_password`, which the command alone uses; it knows nothing of HTTP |
 | domain | built in S-08: Levenshtein and 1 − CER (`edit_distance`) |
@@ -125,12 +112,7 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
 - Showing, removing, discarding (S-20 round 2): a picture is read whole before it is sent, so no file is open while a slow browser takes it,
   and on Windows its photo can still be replaced; while another program holds it, the read waits as a write would. A photo that is removed, or whose draft is
   discarded, is marked first and its files go at once, as those of a replaced one. Each of them, and each new photo, sets the item's `changed_at`.
-- Deleting in time (S-20 round 3; D-21; items/retention.py). Each look marks the photos of every item whose `saved_at`, or without one `changed_at`, is `photos_kept_days`
-  (30†) old; then the files of all marked photos go, each tried once, and `purged_at` is set for those that are gone. One in use stays for the next look and stops no other.
-  Files that no row names, left by a kill or a restore, go once the younger of the two is as old as those days. They are listed before the rows are read, so a photo stored
-  meanwhile is safe. Only files with names of our own making count. So a photo can stay up to an hour longer, or until the next start.
-  - It goes by the database that is there and the machine's clock. After a restore of an older backup, an item that has rested for 30 days in that one loses its photos at
-    the first start, though the newer database may have had them longer; a clock set far ahead deletes early.
+- Deleting in time, by D-21's days (S-24 and S-32 need it): moved verbatim to HISTORY `[DOC r87]` (CLAUDE.md §5 item 12).
 - While another program holds a photo that is viewed for longer than `busy_timeout_ms`, the answer is IMAGE_IN_USE (§4.12), and the photo stays (S-20 round 3; owner).
 - The memory that photos need (S-24 needs it, I-97): moved verbatim to HISTORY `[DOC r83]` (CLAUDE.md §5 item 12).
 - Calls per item (D-13), run concurrently:
@@ -146,7 +128,7 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
     printed after their label, each a string or null.
     Code joins the texts of the pages in the template's language (`language`) in page-index order with "\n\n" into
     `abstract` and their keywords into `keywords`; a page in the other language is not entered, stays in the job result
-    and is shown flagged (`other_language`); a page whose text holds both languages is entered whatever the template
+    and is shown flagged (`other_language`); a page with keywords alone goes by the script of its keywords (S-22 round 1); a page whose text holds both languages is entered whatever the template
     and flagged (`two_languages_on_page`), the reviewer removing the other language's part (decision 1 of
     `[DOC r30]`); with `language` null the reviewer's choice composes them (S-28); the abstract is shown only when
     every page is ok.
@@ -156,10 +138,11 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   dropped, printed order kept; exact keys; title composition (§2: main title, the printed separator or one space where
   the line breaks with nothing printed, subtitle; a line break inside a part likewise one space; never the parallel
   title; Q3 of `[DOC r28]`); the year composition (§2: the 4-digit year numbers of `date_printed` with their markers,
-  joined with " / "; Q6); the template-language choice of college and department; language derivation (§2's binary
+  joined with " / "; Q6; since S-22 round 1 the markers are ه, م, the words هجري and ميلادي, feminine too, AH, AD, CE, H and G, each kept as it
+  came, behind at most one space, a no-break one too, and marks of direction; one printed before the digits falls); the template-language choice of college and department; language derivation (§2's binary
   rule); the abstract and keywords composition; the catalogued fields' tashkeel removed, and
   tatweel from five of them (§2). Flags: label_leak (a label word in a value, an academic title, rank or
-  degree suffix in a name, the abstract's heading or the keywords label in those fields), foreign_script (neither
+  degree suffix in a name, since S-22 round 1 also one written onto it without a space, never initials such as J.M., the abstract's heading or the keywords label in those fields), foreign_script (neither
   Arabic nor Latin), year_no_digits, year_implausible (no 4-digit year, a year outside 1300–1500 Hijri and 1900–2100
   Gregorian†, or two of one calendar), all_null_metadata, language_conflict (the title's script differs from that of
   college and department; the title wins), other_language (author, a supervisor, the keywords or an abstract page in
@@ -167,8 +150,9 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   bilingual theses gave way to the template-language rule, `[DOC r27]`), abstract_repetition (a loop: a passage of any
   length at least `repeat_times`, 3, times back to back, `repeat_words` × `repeat_times`, 24, words or more in all; decision
   2 (a) of `[DOC r52]`),
-  abstract_length_abnormal, page_partly_illegible, abstract_empty (no_text, or null or blank text, on an uploaded
-  abstract page), two_languages_on_page (the smaller script holds at least `two_languages_min_share`, 0.10†, of the
+  abstract_length_abnormal, page_partly_illegible, abstract_empty (an uploaded abstract page with neither text nor keywords,
+  or with the status no_text beside a text; since S-22 round 1 also the composed abstract, when no page entered in it has a text), keywords_alone (a
+  page with keywords and no text; never suspect; S-22 round 1), two_languages_on_page (the smaller script holds at least `two_languages_min_share`, 0.10†, of the
   Arabic and Latin letters of an abstract page's text or, as the keywords' own flag, of its keywords; never
   suspect, its text must be shown; decision 1 of `[DOC r30]`). A
   repetition or abstract_empty flag makes the page outcome `suspect`: its text stays in the job
@@ -212,8 +196,11 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   call_deadline = 2 × attempt_timeout + maximum backoff; job_deadline = call_deadline + 30 s (components run
   concurrently). A timeout is retried only if the remaining call deadline ≥ attempt_timeout. Settings validation
   enforces these relations; the eval uses the same times (its cap: 4.5). What ends at the job's deadline: §4.7.
+- Since S-22 round 1 (`[DOC r88]`): a wait that TLS reports (`SSLWantReadError`) is a timeout, and only a handshake or a certificate that failed is `tls`. An
+  answer that cannot be unpacked is unreachable (`not_api`), tried once more. A 502 or 503 of the API is tried once whatever its body says; a foreign page with that status, a gateway's, is
+  unreachable and tried once more, as before.
 
-4.7 Jobs. Built in S-21 (libtool/jobs/), for one program and one user. Nothing starts a job before S-22. Its addresses: §4.9.
+4.7 Jobs. Built in S-21 (libtool/jobs/), for one program and one user. Since S-22 round 2 a click starts one (the last point). Its addresses: §4.9.
 - A job is one reading of an item. It is handed its parts (the metadata, abstract page 1, abstract page 2) and its work: code that reads, and that tells each part the moment it is
   final, with an outcome (ok, failed, suspect), a code and what was read. It goes on when whoever asked for it goes away, even while it is only beginning.
 - States: running, then one of succeeded, partial, failed, cancelled and interrupted, which never changes. A component is ok when each of its parts is: all ok, succeeded; some, partial;
@@ -231,62 +218,45 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   before the port opens, one from a restored backup too. Nothing is read again by itself (R-19).
 - Known limits: what still waits for the database when the program ends is lost. The limit goes by the event loop's clock, which may stand still while a PC sleeps (not tried). A kill
   between the last part and the end leaves a job interrupted though every part is final.
+- A start (S-22 round 2; libtool/readings/), in this order: the click's key, whose job is shown again whatever became of the item since; the item, a draft; its photos, a title page or a cover among them; the
+  key for Claude; all its photos into memory; then one write that looks again at the key, the draft, the running job and the limit, and stores the job with its parts and their photos. That write is
+  a change of the item, so its photos stay 30 days from then. Whatever refuses before that has begun nothing and called nobody.
+  - A part's result: of the metadata the record's fields, `language`, `language_step`, `flags` and, as `printed`, the parts they are composed from; of a page `page_status`, `header`, `text`, `keywords` and `flags`.
+  - A photo that is replaced while the item is read: what is read counts as read from the older one, whose row stays.
 
 4.8 Data model. Built in S-18 rounds 2 to 4 (libtool/db/).
 - The file is DATA_DIR/library.db, V2's own name, so a V2 file is copied there as it is. V2's real file is refused where it lies,
   a hard link to it too, and library.db may not be a symbolic link.
-- One process per DATA_DIR: the system's lock on DATA_DIR/instance.lock, held as long as the process runs and gone when it ends,
-  however it ends; the file stays. A second start waits up to `busy_timeout_ms`, since the first one may be ending, then says
-  INSTANCE_LOCKED and ends; it opens neither the log files nor the database. On Windows a virtual
-  environment's python.exe is only a starter and the program its child: when the starter is killed, the program holds the lock a moment longer.
-- The start checks before it changes anything: `quick_check`, the version (`user_version`), every table and index by its text, and the
-  migrations' SHA-256 in `schema_meta`. A file that is damaged, foreign, changed, from a newer program or not writable is refused
-  (DATABASE_UNUSABLE) and keeps every byte, its `-wal` too: closing a connection writes a WAL back only once the file is known to be ours.
-- After a crash the first start empties `library.db-shm`. Windows refuses that while any program has it mapped into memory (a virus
-  scanner, or a killed program that is still ending); macOS and Linux do not. The start tries again for up to `busy_timeout_ms`, then
-  ends as DB_BUSY with nothing changed. SQLite itself does not try again there (SQLITE_IOERR_TRUNCATE; `[DOC r69]`).
-- Every other operation on a file waits in the same way (db/waiting.py; decision 1 of `[DOC r72]`): opening, locking,
-  copying, reading, renaming, deleting, making a folder, the log files' opening too. Only an old backup in use is left for
-  the next turn. After the wait the message says "another program may be using it, or this account may have no right to it",
-  since Windows gives one answer for both, and never damaged or unusable. Then: a start or a restore ends as DB_BUSY with
-  nothing changed; a daily backup that cannot be read is made again; a restore takes the good copy of the other folder; the
-  list says "cannot be read". A read-only library.db is refused at once.
+- The lock, the start's checks, the start after a crash, the wait for a file in use (S-24 and S-32 need them): moved verbatim to HISTORY `[DOC r87]` (CLAUDE.md §5 item 12).
 - The writer opens the WAL before any reader and lets go of it last, so after a clean end library.db stands alone.
 - The upgrade: every missing migration in one transaction, after a backup made inside it and checked (sound; the same version, tables
   and row counts). A failure or a kill at any point leaves the file as it was, and the error names the backup. A new file has no backup:
   nothing was there. Migrations: 0001_v2_tables.sql (V2's two tables, word for word), 0002_v3_columns.sql (`schema_meta`, `users`' three
   and `records`' four new columns, all nullable), 0003_sessions.sql (the table `sessions`; S-19), 0004_items.sql
-  (`items` and `item_images`; S-20), 0005_jobs.sql (`jobs` and `job_parts`; S-21). A merged migration file never changes; a new one is a file and a row of `KNOWN_SHA256`.
+  (`items` and `item_images`; S-20), 0005_jobs.sql (`jobs` and `job_parts`; S-21), 0006_readings.sql (S-22). A merged migration file never changes; a new one is a file and a row of `KNOWN_SHA256`.
 - `item_images` (S-20 round 1): one row for each photo that an item has or had. `page` is 1 or 2 for an abstract page, else NULL; the extraction
-  counts its pages from 0, which S-22 has to translate. An index allows one photo in each place, those with `removed_at` left out.
+  counts its pages from 0, which readings/ translates. An index allows one photo in each place, those with `removed_at` left out.
   `purged_at` says that its files are gone. S-23 sets the item's `saved_at` once, at the first save, written as the other times are (`text`, items/retention.py): the days count from it.
   `sha256`, `width`, `height` and `crop_box` describe the JPEG that Claude reads, the `source_…` columns the original. The row outlives the files.
 - `jobs` and `job_parts` (S-21 round 1): one row for each reading, and one for each of its parts, made when the job begins. A job has `ended_at` exactly when it no longer runs, and an
   index allows one running job for an item. `page` counts as in `item_images`. `outcome` is NULL until the part is final. `result` is JSON with everything outside ASCII escaped, so
   any text comes back as it was (R-17). Every change asks that the row is not final yet, so a final one stays.
+- Migration 6 (S-22 round 2): `jobs.idempotency_key`, one for each account and click; `job_parts.read_by`, the job that read the part, its own for now; `job_part_images`, the photos of a part as they were when its
+  job began; `provider_calls`, the attempt log: a row for each attempt, one for each number within a part. `unpriced` = 1: it may have been billed, and nobody knows how much; without it and without a cost it was not
+  billed. The crop and the sizes of what was sent stand with the part's photos.
 - V2's rows: a file with exactly one account makes it admin and the owner of every record; with none or several, nobody gets a right or
   a record by guess. Their `created_at_utc` stays NULL: V2 stored its machine's clock without a time zone.
 - `writing()`: the one writing connection, a turn at a time; everything inside is stored together or not at all. DB_BUSY when no turn
   comes, or another program holds the file, within `busy_timeout_ms`; else DB_ERROR with SQLite's name for the error. `reading()`: a
   read-only connection that sees one state throughout and is never held up by a write.
 - A WAL beside another file, a missing library.db, the backups and the restore (S-24 and S-32 need them): moved verbatim to HISTORY `[DOC r83]` (CLAUDE.md §5 item 12).
-- The start after a restore ends every login that the file holds (S-19 round 1), since some of them had ended by hand or by a new
-  password. It knows the file by the missing mark of a WAL and sets the mark only afterwards, so a killed start does it again. A
-  library.db moved back by hand out of a replaced folder has the mark, and its logins go on until their limits.
+- The start after a restore ends every login (S-32 needs it): moved verbatim to HISTORY `[DOC r87]` (CLAUDE.md §5 item 12).
 - Measured on a copy of V2's real database, every value equal (`[DOC r68]`, `[DOC r70]`, `[DOC r72]`): moved verbatim to HISTORY `[DOC r73]`.
 
-4.9 API surface. Built in S-18 round 4, S-19 round 2, S-20 round 2 and S-21 round 2 (libtool/api/): two status pages, the account's routes, the item's, its photos' and a job's and
+4.9 API surface. Built in S-18 round 4, S-19 round 2, S-20 round 2, S-21 round 2 and S-22 round 2 (libtool/api/): two status pages, the account's routes, the item's, its photos', a reading's start and a job's and
   /api/config/public, and nothing else answers: no documentation page, no
   schema, no redirect for a slash too many, no CORS, no OpenTelemetry whatever the environment says.
-- GET /api/health: `{"status": "ok"}`. It runs on the event loop and touches nothing, so neither a backup, a long write nor
-  40 worker threads that hang hold it up (tested). Measured on 2026-12-27 on the Mac, the real program with a database of
-  623 MB, 20 answers while a backup and a write were both open: the middle one 0.4 ms, the slowest 5.0 ms (with nothing else
-  to do 0.3 ms and, its very first answer, 10.5 ms).
-- GET /api/health/ready: `status` and five checks, each `ok` with a `problem` in words, never a path or a value: `database`
-  (read anew), `migrations` (its version), `settings` (checked again from memory: the data folder, a CA file),
-  `provider_key` (is there one), `backup` (the last one's problem, and `age_hours` of the newest). `not_ready` with 503 when
-  one of the first three fails; `attention` with 200 when the app works but has no key or a backup failed; else `ready` with
-  200.
+- The two status pages, GET /api/health and /api/health/ready (S-29 and S-32 need them): moved verbatim to HISTORY `[DOC r87]` (CLAUDE.md §5 item 12).
 - The account's routes (S-19 round 2; S-26 needs them): moved verbatim to HISTORY `[DOC r83]` (CLAUDE.md §5 item 12).
 - The item (S-20 round 2; api/items.py). POST /api/items begins a draft (201); GET /api/items/{id} shows it: `id`, `state`, `created_at`, `changed_at`, `photos_kept_until` (null without photos),
   `photos_deleted_at` (when their days were over; null when somebody took them away), `newest_job_id` (S-21; null before the first reading; an ended job too) and `photos`, each with
@@ -303,6 +273,8 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   ended; a second one changes nothing. An unknown number is NOT_FOUND, `there is no such job`. Whose job it is, nobody asks yet (I-95).
   - `result` comes to the letter: the answer escapes everything outside ASCII, as the row does, since half of a character pair fits no UTF-8 text and would fail each look at the job.
   - It comes for a suspect part too, with that outcome. That text is for diagnosis, and no screen shows it (§4.4; S-28).
+- A reading's start (S-22 round 2; api/readings.py): POST /api/items/{id}/extractions without a body, with an `Idempotency-Key` of 16 to 64 letters, digits, `-` and `_`. 202 for a new job and 200 for the one that the
+  same click began, both with the job as GET shows it and its address in `Location`; EXTRACTION_IN_PROGRESS names the running one there too. A key belongs to one account and one item.
 - How fast it answers while large photos are decoded (S-24): moved verbatim to HISTORY `[DOC r83]` (CLAUDE.md §5 item 12).
 - An error answer is CLAUDE_V3 §4.9's envelope. `detail` is a fixed sentence; for REQUEST_INVALID it names the fields and
   the rule each breaks, at most 20, a name that the client made up as `?`; INTERNAL has `ref` alone. `ref` is made here,
@@ -312,16 +284,7 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
 4.10 Accounts and security. Built in S-08 (the hashing) and S-19 (libtool/auth/, libtool/api/, scripts/set_password.py), for one account.
 - The passwords and the first setup (S-26 and I-95 need them): moved verbatim to HISTORY `[DOC r83]` (CLAUDE.md §5 item 12).
 - A login's row and its end, one hash at a time, the throttle (S-26 and I-95 need them): moved verbatim to HISTORY `[DOC r78]` (CLAUDE.md §5 item 12).
-- The cookie `library_tool_login` holds the token alone: HttpOnly, SameSite=Strict, Path=/, Max-Age 7 days, no `Secure` before there is
-  HTTPS. A browser sends it to every port of 127.0.0.1, so another program that the user opens there could read it.
-- Two guards inside the three outer layers, before a route is looked for and before a body is read (api/guards.py):
-  - `OwnPage`: Host must be exactly the program's own address and port, else HOST_REJECTED; `localhost` is not it. Every method but GET
-    needs `X-Requested-With` and, where sent, its own Origin and `Sec-Fetch-Site: same-origin`, else CSRF_REJECTED.
-  - `LoginNeeded`: everything under /api but R-30's six open routes needs a login, by the address and not by the route: a route that a
-    later step adds is closed by itself, and an address that nobody has says AUTH_REQUIRED too.
-- The limit on a body, the innermost layer (S-20 round 2; `BodyLimit`; api/bodies.py): it counts a body while a route reads it, whatever Content-Length says.
-  With a named length above the limit nothing is read, else at most one piece too many: IMAGE_TOO_LARGE for a photo, REQUEST_INVALID for any other body. A sender who
-  goes away halfway leaves nothing stored, and the log has its request line alone, with the status null. Starlette's own limit answers in plain text, without a code.
+- The login's cookie, the two guards, the limit on a body (S-25, S-26 and S-32 need them): moved verbatim to HISTORY `[DOC r87]` (CLAUDE.md §5 item 12).
 - The command for a forgotten password (S-26 and S-32 need it): moved verbatim to HISTORY `[DOC r78]` (CLAUDE.md §5 item 12).
 - The setup is refused (FORBIDDEN) once there is an account, and whenever the program listens beyond this machine.
 - Headers, built in S-18 round 4: `Content-Security-Policy: default-src 'self'; frame-ancestors 'none'` and
@@ -344,26 +307,24 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
 - S-21 round 1, of a job: INFO `a job began` (`job`, `item`, `parts`) and `a job ended` (`job`, `state`, `code`, `parts`, `parts_ok`, `ms`); WARNING `a job waits for the database`, once
   for each wait, with SQLite's name for the error; ERROR `a job failed by a fault of this program`, with `fault`; at a start, INFO `jobs that an earlier run left were interrupted`, with how
   many. Never what was read.
+- The attempt log (S-22 round 2; readings/attempts.py): each attempt's row is stored the moment the attempt is final, apart from its job, so one that is cut off by a cancel, the limit or the program's end has its row
+  too. While the database cannot take it, it is tried again every `store_again_s`: WARNING `the attempt log waits for the database`, once for each wait, with `error` and how many `attempts`. The program's end tries once
+  more, and what is lost then is an ERROR, `attempts are missing in the attempt log`, with their number. A killed program loses the rows of the attempts under way, three for each reading at most, and an attempt that
+  ends in a fault of this program has none.
 - The log files, a line that cannot be written, a home folder's path (S-32 needs them): moved verbatim to HISTORY `[DOC r78]` (CLAUDE.md §5 item 12).
 - Cost from usage fields × a dated price table in settings, built in S-10 round 1 (`cost_micro_usd`: micro-dollars,
-  rounded half up; thinking billed as output; a model or geography without a price refused).
+  rounded half up; thinking billed as output; a model or geography without a price refused). S-22 round 1: an attempt without an answer (a silence, a lost connection, a
+  cancel) may have been billed, and nobody knows how much; a call's and an item's sum hold what is known, and `unpriced_attempts` counts the others.
 - Scripts: the live check (built in S-10 round 5: scripts/live_check.py, by hand on the Mac, never CI);
   the S-11 live smoke (built in S-11 round 3: scripts/smoke.py, by hand on the Mac, never CI; values only in the gitignored
   eval/local/smoke/).
 
-4.12 Error codes. Built in S-10 round 2 and S-11 round 2: moved verbatim to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12); JOB_COST_CEILING comes with S-22.
-- S-18 round 2: DB_BUSY, DB_ERROR, DATABASE_UNUSABLE and INSTANCE_LOCKED (`DatabaseErrorCode`, libtool/db/errors.py); DB_BUSY can end a start or a restore too. Their details are safe
-  English: a rule, a version, a backup's name or SQLite's name for the error, never a path or a value.
-- S-18 round 4: the codes an answer can hold so far (`ErrorCode`, libtool/api/errors.py): REQUEST_INVALID (422), FORBIDDEN
-  (403), NOT_FOUND (404), METHOD_NOT_ALLOWED (405), PRECONDITION_REQUIRED (428), stage `request`; DB_BUSY (503, the one with
-  `retryable` true) and DB_ERROR (500), stage `database`; INTERNAL (500), stage null. FORBIDDEN and PRECONDITION_REQUIRED
-  have no route yet. Any other 4xx becomes REQUEST_INVALID. Since S-19 round 2 the setup answers FORBIDDEN.
-- S-20 round 2, stage `upload`, none `retryable`: CLAUDE_V3 §4.12's eight upload codes, with its statuses, from `ItemErrorCode` (libtool/items/items.py; its NOT_FOUND has
-  stage `request`), `ImageErrorCode` (libtool/images/errors.py) and, for IMAGE_TOO_LARGE, api/bodies.py. `detail` says it in numbers, as "the photo is larger than 25,000,000 bytes".
-- S-20 round 3, stage `view`: IMAGE_IN_USE (503, `retryable`; `ItemErrorCode`; owner, 2026-12-30). DB_BUSY does not fit: it tells of the database. Any other failure to read a photo's
-  file stays INTERNAL.
-- S-21: `JobErrorCode` (libtool/jobs/rows.py): NOT_FOUND (stage `request`; since round 2) and two that no address answers with before S-22, EXTRACTION_IN_PROGRESS, which carries the running
+4.12 Error codes. Built in S-10 round 2 and S-11 round 2: moved verbatim to HISTORY `[DOC r32]` (CLAUDE.md §5 item 12).
+- The codes of S-18 and S-20 with their statuses and stages (S-26 and S-27 need them): moved verbatim to HISTORY `[DOC r87]` (CLAUDE.md §5 item 12).
+- S-21: `JobErrorCode` (libtool/jobs/rows.py): NOT_FOUND (stage `request`; since round 2) and two that a start answers with, EXTRACTION_IN_PROGRESS, which carries the running
   job's number, and JOBS_LIMIT_REACHED; `JobCode` (libtool/jobs/states.py), on a job and on each part that was cut off: JOB_DEADLINE_EXCEEDED, JOB_CANCELLED, JOB_INTERRUPTED and INTERNAL.
+- S-22 round 2, a start that is refused, stage `extract`: ITEM_INCOMPLETE and IDEMPOTENCY_MISMATCH (422), EXTRACTION_IN_PROGRESS and ITEM_CLOSED (409), JOBS_LIMIT_REACHED (429, `retryable`), PROVIDER_AUTH (503; no key),
+  IMAGE_IN_USE (503, `retryable`). A photo's file that is gone is NOT_FOUND, stage `request`, `the photo's file is not there` (Q1 of `[DOC r89]`).
 - S-19 round 2, stage `auth`, none `retryable`: AUTH_REQUIRED and AUTH_INVALID_CREDENTIALS (401), AUTH_RATE_LIMITED (429), CSRF_REJECTED
   (403) and HOST_REJECTED (400).
 
@@ -386,6 +347,12 @@ Built in S-04, S-37, S-39 and S-12, file by file: moved verbatim to HISTORY `[DO
   stopped in the middle of a job; database_child.py's `serve-reading` is that program with one address more, which begins a reading that never ends and answers once its first part is stored.
 - A test that asks whether a text names a folder uses `names_folder` (database_world.py; I-100): on Windows a plain `in` never finds one in a log line or an answer, since JSON writes each backslash
   twice and the log writes a home folder, where Windows keeps its temporary files, as `~`. It looks for the folder's last two names, with either slash.
+- S-22 round 1: test_tls.py in tests/integration/server/, so that both CI jobs run it: a real TLS server on 127.0.0.1 with a certificate and a key made up for it, one that stays silent and one that nobody
+  trusts; the loop's clock is set, so nothing waits. What is told, and when: test_extraction_service.py; prices and faults: test_provider_faults.py.
+- S-22 round 2, in tests/integration/server/: test_reading_start.py (a click, its refusals, twenty at once), test_reading_faults.py (each code of a call and of a result; it fails when a code has no case) and
+  test_reading_attempts.py (the attempt log after a cancel, the limit, a held database, the program's end; what the program answers meanwhile). Their helper readings_world.py is an item with its photos and a Claude made
+  up on this machine, whose answers come when the test lets them (`Later`); `nothing_private_in` searches what was said for every text, name and key, and prints how much. fake_api.py stands in tests/ now, for both
+  CI jobs.
 - `.gitattributes` (S-18 round 1; I-62): the prompt files and the migrations' SQL files keep LF line ends on every system.
 - CI: Built in S-07: `.github/workflows/ci.yml` with
   the jobs backend-linux and backend-windows of S-07's CI item; since S-18 round 1 the Windows job also fails when a prompt file has

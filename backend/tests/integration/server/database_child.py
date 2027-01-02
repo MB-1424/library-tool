@@ -82,7 +82,7 @@ def stop_halfway(data_dir: Path) -> None:
         return connection
 
     module.connect = small  # type: ignore[attr-defined]
-    stops = Migration(6, "0006_stops.sql", "UPDATE records SET extracted_json = 'lost'; SELECT halfway();")
+    stops = Migration(7, "0007_stops.sql", "UPDATE records SET extracted_json = 'lost'; SELECT halfway();")
     with InstanceLock(data_dir, SETTINGS.busy_timeout_ms) as lock:
         module.open_database(lock, SETTINGS, [*load_migrations(), stops])
 
@@ -160,12 +160,12 @@ def serve(data_dir: Path, settings_file: str, stop_in_file: str = "0") -> None:
 
 
 def serve_reading(data_dir: Path, settings_file: str) -> None:
-    """The whole program with one address more, since nothing in it begins a job before S-22: POST /api/items/1/read
-    begins one whose metadata is final at once and whose abstract pages never are. It answers with the job's number once
-    the metadata is in the database: from then on the program is in the middle of the job."""
-    from jobs_world import METADATA, PARTS, ok
+    """The whole program with one address more, since its own needs photos and Claude: POST /api/items/1/read begins a
+    job whose metadata is final at once and whose abstract pages never are. It answers with the job's number once the
+    metadata is in the database: from then on the program is in the middle of the job."""
+    from jobs_world import METADATA, a_click, nothing_more, ok
 
-    async def work(final: Callable[[PartResult], None]) -> None:
+    async def work(job_id: int, final: Callable[[PartResult], None]) -> None:
         final(ok(METADATA))
         await asyncio.Event().wait()
 
@@ -174,7 +174,7 @@ def serve_reading(data_dir: Path, settings_file: str) -> None:
 
         @app.post("/api/items/{item_id}/read")
         async def read(item_id: int) -> int:
-            job: int = await app.state.jobs.start(item_id, 1, PARTS, work)
+            job: int = (await app.state.jobs.start(a_click(item_id), work, nothing_more)).job_id
             while (await asyncio.to_thread(app.state.jobs.job, job)).parts[0].outcome is None:
                 pass
             return job

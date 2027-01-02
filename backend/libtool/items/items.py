@@ -111,7 +111,6 @@ class Items:
         return int(item_id)
 
     def item(self, item_id: int) -> Item:
-        query = f"SELECT {_COLUMNS} FROM item_images WHERE item_id = ? AND removed_at IS NULL ORDER BY id"  # noqa: S608 - fixed names
         with self._database.reading() as connection:
             found = connection.execute(
                 "SELECT id, state, created_at, changed_at, ifnull(saved_at, changed_at),"
@@ -121,7 +120,7 @@ class Items:
             if found is None:
                 raise _no_item()
             number, state, created_at, changed_at, since, last_removed = found
-            photos = [Photo(*row) for row in connection.execute(query, (item_id,))]
+            photos = _photos(connection, item_id)
         begun = datetime.fromisoformat(since)
         until = text(begun + timedelta(days=self._kept_days)) if photos else None
         # A photo that somebody takes away is itself the item's last change: a day later only the look takes any.
@@ -145,6 +144,19 @@ class Items:
                 raise
             detail = f"the photo's file cannot be read now ({error_name(error)})"
             raise ItemError(ItemErrorCode.IN_USE, detail) from error
+
+    def photos_to_read(self, item_id: int) -> dict[Place, Photo]:
+        """The photos that a reading would be of, by their places; only a draft is read."""
+        with self._database.reading() as connection:
+            _require_draft(connection, item_id)
+            photos = _photos(connection, item_id)
+        return {Place(ImageRole(photo.role), photo.page): photo for photo in photos}
+
+    def begins_reading(self, connection: Connection, item_id: int, now: datetime) -> None:
+        """In the write that begins a reading: the item is still a draft, and this is a change of it, so its photos
+        stay as many days from now (D-21)."""
+        _require_draft(connection, item_id)
+        _changed(connection, item_id, now)
 
     def remove_photo(self, item_id: int, photo_id: int, now: datetime) -> None:
         """Its place is empty again, and its files go at once."""
@@ -224,7 +236,7 @@ class Items:
         with self._database.writing() as connection:
             _require_draft(connection, item_id)
             yield connection
-            connection.execute("UPDATE items SET changed_at = ? WHERE id = ?", (text(now), item_id))
+            _changed(connection, item_id, now)
 
 
 def _require_draft(connection: Connection, item_id: int) -> None:
@@ -233,6 +245,16 @@ def _require_draft(connection: Connection, item_id: int) -> None:
         raise _no_item()
     if row != ("draft",):
         raise ItemError(ItemErrorCode.CLOSED, f"the item is {row[0]}; only a draft can be changed")
+
+
+def _changed(connection: Connection, item_id: int, now: datetime) -> None:
+    connection.execute("UPDATE items SET changed_at = ? WHERE id = ?", (text(now), item_id))
+
+
+def _photos(connection: Connection, item_id: int) -> list[Photo]:
+    """The ones that the item has now, the oldest first."""
+    query = f"SELECT {_COLUMNS} FROM item_images WHERE item_id = ? AND removed_at IS NULL ORDER BY id"  # noqa: S608 - fixed names
+    return [Photo(*row) for row in connection.execute(query, (item_id,))]
 
 
 def _take_away(connection: Connection, now: datetime, which: str, *values: object) -> list[tuple[int, str]]:

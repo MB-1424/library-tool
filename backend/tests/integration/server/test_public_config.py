@@ -15,7 +15,7 @@ from typing import Any
 import pytest
 from app_world import ask, client, settings_for
 from database_world import BACKEND, LIMIT_S
-from items_world import Page, error_of, page_on, photo
+from items_world import Page, error_of, of_48_megapixels, page_on, photo
 from PIL import Image
 
 import libtool
@@ -96,13 +96,6 @@ def test_every_kind_and_every_place_it_names_is_taken_and_no_other(tmp_path: Pat
         assert len(page.photos()) == len(named) == 4
 
 
-def _of_48_megapixels() -> bytes:
-    """As large as the largest that an iPhone takes, blank, and made in under a second."""
-    data = io.BytesIO()
-    Image.new("RGB", (8064, 6048), (250, 250, 250)).save(data, "HEIF", quality=50, enc_params={"preset": "ultrafast"})
-    return data.getvalue()
-
-
 def test_the_program_answers_while_a_photo_of_48_megapixels_is_worked_on(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -118,7 +111,7 @@ def test_the_program_answers_while_a_photo_of_48_megapixels_is_worked_on(
 
     async def run(page: Page) -> tuple[list[float], Any]:
         async with client(page.app) as http:
-            asking = http.post(f"{page.item}/images?role=cover", headers=page.login, content=_of_48_megapixels())
+            asking = http.post(f"{page.item}/images?role=cover", headers=page.login, content=of_48_megapixels())
             upload = asyncio.create_task(asking)
             try:
                 assert await asyncio.to_thread(held.wait, LIMIT_S)

@@ -8,7 +8,8 @@ never by the model (R-18), and pure: a value is joined or chosen, never edited (
 - The year (Q6): year.compose_year.
 - The language: §2's rule (derive_language), its step 2 over every printed form of college and department.
 - College and department: the first printed form in the template's script, otherwise the first form, as printed.
-- The abstract and keywords: the texts and keywords of the pages in the template's script, in page order; a page in
+- The abstract and keywords: the texts and keywords of the pages in the template's script, in page order (a page that
+  holds keywords alone goes by theirs; decision 4 of CLAUDE_V3_HISTORY_2026Q4.md [DOC r65]); a page in
   the other script is left out and flagged; a page that holds both scripts is entered whatever the template, since code
   cannot split it, and page_flags flags it (two_languages_on_page) for the reviewer to remove the other language's part
   (decision 1 of CLAUDE_V3_HISTORY_2026Q4.md [DOC r30]); with no language yet they wait for the reviewer's choice (S-28
@@ -115,7 +116,8 @@ def compose_abstract(
     pages: Mapping[int, CleanPage], language: Language | None, *, extraction: ExtractionSettings
 ) -> AbstractResult | None:
     """The abstract and keywords from the pages in `language`'s script, by page index; None until a language is
-    known. The caller passes the pages whose outcome is ok; a page without text enters nothing."""
+    known. The caller passes the pages whose outcome is ok; a page without text and keywords enters nothing, and where
+    no page that entered has a text, the abstract is missing and flagged so (abstract_empty)."""
     if language is None:
         return None
     share = extraction.language_deciding_share
@@ -125,18 +127,21 @@ def compose_abstract(
     left_out: list[int] = []
     flags: list[Flag] = []
     for index in sorted(pages):
-        page = pages[index]
-        text = page["text"]
-        if text is None:
+        text, printed = pages[index]["text"], pages[index]["keywords"]
+        read = text if text is not None else printed
+        if read is None:
             continue
-        if not holds_two_languages(text, rules=extraction.flags) and _other_script([text], language, share):
+        if not holds_two_languages(read, rules=extraction.flags) and _other_script([read], language, share):
             left_out.append(index)
             flags.append(Flag(FlagName.OTHER_LANGUAGE, "abstract", index))
             continue
         entered.append(index)
-        texts.append(text)
-        if page["keywords"] is not None:
-            keywords.append(page["keywords"])
+        if text is not None:
+            texts.append(text)
+        if printed is not None:
+            keywords.append(printed)
+    if entered and not texts:
+        flags.append(Flag(FlagName.ABSTRACT_EMPTY, "abstract"))
     joined = "\n".join(keywords) or None
     if joined is not None and _other_script([joined], language, share):
         flags.append(Flag(FlagName.OTHER_LANGUAGE, "keywords"))

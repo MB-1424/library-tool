@@ -1,6 +1,6 @@
 """
-libtool/extraction/schemas.py — the output schemas of S-11's two calls (CLAUDE_V3 §4.4; field-contract@v1, §2): drafts
-until S-14 freezes them as v1, run records telling drafts apart by SHA-256. The provider client sends each as
+libtool/extraction/schemas.py — the output schemas of S-11's two calls (CLAUDE_V3 §4.4, §2): v1, frozen by S-14, and a
+run's record names what it sent by its SHA-256. The provider client sends each as
 `output_config.format` and checks the output against it (D-32; decision 1 (b) of CLAUDE_V3_HISTORY.md [DOC r24]).
 
 Every property is required, so the output keeps the schema's order; no extra keys; strings or null, and lists of

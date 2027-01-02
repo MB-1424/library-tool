@@ -1,2 +1,2 @@
-"""Extraction (CLAUDE_V3 §4.4): the language rule and metadata validation (S-08); the [extraction] settings,
-the schemas, flags and compositions (S-11 round 1); the prompts and the service come with S-11 round 2."""
+"""Extraction (CLAUDE_V3 §4.4): one item's photos to its record's fields. The calls and their outcomes (service.py), the
+prompts and schemas they send, and, in code alone, the output's shape, the flags, the language and the compositions."""

@@ -10,18 +10,23 @@ import re
 from dataclasses import dataclass
 
 # A 4-digit year in any digit script (`\d` matches Arabic-Indic and other decimal digits), then, after at most one
-# space, an optional calendar marker as printed: Hijri ه or U+06BE (tatweel allowed after it), Gregorian م, or AH,
-# AD, CE or H. A marker never runs on into a word, so the first letter of a month name such as مايو is not taken for م.
+# space, an optional calendar marker as printed: Hijri ه or U+06BE (tatweel allowed after it), Gregorian م, the words
+# هجري and ميلادي, feminine too (with ة or ه), or AH, AD, CE, H or G. The space may be a no-break one, and marks of
+# direction, which nobody sees, may stand around it (I-68). A marker never runs on into a word, so the first letter of a
+# month name such as مايو is not taken for م.
+_DIRECTION = "[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]*"
 _YEAR = re.compile(
     "(?<!\\d)(\\d{4})(?!\\d)"
-    "((?: ?)(?:[\u0647\u06be]\u0640*|\u0645|A\\.?H\\.?|A\\.?D\\.?|C\\.?E\\.?|H\\.?)(?![^\\W\\d_]))?"
+    f"({_DIRECTION}[ \u00a0\u202f]?{_DIRECTION}"
+    "(?:(?:هجري|ميلادي)[\u0629\u0647]?|[\u0647\u06be]\u0640*|\u0645"
+    "|A\\.?H\\.?|A\\.?D\\.?|C\\.?E\\.?|[HG]\\.?)(?![^\\W\\d_]))?"
 )
 JOINER = " / "
 
 
 @dataclass(frozen=True)
 class PrintedYear:
-    """One year as printed: its digits in their own script, its marker with the space before it ("" when none)."""
+    """One year as printed: its digits in their own script, its marker with what stands before it ("" when none)."""
 
     digits: str
     marker: str

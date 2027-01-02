@@ -13,9 +13,22 @@ from dataclasses import dataclass
 
 import httpx2
 import pytest
-from fake_api import REQUEST, Clock, FakeAPI, Scripted, Sleeps, error, ok, provider_settings, run_call, seeded_rng
+from fake_api import (
+    REQUEST,
+    Clock,
+    FakeAPI,
+    Scripted,
+    Sleeps,
+    damaged,
+    error,
+    ok,
+    provider_settings,
+    run_call,
+    seeded_rng,
+)
 
 from libtool.observability.logs import configure_logging, reset_logging
+from libtool.provider import client as provider_client
 from libtool.provider.adapter import Adapter
 from libtool.provider.client import build_client
 from libtool.provider.types import Code, Outcome
@@ -24,6 +37,7 @@ from libtool.settings import Settings
 THINKING = {"type": "thinking", "thinking": "", "signature": "c3ludGhldGlj"}
 CYBER = {"type": "refusal", "category": "cyber"}
 WORKSPACE_LIMIT = "You have reached your specified workspace API usage limits."
+KNOWN = 3664  # one answer of the fake's, on Sonnet: 812 x $2 + 204 x $10 per million tokens, in micro-USD
 
 
 def _connect_error(cause: BaseException) -> httpx2.ConnectError:
@@ -78,6 +92,13 @@ FAULTS = {
     ),
     "529, then success": Fault(
         lambda: [error(529, "overloaded_error"), ok()], 2, Outcome.OK, None, ("overloaded", None)
+    ),
+    "502, though it says overloaded": Fault(
+        lambda: [error(502, "overloaded_error"), ok()],
+        1, Outcome.PROVIDER_ERROR, Code.PROVIDER_SERVER_ERROR, ("server",),
+    ),
+    "a body that cannot be unpacked, then success": Fault(
+        lambda: [damaged(), ok()], 2, Outcome.OK, None, ("not_api", None)
     ),
     "500 twice": Fault(
         _twice(lambda: error(500, "api_error")),
@@ -167,6 +188,41 @@ def test_a_read_timeout_past_the_deadline_gets_no_second_attempt() -> None:
     result, fake, sleeps = run_call([slow_timeout, ok()], clock=clock)
     assert (len(fake.requests), result.outcome, result.code, sleeps) == (1, Outcome.TIMEOUT, Code.PROVIDER_TIMEOUT, [])
     assert result.attempts[0].duration_s == 260.0
+
+
+@pytest.mark.parametrize(
+    ("script", "cost", "unpriced"),
+    [
+        (lambda: [ok()], KNOWN, 0),
+        (lambda: [httpx2.ReadTimeout("synthetic"), ok()], KNOWN, 1),
+        (lambda: [httpx2.ReadTimeout("synthetic"), httpx2.ReadTimeout("synthetic")], 0, 2),
+        (lambda: [error(401, "authentication_error")], 0, 0),
+        (lambda: [_connect_error(socket.gaierror(socket.EAI_NONAME, "synthetic")), ok()], KNOWN, 0),
+    ],
+    ids=["an answer", "a silence, then an answer", "two silences", "refused", "never reached, then an answer"],
+)
+def test_a_price_that_nobody_knows_is_counted_and_never_taken_for_nothing(
+    script: Callable[[], list[Scripted]], cost: int, unpriced: int
+) -> None:
+    # I-66: Claude may bill an attempt that got no answer; one that never reached it, or was refused, is not billed.
+    result, _, _ = run_call(script())
+    assert (result.cost_micro_usd, result.unpriced_attempts) == (cost, unpriced)
+
+
+def test_a_fault_of_our_own_is_never_taken_for_a_cancel(monkeypatch: pytest.MonkeyPatch) -> None:
+    # I-73: a cancel says nothing and a job ends quietly, so a fault taken for one would be found by nobody.
+    def broken(response: object) -> object:
+        raise KeyError("a synthetic fault")
+
+    monkeypatch.setattr(provider_client, "_json", broken)
+    stream = io.StringIO()
+    configure_logging(provider_settings(), stream=stream)
+    try:
+        with pytest.raises(KeyError, match="a synthetic fault"):
+            run_call([ok()])
+    finally:
+        reset_logging()
+    assert "cancelled" not in stream.getvalue()
 
 
 async def _cancel_a_hung_call(settings: Settings) -> int:

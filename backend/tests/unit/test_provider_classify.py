@@ -2,6 +2,7 @@
 2026-11-07) on recorded synthetic JSON, the envelope read before the schema, and each network failure kind told apart
 by its exception chain (CLAUDE_V3.md 4.6). Synthetic bodies only (R-10)."""
 
+import asyncio
 import socket
 import ssl
 from typing import Any
@@ -11,6 +12,7 @@ import pytest
 
 from libtool.provider.classify import (
     CANCELLED,
+    UNBILLED,
     ClassifierError,
     classify_failure,
     classify_response,
@@ -152,6 +154,11 @@ ROWS: list[tuple[str, int, Any, dict[str, str] | None, bool | None, Expected]] =
     ("500 overloaded_error", 500, error("overloaded_error"), None, None, OVERLOADED),
     ("502", 502, error("api_error"), None, None, SERVER_FINAL),
     ("503", 503, error("api_error"), None, None, SERVER_FINAL),
+    # Never a second attempt, whatever the body says (D-34; I-75).
+    ("502 overloaded_error", 502, error("overloaded_error"), None, None, SERVER_FINAL),
+    ("503 overloaded_error", 503, error("overloaded_error"), None, None, SERVER_FINAL),
+    ("502 timeout_error", 502, error("timeout_error"), None, None, SERVER_FINAL),
+    ("503 timeout_error", 503, error("timeout_error"), None, None, SERVER_FINAL),
 ]
 
 
@@ -302,6 +309,38 @@ FAILURES: list[tuple[str, BaseException, bool, tuple[Outcome, str]]] = [
     ("a write timeout", httpx2.WriteTimeout("synthetic"), False, (Outcome.TIMEOUT, "timeout")),
     ("a pool timeout", httpx2.PoolTimeout("synthetic"), False, (Outcome.TIMEOUT, "timeout")),
     ("the attempt's wall clock", TimeoutError(), False, (Outcome.TIMEOUT, "timeout")),
+    # Python says by an SSLError that nothing has come yet over TLS: a wait, never a failure of TLS (I-63).
+    (
+        "a read timeout over TLS",
+        chained(httpx2.ReadTimeout("synthetic"), TimeoutError(), asyncio.CancelledError(), ssl.SSLWantReadError()),
+        False,
+        (Outcome.TIMEOUT, "timeout"),
+    ),
+    (
+        "the attempt's wall clock over TLS",
+        chained(TimeoutError(), asyncio.CancelledError(), ssl.SSLWantWriteError()),
+        False,
+        (Outcome.TIMEOUT, "timeout"),
+    ),
+    (
+        "a connection reset while waiting over TLS",
+        chained(httpx2.ReadError("synthetic"), ConnectionResetError(), ssl.SSLWantReadError()),
+        False,
+        (Outcome.UNREACHABLE, "connect"),
+    ),
+    (
+        "a TLS handshake that fails after a wait",
+        chained(httpx2.ConnectError("synthetic"), ssl.SSLError(1, "synthetic"), ssl.SSLWantReadError()),
+        False,
+        (Outcome.UNREACHABLE, "tls"),
+    ),
+    ("a bare connection error", ConnectionResetError(), False, (Outcome.UNREACHABLE, "connect")),  # I-73
+    (
+        "a body that cannot be unpacked, in the SDK's wrapper",  # I-65
+        chained(RuntimeError("wrapper"), httpx2.DecodingError("synthetic")),
+        False,
+        (Outcome.UNREACHABLE, "not_api"),
+    ),
 ]
 
 
@@ -323,6 +362,15 @@ def test_a_failure_that_is_not_the_networks_is_left_to_the_caller() -> None:
     loop_a.__context__, loop_b.__context__ = loop_b, loop_a  # a cycle ends the walk, never loops
     assert classify_failure(bug, proxy_configured=False) is None
     assert classify_failure(loop_a, proxy_configured=False) is None
+
+
+def test_every_kind_that_is_never_billed_is_one_the_classifier_gives() -> None:
+    # A kind renamed there must not go on counting as free under its old name; the others may have been billed (I-66).
+    given = {row[5][3] for row in ROWS if row[5][0] is not Outcome.OK} | {row[3][1] for row in FAILURES}
+    assert given >= UNBILLED
+    assert given - UNBILLED - {None, "schema", "text_blocks", "unexpected_stop"} == {
+        "connect", "not_api", "overloaded", "server", "timeout", "tls",
+    }  # fmt: skip
 
 
 def test_a_cancelled_attempt_has_no_code_and_no_second_attempt() -> None:

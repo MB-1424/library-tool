@@ -98,7 +98,7 @@ def test_the_app_has_these_routes_and_no_other_address_answers(tmp_path: Path) -
     photo = f"{item}/images/{{image_id}}"
     items = {"/api/items", item, f"{item}/discard", f"{item}/images", photo, f"{photo}/thumb", f"{photo}/full"}
     with app_on(tmp_path) as (app, _):
-        jobs = {"/api/jobs/{job_id}", "/api/jobs/{job_id}/cancel"}
+        jobs = {"/api/items/{item_id}/extractions", "/api/jobs/{job_id}", "/api/jobs/{job_id}/cancel"}
         assert set(app.openapi()["paths"]) == status | account | items | jobs | {"/api/config/public"}
         assert ask(app, "GET", "/api/health").json() == {"status": "ok"}
         for address in ("/", "/docs", "/redoc", "/openapi.json", "/docs/oauth2-redirect"):

@@ -1,14 +1,16 @@
-"""The rows of a job and of its parts (S-21; CLAUDE_V3.md 4.7, 4.8; db/sql/0005_jobs.sql). A row that is final is never
-changed: each change asks for that itself. All of it blocks, so async code calls it in a worker thread (R-32)."""
+"""The rows of a job and of its parts (S-21, S-22; CLAUDE_V3.md 4.7, 4.8; db/sql/0005_jobs.sql, 0006_readings.sql). A
+row that is final is never changed: each change asks for that itself. All of it blocks, so async code calls it in a
+worker thread (R-32)."""
 
 import json
 import logging
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
 from typing import Any
 
+from libtool.db.connection import Connection
 from libtool.db.database import Database
 from libtool.items.retention import text
 from libtool.jobs.states import JobCode, JobState, Part, PartResult
@@ -20,6 +22,7 @@ class JobErrorCode(StrEnum):
     NOT_FOUND = "NOT_FOUND"
     IN_PROGRESS = "EXTRACTION_IN_PROGRESS"
     LIMIT = "JOBS_LIMIT_REACHED"
+    MISMATCH = "IDEMPOTENCY_MISMATCH"
 
 
 class JobError(Exception):
@@ -28,6 +31,23 @@ class JobError(Exception):
     def __init__(self, code: JobErrorCode, detail: str, job_id: int | None = None) -> None:
         self.code, self.detail, self.job_id = code, detail, job_id
         super().__init__(f"{code}: {detail}")
+
+
+@dataclass(frozen=True)
+class Start:
+    """Who wants which item read, and by which click: its `key`, the same when the click is sent again. Each part comes
+    with the numbers of the photos it is read from."""
+
+    item_id: int
+    account_id: int
+    key: str
+    parts: Mapping[Part, Sequence[int]]
+
+
+@dataclass(frozen=True)
+class Begun:
+    job_id: int
+    new: bool  # False: the same click began it before
 
 
 @dataclass(frozen=True)
@@ -66,22 +86,44 @@ def row_of(final: PartResult) -> Row:
     return final.outcome, final.code, result, final.part.component, final.part.page
 
 
-def begin(database: Database, item_id: int, account_id: int, parts: Sequence[Part], at_once: int, now: datetime) -> int:
-    """A new job's number, or a JobError: the item is being read, or so many others are. The look and the new row are
-    one write, so of two at the same instant the second sees the first."""
+def begin(database: Database, start: Start, at_once: int, now: datetime, also: Callable[[Connection], None]) -> Begun:
+    """A new job, or the one that the same click began. Else a JobError: the item is being read, or so many others are.
+    `also` asks and changes what belongs to the item, and may refuse. All of it is one write, so of two at the same
+    instant the second sees the first."""
     with database.writing() as connection:
+        if (known := _of_the_click(connection, start.account_id, start.key, start.item_id)) is not None:
+            return Begun(known, new=False)
+        also(connection)
         running = dict(connection.execute("SELECT item_id, id FROM jobs WHERE state = 'running'").fetchall())
-        if item_id in running:
-            raise JobError(JobErrorCode.IN_PROGRESS, "the item is being read already", running[item_id])
+        if start.item_id in running:
+            raise JobError(JobErrorCode.IN_PROGRESS, "the item is being read already", running[start.item_id])
         if len(running) >= at_once:
             raise JobError(JobErrorCode.LIMIT, f"{at_once} items are being read; begin when one of them is done")
-        insert = "INSERT INTO jobs (item_id, user_id, state, begun_at) VALUES (?, ?, 'running', ?) RETURNING id"
-        [(job_id,)] = connection.execute(insert, (item_id, account_id, text(now))).fetchall()
-        connection.executemany(
-            "INSERT INTO job_parts (job_id, component, page) VALUES (?, ?, ?)",
-            [(job_id, part.component, part.page) for part in parts],
-        )
-    return int(job_id)
+        [(job_id,)] = connection.execute(
+            "INSERT INTO jobs (item_id, user_id, idempotency_key, state, begun_at) VALUES (?, ?, ?, 'running', ?)"
+            " RETURNING id",
+            (start.item_id, start.account_id, start.key, text(now)),
+        ).fetchall()
+        for part, photos in start.parts.items():
+            insert = "INSERT INTO job_parts (job_id, component, page, read_by) VALUES (?, ?, ?, ?) RETURNING id"
+            [(part_id,)] = connection.execute(insert, (job_id, part.component, part.page, job_id)).fetchall()
+            insert = "INSERT INTO job_part_images (job_part_id, image_id) VALUES (?, ?)"
+            connection.executemany(insert, [(part_id, photo) for photo in photos])
+    return Begun(int(job_id), new=True)
+
+
+def begun_by(database: Database, account_id: int, key: str, item_id: int) -> int | None:
+    """The job that this click began, however it ended; None: it began none. A JobError when it was another item's."""
+    with database.reading() as connection:
+        return _of_the_click(connection, account_id, key, item_id)
+
+
+def _of_the_click(connection: Connection, account_id: int, key: str, item_id: int) -> int | None:
+    query = "SELECT id, item_id FROM jobs WHERE user_id = ? AND idempotency_key = ?"
+    found = connection.execute(query, (account_id, key)).fetchone()
+    if found is not None and found[1] != item_id:
+        raise JobError(JobErrorCode.MISMATCH, "this key began the reading of another item")
+    return found and int(found[0])
 
 
 def store(database: Database, job_id: int, finals: Iterable[Row], end: End | None) -> None:

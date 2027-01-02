@@ -25,11 +25,6 @@ TEXT_TOKENS: Mapping[Component, int] = {"metadata": 2_775, "abstract": 1_447}
 # For the estimate only, never a result: the output per call, thinking included, as the S-04 smoke measured it at every
 # effort ([DOC r35], [DOC r36]: 149 to 298 tokens a metadata call, 481 to 1,243 a page), rounded up from its highest.
 EXPECTED_OUTPUT_TOKENS: Mapping[Component, int] = {"metadata": 300, "abstract": 1_250}
-# The outcomes (classify.py's kinds) of an attempt that cannot have been billed: it never reached the API, or the API
-# refused the request itself, before any model read it.
-UNBILLED = frozenset(
-    {"dns", "proxy", "connect_timeout", "auth", "image", "model", "quota", "rate_limited", "rejected"},
-)
 
 
 @dataclass(frozen=True)
@@ -78,6 +73,6 @@ def charged(calls: Sequence[CallRecord], ceilings: Sequence[int]) -> int:
         for attempt in call.attempts:
             if attempt.cost_micro_usd is not None:
                 most += attempt.cost_micro_usd
-            elif attempt.classification.kind not in UNBILLED:
+            elif attempt.unpriced:
                 most += ceiling
     return most

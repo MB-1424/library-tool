@@ -3,8 +3,8 @@ libtool/, evals/, scripts/ and tests/, never by importing it. Every forbidden im
 each form Python has, and found; an import that a boundary forbids at any distance is found through other modules too.
 
 What no import shows stays with review and each step's own tests: that a route holds no business logic, that images
-trust no file name, that nothing outside the worker calls the provider, that a log line holds no abstract text, and a
-module name built at run time. R-24's boundary, one importer of the SDK, has its own scan (test_provider_imports.py)."""
+trust no file name, that a log line holds no abstract text, and a module name built at run time.
+R-24's boundary, one importer of the SDK, has its own scan (test_provider_imports.py)."""
 
 import ast
 from collections.abc import Iterator
@@ -32,13 +32,22 @@ class Boundary:
 BOUNDARIES = {
     "the extraction service knows neither HTTP nor the database (R-25)": Boundary(
         ("libtool.extraction",),
-        (*SERVER, "sqlite3", "libtool.main", "libtool.api", "libtool.db", "libtool.records", "libtool.jobs"),
+        (
+            *(*SERVER, "sqlite3", "libtool.main", "libtool.api", "libtool.db", "libtool.records", "libtool.jobs"),
+            *("libtool.items", "libtool.readings"),
+        ),
         at_any_distance=True,
     ),
     "the domain is pure logic (§4.3)": Boundary(
         ("libtool.domain",), ("libtool", "evals", "scripts", "tests"), allowed=("libtool.domain",)
     ),
     "a route never calls the provider (§4.3)": Boundary(("libtool.api",), ("libtool.provider",)),
+    # A reading is a job that a user started (R-19); the evals have their own way in, outside libtool.
+    "only a reading reaches Claude (§4.3)": Boundary(
+        ("libtool",),
+        ("libtool.provider.adapter", "libtool.provider.client"),
+        free=("libtool.provider", "libtool.extraction", "libtool.readings"),
+    ),
     "the provider interprets no domain meaning (§4.3)": Boundary(
         ("libtool.provider",), ("libtool.extraction", "libtool.records", "libtool.domain", "libtool.db", "libtool.api")
     ),

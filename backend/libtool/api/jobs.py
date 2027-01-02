@@ -1,7 +1,8 @@
 """The two addresses of a job (S-21; CLAUDE_V3.md 4.7, 4.9): what it has read so far, and its cancel. What a job does is
-in libtool/jobs/. Nothing here starts one: that address comes with S-22."""
+in libtool/jobs/; what starts one, in readings.py."""
 
 import json
+from collections.abc import Mapping
 from typing import Any
 
 from fastapi import APIRouter, Response
@@ -33,10 +34,10 @@ class JobShown(BaseModel):
     parts: list[PartShown]
 
 
-def _shown(job: Job) -> Response:
+def shown(job: Job, status: int = 200, headers: Mapping[str, str] | None = None) -> Response:
     # Escaped, as the row has it: half of a character pair can be read and stored, but no UTF-8 text holds it (R-17).
-    shown = JobShown.model_validate(job, from_attributes=True).model_dump()
-    return Response(json.dumps(shown), media_type="application/json")
+    told = JobShown.model_validate(job, from_attributes=True).model_dump()
+    return Response(json.dumps(told), status, headers, "application/json")
 
 
 def job_routes(jobs: Jobs) -> APIRouter:
@@ -44,10 +45,10 @@ def job_routes(jobs: Jobs) -> APIRouter:
 
     @router.get("/{job_id}", operation_id="get_job", response_model=JobShown)
     def look(job_id: Number) -> Response:
-        return _shown(jobs.job(job_id))
+        return shown(jobs.job(job_id))
 
     @router.post("/{job_id}/cancel", operation_id="cancel_job", response_model=JobShown)
     async def cancel(job_id: Number) -> Response:
-        return _shown(await jobs.cancel(job_id))
+        return shown(await jobs.cancel(job_id))
 
     return router

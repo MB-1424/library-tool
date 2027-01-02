@@ -6,6 +6,7 @@ each waits for a word from the other side, never for a time; the limit only ends
 
 import hashlib
 import locale
+import mmap
 import os
 import re
 import shutil
@@ -13,7 +14,7 @@ import sqlite3
 import subprocess
 import sys
 import threading
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from contextlib import closing, contextmanager
 from datetime import UTC, datetime
 from pathlib import Path, PurePath
@@ -289,6 +290,20 @@ def windows_says_in_use(monkeypatch: pytest.MonkeyPatch, name: str, times: int, 
     for method in ("rename", "replace", "unlink"):
         refusing(method)
     return tries
+
+
+def held_by_another(path: Path, how: str) -> Callable[[], None]:
+    """Another program has it: open and shared with no one, or mapped into its memory. What is returned lets go."""
+    if how == "mapped":
+        with path.open("r+b") as file:
+            return mmap.mmap(file.fileno(), 0).close
+    if sys.platform == "win32":
+        import _winapi
+
+        null, there = _winapi.NULL, _winapi.OPEN_EXISTING
+        handle = _winapi.CreateFile(str(path), _winapi.GENERIC_READ, 0, null, there, 0, null)
+        return lambda: _winapi.CloseHandle(handle)
+    return path.open("rb").close
 
 
 def restored(data_dir: Path, *places: Path, now: datetime = NOW, wait_ms: int = PATIENT.busy_timeout_ms) -> Restored:
